@@ -230,9 +230,11 @@ still provides a real protocol test with disposable Blogs records.
 
 `AgentsPage` accepts an optional `refreshVersion` to reload externally changed conversations without discarding drafts, plus `client`, controlled `operationId` and `conversationId`,
 `onSelectionChange`, translated `labels`, optional administrator-only `settings`,
-`cropLabels` and `className`. Settings sits beside the page title and opens its
-existing dialog; the conversation has no additional header. Domain cards appear only in empty chats. Hosts validate selection in the URL and restore it on
-reload and Back/Forward. Unknown or unauthorized selections show unavailable feedback.
+`cropLabels` and `className`. Settings sits at the trailing edge of the page header
+and opens its existing dialog. The conversation has no additional header. Domain
+cards appear only in empty chats. Hosts validate selection in the URL and restore
+it on reload and Back/Forward. Unknown or unauthorized selections show
+unavailable feedback.
 The first Send creates the saved chat and submits the draft once. Enter sends;
 Shift+Enter inserts a newline. Cmd+Enter and Ctrl+Enter remain supported. Empty
 drafts, disabled/pending controls, repeated keys and composing input do not send.

@@ -240,8 +240,8 @@ the control. Verify opening and every closing path in both themes and at narrow 
 
 ### Agents chat
 
-The Settings control sits beside the page title and opens the existing dialog.
-The chat has no additional header. History uses a stable neutral desktop column
+The Settings control sits at the trailing edge of the page header and opens the
+existing dialog. The chat has no additional header. History uses a stable neutral desktop column
 (15rem), relative date groups and operation labels. The current conversation has
 a subtle primary border and a semibold title. Conversation rows have transparent
 backgrounds and use the primary border color on hover or focus within. On mobile,

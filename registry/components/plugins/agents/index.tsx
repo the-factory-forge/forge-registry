@@ -272,7 +272,7 @@ function ModelSettings({
         if (!busy) setOpen(open);
       }}
     >
-      <Dialog.Trigger className={outline}>
+      <Dialog.Trigger className={cn(outline, "ms-auto")}>
         <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
         {labels.settings}
       </Dialog.Trigger>
@@ -1075,17 +1075,8 @@ function AgentsContent({
       )}
       aria-label={labels.title}
     >
-      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-border pb-4 [@media(max-height:600px)]:pb-2">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold">{labels.title}</h1>
-          {active && (settings || connectionSettings) && (
-            <ModelSettings
-              client={settings}
-              labels={labels}
-              connectionSettings={connectionSettings}
-            />
-          )}
-        </div>
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border pb-4 [@media(max-height:600px)]:pb-2">
+        <h1 className="text-2xl font-semibold">{labels.title}</h1>
         <Button
           variant={historyOpen ? "primary" : "outline"}
           className="py-2 md:hidden"
@@ -1096,6 +1087,13 @@ function AgentsContent({
           <PanelLeftIcon aria-hidden="true" className="size-4 shrink-0" />
           {labels.conversations}
         </Button>
+        {active && (settings || connectionSettings) && (
+          <ModelSettings
+            client={settings}
+            labels={labels}
+            connectionSettings={connectionSettings}
+          />
+        )}
       </header>
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] md:grid-cols-[15rem_minmax(0,1fr)]">
         <nav

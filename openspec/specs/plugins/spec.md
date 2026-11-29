@@ -3212,7 +3212,7 @@ the server companion’s administrator-managed website model connection.
 - **AND** chat titles carry the plugin icon and a saved conversation retains its operation
 - **AND** choosing another operation preserves drafts without modifying saved chats or filtering the history
 - **AND** user messages align right with a primary tint and agent replies align left on a neutral surface
-- **AND** Settings stays beside the page title, opens a dialog and adds no conversation header
+- **AND** Settings sits at the trailing edge of the page header, opens a dialog and adds no conversation header
 - **AND** the chat fills its sized host container, with a bounded reading column and independently scrolling messages and history
 - **AND** mobile users can switch between history and chat without changing the selected chat
 - **AND** labels, keyboard controls, both themes and narrow layouts remain usable
@@ -3251,7 +3251,7 @@ the server companion’s administrator-managed website model connection.
 
 #### Scenario: Configuring the website model
 
-- **WHEN** an administrator opens Settings beside the page title
+- **WHEN** an administrator opens Settings from the page header
 - **THEN** a dialog offers OpenAI, Anthropic and DeepSeek
 - **AND** the administrator supplies an API key, loads account models and saves one model for the website
 - **AND** settings reads, model listing, saving and disconnecting require fresh server-side administrator authorization
