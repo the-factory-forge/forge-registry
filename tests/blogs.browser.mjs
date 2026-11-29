@@ -987,16 +987,19 @@ await suite("Blogs browser", async () => {
         const row = page.getByRole("row").filter({
           has: page.locator(`a[href="/en/admin/blogs/${existing}"]`),
         });
+        const badge = row.getByRole("button", {
+          name: "Publication status: EN",
+          exact: true,
+        });
+        assert.equal(await badge.getAttribute("title"), label);
         assert.deepEqual(
-          await row
-            .getByRole("button", { name: "Publication status: EN", exact: true })
-            .filter({ hasText: label })
-            .evaluate((node) => {
-              const style = getComputedStyle(node);
-              return [style.backgroundColor, style.color];
-            }),
+          await badge.evaluate((node) => {
+            const style = getComputedStyle(node);
+            return [style.backgroundColor, style.color];
+          }),
           colors[index],
         );
+        assert.equal(await badge.locator(".sr-only").textContent(), label);
         await row.getByRole("link").first().click();
       }
     }

@@ -377,12 +377,13 @@ function BlogsPageContent({
                           {post.categoryNames?.join(", ") || "—"}
                         </p>
                       </td>
-                      <td className={cn(tableCellClass, "min-w-48 whitespace-nowrap")}>
+                      <td className={cn(tableCellClass, "whitespace-nowrap")}>
                         <div className="flex flex-wrap gap-2">
                           {post.translations.map((t) => (
                             <StatusBadge
                               variant={canPublish ? "plain" : undefined}
                               key={t.locale}
+                              title={labels[t.status]}
                               type={canPublish ? "button" : undefined}
                               aria-describedby={
                                 canPublish ? `${tableId}-${post.id}-${t.locale}` : undefined
@@ -414,8 +415,7 @@ function BlogsPageContent({
                               )}
                             >
                               {t.locale.toUpperCase()}
-                              <span aria-hidden="true">·</span>
-                              <span id={`${tableId}-${post.id}-${t.locale}`}>
+                              <span className="sr-only" id={`${tableId}-${post.id}-${t.locale}`}>
                                 {labels[t.status]}
                               </span>
                             </StatusBadge>
