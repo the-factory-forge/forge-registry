@@ -1,6 +1,7 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
+import { Toast } from "@base-ui/react/toast";
 import {
   XIcon,
   HistoryIcon,
@@ -495,6 +496,7 @@ function EditorForm({
     loading: historyLoading,
     error: historyError,
   } = history;
+  const { add: addToast } = Toast.useToastManager();
   const [assets, setAssets] = useState(initialAssets);
   const contentArea = useRef<HTMLDivElement>(null);
   const historyId = `${id}-history`;
@@ -517,7 +519,6 @@ function EditorForm({
     noImage: labels.noImage,
     photo: labels.photo ?? blogsLabels.photo,
     remove: labels.removeImage,
-    uploaded: labels.uploaded,
     uploading: labels.uploading,
     ...attachmentOverrides,
   };
@@ -607,16 +608,19 @@ function EditorForm({
       textarea.current?.setSelectionRange(start + prefix.length, end + prefix.length);
     });
   }
-  async function upload(file: File, target: "thumbnailId" | "bannerId" | "inline") {
-    if (pending || readOnly || !capabilities.upload) return false;
+  function validateUpload(file: File) {
     if (
+      !file.size ||
       file.size > maxImageBytes ||
       !["image/jpeg", "image/png", "image/webp"].includes(file.type)
     ) {
-      setValidation(labels.INVALID);
+      addToast({ title: labels.INVALID, description: labels.imageHint, type: "error" });
       return false;
     }
-
+    return true;
+  }
+  async function upload(file: File, target: CoverTarget | "inline") {
+    if (pending || readOnly || !capabilities.upload || !validateUpload(file)) return false;
     if (target !== "inline") return attachCover(file, target);
     return !!(await draft.upload(file, target, (asset) => {
       setAssets((previous) => [...previous.filter((a) => a.id !== asset.id), asset]);
@@ -626,11 +630,16 @@ function EditorForm({
   async function attachCover(source: File | AttachmentEntry, target: CoverTarget) {
     if (pending || readOnly || (source instanceof File && !capabilities.upload)) return false;
     setAttempt({ target, source, state: "uploading" });
-    const asset = await draft.upload(source, target, (result) => {
-      setAssets((previous) => [...previous.filter((a) => a.id !== result.id), result]);
-      sharedField(target, result.id);
-      setCrop(null);
-    });
+    const asset = await draft.upload(
+      source,
+      target,
+      (result) => {
+        setAssets((previous) => [...previous.filter((a) => a.id !== result.id), result]);
+        sharedField(target, result.id);
+        setCrop(null);
+      },
+      crop?.target === target,
+    );
     if (draft.isCurrent()) setAttempt(asset ? null : { target, source, state: "error" });
     return !!asset;
   }
@@ -638,8 +647,8 @@ function EditorForm({
     if (pending || readOnly || !capabilities.upload) return;
     const dimensions =
       imageDimensions && imageDimensions[target === "thumbnailId" ? "thumbnail" : "banner"];
-    if (dimensions) setCrop({ file, target, dimensions });
-    else void upload(file, target);
+    if (!dimensions) void upload(file, target);
+    else if (validateUpload(file)) setCrop({ file, target, dimensions });
   }
   function imageField(
     target: "thumbnailId" | "bannerId",
@@ -671,9 +680,7 @@ function EditorForm({
               ? active.state === "uploading"
                 ? labels.uploading
                 : mediaLabels.failed
-              : current
-                ? labels.uploaded
-                : undefined
+              : undefined
           }
           inputLabel={`${labels.upload} — ${label}`}
           library={
@@ -1076,7 +1083,6 @@ function EditorForm({
                   {imageField("thumbnailId", "thumbnailAlt", labels.thumbnail)}
                   {imageField("bannerId", "bannerAlt", labels.banner)}
                 </div>
-                <p className="text-xs text-muted-foreground">{labels.imageHint}</p>
                 <fieldset className="space-y-3">
                   <legend className="mb-3 text-sm font-medium">
                     <span className="inline-flex items-center gap-2">
@@ -1761,6 +1767,7 @@ function useBlogDraft({
       file: File | AttachmentEntry,
       target: "thumbnailId" | "bannerId" | "inline",
       onUploaded: (asset: BlogAsset) => void,
+      fromCrop = false,
     ) => {
       return action.run(
         JSON.stringify(
@@ -1776,6 +1783,7 @@ function useBlogDraft({
         },
         file instanceof File ? labels.uploaded : undefined,
         onUploaded,
+        file instanceof File ? { description: labels.imageHint, aboveDialog: fromCrop } : undefined,
       );
     },
     replacement: {

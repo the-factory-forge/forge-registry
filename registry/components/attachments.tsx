@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { ChevronRight, Folder, ImageIcon, UploadIcon, XIcon } from "lucide-react";
+import { ChevronRight, Folder, ImageIcon, Trash2Icon, UploadIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Button, IconButton } from "@/components/buttons";
@@ -58,12 +58,14 @@ export function Attachment({
   description,
   state,
   media,
+  removeAction,
   actions,
 }: {
   name: string;
   description?: string;
   state: AttachmentStatus;
   media?: ReactNode;
+  removeAction?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
@@ -73,7 +75,7 @@ export function Attachment({
       data-orientation="vertical"
       className="group/attachment relative flex w-full min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-2 text-card-foreground focus-within:ring-1 focus-within:ring-ring/50 data-[state=error]:border-destructive/50 data-[state=idle]:border-dashed"
     >
-      {(media || actions) && (
+      {(media || actions || removeAction) && (
         <div className="relative">
           <div
             data-slot="attachment-media"
@@ -82,6 +84,9 @@ export function Attachment({
           >
             {media ?? <ImageIcon aria-hidden="true" />}
           </div>
+          {removeAction && (
+            <div className="absolute top-2 right-2 rounded-md bg-card">{removeAction}</div>
+          )}
           {actions && (
             <div data-slot="attachment-actions" className="absolute right-2 bottom-2 flex gap-1">
               {actions}
@@ -155,41 +160,40 @@ export function Attachments({
         media={media}
         state={state}
         description={description}
+        removeAction={
+          !readOnly &&
+          onRemove && (
+            <IconButton
+              variant="destructive"
+              label={labels.remove + " — " + label}
+              disabled={disabled}
+              onClick={onRemove}
+            >
+              <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+            </IconButton>
+          )
+        }
         actions={
           !readOnly && (
-            <>
-              {onRemove && (
-                <IconButton
-                  variant="destructive"
-                  label={labels.remove + " — " + label}
-                  disabled={disabled}
-                  onClick={onRemove}
-                >
-                  <XIcon />
-                </IconButton>
-              )}
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  ref={trigger}
-                  render={<Button />}
-                  disabled={disabled}
-                  aria-label={labels.photo + " — " + label}
-                >
-                  <UploadIcon aria-hidden="true" />
-                  {labels.photo}
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-max">
-                  <DropdownMenuItem onClick={() => setOpen(true)}>
-                    {labels.library}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                ref={trigger}
+                render={<Button />}
+                disabled={disabled}
+                aria-label={labels.photo + " — " + label}
+              >
+                <UploadIcon aria-hidden="true" />
+                {labels.photo}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-max">
+                <DropdownMenuItem onClick={() => setOpen(true)}>{labels.library}</DropdownMenuItem>
+                {onFile && (
+                  <DropdownMenuItem onClick={() => input.current?.click()}>
+                    {labels.uploadNew}
                   </DropdownMenuItem>
-                  {onFile && (
-                    <DropdownMenuItem onClick={() => input.current?.click()}>
-                      {labels.uploadNew}
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )
         }
       />

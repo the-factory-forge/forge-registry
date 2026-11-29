@@ -18,6 +18,7 @@ export interface ActionToastData {
   content?: ReactNode;
   dismissible?: boolean;
   closeLabel?: string;
+  aboveDialog?: boolean;
 }
 
 export const actionToastButtonClass = buttonStyles("secondary");
@@ -61,13 +62,18 @@ export function useActionToast() {
 
 function ActionToastViewport({ closeLabel }: { closeLabel: string }) {
   const { toasts } = Toast.useToastManager<ActionToastData>();
+  const aboveDialog = toasts.find((toast) => toast.transitionStatus !== "ending")?.data
+    ?.aboveDialog;
   const totalHeight = toasts.reduce((height, toast) => height + (toast.height ?? 0), 0);
   const expandedHeight = `calc(${totalHeight}px + ${Math.max(0, toasts.length - 1)} * 0.75rem + 2rem)`;
   return (
     <Toast.Portal>
       <Toast.Viewport
         style={({ expanded }) => ({ height: expanded ? expandedHeight : undefined })}
-        className="pointer-events-none fixed right-0 bottom-0 z-60 flex h-[calc(var(--toast-frontmost-height,0px)+4rem)] max-h-dvh w-full max-w-[26rem] flex-col-reverse p-4 outline-none empty:h-0 empty:p-0 data-expanded:overflow-x-hidden data-expanded:overflow-y-auto sm:right-2 sm:bottom-2 sm:max-h-[calc(100dvh-1rem)]"
+        className={cn(
+          "pointer-events-none fixed right-0 flex h-[calc(var(--toast-frontmost-height,0px)+4rem)] max-h-dvh w-full max-w-[26rem] flex-col-reverse p-4 outline-none empty:h-0 empty:p-0 data-expanded:overflow-x-hidden data-expanded:overflow-y-auto sm:right-2 sm:max-h-[calc(100dvh-1rem)]",
+          aboveDialog ? "bottom-20 z-80" : "bottom-0 z-60 sm:bottom-2",
+        )}
       >
         {toasts.map((toast) => {
           const dismissible = toast.data?.dismissible !== false;

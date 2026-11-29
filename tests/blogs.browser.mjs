@@ -748,6 +748,8 @@ await suite("Blogs browser", async () => {
     const page = await preview(t, `/en/admin/blogs/${existing}`);
     const thumbnailPhoto = page.getByRole("button", { name: "Photo — Thumbnail", exact: true });
     const bannerPhoto = page.getByRole("button", { name: "Photo — Banner", exact: true });
+    const uploaded = page.getByText("Image uploaded.", { exact: true });
+    assert.equal(await uploaded.count(), 0);
     const previews = [
       [thumbnailPhoto, "Hand-drawn lightbulb with radiating lines"],
       [bannerPhoto, "Hand-drawn cup holding four pencils"],
@@ -799,10 +801,22 @@ await suite("Blogs browser", async () => {
     const crop = page.getByRole("dialog", { name: "Crop image", exact: true });
     await crop.getByRole("button", { name: "Cancel", exact: true }).click();
     await crop.waitFor({ state: "hidden" });
+    const imageHint = "JPEG, PNG or WebP. Default maximum: 10 MiB.";
+    assert.equal(await page.getByText(imageHint, { exact: true }).count(), 0);
+    await upload.setInputFiles({
+      name: "invalid.gif",
+      mimeType: "image/gif",
+      buffer: Buffer.from("invalid"),
+    });
+    await actionToast(page, imageHint);
+    assert.equal(await crop.count(), 0);
     await page.getByLabel("Crop new blog images (1200 × 675)", { exact: true }).uncheck();
     await page.getByRole("button", { name: "Fail next upload", exact: true }).click();
     await upload.setInputFiles(file);
-    await page.getByRole("alert").filter({ hasText: "Storage is unavailable" }).waitFor();
+    await actionToast(
+      page,
+      /Storage is unavailable.*JPEG, PNG or WebP\. Default maximum: 10 MiB\./s,
+    );
     await page
       .getByRole("group", { name: "Thumbnail", exact: true })
       .getByRole("button", { name: "Retry" })
@@ -812,6 +826,7 @@ await suite("Blogs browser", async () => {
       .getByRole("group", { name: "Thumbnail", exact: true })
       .getByText("upload.png", { exact: true })
       .waitFor();
+    assert.equal(await uploaded.count(), 0);
     const text = page.getByRole("textbox", { name: "Markdown", exact: true });
     await text.fill("A new paragraph");
     await text.focus();

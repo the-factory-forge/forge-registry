@@ -4,7 +4,7 @@ import { Toast } from "@base-ui/react/toast";
 import { XIcon, Trash2Icon } from "lucide-react";
 import { createContext, useContext, useRef, useState } from "react";
 
-import { useActionToast } from "@/components/action-toast";
+import { useActionToast, type ActionToastData } from "@/components/action-toast";
 import { buttonStyles, Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { useLoadingActivity } from "@/components/loading-indicator";
@@ -64,7 +64,7 @@ export function useBlogAction(labels: BlogsLabels) {
   const request = useRef<{ scope: typeof scope; key: string; id: string } | null>(null);
   const current = lifetime.isCurrent;
   const notify = useActionToast();
-  const { add } = Toast.useToastManager();
+  const { add } = Toast.useToastManager<ActionToastData>();
   const [state, setState] = useState<{
     scope: typeof scope;
     pending: boolean;
@@ -76,6 +76,7 @@ export function useBlogAction(labels: BlogsLabels) {
     action: (requestId: string) => Promise<T>,
     success?: string,
     accept?: (result: T) => void,
+    errorToast?: { description: string; aboveDialog: boolean },
   ): Promise<T | undefined> {
     if (!current() || lock.current === scope) return;
     lock.current = scope;
@@ -90,12 +91,18 @@ export function useBlogAction(labels: BlogsLabels) {
       if (!current()) return;
       const message = errorMessage(error, labels);
       if (
-        error &&
-        typeof error === "object" &&
-        "code" in error &&
-        error.code === "STORAGE_NOT_CONFIGURED"
+        errorToast ||
+        (error &&
+          typeof error === "object" &&
+          "code" in error &&
+          error.code === "STORAGE_NOT_CONFIGURED")
       ) {
-        add({ title: message, type: "error" });
+        add({
+          title: message,
+          description: errorToast?.description,
+          type: "error",
+          data: { aboveDialog: errorToast?.aboveDialog },
+        });
       } else {
         setState({ scope, pending: false, feedback: { message, error: true } });
       }

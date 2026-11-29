@@ -221,12 +221,26 @@ void test("Blog thumbnail and banner uploads crop by default, preserve canceled 
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   assert.equal(await field.locator("img").getAttribute("src"), previous);
   await page.getByRole("button", { name: "Fail next upload", exact: true }).click();
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
   await input.setInputFiles(file);
   await page.getByRole("button", { name: "Use image" }).click();
   await page.getByRole("dialog", { name: "Crop image" }).getByRole("alert").waitFor();
+  const hint = page
+    .locator('[data-type="error"]')
+    .getByText("JPEG, PNG or WebP. Default maximum: 10 MiB.", { exact: true });
+  await hint.waitFor();
+  await page.waitForFunction(
+    (element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    },
+    await hint.elementHandle(),
+  );
   assert.equal(await field.locator("img").getAttribute("src"), previous);
   await page.getByRole("button", { name: "Use image" }).click();
   await page.getByRole("dialog", { name: "Crop image" }).waitFor({ state: "hidden" });
+  await page.setViewportSize(viewport);
   assert.notEqual(await field.locator("img").getAttribute("src"), previous);
   assert.match(
     await field.locator("[data-slot=attachment-title]").textContent(),
