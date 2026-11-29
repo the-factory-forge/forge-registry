@@ -14,7 +14,7 @@ const priorityLabels = {
 export const supportsLabels = {
   ...tableSortLabels,
   title: "Support",
-  add: "Support ticket",
+  add: "Ticket",
   createTitle: "New support ticket",
   create: "Create ticket",
   instructions: "Describe what you need help with and include screenshots if useful.",

@@ -30,7 +30,7 @@ await test("support workflow preserves drafts, renders safe Markdown and keeps c
     has: page.getByRole("link", { name: "Bug: Contact form confirmation is missing", exact: true }),
   });
   assert.equal(await firstTicket.getByRole("cell").nth(2).textContent(), "No priority");
-  await page.getByRole("button", { name: "Support ticket", exact: true }).click();
+  await page.getByRole("button", { name: "Ticket", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New support ticket" });
   await dialog.waitFor();
   await page.waitForFunction(() =>
@@ -161,7 +161,7 @@ await test("the Support table header keeps its actions usable when mobile search
   await header.getByRole("button", { name: "Refresh tickets", exact: true }).waitFor();
   await header.getByRole("button", { name: "Search tickets", exact: true }).click();
   await header.getByRole("searchbox").waitFor();
-  await header.getByRole("button", { name: "Support ticket", exact: true }).click();
+  await header.getByRole("button", { name: "Ticket", exact: true }).click();
   await page.getByRole("dialog", { name: "New support ticket" }).waitFor();
 });
 
@@ -373,7 +373,7 @@ await test("support navigation, URL history, validation and pending dialog guard
     "Contact form",
   );
   await page.getByLabel("Simulate action failures", { exact: true }).check();
-  await page.getByRole("button", { name: "Support ticket", exact: true }).click();
+  await page.getByRole("button", { name: "Ticket", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New support ticket" });
   await dialog.getByRole("textbox", { name: "Title", exact: true }).fill("Retained creation");
   await dialog
@@ -398,12 +398,12 @@ await test("support navigation, URL history, validation and pending dialog guard
   await dialog.waitFor({ state: "hidden" });
   assert(
     await page
-      .getByRole("button", { name: "Support ticket", exact: true })
+      .getByRole("button", { name: "Ticket", exact: true })
       .evaluate((element) => element === document.activeElement),
   );
   await page.getByLabel("Simulate action failures", { exact: true }).uncheck();
   await page.getByLabel("Delay actions", { exact: true }).check();
-  await page.getByRole("button", { name: "Support ticket", exact: true }).click();
+  await page.getByRole("button", { name: "Ticket", exact: true }).click();
   await dialog.getByRole("textbox", { name: "Title", exact: true }).fill("Delayed creation");
   await dialog.getByRole("textbox", { name: "Description", exact: true }).fill("Details");
   await dialog.getByRole("combobox", { name: "Type", exact: true }).selectOption("feature");
