@@ -66,7 +66,7 @@ export function ContentSidebarHeader({ children, toggle }: ContentSidebarHeaderP
       className={cn(
         "flex flex-wrap items-center gap-2",
         toggle &&
-          "@min-[64rem]/sidebar-detail:pointer-events-none @min-[64rem]/sidebar-detail:sticky @min-[64rem]/sidebar-detail:top-(--sidebar-host-offset) @min-[64rem]/sidebar-detail:z-20 print:static @min-[64rem]/sidebar-detail:[&>*]:pointer-events-auto @min-[64rem]/sidebar-detail:[&>*]:bg-background @min-[64rem]/sidebar-detail:supports-backdrop-filter:[&>*]:bg-background/80 @min-[64rem]/sidebar-detail:supports-backdrop-filter:[&>*]:backdrop-blur-sm",
+          "@min-[64rem]/sidebar-detail:pointer-events-none @min-[64rem]/sidebar-detail:sticky @min-[64rem]/sidebar-detail:top-(--sidebar-host-offset) @min-[64rem]/sidebar-detail:z-20 @min-[64rem]/sidebar-detail:bg-background @min-[64rem]/sidebar-detail:supports-backdrop-filter:bg-background/80 @min-[64rem]/sidebar-detail:supports-backdrop-filter:backdrop-blur-sm print:static @min-[64rem]/sidebar-detail:[&>*]:pointer-events-auto",
       )}
     >
       <div className="contents min-w-0 flex-1 flex-wrap items-center gap-2 self-stretch @min-[64rem]/sidebar-detail:flex">
