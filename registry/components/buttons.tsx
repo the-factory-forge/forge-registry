@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 
 import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
@@ -37,6 +37,28 @@ export type ButtonProps = ComponentPropsWithRef<"button"> & {
 
 export function Button({ variant, size, className, type = "button", ...props }: ButtonProps) {
   return <button type={type} className={cn(buttonStyles(variant, size), className)} {...props} />;
+}
+
+export function ExpandingButtonLabel({
+  expanded,
+  children,
+}: {
+  expanded: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "grid min-w-0 motion-safe:transition-[grid-template-columns] motion-safe:duration-150",
+        expanded ? "grid-cols-[1fr] ease-out" : "grid-cols-[0fr] ease-in",
+      )}
+    >
+      <span className="min-w-0 overflow-hidden whitespace-nowrap">
+        <span className="ps-2">{children}</span>
+      </span>
+    </span>
+  );
 }
 
 export function IconButton({

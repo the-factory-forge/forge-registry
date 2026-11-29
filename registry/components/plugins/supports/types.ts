@@ -49,6 +49,7 @@ export interface SupportCommentInput {
   attachmentIds: string[];
 }
 export interface SupportQuery {
+  status?: SupportStatus;
   search?: string;
   page?: number;
   sort?: SupportSort;

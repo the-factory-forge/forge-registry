@@ -214,6 +214,14 @@ fresh membership checks, not inferred from the shared `user`/`admin` roles.
 - **THEN** raw HTML is disabled, links are sanitized and remote images are not fetched
 - **AND** images are displayed only through separately authorized attachments
 
+#### Scenario: Filtering the Support queue by status
+
+- **WHEN** staff choose Open, Closed or Canceled from the toolbar filter
+- **THEN** the filter expands to show the status name beside the icon in its badge color, with the status included in its accessible name
+- **AND** the queue applies search and status together before counting and paging
+- **AND** choosing All statuses clears the filter and collapses the label to the neutral icon, with both transitions immediate for reduced motion
+- **AND** each selection resets the page while preserving other URL state, and reload and Back/Forward restore the selection and results
+
 #### Scenario: Ordering the Support queue
 
 - **WHEN** staff open the queue without a valid URL sort or saved preference

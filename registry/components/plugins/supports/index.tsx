@@ -26,6 +26,7 @@ import {
 import type {
   SupportActivity,
   SupportSort,
+  SupportStatus,
   SupportTicket,
   SupportsClient,
 } from "@/components/plugins/supports/types";
@@ -34,6 +35,7 @@ import {
   SupportMarkdown,
   SupportPrioritySelect,
   SupportStatusBadge,
+  SupportStatusFilter,
   SupportTypeBadge,
   buttonClass,
   inputClass,
@@ -141,6 +143,8 @@ export interface SupportsPageProps extends Appearance {
   tickets: readonly SupportTicket[];
   total: number;
   search: string;
+  status?: SupportStatus;
+  onStatusChange?: (status: SupportStatus | undefined) => void;
   page: number;
   sort?: SupportSort;
   onSortChange?: TableSortProps<SupportColumnSort["field"]>["onSortChange"];
@@ -161,6 +165,8 @@ function SupportsContent({
   tickets,
   total,
   search,
+  status,
+  onStatusChange,
   page,
   sort,
   onSortChange,
@@ -197,8 +203,8 @@ function SupportsContent({
   const activeSort = order.value ?? SUPPORT_DEFAULT_SORT;
   const { field, direction } = activeSort;
   const scope = useMemo(
-    () => ({ client, search, page, field, direction }),
-    [client, search, page, field, direction],
+    () => ({ client, search, status, page, field, direction }),
+    [client, search, status, page, field, direction],
   );
   const cancellation = useOptimisticAction(tickets, scope);
   useLoadingActivity(Boolean(loading));
@@ -227,6 +233,9 @@ function SupportsContent({
               >
                 <RefreshCwIcon className="size-4" aria-hidden="true" />
               </IconButton>
+            )}
+            {onStatusChange && (
+              <SupportStatusFilter status={status} onChange={onStatusChange} labels={labels} />
             )}
             <SupportCreateDialog client={client} labels={labels} onCreated={onCreated} />
           </div>

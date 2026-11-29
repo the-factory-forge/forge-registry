@@ -26,6 +26,7 @@ export function SupportsPreview() {
   const location = useLocation();
   const query = useSearch({ from: "/_supports/$locale/intranet_/supports/$" });
   const search = query.search ?? "";
+  const status = query.status;
   const page = Number(query.page ?? 1);
   const urlSort = useMemo(
     () =>
@@ -65,7 +66,7 @@ export function SupportsPreview() {
           const result =
             mode === "empty"
               ? { items: [], total: 0 }
-              : await mock.client.list({ search, page, sort });
+              : await mock.client.list({ search, status, page, sort });
           if (current === generation.current && !signal?.aborted) setList(result);
         }
       } catch {
@@ -75,7 +76,7 @@ export function SupportsPreview() {
           setLoading(false);
       }
     },
-    [mock, id, search, page, sort, mode, segments.length],
+    [mock, id, search, status, page, sort, mode, segments.length],
   );
   useEffect(() => {
     const controller = new AbortController();
@@ -94,7 +95,7 @@ export function SupportsPreview() {
             authorize: async () => true,
           }),
         ]}
-        context={{ plugin: "supports", recordId: id, search, page }}
+        context={{ plugin: "supports", recordId: id, search, status, page }}
         onChange={() => load()}
       />
       <ShowroomPreview
@@ -208,6 +209,14 @@ export function SupportsPreview() {
               total={mode === "empty" ? 0 : list.total}
               search={search}
               page={page}
+              status={status}
+              onStatusChange={(value) =>
+                void navigate({
+                  search: (previous) => ({ ...previous, status: value, page: undefined }),
+                  resetScroll: false,
+                  hash: true,
+                })
+              }
               sort={urlSort}
               onSortChange={(next, source) =>
                 void navigate({

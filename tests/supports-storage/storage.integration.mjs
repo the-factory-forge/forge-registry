@@ -343,6 +343,13 @@ await test("supports persistence, authorization, concurrent retries and private 
       const ids = (page) => page.items.map((item) => item.id);
       const newest = rows.map((row) => row.id).reverse();
       assert.deepEqual(ids(await sam.list({ search })), newest.slice(0, 20));
+      const closed = await sam.list({ search, status: "closed" });
+      assert.deepEqual(ids(closed), [rows[2].id]);
+      assert.equal(closed.total, 1);
+      const openPageTwo = await sam.list({ search, status: "open", page: 2 });
+      assert.deepEqual(ids(openPageTwo), [rows[0].id]);
+      assert.equal(openPageTwo.total, 21);
+      await rejected(sam.list({ status: "other" }), "INVALID");
       for (const [field, leading] of Object.entries({
         title: [1, 4, 0],
         type: [1, 4, 0],

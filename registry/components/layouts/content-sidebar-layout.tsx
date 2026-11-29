@@ -3,7 +3,7 @@
 import { PanelRightIcon, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Button, type ButtonProps } from "@/components/buttons";
+import { Button, ExpandingButtonLabel, type ButtonProps } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
 import { useViewPreference } from "@/components/utils/view-preference";
@@ -43,17 +43,7 @@ export function ContentSidebarToggle({
         onClick={() => onOpenChange(!open)}
       >
         <Icon className="shrink-0" aria-hidden="true" />
-        <span
-          aria-hidden="true"
-          className={cn(
-            "grid motion-safe:transition-[grid-template-columns] motion-safe:duration-150",
-            open ? "grid-cols-[1fr] ease-out" : "grid-cols-[0fr] ease-in",
-          )}
-        >
-          <span className="min-w-0 overflow-hidden whitespace-nowrap">
-            <span className="ps-2">{label}</span>
-          </span>
-        </span>
+        <ExpandingButtonLabel expanded={open}>{label}</ExpandingButtonLabel>
       </Button>
     </IconTooltip>
   );

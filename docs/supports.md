@@ -55,8 +55,14 @@ The discussion keeps Close ticket (or Reopen ticket) and Post reply in a sticky
 bottom bar. Closing uses danger styling and requires confirmation; canceling
 preserves the reply draft. Failed closure keeps the dialog open for retry.
 
+Pass `status` and `onStatusChange` to show the status filter beside Refresh.
+The funnel expands to show the selected status in its badge color and collapses to the icon when cleared. It changes immediately with reduced motion. Bind `status` to the URL
+(`open`, `closed` or `canceled`). A missing or invalid URL value shows all statuses.
+Choosing a status or **All statuses** pushes a history entry and resets to page 1.
+Clear the parameter for **All statuses** and preserve search, sort and the fragment.
+
 Pass the URL’s explicit `sort` to `SupportsPage`. For the list request, use
-`client.list({ search, sort, page })` with the effective order. On a first visit
+`client.list({ search, status, sort, page })` with the effective order. On a first visit
 the queue uses `SUPPORT_DEFAULT_SORT` (Updated, newest first). Selecting **Title**,
 **Status** or **Created by** starts ascending. Each click on the active heading
 reverses its direction, and the queue remembers the last choice in this browser.
@@ -68,7 +74,7 @@ the saved author name. Ties use newest update, then descending ticket ID.
 The storage companion orders all matches before taking the 20-row page.
 Hosts can omit `sort` and `onSortChange` to keep a read-only default order.
 
-Include search, sort and page in list query keys, and ticket and activity cursor
+Include search, status, sort and page in list query keys, and ticket and activity cursor
 in detail keys. The showroom accepts URLs such as `?sort=title&direction=desc`.
 Existing `sort=type` links select the combined Title order.
 When the link has no valid sort, pass `sort={undefined}` so the table can

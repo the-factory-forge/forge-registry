@@ -314,13 +314,16 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
       list: (input: SupportQuery = {}) =>
         guard(async () => {
           await permit(context, "read");
-          const { search, page, sort } = supportQuerySchema.parse(input);
+          const { search, status, page, sort } = supportQuerySchema.parse(input);
           const order = sort.direction === "asc" ? asc : desc;
           const column = sort.field === "author" ? tickets.authorName : tickets[sort.field];
           const byType = sort.field === "title" ? [order(tickets.type)] : [];
           const byActivity = sort.field === "updatedAt" ? [] : [desc(tickets.updatedAt)];
           const pattern = containsPattern(search);
-          const where = or(ilike(tickets.title, pattern), ilike(tickets.description, pattern));
+          const where = and(
+            or(ilike(tickets.title, pattern), ilike(tickets.description, pattern)),
+            status && eq(tickets.status, status),
+          );
           const [rows, totals] = await Promise.all([
             db
               .select()

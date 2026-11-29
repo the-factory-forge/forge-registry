@@ -30,6 +30,8 @@ export const supportsLabels = {
   feature: "Feature",
   support: "Support",
   status: "Status",
+  filterByStatus: "Filter by status",
+  allStatuses: "All statuses",
   open: "Open",
   closed: "Closed",
   canceled: "Canceled",
@@ -83,11 +85,12 @@ export const supportsLabels = {
   loadMore: "Load more activity",
   total: (count: number) => `${count} tickets`,
 };
+type QueueLabel = "refresh" | "filterByStatus" | "allStatuses";
 export type SupportsLabels = Omit<
   typeof supportsLabels,
-  keyof typeof tableSortLabels | keyof typeof priorityLabels | "refresh"
+  keyof typeof tableSortLabels | keyof typeof priorityLabels | QueueLabel
 > &
-  Partial<typeof tableSortLabels & typeof priorityLabels & Pick<typeof supportsLabels, "refresh">>;
+  Partial<typeof tableSortLabels & typeof priorityLabels & Pick<typeof supportsLabels, QueueLabel>>;
 
 export const supportTypeShortLabels = {
   bug: supportsLabels.bug,

@@ -2916,6 +2916,7 @@
         "@forge/table-pagination",
         "@forge/table-sort",
         "@forge/native-select",
+        "@forge/dropdown-menu",
         "@forge/action-toast",
         "@forge/optimistic-action",
         "@forge/icon-tooltip",

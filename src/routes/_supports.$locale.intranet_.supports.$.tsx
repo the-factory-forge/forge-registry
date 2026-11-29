@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { SUPPORT_DEFAULT_SORT, supportSortSchema } from "@/components/plugins/supports/schema";
+import {
+  SUPPORT_DEFAULT_SORT,
+  supportSortSchema,
+  supportStatusSchema,
+} from "@/components/plugins/supports/schema";
 import { initialSortDirection } from "@/components/utils/table-sort-state";
 import { showroomHead } from "@/showroom/seo";
 import { SupportsPreview } from "@/showroom/supports-preview";
@@ -23,6 +27,7 @@ export const Route = createFileRoute("/_supports/$locale/intranet_/supports/$")(
         Number(input.page) <= 1000000
           ? String(Number(input.page))
           : undefined,
+      status: supportStatusSchema.safeParse(input.status).data,
       sort: sort?.field,
       direction: sort?.direction,
     };

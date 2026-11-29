@@ -79,10 +79,11 @@ export function createSupportsMock() {
   }
   const client: SupportsClient = {
     async list(input) {
-      const { search, page, sort } = supportQuerySchema.parse(input);
+      const { search, status, page, sort } = supportQuerySchema.parse(input);
       const value = (ticket: SupportTicket) =>
         sort.field === "author" ? ticket.author.name : ticket[sort.field];
       const found = tickets
+        .filter((entry) => !status || entry.status === status)
         .filter((entry) =>
           `${entry.title} ${entry.description}`.toLowerCase().includes(search.toLowerCase()),
         )

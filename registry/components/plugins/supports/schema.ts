@@ -47,6 +47,7 @@ export const SUPPORT_DEFAULT_SORT = {
   direction: "desc",
 } as const satisfies SupportSort;
 export const supportQuerySchema = z.object({
+  status: supportStatusSchema.optional(),
   search: z.string().trim().max(250).default(""),
   page: z.number().int().min(1).max(1000000).default(1),
   sort: supportSortSchema.default(SUPPORT_DEFAULT_SORT),

@@ -188,7 +188,7 @@ await test("support sorting restores the selected field, direction and rows acro
   };
   await page.goto(`${queue}?search=website&page=2&keep=notes#queue`);
   await view("Updated", "descending", "Website review 22");
-  assert.deepEqual(await page.locator("thead button").allTextContents(), [
+  assert.deepEqual(await page.locator("thead button").allInnerTexts(), [
     "Title",
     "Status",
     "Created by",
@@ -256,6 +256,86 @@ await test("support sorting restores the selected field, direction and rows acro
   await view("Title", "ascending", "Change the contact page layout");
   await page.goto(`${queue}?sort=updatedAt&direction=desc`);
   await view("Updated", "descending", "Contact form confirmation is missing");
+});
+
+await test("support status filter reveals the colored label and restores the filtered queue from the URL", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const queue = `${base}/en/intranet/supports`;
+  const filter = page.getByRole("button", { name: /^Filter by status/ });
+  const option = (name) => page.getByRole("menuitemradio", { name, exact: true });
+  const color = (element) => element.evaluate((node) => getComputedStyle(node).color);
+  const labels = filter.locator("span[aria-hidden]");
+  const visibleLabels = () =>
+    labels.evaluateAll(async (elements) => {
+      await Promise.all(
+        elements.flatMap((element) =>
+          element.getAnimations().map((animation) => animation.finished),
+        ),
+      );
+      return elements
+        .filter((element) => element.getBoundingClientRect().width > 0)
+        .map((element) => element.textContent);
+    });
+  const expectStatus = async (name, total) => {
+    await page.getByRole("button", { name: `Filter by status: ${name}`, exact: true }).waitFor();
+    await page.getByText(`${total} tickets`, { exact: true }).waitFor();
+    const badges = page.locator("tbody tr td:nth-child(2) span");
+    assert.deepEqual(await badges.allTextContents(), Array(Math.min(total, 20)).fill(name));
+    assert.deepEqual(await visibleLabels(), [name]);
+    assert.equal(await color(labels.filter({ hasText: name })), await color(badges.first()));
+    assert.equal(await color(filter.locator("svg")), await color(badges.first()));
+    const url = new URL(page.url());
+    assert.equal(url.searchParams.get("status"), name.toLowerCase());
+    assert.equal(url.searchParams.get("search"), "website");
+    assert.equal(url.searchParams.get("sort"), "updatedAt");
+    assert.equal(url.searchParams.get("keep"), "notes");
+    assert(!url.searchParams.has("page"));
+    assert.equal(url.hash, "#queue");
+  };
+  await page.goto(
+    `${queue}?search=website&sort=updatedAt&direction=desc&page=2&status=unknown&keep=notes#queue`,
+  );
+  await page.getByRole("button", { name: "Filter by status", exact: true }).waitFor();
+  assert.deepEqual(await visibleLabels(), []);
+  assert.equal((await filter.boundingBox()).width, 32);
+  await filter.press("Enter");
+  assert.equal(await option("All statuses").getAttribute("aria-checked"), "true");
+  await option("Closed").press("Enter");
+  await expectStatus("Closed", 1);
+  assert.equal(
+    await labels.first().evaluate((element) => getComputedStyle(element).transitionDuration),
+    "0.15s",
+  );
+  await page.reload();
+  await expectStatus("Closed", 1);
+  await page.setViewportSize({ width: 390, height: 840 });
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await filter.click();
+  assert.equal(await option("Closed").getAttribute("aria-checked"), "true");
+  await option("Canceled").click();
+  await expectStatus("Canceled", 1);
+  await page.goBack();
+  await expectStatus("Closed", 1);
+  await page.goForward();
+  await expectStatus("Canceled", 1);
+  await filter.click();
+  await option("Open").click();
+  await expectStatus("Open", 20);
+  await filter.click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await option("All statuses").click();
+  await page.getByRole("button", { name: "Filter by status", exact: true }).waitFor();
+  assert.equal(
+    await labels.first().evaluate((element) => getComputedStyle(element).transitionDuration),
+    "0s",
+  );
+  assert.deepEqual(await visibleLabels(), []);
+  assert.equal((await filter.boundingBox()).width, 40);
+  await page.getByText("22 tickets", { exact: true }).waitFor();
+  assert(!new URL(page.url()).searchParams.has("status"));
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 });
 
 await test("support navigation, URL history, validation and pending dialog guards", async (t) => {
