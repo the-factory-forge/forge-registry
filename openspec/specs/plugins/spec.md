@@ -3196,6 +3196,15 @@ the server companion’s administrator-managed website model connection.
 - **AND** mobile users can switch between history and chat without changing the selected chat
 - **AND** labels, keyboard controls, both themes and narrow layouts remain usable
 
+#### Scenario: Adding files and web search to a message
+
+- **WHEN** staff open the composer’s plus menu in an available operation
+- **THEN** Photos & files opens the local file picker and From Drive opens the installed Forge Drive picker
+- **AND** both sources preserve the private staging, crop, retry and attachment limits
+- **AND** an operation with a search adapter offers Web Search for the current draft
+- **AND** sending searches the submitted text and gives the model the results without forwarding private files to the search provider
+- **AND** ordinary messages do not start web searches and retrying a turn reuses its saved results
+
 #### Scenario: Scrolling a wide conversation
 
 - **WHEN** staff use the wheel over either side of a long conversation panel

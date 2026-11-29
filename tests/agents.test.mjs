@@ -37,6 +37,56 @@ await test("reads execute directly and runtime history comes exclusively from th
     ),
   );
 });
+await test("explicit web search sends only the query and resumes from the saved result", async () => {
+  const f = fixture();
+  const chat = await f.create();
+  await rejects(send(f.client, chat.id, "local news", { webSearch: true }), "NOT_CONFIGURED");
+  assert.equal((await f.client.get(chat.id)).messages.length, 0);
+  const queries = [];
+  const hits = [{ title: "News bulletin", url: "https://example.org/", snippet: "Sample result" }];
+  f.operation.searchWeb = async (context, query, signal) => {
+    assert.equal(context, "staff");
+    assert.equal(signal.aborted, false);
+    queries.push(query);
+    if (queries.length === 1) throw new Error("offline");
+    return hits;
+  };
+  assert.equal((await f.client.operations())[0].supportsWebSearch, true);
+  await rejects(send(f.client, chat.id, "", { webSearch: true }), "INVALID");
+  await rejects(send(f.client, chat.id, "local news", { webSearch: true }), "RUNTIME");
+  const requestId = randomUUID();
+  const result = await send(f.client, chat.id, "", { resume: true, requestId });
+  assert.equal(result.chat.messages[0].webSearch, true);
+  const tool = f.state.runtimeInputs[0].messages.at(-1);
+  assert.equal(tool.role, "tool");
+  assert.equal(tool.tool.name, "web_search");
+  assert.deepEqual(JSON.parse(tool.text), hits);
+  await send(f.client, chat.id, "", { resume: true, requestId });
+  await send(f.client, chat.id, "read");
+  assert.deepEqual(queries, ["local news", "local news"]);
+});
+await test("a model failure after web search reuses the recorded sources on retry", async () => {
+  let attempts = 0;
+  const f = fixture({
+    runtime: {
+      async *stream({ messages }) {
+        assert.equal(messages.at(-1).tool.name, "web_search");
+        if (++attempts === 1) throw new Error("offline");
+        yield { type: "text", text: "Recovered." };
+      },
+    },
+  });
+  let searches = 0;
+  f.operation.searchWeb = async () => {
+    searches++;
+    return [];
+  };
+  const chat = await f.create();
+  await rejects(send(f.client, chat.id, "today", { webSearch: true }), "RUNTIME");
+  const { chat: saved } = await send(f.client, chat.id, "", { resume: true });
+  assert.equal(saved.messages.at(-1).text, "Recovered.");
+  assert.equal(searches, 1);
+});
 await test("the selected page locale supplies a default without overriding user language", async () => {
   for (const locale of ["fr", "en", "de", "it", "fr-CH"]) {
     for (const text of ["test", "salut", "trololo", "Please reply in English"]) {

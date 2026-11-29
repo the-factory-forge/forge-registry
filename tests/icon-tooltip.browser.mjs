@@ -137,7 +137,6 @@ void test("responsive controls dismiss their icon hint when the label becomes vi
   page.setDefaultTimeout(10000);
   for (const [path, name, label, breakpoint] of [
     ["/table-pagination", "Search registry", "Search registry (⌘K / Ctrl+K)", 1024],
-    ["/en/agents?operation=blogs", "Attach file", "Attach file", 640],
     ["/en/admin/menus", "Settings", "Settings", 640],
   ]) {
     await page.setViewportSize({ width: breakpoint - 1, height: 900 });

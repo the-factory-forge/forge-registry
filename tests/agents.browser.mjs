@@ -146,9 +146,12 @@ await test("Agents: file cropping, approved previews, mobile themes and deletion
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
     return [...new Uint8Array(await blob.arrayBuffer())];
   });
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: Buffer.from(bytes) });
+  await page.getByRole("button", { name: "Add files or tools" }).click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("menuitem", { name: /Photos & files.*Upload from computer/ }).click();
+  await (
+    await chooser
+  ).setFiles({ name: "cover.png", mimeType: "image/png", buffer: Buffer.from(bytes) });
   await page.getByRole("dialog", { name: "Crop image", exact: true }).waitFor();
   await page.getByRole("button", { name: "Use image", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
@@ -202,6 +205,49 @@ await test("Agents: file cropping, approved previews, mobile themes and deletion
   const dialog = page.getByRole("dialog", { name: "Delete this conversation?", exact: true });
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("textbox", { name: "Message", exact: true }).waitFor();
+});
+await test("Agents: the plus menu stages a Forge Drive file and searches only the selected message", async (t) => {
+  const context = await browser.newContext();
+  t.after(() => context.close());
+  const page = await context.newPage();
+  await page.goto(`${baseURL}/en/agents?operation=projects`);
+  const add = page.getByRole("button", { name: "Add files or tools" });
+  const message = page.getByRole("textbox", { name: "Message", exact: true });
+  await message.fill("Local news");
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await add.press("Enter");
+    const menu = page.getByRole("menu");
+    for (const description of [
+      "Upload from computer",
+      "Browse and search your files",
+      "Find real-time news and info",
+    ]) {
+      await menu.getByText(description, { exact: true }).waitFor();
+    }
+    const bounds = await menu.boundingBox();
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "hidden" });
+  }
+  await add.click();
+  await page.getByRole("menuitemcheckbox", { name: /Web Search/ }).click();
+  await page.getByRole("button", { name: "Web Search", pressed: true }).waitFor();
+  await add.click();
+  await page.getByRole("menuitem", { name: /From Drive/ }).click();
+  const drive = page.getByRole("dialog", { name: "From Drive" });
+  await drive.getByRole("button", { name: "Customer portal", exact: true }).click();
+  await drive.getByRole("searchbox", { name: "Search this folder" }).fill("design");
+  await drive.getByRole("button", { name: "Annual report.txt" }).waitFor({ state: "hidden" });
+  await drive.getByRole("button", { name: "Design brief.txt" }).click();
+  await page.getByRole("list", { name: "Attachments" }).getByText("Design brief.txt").waitFor();
+  assert.equal(await message.inputValue(), "Local news");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByText(/Demo web search for.*Example news bulletin/).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Web Search", pressed: true }).count(), 0);
+  await message.fill("list");
+  await message.press("Enter");
+  await page.getByText(/The sample record is.*No records were changed/).waitFor();
 });
 await test("Agents: deletion errors stay inside the confirmation dialog", async (t) => {
   const context = await browser.newContext();

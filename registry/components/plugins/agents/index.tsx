@@ -6,6 +6,7 @@ import {
   DownloadIcon,
   EyeIcon,
   EyeOffIcon,
+  GlobeIcon,
   LinkIcon,
   PanelLeftIcon,
   PaperclipIcon,
@@ -31,6 +32,13 @@ import {
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+} from "@/components/dropdown-menu";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { ImageCropDialog, type ImageCropLabels } from "@/components/image-crop";
 import { Link } from "@/components/link";
@@ -54,7 +62,6 @@ import { safeAgentResultHref } from "@/components/plugins/agents/types";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { pluginIcons } from "@/components/utils/plugin-icons";
-import { useMediaQuery } from "@/components/utils/use-media-query";
 
 export type * from "@/components/plugins/agents/types";
 export { AgentsError } from "@/components/plugins/agents/types";
@@ -92,6 +99,8 @@ export interface AgentsPageProps {
     conversationId: string | null;
   }) => void;
   labels?: Partial<AgentsLabels>;
+  /** Render the installed Drive picker with a callback for the selected private file. */
+  drivePicker?: React.ComponentType<{ onPick: (file: File) => void }>;
   cropLabels?: Partial<ImageCropLabels>;
   className?: string;
 }
@@ -130,8 +139,22 @@ export function AgentsPage(props: AgentsPageProps) {
 }
 type AgentDrafts = Record<
   string,
-  { text: string; attachments: AgentAttachment[]; requestId?: string; queued?: "send" | File }
+  {
+    text: string;
+    attachments: AgentAttachment[];
+    webSearch?: boolean;
+    requestId?: string;
+    queued?: "send" | File;
+  }
 >;
+function MenuChoice({ title, description }: { title: string; description: string }) {
+  return (
+    <span className="flex min-w-0 flex-col gap-x-3 sm:flex-row sm:flex-wrap sm:items-baseline">
+      <span className="font-medium">{title}</span>
+      <span className="text-muted-foreground">{description}</span>
+    </span>
+  );
+}
 function OperationIcon({ id }: { id: string }) {
   const Icon = Object.hasOwn(pluginIcons, id)
     ? pluginIcons[id as keyof typeof pluginIcons]
@@ -767,6 +790,7 @@ function AgentsContent({
   onSelectionChange,
   labels: overrides,
   cropLabels,
+  drivePicker: DrivePicker,
   className,
   drafts,
   setDrafts,
@@ -789,7 +813,9 @@ function AgentsContent({
   const labels = { ...agentsLabels, ...overrides };
   const notify = useActionToast();
   const uid = `factory-agents-${useId()}`;
-  const attachLabelVisible = useMediaQuery("(min-width: 40rem)");
+  const addTrigger = useRef<HTMLButtonElement>(null);
+  const [driveOpen, setDriveOpen] = useState(false);
+  const focusMessage = useRef(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [today] = useState(() => {
     const date = new Date();
@@ -823,6 +849,7 @@ function AgentsContent({
     setWasActive(active);
     if (!active) {
       setCrop(null);
+      setDriveOpen(false);
       setDeleting(null);
     }
   }
@@ -840,6 +867,9 @@ function AgentsContent({
   const waiting = conversation?.actions.some(
     (action) => action.status === "pending" || action.status === "unresolved",
   );
+  const webSearch = !!operation?.supportsWebSearch && !!draft.webSearch;
+  const canSend = !!draft.text.trim() || (!webSearch && draft.attachments.length > 0);
+  const filesFull = draft.attachments.length >= 10;
   const imageCrop = operation?.attachmentOptions?.[Number(attachmentOption)]?.crop;
   const updateDraft = (value: Partial<typeof draft>) =>
     setDrafts((current) => ({
@@ -935,7 +965,7 @@ function AgentsContent({
   }
   async function send(resume = false) {
     if (externalGeneration?.running) return;
-    if (blocked || waiting || (!resume && !draft.text.trim() && !draft.attachments.length)) return;
+    if (blocked || waiting || (!resume && !canSend)) return;
     if (!conversationId) {
       if (operation && !resume) await run((request) => createConversation(request, "send"));
       return;
@@ -956,6 +986,7 @@ function AgentsContent({
             requestId,
             text: resume ? "" : submitted.text,
             attachmentIds: resume ? [] : submitted.attachments.map((file) => file.id),
+            ...(webSearch && !resume && { webSearch: true }),
             resume,
           },
           abort.signal,
@@ -964,7 +995,7 @@ function AgentsContent({
           if (event.type === "text") setStream((text) => text + event.text);
           else {
             setConversation(event.conversation);
-            if (!resume) updateDraft({ text: "", attachments: [] });
+            if (!resume) updateDraft({ text: "", attachments: [], webSearch: false });
           }
         }
       } finally {
@@ -999,6 +1030,11 @@ function AgentsContent({
       }
     });
     if (propagate && uploadError) throw uploadError;
+  }
+  function selectFile(file: File) {
+    if (!operation || blocked || waiting || filesFull) return;
+    if (file.type.startsWith("image/") && imageCrop) setCrop(file);
+    else void upload(file);
   }
   // URL selection remounts the chat; consume the submitted draft after it loads.
   useEffect(() => {
@@ -1250,6 +1286,12 @@ function AgentsContent({
                         "rounded-tl-xl rounded-tr-sm border-transparent bg-primary/15 text-foreground",
                     )}
                   >
+                    {entry.webSearch && (
+                      <span className="flex items-center gap-1.5 text-xs font-medium">
+                        <GlobeIcon aria-hidden="true" className="size-3.5" />
+                        {labels.webSearch}
+                      </span>
+                    )}
                     {entry.role === "tool" ? (
                       <details>
                         <summary className="cursor-pointer text-sm focus-visible:outline-2 focus-visible:outline-ring">
@@ -1382,7 +1424,7 @@ function AgentsContent({
                 field,
                 "max-h-[min(12rem,25dvh)] resize-y border-0 bg-transparent px-1 leading-6 focus-visible:outline-none [@media(max-height:600px)]:h-10",
               )}
-              placeholder={labels.placeholder}
+              placeholder={webSearch ? labels.searchPlaceholder : labels.placeholder}
               disabled={!operation || blocked || waiting}
               value={draft.text}
               onChange={(event) => updateDraft({ text: event.target.value })}
@@ -1399,12 +1441,7 @@ function AgentsContent({
                 )
                   return;
                 event.preventDefault();
-                if (
-                  !event.repeat &&
-                  !blocked &&
-                  !waiting &&
-                  (draft.text.trim() || draft.attachments.length)
-                )
+                if (!event.repeat && !blocked && !waiting && canSend)
                   event.currentTarget.form?.requestSubmit();
               }}
             />
@@ -1450,17 +1487,90 @@ function AgentsContent({
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex max-w-full flex-wrap items-center gap-2">
-                <IconTooltip label={labels.attach} disabled={attachLabelVisible}>
-                  <Button
-                    className="py-2"
-                    aria-label={labels.attach}
-                    disabled={!operation || blocked || !!waiting || draft.attachments.length >= 10}
-                    onClick={() => picker.current?.click()}
+                <DropdownMenu>
+                  <IconTooltip label={labels.add}>
+                    <DropdownMenuTrigger
+                      ref={addTrigger}
+                      aria-label={labels.add}
+                      disabled={!operation || blocked || !!waiting}
+                      className={cn(
+                        buttonStyles("outline", "icon"),
+                        "rounded-full data-popup-open:bg-primary data-popup-open:text-primary-foreground",
+                      )}
+                    >
+                      <PlusIcon aria-hidden="true" className="size-4" />
+                    </DropdownMenuTrigger>
+                  </IconTooltip>
+                  <DropdownMenuContent
+                    side="top"
+                    sideOffset={8}
+                    className="w-max max-w-[min(30rem,calc(100vw-1rem))] border border-border p-1.5"
+                    finalFocus={() => {
+                      if (focusMessage.current) {
+                        focusMessage.current = false;
+                        return composer.current;
+                      }
+                      return !driveOpen;
+                    }}
                   >
-                    <PaperclipIcon aria-hidden="true" className="size-4" />
-                    <span className="hidden sm:inline">{labels.attach}</span>
+                    <DropdownMenuItem
+                      className="gap-3 px-3 py-2"
+                      disabled={filesFull}
+                      onClick={() => picker.current?.click()}
+                    >
+                      <PaperclipIcon aria-hidden="true" />
+                      <MenuChoice
+                        title={labels.photosAndFiles}
+                        description={labels.uploadDescription}
+                      />
+                    </DropdownMenuItem>
+                    {DrivePicker && (
+                      <DropdownMenuItem
+                        className="gap-3 px-3 py-2"
+                        disabled={filesFull}
+                        onClick={() => setDriveOpen(true)}
+                      >
+                        <pluginIcons.drive aria-hidden="true" className="size-4 shrink-0" />
+                        <MenuChoice
+                          title={labels.fromDrive}
+                          description={labels.driveDescription}
+                        />
+                      </DropdownMenuItem>
+                    )}
+                    {operation?.supportsWebSearch && (
+                      <DropdownMenuCheckboxItem
+                        className="gap-3 py-2 pl-3"
+                        checked={webSearch}
+                        closeOnClick
+                        onCheckedChange={(checked) => {
+                          focusMessage.current = true;
+                          updateDraft({ webSearch: checked });
+                        }}
+                      >
+                        <GlobeIcon aria-hidden="true" className="size-4 shrink-0" />
+                        <MenuChoice
+                          title={labels.webSearch}
+                          description={labels.webSearchDescription}
+                        />
+                      </DropdownMenuCheckboxItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                {webSearch && (
+                  <Button
+                    aria-pressed="true"
+                    disabled={blocked || !!waiting}
+                    className="rounded-full border-primary bg-primary/10 text-primary"
+                    onClick={() => {
+                      updateDraft({ webSearch: false });
+                      composer.current?.focus();
+                    }}
+                  >
+                    <GlobeIcon aria-hidden="true" />
+                    {labels.webSearch}
+                    <XIcon aria-hidden="true" />
                   </Button>
-                </IconTooltip>
+                )}
                 <input
                   ref={picker}
                   type="file"
@@ -1469,9 +1579,7 @@ function AgentsContent({
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     event.target.value = "";
-                    if (!file) return;
-                    if (file.type.startsWith("image/") && imageCrop) setCrop(file);
-                    else void upload(file);
+                    if (file) selectFile(file);
                   }}
                 />
                 {operation?.attachmentOptions && operation.attachmentOptions.length > 1 && (
@@ -1524,7 +1632,7 @@ function AgentsContent({
                       blocked ||
                       !!externalGeneration?.running ||
                       !!waiting ||
-                      (!draft.text.trim() && !draft.attachments.length)
+                      !canSend
                     }
                   >
                     <SendHorizontalIcon aria-hidden="true" className="size-4" />
@@ -1536,6 +1644,37 @@ function AgentsContent({
           </form>
         </div>
       </div>
+      {active && DrivePicker && (
+        <Dialog.Root open={driveOpen} onOpenChange={setDriveOpen}>
+          <Dialog.Portal>
+            <Dialog.Backdrop className="fixed inset-0 z-50 bg-dark/50" />
+            <Dialog.Popup
+              finalFocus={addTrigger}
+              className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-border bg-popover p-5 text-popover-foreground"
+            >
+              <header className="mb-4 flex items-center justify-between gap-3">
+                <Dialog.Title className="text-lg font-semibold">{labels.fromDrive}</Dialog.Title>
+                <IconTooltip label={labels.close}>
+                  <Dialog.Close
+                    aria-label={labels.close}
+                    className={buttonStyles("secondary", "icon")}
+                  >
+                    <XIcon aria-hidden="true" />
+                  </Dialog.Close>
+                </IconTooltip>
+              </header>
+              {driveOpen && (
+                <DrivePicker
+                  onPick={(file) => {
+                    setDriveOpen(false);
+                    selectFile(file);
+                  }}
+                />
+              )}
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
       {active && crop && imageCrop && (
         <ImageCropDialog
           file={crop}

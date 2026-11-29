@@ -48,7 +48,17 @@ const sendInput = z.object({
     })
     .optional(),
   resume: z.boolean().default(false),
+  webSearch: z.boolean().default(false),
 });
+const searchResults = z
+  .array(
+    z.object({
+      title: z.string().min(1).max(500),
+      url: z.url({ protocol: /^https?$/ }).max(2048),
+      snippet: z.string().max(4000),
+    }),
+  )
+  .max(20);
 const attachmentInput = z.object({
   conversationId: id,
   name: z.string().min(1).max(250),
@@ -73,12 +83,13 @@ function publicConversation(record: AgentRecord): AgentConversation {
     operationId: record.operationId,
     title: record.title,
     updatedAt: record.updatedAt,
-    messages: record.messages.map(({ id, role, text, attachments, download }) => ({
+    messages: record.messages.map(({ id, role, text, attachments, download, webSearch }) => ({
       id,
       role,
       text,
       attachments,
       download,
+      ...(webSearch && { webSearch }),
     })),
     actions: record.actions.map(({ id, messageId, preview, status, result, resultHref }) => ({
       id,
@@ -243,11 +254,18 @@ export function createAgentsService<Context>(options: AgentsServiceOptions<Conte
       if (record.actions.some((action) => action.status === "unresolved"))
         throw new AgentsError("UNRESOLVED");
       if (record.requests.length >= 1000) throw new AgentsError("LIMIT");
+      if (input.webSearch) {
+        if (input.resume || !input.text) throw new AgentsError("INVALID");
+        if (!operation.searchWeb) throw new AgentsError("NOT_CONFIGURED");
+      }
       if (input.resume) {
         if (!record.canResume || input.text || attachments.length) throw new AgentsError("INVALID");
       } else {
         if (!input.text && !attachments.length) throw new AgentsError("INVALID");
-        record.messages.push(message("user", input.text, attachments));
+        record.messages.push({
+          ...message("user", input.text, attachments),
+          ...(input.webSearch && { webSearch: true }),
+        });
         if (record.messages.length === 1)
           record.title = input.text.slice(0, 80) || attachments[0].name;
       }
@@ -280,7 +298,21 @@ export function createAgentsService<Context>(options: AgentsServiceOptions<Conte
       });
     };
     try {
-      yield { type: "conversation", conversation: await get(context, conversationId) };
+      const conversation = await get(context, conversationId);
+      yield { type: "conversation", conversation };
+      const last = conversation.messages.at(-1);
+      if (last?.role === "user" && last.webSearch) {
+        await checkRun();
+        if (!operation.searchWeb) throw new AgentsError("NOT_CONFIGURED");
+        const results = searchResults.parse(await operation.searchWeb(context, last.text, signal));
+        await checkRun();
+        await change(conversationId, ownerId, (record) => {
+          if (record.run?.id !== runId) throw new AgentsError("BUSY");
+          const entry = message("tool", toolResult(results));
+          entry.tool = { callId: randomUUID(), name: "web_search", input: { query: last.text } };
+          record.messages.push(entry);
+        });
+      }
       for (let step = 0; step < 12; step++) {
         const record = await checkRun();
         let called = false;
@@ -624,6 +656,7 @@ export function createAgentsService<Context>(options: AgentsServiceOptions<Conte
                     label: operation.label,
                     description: operation.description,
                     attachmentOptions: operation.attachmentOptions,
+                    ...(operation.searchWeb && { supportsWebSearch: true }),
                   }
                 : null,
             ),

@@ -2592,6 +2592,7 @@
       "registryDependencies": [
         "@forge/destructive-action",
         "@forge/action-toast",
+        "@forge/dropdown-menu",
         "@forge/icon-tooltip",
         "@forge/image-crop",
         "@forge/loading-indicator",
@@ -2801,6 +2802,26 @@
           "path": "registry/components/connectors/agents-projects/server/index.ts",
           "type": "registry:component",
           "target": "@components/connectors/agents-projects/server/index.ts"
+        }
+      ]
+    },
+    {
+      "name": "agents-drive",
+      "type": "registry:component",
+      "title": "Agents–Drive file picker",
+      "description": "Browse and search authorized Forge Drive folders to attach a file to a chat.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "@forge/drive",
+        "@forge/buttons",
+        "@forge/table-search",
+        "@forge/table-pagination"
+      ],
+      "files": [
+        {
+          "path": "registry/components/connectors/agents-drive/index.tsx",
+          "type": "registry:component",
+          "target": "@components/connectors/agents-drive/index.tsx"
         }
       ]
     },

@@ -16,7 +16,7 @@ pnpm dlx shadcn@4.22.1 add @forge/agents @forge/agents-server @forge/agents-blog
 ```
 
 Install only the required connectors. Neither Agents item installs the
-business plugins automatically. Connectors are server-only source; their
+business plugins automatically. The operation connectors are server-only source; their
 dependencies include the existing plugin contracts and service schemas.
 
 | Connector                     | Factory                             | Host integration                                                                                                                                                   |
@@ -80,8 +80,7 @@ budget, rate limits, request timeouts and model selection stay in the host.
 `AgentsClient` is the browser's authenticated transport contract. Bind its
 operations/list/create/get/remove/decide methods to host endpoints. Stream `send`
 events over the host's streaming transport and forward cancellation. The service
-accepts only user text, attachment references, a request ID, an optional interface locale and an optional resume
-flag. It builds history from the database; submitted assistant/system messages or
+accepts only user text, attachment references, a request ID and optional locale, web search and resume fields. It builds history from the database; submitted assistant/system messages or
 replacement action arguments cannot establish authority. Keep provider errors
 and credentials out of public responses.
 
@@ -241,6 +240,23 @@ These shortcuts never approve an agent proposal. One New conversation action ope
 an unsaved draft, retains drafts for each operation and is disabled in an unsaved chat.
 Explicit file selection may create a chat to stage private attachments before
 its first message, preserving the typed draft through upload and crop recovery.
+The **+** menu offers **Photos & files** for local uploads. To add **From Drive**,
+install `@forge/agents-drive` and pass
+`drivePicker={({ onPick }) => <AgentDrivePicker client={driveClient} onPick={onPick} />}`
+to `AgentsPage`. Import the picker from `@/components/connectors/agents-drive`.
+Use the authenticated Forge Drive client for listing and download. The selected
+file follows the local crop and private staging flow. Set the picker's optional
+`maxFileBytes` to the host's attachment limit (default 25 MiB).
+
+For **Web Search**, supply `searchWeb(context, query, signal)` on each server
+operation that may use the host's search provider. Forward the browser's
+`webSearch: true` on the selected send. Only the submitted message text goes
+to the search adapter. Authorize the lookup, honor cancellation and return up to
+20 results with `title` (500 characters), HTTP(S) `url` (2,048 characters)
+and `snippet` (4,000 characters). The service records the results as tool output
+before calling the model. A continuation reuses saved results. Later messages
+use ordinary chat until staff select Web Search again.
+
 A conversation's operation cannot be changed. Its plugin icon identifies each
 chat in the history. Selecting an operation in an empty chat never changes a saved
 conversation's operation. Message text, files, credentials and approval payloads never belong in

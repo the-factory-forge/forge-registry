@@ -7,6 +7,7 @@ import {
   type AgentModelSettings,
   type AgentsSettingsClient,
 } from "@/components/plugins/agents/types";
+import { createDriveMock } from "@/showroom/drive-mock";
 
 const operations: AgentOperation[] = [
   "Blogs",
@@ -19,10 +20,12 @@ const operations: AgentOperation[] = [
 ].map((label) => ({
   id: label.toLowerCase(),
   label,
+  supportsWebSearch: true,
   description: `Work with ${label.toLowerCase()}.`,
 }));
 operations.push({
   id: "review",
+  supportsWebSearch: true,
   label: "Example workflow",
   description: "A host-defined operation can combine selected plugin tools.",
 });
@@ -70,6 +73,22 @@ function fileStorage(id: string, value?: Blob | null): Promise<Blob | undefined>
   });
 }
 export function createAgentsMock(basePath = "/en/agents") {
+  const driveMock = createDriveMock();
+  const capabilities = {
+    download: true,
+    upload: false,
+    rename: false,
+    createFolder: false,
+    delete: false,
+  };
+  const drive = driveMock.client(
+    [
+      { scope: { type: "workspace", id: "handbook" }, name: "Team handbook", capabilities },
+      { scope: { type: "project", id: "portal" }, name: "Customer portal", capabilities },
+    ],
+    false,
+    "ready",
+  );
   let state: State | null = null;
   let settings = { fail: false, readOnly: false };
   const requests = new Set<string>();
@@ -151,6 +170,7 @@ export function createAgentsMock(basePath = "/en/agents") {
         chat.messages.push({
           id: crypto.randomUUID(),
           role: "user",
+          ...(input.webSearch && { webSearch: true }),
           text: input.text,
           attachments,
         });
@@ -169,12 +189,30 @@ export function createAgentsMock(basePath = "/en/agents") {
       };
       try {
         if (settings.fail) throw new AgentsError("RUNTIME");
+        const searchMessage = chat.messages.filter((message) => message.role === "user").at(-1);
+        const searching = !!searchMessage?.webSearch;
+        if (searching && chat.messages.at(-1)?.id === searchMessage.id) {
+          chat.messages.push({
+            id: crypto.randomUUID(),
+            role: "tool",
+            attachments: [],
+            text: JSON.stringify([
+              {
+                title: "Example news bulletin",
+                url: "https://example.org/",
+                snippet: "Sample result for the showroom.",
+              },
+            ]),
+          });
+        }
         const reading = /^list\b|^show\b/i.test(input.text);
-        const text = input.resume
-          ? "The previous decision is saved. What would you like to do next?"
-          : reading
-            ? `The sample record is “${load().names[chat.operationId] ?? "Sample record"}”. No records were changed.`
-            : "Review the proposed change below. The sample record changes only after you approve.";
+        const text = searching
+          ? `Demo web search for “${searchMessage.text}”. Sample result: Example news bulletin.`
+          : input.resume
+            ? "The previous decision is saved. What would you like to do next?"
+            : reading
+              ? `The sample record is “${load().names[chat.operationId] ?? "Sample record"}”. No records were changed.`
+              : "Review the proposed change below. The sample record changes only after you approve.";
         if (load().connection) {
           answer.text = `Demo model: ${load().connection!.model}. `;
           yield { type: "text", text: answer.text };
@@ -188,7 +226,7 @@ export function createAgentsMock(basePath = "/en/agents") {
           save();
           yield { type: "text", text: part };
         }
-        if (!input.resume && !reading) {
+        if (!input.resume && !reading && !searching) {
           if (settings.readOnly) throw new AgentsError("FORBIDDEN");
           chat.actions.push({
             id: crypto.randomUUID(),
@@ -289,6 +327,7 @@ export function createAgentsMock(basePath = "/en/agents") {
   };
   return {
     client,
+    drive,
     settings: modelSettings,
     async record(id: string) {
       const operation = operations.find((operation) => operation.id === id);

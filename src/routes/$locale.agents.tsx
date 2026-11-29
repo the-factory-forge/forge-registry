@@ -5,6 +5,7 @@ import { z } from "zod";
 import { BackArrow, backLinkClass, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { createAgentConversationsOperation } from "@/components/connectors/agents-conversations/server";
+import { AgentDrivePicker } from "@/components/connectors/agents-drive";
 import { AgentsPage } from "@/components/plugins/agents";
 import { createAgentsMock } from "@/showroom/agents-mock";
 import { McpDemoSettings } from "@/showroom/mcp-demo-settings";
@@ -105,6 +106,7 @@ function AgentsPreview() {
           <AgentsPage
             className="h-[calc(100dvh-8rem)]"
             refreshVersion={revision}
+            drivePicker={({ onPick }) => <AgentDrivePicker client={mock.drive} onPick={onPick} />}
             client={mock.client}
             settings={readOnly ? undefined : mock.settings}
             connectionSettings={<McpDemoSettings simulated={!import.meta.env.DEV} />}

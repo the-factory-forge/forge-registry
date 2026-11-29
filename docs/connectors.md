@@ -49,6 +49,11 @@ TC Bexio connection or deployed project's storage.
 
 ## Agents connectors
 
+The optional `agents-drive` browser picker connects the Agents composer to Forge
+Drive. Staff browse permitted spaces and folders, search by name and select a
+file for private attachment staging. The [Agents showroom](https://registry.the-corner.swiss/en/agents)
+demonstrates it alongside uploads and web search.
+
 The eight `agents-{plugin}-server` items connect Agents to existing Blogs,
 Employees, Customers, Projects, Drive, Menus, Reservations and Supports services.
 `agents-conversations-server` separately exposes the current user's private

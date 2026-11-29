@@ -2,6 +2,7 @@ export interface AgentOperation {
   id: string;
   label: string;
   description: string;
+  supportsWebSearch?: boolean;
   attachmentOptions?: { label: string; crop?: { width: number; height: number } }[];
 }
 export type AgentModelProvider = "openai" | "anthropic" | "deepseek";
@@ -29,6 +30,8 @@ export interface AgentAttachment {
 export interface AgentMessage {
   id: string;
   role: "user" | "assistant" | "tool";
+  /** This user message is also the explicit public web search query. */
+  webSearch?: boolean;
   text: string;
   attachments: AgentAttachment[];
   download?: boolean;
@@ -91,6 +94,7 @@ export interface AgentsClient {
       text: string;
       attachmentIds: string[];
       resume?: boolean;
+      webSearch?: boolean;
       /** Selected host interface language, used when the user’s language is unclear. */
       locale?: string;
     },

@@ -57,6 +57,12 @@ export type AgentTool<Context> = {
 );
 export interface AgentServerOperation<Context> extends AgentOperation {
   instructions: string;
+  /** Use the authorized host search provider for an explicitly submitted query. */
+  searchWeb?(
+    context: Context,
+    query: string,
+    signal: AbortSignal,
+  ): Promise<{ title: string; url: string; snippet: string }[]>;
   authorize(context: Context): Promise<boolean>;
   tools: readonly AgentTool<Context>[];
 }
