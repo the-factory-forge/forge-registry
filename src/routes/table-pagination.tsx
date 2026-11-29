@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { useActionToast } from "@/components/action-toast";
 import { Button, IconButton } from "@/components/buttons";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { NativeSelect } from "@/components/native-select";
 import { blogDefaultSort } from "@/components/plugins/blogs/types";
 import { inputClass, outlineButtonClass } from "@/components/plugins/blogs/ui";
@@ -212,9 +213,13 @@ function TablePaginationExample() {
             className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
             aria-label="Scrollable blog posts"
           >
-            <table className={cn(tableClass, "min-w-[56rem]")}>
-              <thead>
-                <tr className={tableRowClass}>
+            <DataTable
+              className={cn(tableClass, "min-w-[56rem]")}
+              data={pagePosts}
+              getRowId={(post) => post.id}
+              columns={[
+                tableColumn(
+                  "select",
                   <th scope="col" className="w-10 p-2">
                     <TableSelectionCheckbox
                       label="Select all posts on this page"
@@ -223,10 +228,16 @@ function TablePaginationExample() {
                       disabled={actionsDisabled || !pagePosts.length}
                       onChange={selection.toggleAll}
                     />
-                  </th>
-                  {Object.entries(postSortField.enum).map(([label, column]) => (
-                    <TableSortHeader key={column} field={column} label={label} {...headers} />
-                  ))}
+                  </th>,
+                ),
+                ...Object.entries(postSortField.enum).map(([label, column]) =>
+                  tableColumn(
+                    column,
+                    <TableSortHeader field={column} label={label} {...headers} />,
+                  ),
+                ),
+                tableColumn(
+                  "actions",
                   <th scope="col" className={tableActionHeaderClass}>
                     <div className="flex justify-end">
                       <span className="sr-only">Actions</span>
@@ -243,73 +254,74 @@ function TablePaginationExample() {
                         }}
                       />
                     </div>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {total === 0 ? (
+                  </th>,
+                ),
+              ]}
+              headerRowClassName={tableRowClass}
+              beforeRows={
+                total === 0 && (
                   <tr>
                     <td colSpan={7} className={tableCellClass}>
                       <output>{state === "empty" ? "No posts." : "No matches."}</output>
                     </td>
                   </tr>
-                ) : (
-                  pagePosts.map((post) => (
-                    <tr key={post.id} className={tableRowClass}>
-                      <td className="w-10 p-2">
-                        <TableSelectionCheckbox
-                          label={`Select ${post.title}`}
-                          checked={selection.selected.some((selected) => selected.id === post.id)}
-                          disabled={actionsDisabled}
-                          onChange={(checked) => selection.toggle(post.id, checked)}
-                        />
-                      </td>
-                      <td className={cn(tableCellClass, "min-w-64 font-medium")}>{post.title}</td>
-                      <td className={cn(tableCellClass, "whitespace-nowrap")}>{post.author}</td>
-                      <td className={cn(tableCellClass, "whitespace-nowrap")}>{post.category}</td>
-                      <td className={tableCellClass}>
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium whitespace-nowrap",
-                            post.status === "Published"
-                              ? "bg-status-success text-status-success-foreground"
-                              : "bg-status-not-started text-status-not-started-foreground",
-                          )}
-                        >
-                          <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-                          {post.status}
-                        </span>
-                      </td>
-                      <td className={cn(tableCellClass, "whitespace-nowrap")}>
-                        <time dateTime={post.updatedAt}>{post.updatedAt.slice(0, 10)}</time>
-                      </td>
-                      <td className={tableActionCellClass}>
-                        <div className={tableActionsClass}>
-                          <IconButton
-                            label={`Edit ${post.title}`}
-                            aria-haspopup="dialog"
-                            disabled={actionsDisabled}
-                            onClick={(event) => {
-                              editTrigger.current = event.currentTarget;
-                              setEditing(post);
-                              setTitle(post.title);
-                              setInvalid(false);
-                            }}
-                          >
-                            <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
-                          </IconButton>
-                          <RecordDeleteButton
-                            label={`Delete ${post.title}`}
-                            disabled={actionsDisabled}
-                            onClick={(event) => deletion.open(post.id, event.currentTarget)}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                )
+              }
+            >
+              {(post) => (
+                <tr className={tableRowClass}>
+                  <td className="w-10 p-2">
+                    <TableSelectionCheckbox
+                      label={`Select ${post.title}`}
+                      checked={selection.isSelected(post.id)}
+                      disabled={actionsDisabled}
+                      onChange={(checked) => selection.toggle(post.id, checked)}
+                    />
+                  </td>
+                  <td className={cn(tableCellClass, "min-w-64 font-medium")}>{post.title}</td>
+                  <td className={cn(tableCellClass, "whitespace-nowrap")}>{post.author}</td>
+                  <td className={cn(tableCellClass, "whitespace-nowrap")}>{post.category}</td>
+                  <td className={tableCellClass}>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium whitespace-nowrap",
+                        post.status === "Published"
+                          ? "bg-status-success text-status-success-foreground"
+                          : "bg-status-not-started text-status-not-started-foreground",
+                      )}
+                    >
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                      {post.status}
+                    </span>
+                  </td>
+                  <td className={cn(tableCellClass, "whitespace-nowrap")}>
+                    <time dateTime={post.updatedAt}>{post.updatedAt.slice(0, 10)}</time>
+                  </td>
+                  <td className={tableActionCellClass}>
+                    <div className={tableActionsClass}>
+                      <IconButton
+                        label={`Edit ${post.title}`}
+                        aria-haspopup="dialog"
+                        disabled={actionsDisabled}
+                        onClick={(event) => {
+                          editTrigger.current = event.currentTarget;
+                          setEditing(post);
+                          setTitle(post.title);
+                          setInvalid(false);
+                        }}
+                      >
+                        <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
+                      </IconButton>
+                      <RecordDeleteButton
+                        label={`Delete ${post.title}`}
+                        disabled={actionsDisabled}
+                        onClick={(event) => deletion.open(post.id, event.currentTarget)}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </DataTable>
           </section>
           <div className="min-h-12 pt-2 text-sm">
             {state === "loading" && <output>Loading posts…</output>}

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Button } from "@/components/buttons";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { matchesTableSearch, TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort } from "@/components/table-sort";
 import { sortTableRows } from "@/components/utils/table-sort-state";
@@ -48,38 +49,43 @@ function SearchableTable({ title, rows }: { title: string; rows: string[][] }) {
         </div>
       </header>
       <div className="overflow-x-auto">
-        <table className={tableClass}>
-          <thead>
-            <tr className={tableRowClass}>
-              {fields.map((field) => (
+        <DataTable
+          className={tableClass}
+          data={filteredRows}
+          getRowId={(row) => row[0]}
+          columns={[
+            ...fields.map((field) =>
+              tableColumn(
+                field,
                 <TableSortHeader
-                  key={field}
                   field={field}
                   {...order}
                   label={field === "name" ? "Name" : "Details"}
-                />
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filteredRows.map((row) => (
-              <tr key={row[0]} className={tableRowClass}>
-                {row.map((value, index) => (
-                  <td key={index} className={tableCellClass}>
-                    {value}
-                  </td>
-                ))}
-              </tr>
-            ))}
-            {filteredRows.length === 0 && (
+                />,
+              ),
+            ),
+          ]}
+          headerRowClassName={tableRowClass}
+          afterRows={
+            filteredRows.length === 0 && (
               <tr>
                 <td colSpan={2} className={tableCellClass}>
                   <output>No matches.</output>
                 </td>
               </tr>
-            )}
-          </tbody>
-        </table>
+            )
+          }
+        >
+          {(row) => (
+            <tr className={tableRowClass}>
+              {row.map((value, index) => (
+                <td key={index} className={tableCellClass}>
+                  {value}
+                </td>
+              ))}
+            </tr>
+          )}
+        </DataTable>
       </div>
     </section>
   );

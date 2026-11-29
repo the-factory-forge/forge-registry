@@ -7,6 +7,7 @@ import { useMemo, useRef, useState, type ComponentType, type ReactNode } from "r
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
@@ -229,152 +230,161 @@ function SupportsContent({
           </div>
         </header>
         <div className="overflow-x-auto">
-          <table className={tableClass} aria-busy={loading}>
-            <thead>
-              <tr>
-                {(
-                  [
-                    ["title", labels.ticketTitle],
-                    ["status", labels.status],
-                    ["priority", labels.priority],
-                    ["author", labels.author],
-                    ["updatedAt", labels.updated],
-                  ] as const
-                ).map(([column, label]) => {
-                  if (column === "priority") {
-                    return client.setPriority ? (
-                      <th key={column} scope="col" className={tableHeaderClass}>
+          <DataTable
+            className={tableClass}
+            aria-busy={loading}
+            data={cancellation.value}
+            getRowId={(ticket) => ticket.id}
+            columns={[
+              ...(
+                [
+                  ["title", labels.ticketTitle],
+                  ["status", labels.status],
+                  ["priority", labels.priority],
+                  ["author", labels.author],
+                  ["updatedAt", labels.updated],
+                ] as const
+              ).map(([column, label]) => {
+                if (column === "priority") {
+                  return tableColumn(
+                    column,
+                    client.setPriority ? (
+                      <th scope="col" className={tableHeaderClass}>
                         {label}
                       </th>
-                    ) : null;
-                  }
-
-                  return (
-                    <TableSortHeader
-                      key={column}
-                      field={column}
-                      label={label}
-                      {...order}
-                      onValueChange={onSortChange ? order.onValueChange : undefined}
-                    />
+                    ) : null,
                   );
-                })}
+                }
+
+                return tableColumn(
+                  column,
+                  <TableSortHeader
+                    field={column}
+                    label={label}
+                    {...order}
+                    onValueChange={onSortChange ? order.onValueChange : undefined}
+                  />,
+                );
+              }),
+              tableColumn(
+                "actions",
                 <th scope="col" className={tableActionHeaderClass}>
                   <span className="sr-only">{labels.actions}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {cancellation.error && (
-                <tr>
-                  <td colSpan={client.setPriority ? 6 : 5} className="p-4">
-                    <p role="alert" className="text-destructive">
-                      {supportError(cancellation.error, {
-                        ...labels,
-                        saveError: labels.cancelError,
-                      })}
-                    </p>
-                  </td>
-                </tr>
-              )}
-              {error && (
-                <tr>
-                  <td colSpan={client.setPriority ? 6 : 5} className="p-4">
-                    <div className="flex flex-wrap items-center gap-2">
+                </th>,
+              ),
+            ]}
+            beforeRows={
+              <>
+                {cancellation.error && (
+                  <tr>
+                    <td colSpan={client.setPriority ? 6 : 5} className="p-4">
                       <p role="alert" className="text-destructive">
-                        {labels.loadError}
+                        {supportError(cancellation.error, {
+                          ...labels,
+                          saveError: labels.cancelError,
+                        })}
                       </p>
-                      {onRetry && <Button onClick={onRetry}>{labels.retry}</Button>}
-                    </div>
-                  </td>
-                </tr>
-              )}
-              {!tickets.length && !error && (
-                <tr>
-                  <td
-                    colSpan={client.setPriority ? 6 : 5}
-                    className="p-8 text-center text-muted-foreground"
-                  >
-                    <output>{loading ? labels.loading : labels.empty}</output>
-                  </td>
-                </tr>
-              )}
-              {cancellation.value.map((ticket) => (
-                <tr key={ticket.id} className={tableRowClass}>
-                  <td className={tableCellClass}>
-                    <TicketLink
-                      href={getTicketHref(ticket)}
-                      className="inline-block min-h-10 content-center rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"
+                    </td>
+                  </tr>
+                )}
+                {error && (
+                  <tr>
+                    <td colSpan={client.setPriority ? 6 : 5} className="p-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p role="alert" className="text-destructive">
+                          {labels.loadError}
+                        </p>
+                        {onRetry && <Button onClick={onRetry}>{labels.retry}</Button>}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                {!tickets.length && !error && (
+                  <tr>
+                    <td
+                      colSpan={client.setPriority ? 6 : 5}
+                      className="p-8 text-center text-muted-foreground"
                     >
-                      <span className="text-muted-foreground">
-                        {overrides?.[ticket.type] ?? supportTypeShortLabels[ticket.type]}:
-                      </span>{" "}
-                      {ticket.title}
-                    </TicketLink>
-                  </td>
-                  <td className={tableCellClass}>
-                    {renderStatus?.(ticket.id) ?? (
-                      <SupportStatusBadge status={ticket.status} labels={labels} />
+                      <output>{loading ? labels.loading : labels.empty}</output>
+                    </td>
+                  </tr>
+                )}
+              </>
+            }
+          >
+            {(ticket) => (
+              <tr className={tableRowClass}>
+                <td className={tableCellClass}>
+                  <TicketLink
+                    href={getTicketHref(ticket)}
+                    className="inline-block min-h-10 content-center rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"
+                  >
+                    <span className="text-muted-foreground">
+                      {overrides?.[ticket.type] ?? supportTypeShortLabels[ticket.type]}:
+                    </span>{" "}
+                    {ticket.title}
+                  </TicketLink>
+                </td>
+                <td className={tableCellClass}>
+                  {renderStatus?.(ticket.id) ?? (
+                    <SupportStatusBadge status={ticket.status} labels={labels} />
+                  )}
+                </td>
+                {client.setPriority && (
+                  <td className={cn(tableCellClass, "whitespace-nowrap")}>
+                    {isSelectablePriority(ticket.priority) ? (
+                      labels[ticket.priority]
+                    ) : (
+                      <span className="text-muted-foreground">{labels.noPriority}</span>
                     )}
                   </td>
-                  {client.setPriority && (
-                    <td className={cn(tableCellClass, "whitespace-nowrap")}>
-                      {isSelectablePriority(ticket.priority) ? (
-                        labels[ticket.priority]
-                      ) : (
-                        <span className="text-muted-foreground">{labels.noPriority}</span>
-                      )}
-                    </td>
-                  )}
-                  <td className={tableCellClass}>{ticket.author.name}</td>
-                  <td className={cn(tableCellClass, "whitespace-nowrap tabular-nums")}>
-                    <time dateTime={ticket.updatedAt}>{formatDate(ticket.updatedAt)}</time>
-                  </td>
-                  <td className={tableActionCellClass} aria-label={labels.actions}>
-                    <div className={tableActionsClass}>
-                      <IconTooltip label={labels.view}>
-                        <TicketLink
-                          href={getTicketHref(ticket)}
-                          aria-label={`${labels.view}: ${ticket.title}`}
-                          className={cn(buttonClass, "size-10 p-0 md:size-8")}
-                        >
-                          <EyeIcon className="size-4 shrink-0" aria-hidden="true" />
-                        </TicketLink>
-                      </IconTooltip>
-                      <IconTooltip label={labels.cancelTicket}>
-                        <Button
-                          aria-label={`${labels.cancelTicket}: ${ticket.title}`}
-                          className="size-10 p-0 enabled:text-destructive md:size-8"
-                          disabled={
-                            ticket.status !== "open" || loading || error || cancellation.pending
-                          }
-                          onClick={() => {
-                            void cancellation
-                              .run(
-                                (current) =>
-                                  current.map((entry) =>
-                                    entry.id === ticket.id
-                                      ? { ...entry, status: "canceled" }
-                                      : entry,
-                                  ),
-                                () => client.setStatus(ticket.id, "canceled"),
-                                () => {
-                                  toast(labels.statusSaved);
-                                  onChanged?.();
-                                },
-                              )
-                              .catch(() => {});
-                          }}
-                        >
-                          <XIcon className="size-4 shrink-0" aria-hidden="true" />
-                        </Button>
-                      </IconTooltip>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                )}
+                <td className={tableCellClass}>{ticket.author.name}</td>
+                <td className={cn(tableCellClass, "whitespace-nowrap tabular-nums")}>
+                  <time dateTime={ticket.updatedAt}>{formatDate(ticket.updatedAt)}</time>
+                </td>
+                <td className={tableActionCellClass} aria-label={labels.actions}>
+                  <div className={tableActionsClass}>
+                    <IconTooltip label={labels.view}>
+                      <TicketLink
+                        href={getTicketHref(ticket)}
+                        aria-label={`${labels.view}: ${ticket.title}`}
+                        className={cn(buttonClass, "size-10 p-0 md:size-8")}
+                      >
+                        <EyeIcon className="size-4 shrink-0" aria-hidden="true" />
+                      </TicketLink>
+                    </IconTooltip>
+                    <IconTooltip label={labels.cancelTicket}>
+                      <Button
+                        aria-label={`${labels.cancelTicket}: ${ticket.title}`}
+                        className="size-10 p-0 enabled:text-destructive md:size-8"
+                        disabled={
+                          ticket.status !== "open" || loading || error || cancellation.pending
+                        }
+                        onClick={() => {
+                          void cancellation
+                            .run(
+                              (current) =>
+                                current.map((entry) =>
+                                  entry.id === ticket.id ? { ...entry, status: "canceled" } : entry,
+                                ),
+                              () => client.setStatus(ticket.id, "canceled"),
+                              () => {
+                                toast(labels.statusSaved);
+                                onChanged?.();
+                              },
+                            )
+                            .catch(() => {});
+                        }}
+                      >
+                        <XIcon className="size-4 shrink-0" aria-hidden="true" />
+                      </Button>
+                    </IconTooltip>
+                  </div>
+                </td>
+              </tr>
+            )}
+          </DataTable>
         </div>
         <TablePagination
           summary={labels.total(total)}

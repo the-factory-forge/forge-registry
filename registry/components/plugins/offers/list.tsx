@@ -2,6 +2,7 @@
 import { PlusIcon, ArrowUpRightIcon } from "lucide-react";
 import type { ComponentType } from "react";
 
+import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
 import { useLoadingActivity } from "@/components/loading-indicator";
@@ -117,79 +118,41 @@ export function OffersList(props: OffersListProps) {
         </div>
       </div>
       <div className="overflow-x-auto">
-        <table className={tableClass} aria-label={l.offers} aria-busy={!!props.loading}>
-          <thead>
-            <tr className={tableRowClass}>
-              {columns.map((c) => {
-                const field = offerSortFields.find((f) => f === c);
-                return field ? (
+        <DataTable
+          className={tableClass}
+          aria-label={l.offers}
+          aria-busy={!!props.loading}
+          data={visible}
+          getRowId={(r) => r.id}
+          columns={[
+            ...columns.map((c) => {
+              const field = offerSortFields.find((f) => f === c);
+              return tableColumn(
+                c,
+                field ? (
                   <TableSortHeader
-                    key={field}
                     {...headers}
                     field={field}
                     label={l[field]}
                     className={field === "net" || field === "gross" ? "text-right" : undefined}
                   />
                 ) : (
-                  <th key={c} scope="col" className={tableHeaderClass}>
+                  <th scope="col" className={tableHeaderClass}>
                     {c === "customer" ? l.customer : l.emailStatus}
                   </th>
-                );
-              })}
+                ),
+              );
+            }),
+            tableColumn(
+              "actions",
               <th scope="col" className={tableActionHeaderClass}>
                 {l.actions}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((r) => {
-              const money = moneyFormatter(r.currency, locale).format;
-              return (
-                <tr key={r.id} className={tableRowClass}>
-                  <td className={tableCellClass}>
-                    <A className="font-medium underline" href={props.getOfferHref(r.id)}>
-                      {formatOfferNumber(r.number)}
-                    </A>
-                  </td>
-                  <th scope="row" className={tableCellClass + " text-left font-medium"}>
-                    {r.title}
-                  </th>
-                  {!customerId && (
-                    <td className={tableCellClass}>
-                      <A href={props.getCustomerHref(r.customerId)} className="underline">
-                        {r.customer}
-                      </A>
-                    </td>
-                  )}
-                  <td className={tableCellClass}>{r.date}</td>
-                  <td className={tableCellClass}>{r.validUntil}</td>
-                  <td className={tableCellClass}>
-                    <OfferBadge status={r.status} labels={l} />
-                  </td>
-                  {[r.net, r.gross].map((v, i) => (
-                    <td
-                      key={i}
-                      className={tableCellClass + " text-right whitespace-nowrap tabular-nums"}
-                    >
-                      {money(v)}
-                    </td>
-                  ))}
-                  <td className={tableCellClass}>{r.sent ? l.sent : l.unsent}</td>
-                  <td className={tableActionCellClass}>
-                    <IconTooltip label={r.title}>
-                      <A
-                        aria-label={r.title}
-                        className={iconButtonClass}
-                        href={props.getOfferHref(r.id)}
-                      >
-                        <ArrowUpRightIcon />
-                      </A>
-                    </IconTooltip>
-                  </td>
-                </tr>
-              );
-            })}
-            {(!visible.length || props.error) && (
+              </th>,
+            ),
+          ]}
+          headerRowClassName={tableRowClass}
+          afterRows={
+            (!visible.length || props.error) && (
               <tr>
                 <td
                   colSpan={columns.length + 1}
@@ -199,9 +162,57 @@ export function OffersList(props: OffersListProps) {
                   {props.error ?? (props.loading ? l.loading : l.empty)}
                 </td>
               </tr>
-            )}
-          </tbody>
-        </table>
+            )
+          }
+        >
+          {(r) => {
+            const money = moneyFormatter(r.currency, locale).format;
+            return (
+              <tr className={tableRowClass}>
+                <td className={tableCellClass}>
+                  <A className="font-medium underline" href={props.getOfferHref(r.id)}>
+                    {formatOfferNumber(r.number)}
+                  </A>
+                </td>
+                <th scope="row" className={tableCellClass + " text-left font-medium"}>
+                  {r.title}
+                </th>
+                {!customerId && (
+                  <td className={tableCellClass}>
+                    <A href={props.getCustomerHref(r.customerId)} className="underline">
+                      {r.customer}
+                    </A>
+                  </td>
+                )}
+                <td className={tableCellClass}>{r.date}</td>
+                <td className={tableCellClass}>{r.validUntil}</td>
+                <td className={tableCellClass}>
+                  <OfferBadge status={r.status} labels={l} />
+                </td>
+                {[r.net, r.gross].map((v, i) => (
+                  <td
+                    key={i}
+                    className={tableCellClass + " text-right whitespace-nowrap tabular-nums"}
+                  >
+                    {money(v)}
+                  </td>
+                ))}
+                <td className={tableCellClass}>{r.sent ? l.sent : l.unsent}</td>
+                <td className={tableActionCellClass}>
+                  <IconTooltip label={r.title}>
+                    <A
+                      aria-label={r.title}
+                      className={iconButtonClass}
+                      href={props.getOfferHref(r.id)}
+                    >
+                      <ArrowUpRightIcon />
+                    </A>
+                  </IconTooltip>
+                </td>
+              </tr>
+            );
+          }}
+        </DataTable>
       </div>
       <TablePagination {...props.pagination} />
     </section>

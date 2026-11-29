@@ -6,6 +6,7 @@ import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "
 
 import { useActionToast } from "@/components/action-toast";
 import { Button, IconButton } from "@/components/buttons";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { NativeSelect } from "@/components/native-select";
 import { DriveBulkDelete } from "@/components/plugins/drive/bulk-delete";
@@ -313,10 +314,19 @@ function TrashRecovery({
           </div>
         </header>
         <div className="overflow-x-auto">
-          <table className={cn(tableClass, "min-w-[44rem]")} aria-label={labels.trash}>
-            <thead>
-              <tr className={tableRowClass}>
-                {capabilities?.delete && (
+          <DataTable
+            className={cn(tableClass, "min-w-[44rem]")}
+            aria-label={labels.trash}
+            data={
+              data
+                ? retainRemovedItems(data.items, listing.data?.items ?? [], optimistic.pending)
+                : []
+            }
+            getRowId={(entry) => entry.id}
+            columns={[
+              tableColumn(
+                "select",
+                capabilities?.delete && (
                   <th scope="col" className="w-10 p-2">
                     <TableSelectionCheckbox
                       label={labels.selectAllRows}
@@ -326,15 +336,20 @@ function TrashRecovery({
                       disabled={disabled || !selectable.length}
                     />
                   </th>
-                )}
-                {TRASH_SORT_FIELDS.map((field) => (
+                ),
+              ),
+              ...TRASH_SORT_FIELDS.map((field) =>
+                tableColumn(
+                  field,
                   <TableSortHeader
-                    key={field}
                     {...order}
                     field={field}
                     label={field === "originalPath" ? labels.originalLocation : labels[field]}
-                  />
-                ))}
+                  />,
+                ),
+              ),
+              tableColumn(
+                "actions",
                 <th scope="col" className={tableActionHeaderClass}>
                   <div className="flex items-center justify-end gap-2">
                     <span className="sr-only">{labels.actions}</span>
@@ -349,11 +364,13 @@ function TrashRecovery({
                       />
                     )}
                   </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="[&_tr:last-child]:border-0">
-              {(!!error || !data?.items.length) && (
+                </th>,
+              ),
+            ]}
+            headerRowClassName={tableRowClass}
+            bodyClassName="[&_tr:last-child]:border-0"
+            beforeRows={
+              (!!error || !data?.items.length) && (
                 <tr>
                   <td
                     colSpan={5 + (capabilities?.delete ? 1 : 0)}
@@ -373,103 +390,95 @@ function TrashRecovery({
                     />
                   </td>
                 </tr>
-              )}
-              {data &&
-                retainRemovedItems(data.items, listing.data?.items ?? [], optimistic.pending).map(
-                  (entry) => (
-                    <tr
-                      key={entry.id}
-                      hidden={
-                        selection.isDeleting(entry.id) ||
-                        !data.items.some((row) => row.id === entry.id)
-                      }
-                      className={tableRowClass}
-                    >
-                      {capabilities?.delete && (
-                        <td className="w-10 p-2">
-                          <TableSelectionCheckbox
-                            label={`${labels.selectRow}: ${entry.name}`}
-                            checked={selection.selected.some((row) => row.id === entry.id)}
-                            onChange={(checked) => selection.toggle(entry.id, checked)}
-                            disabled={disabled || entry.id.startsWith("pending-")}
-                          />
-                        </td>
-                      )}
-                      <td className={cn(tableCellClass, "max-w-64 break-all")}>
-                        {entry.name}
-                        {entry.state === "deleting" && (
-                          <output className="mt-1 block text-xs text-muted-foreground">
-                            {labels.deleting}
-                          </output>
-                        )}
-                      </td>
-                      <td
-                        className={cn(tableCellClass, "max-w-64 break-all text-muted-foreground")}
-                      >
-                        {entry.originalPath || labels.root}
-                      </td>
-                      <td className={cn(tableCellClass, "whitespace-nowrap text-muted-foreground")}>
-                        <DriveModified
-                          value={entry.deletedAt}
-                          locale={locale}
-                          fallback={labels.unavailable}
-                        />
-                      </td>
-                      <td className={cn(tableCellClass, "whitespace-nowrap text-muted-foreground")}>
-                        <DriveModified
-                          value={entry.expiresAt}
-                          locale={locale}
-                          fallback={labels.unavailable}
-                        />
-                      </td>
-                      <td className={tableActionCellClass}>
-                        <div className={tableActionsClass}>
-                          {data.space.capabilities.restore && entry.state === "trashed" && (
-                            <Button
-                              variant="secondary"
-                              disabled={
-                                disabled || Date.parse(entry.expiresAt) <= (listing.loadedAt ?? 0)
-                              }
-                              onClick={() => void restore(entry)}
-                            >
-                              <RotateCcwIcon aria-hidden="true" />
-                              {restoring === entry.id ? labels.pending : labels.restore}
-                            </Button>
-                          )}
-                          {data.space.capabilities.delete && (
-                            <EntryDialog
-                              client={{
-                                ...client,
-                                deleteEntry: (input) =>
-                                  optimistic.run(
-                                    (current) =>
-                                      current && {
-                                        ...current,
-                                        items: current.items.filter(
-                                          (row) => row.id !== input.entryId,
-                                        ),
-                                      },
-                                    () => client.deleteEntry(input),
-                                  ),
-                              }}
-                              scope={scope}
-                              parentId={null}
-                              entry={entry}
-                              deleting
-                              disabled={disabled}
-                              labels={labels}
-                              refresh={deleted}
-                            >
-                              <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-                            </EntryDialog>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ),
+              )
+            }
+          >
+            {(entry) => (
+              <tr
+                hidden={
+                  selection.isDeleting(entry.id) || !data?.items.some((row) => row.id === entry.id)
+                }
+                className={tableRowClass}
+              >
+                {capabilities?.delete && (
+                  <td className="w-10 p-2">
+                    <TableSelectionCheckbox
+                      label={`${labels.selectRow}: ${entry.name}`}
+                      checked={selection.isSelected(entry.id)}
+                      onChange={(checked) => selection.toggle(entry.id, checked)}
+                      disabled={disabled || entry.id.startsWith("pending-")}
+                    />
+                  </td>
                 )}
-            </tbody>
-          </table>
+                <td className={cn(tableCellClass, "max-w-64 break-all")}>
+                  {entry.name}
+                  {entry.state === "deleting" && (
+                    <output className="mt-1 block text-xs text-muted-foreground">
+                      {labels.deleting}
+                    </output>
+                  )}
+                </td>
+                <td className={cn(tableCellClass, "max-w-64 break-all text-muted-foreground")}>
+                  {entry.originalPath || labels.root}
+                </td>
+                <td className={cn(tableCellClass, "whitespace-nowrap text-muted-foreground")}>
+                  <DriveModified
+                    value={entry.deletedAt}
+                    locale={locale}
+                    fallback={labels.unavailable}
+                  />
+                </td>
+                <td className={cn(tableCellClass, "whitespace-nowrap text-muted-foreground")}>
+                  <DriveModified
+                    value={entry.expiresAt}
+                    locale={locale}
+                    fallback={labels.unavailable}
+                  />
+                </td>
+                <td className={tableActionCellClass}>
+                  <div className={tableActionsClass}>
+                    {capabilities?.restore && entry.state === "trashed" && (
+                      <Button
+                        variant="secondary"
+                        disabled={
+                          disabled || Date.parse(entry.expiresAt) <= (listing.loadedAt ?? 0)
+                        }
+                        onClick={() => void restore(entry)}
+                      >
+                        <RotateCcwIcon aria-hidden="true" />
+                        {restoring === entry.id ? labels.pending : labels.restore}
+                      </Button>
+                    )}
+                    {capabilities?.delete && (
+                      <EntryDialog
+                        client={{
+                          ...client,
+                          deleteEntry: (input) =>
+                            optimistic.run(
+                              (current) =>
+                                current && {
+                                  ...current,
+                                  items: current.items.filter((row) => row.id !== input.entryId),
+                                },
+                              () => client.deleteEntry(input),
+                            ),
+                        }}
+                        scope={scope}
+                        parentId={null}
+                        entry={entry}
+                        deleting
+                        disabled={disabled}
+                        labels={labels}
+                        refresh={deleted}
+                      >
+                        <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+                      </EntryDialog>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            )}
+          </DataTable>
         </div>
         <TablePagination
           label={labels.title}

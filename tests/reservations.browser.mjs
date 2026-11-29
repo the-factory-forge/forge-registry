@@ -830,8 +830,10 @@ await suite("Reservations browser", async () => {
     await status.selectOption("");
     await table.waitFor();
     await booked.focus();
-    await page.keyboard.press("ArrowLeft");
+    // The booked day can be the first day of the rolling year.
     await page.keyboard.press("ArrowRight");
+    assert.notEqual(await page.locator(":focus").getAttribute("data-date"), date);
+    await page.keyboard.press("ArrowLeft");
     assert.equal(await page.locator(":focus").getAttribute("data-date"), date);
     await page.keyboard.press("Enter");
     await page

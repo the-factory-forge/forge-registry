@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table",
+  "title": "Data table",
+  "description": "TanStack Table rows and column headers with custom row markup.",
+  "dependencies": [
+    "@tanstack/react-table@9.3.1"
+  ],
+  "files": [
+    {
+      "path": "registry/components/data-table.tsx",
+      "content": "\"use client\";\nimport { metaHelper, tableFeatures, useTable } from \"@tanstack/react-table\";\nimport { Fragment, type ComponentPropsWithoutRef, type ReactNode } from \"react\";\n\nconst features = tableFeatures({ columnMeta: metaHelper<{ heading: ReactNode }>() });\n\n/** Headers include their own th so sortable, selection and action headers keep their semantics. */\nexport function tableColumn(id: string, heading: ReactNode) {\n  return { id, meta: { heading } };\n}\n\nexport interface DataTableProps<T extends object> extends Omit<\n  ComponentPropsWithoutRef<\"table\">,\n  \"children\"\n> {\n  data: readonly T[];\n  getRowId: (row: T, index: number) => string;\n  columns: ReturnType<typeof tableColumn>[];\n  caption?: ReactNode;\n  headClassName?: string;\n  headerRowClassName?: string;\n  bodyClassName?: string;\n  beforeRows?: ReactNode;\n  afterRows?: ReactNode;\n  footer?: ReactNode;\n  children: (row: T, index: number) => ReactNode;\n}\n\nexport function DataTable<T extends object>({\n  data,\n  getRowId,\n  columns,\n  caption,\n  headClassName,\n  headerRowClassName,\n  bodyClassName,\n  beforeRows,\n  afterRows,\n  footer,\n  children,\n  ...props\n}: DataTableProps<T>) {\n  const table = useTable({\n    features,\n    data,\n    getRowId,\n    columns: columns.filter(({ meta }) => meta.heading != null && meta.heading !== false),\n  });\n  return (\n    <table {...props}>\n      {caption}\n      <thead className={headClassName}>\n        {table.getHeaderGroups().map((group) => (\n          <tr key={group.id} className={headerRowClassName}>\n            {group.headers.map((header) => (\n              <Fragment key={header.id}>{header.column.columnDef.meta?.heading}</Fragment>\n            ))}\n          </tr>\n        ))}\n      </thead>\n      <tbody className={bodyClassName}>\n        {beforeRows}\n        {table.getRowModel().rows.map((row) => (\n          <Fragment key={row.id}>{children(row.original, row.index)}</Fragment>\n        ))}\n        {afterRows}\n      </tbody>\n      {footer}\n    </table>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "@components/data-table.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}

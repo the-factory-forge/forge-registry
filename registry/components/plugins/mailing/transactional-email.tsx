@@ -1,3 +1,5 @@
+import { constructTable, tableFeatures } from "@tanstack/table-core";
+import { storeReactivityBindings } from "@tanstack/table-core/store-reactivity-bindings";
 import { Fragment } from "react";
 import {
   Body,
@@ -14,6 +16,9 @@ import {
 } from "react-email";
 
 import type { EmailContent, MailingBrand, MailingTheme } from "./index";
+
+const detailFeatures = tableFeatures({ coreReactivityFeature: storeReactivityBindings() });
+const detailColumns = [{ accessorKey: "label" }, { accessorKey: "value" }];
 
 const defaultTheme: MailingTheme = {
   background: "#f4f7f7",
@@ -37,6 +42,13 @@ function httpUrl(value: string) {
 }
 
 export function TransactionalEmail({ brand, ...content }: EmailContent & { brand: MailingBrand }) {
+  const details = content.details?.length
+    ? constructTable({
+        features: detailFeatures,
+        data: content.details,
+        columns: detailColumns,
+      })
+    : undefined;
   const theme = { ...defaultTheme, ...brand.theme };
   const actionUrl = content.action ? httpUrl(content.action.url) : undefined;
   const logoUrl = brand.logoUrl ? httpUrl(brand.logoUrl) : undefined;
@@ -113,7 +125,7 @@ export function TransactionalEmail({ brand, ...content }: EmailContent & { brand
                 </Text>
               ),
             )}
-            {!!content.details?.length && (
+            {details && (
               <Section
                 style={{
                   margin: "8px 0 28px",
@@ -124,8 +136,8 @@ export function TransactionalEmail({ brand, ...content }: EmailContent & { brand
               >
                 <table width="100%" cellPadding="0" cellSpacing="0">
                   <tbody>
-                    {content.details.map(({ label, value }, index) => (
-                      <tr key={index}>
+                    {details.getRowModel().rows.map((row) => (
+                      <tr key={row.id}>
                         <th
                           scope="row"
                           align="left"
@@ -138,7 +150,7 @@ export function TransactionalEmail({ brand, ...content }: EmailContent & { brand
                             color: theme.mutedForeground,
                           }}
                         >
-                          {label}
+                          {row.getValue<string>("label")}
                         </th>
                         <td
                           align="right"
@@ -150,7 +162,7 @@ export function TransactionalEmail({ brand, ...content }: EmailContent & { brand
                             fontWeight: 600,
                           }}
                         >
-                          {value}
+                          {row.getValue<string>("value")}
                         </td>
                       </tr>
                     ))}

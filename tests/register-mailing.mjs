@@ -10,10 +10,6 @@ const template = new URL(
 const { code } = await transformWithOxc(await readFile(template, "utf8"), template.pathname, {
   jsx: { runtime: "automatic" },
 });
-const resolved = code.replace(/"(react|react-email|react\/jsx-runtime)"/g, (_, name) =>
-  JSON.stringify(import.meta.resolve(name)),
-);
-const compiled = `data:text/javascript;base64,${Buffer.from(resolved).toString("base64")}`;
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === "@/components/plugins/mailing")
@@ -25,7 +21,11 @@ registerHooks({
       specifier === "./transactional-email" &&
       context.parentURL?.endsWith("/plugins/mailing/index.ts")
     )
-      return { url: compiled, shortCircuit: true };
+      return { url: template.href, shortCircuit: true };
     return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (url === template.href) return { format: "module", source: code, shortCircuit: true };
+    return nextLoad(url, context);
   },
 });

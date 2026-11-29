@@ -15,6 +15,7 @@ import { ActionToastProvider } from "@/components/action-toast";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { CategoryManager } from "@/components/category-manager";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { useLoadingActivity } from "@/components/loading-indicator";
@@ -275,15 +276,15 @@ function BlogsPageContent({
         </header>
         {!capabilities.edit && <Feedback message={labels.readOnly} />}
         <div className="relative overflow-x-auto">
-          <table className={tableClass} aria-busy={loading}>
-            {loading && data.items.length > 0 && (
-              <caption className="sr-only">
-                <output>{labels.loading}</output>
-              </caption>
-            )}
-            <thead>
-              <tr className={tableRowClass}>
-                {showDelete && (
+          <DataTable
+            className={tableClass}
+            aria-busy={loading}
+            data={retainRemovedItems(orderedItems, suppliedData.items, optimistic.pending)}
+            getRowId={(post) => post.id}
+            columns={[
+              tableColumn(
+                "select",
+                showDelete && (
                   <th scope="col" className="w-10 p-2">
                     <TableSelectionCheckbox
                       label={labels.selectAllRows}
@@ -293,18 +294,23 @@ function BlogsPageContent({
                       disabled={selectionDisabled || !selectable.length}
                     />
                   </th>
-                )}
-                {BLOG_SORT_FIELDS.map((field) => (
+                ),
+              ),
+              ...BLOG_SORT_FIELDS.map((field) =>
+                tableColumn(
+                  field,
                   <TableSortHeader
-                    key={field}
                     {...order}
                     onValueChange={
                       complete || sortProps.onSortChange ? order.onValueChange : undefined
                     }
                     field={field}
                     label={field === "updatedAt" ? labels.modified : labels[field]}
-                  />
-                ))}
+                  />,
+                ),
+              ),
+              tableColumn(
+                "actions",
                 <th scope="col" className={tableActionHeaderClass}>
                   <div className="flex items-center justify-end gap-2">
                     <span className="sr-only">{labels.actions}</span>
@@ -318,11 +324,21 @@ function BlogsPageContent({
                       />
                     )}
                   </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="[&_tr:last-child]:border-0">
-              {((error && !loading) || data.items.length === 0) && (
+                </th>,
+              ),
+            ]}
+            caption={
+              loading &&
+              data.items.length > 0 && (
+                <caption className="sr-only">
+                  <output>{labels.loading}</output>
+                </caption>
+              )
+            }
+            headerRowClassName={tableRowClass}
+            bodyClassName="[&_tr:last-child]:border-0"
+            beforeRows={
+              ((error && !loading) || data.items.length === 0) && (
                 <tr>
                   <td colSpan={7 + (showDelete ? 1 : 0)} className={cn(tableCellClass, "py-8")}>
                     <div className="flex flex-wrap items-center gap-2">
@@ -339,132 +355,129 @@ function BlogsPageContent({
                     </div>
                   </td>
                 </tr>
-              )}
-              {retainRemovedItems(orderedItems, suppliedData.items, optimistic.pending).map(
-                (post) => {
-                  const canPublish = articleCapabilities(post).publish && !!onSetPublished;
-                  const StatusBadge = canPublish ? Button : "span";
-                  return (
-                    <tr
-                      key={post.id}
-                      hidden={
-                        selection.isDeleting(post.id) ||
-                        !data.items.some((row) => row.id === post.id)
-                      }
-                      className={tableRowClass}
+              )
+            }
+          >
+            {(post) => {
+              const canPublish = articleCapabilities(post).publish && !!onSetPublished;
+              const StatusBadge = canPublish ? Button : "span";
+              return (
+                <tr
+                  hidden={
+                    selection.isDeleting(post.id) || !data.items.some((row) => row.id === post.id)
+                  }
+                  className={tableRowClass}
+                >
+                  {showDelete && (
+                    <td className="w-10 p-2">
+                      <TableSelectionCheckbox
+                        label={`${labels.selectRow}: ${post.title}`}
+                        checked={selection.isSelected(post.id)}
+                        mixed={false}
+                        onChange={(checked) => selection.toggle(post.id, checked)}
+                        disabled={selectionDisabled || !articleCapabilities(post).delete}
+                      />
+                    </td>
+                  )}
+                  <td className={cn(tableCellClass, "min-w-48 font-medium")}>
+                    <BlogLink
+                      href={editHref(post.id)}
+                      className="block max-w-48 truncate text-foreground hover:underline md:max-w-72"
                     >
-                      {showDelete && (
-                        <td className="w-10 p-2">
-                          <TableSelectionCheckbox
-                            label={`${labels.selectRow}: ${post.title}`}
-                            checked={selection.selected.some((row) => row.id === post.id)}
-                            mixed={false}
-                            onChange={(checked) => selection.toggle(post.id, checked)}
-                            disabled={selectionDisabled || !articleCapabilities(post).delete}
-                          />
-                        </td>
-                      )}
-                      <td className={cn(tableCellClass, "min-w-48 font-medium")}>
+                      {post.title}
+                    </BlogLink>
+                  </td>
+                  <td className={tableCellClass}>
+                    <p className="max-w-48 truncate" title={post.categoryNames?.join(", ")}>
+                      {post.categoryNames?.join(", ") || "—"}
+                    </p>
+                  </td>
+                  <td className={cn(tableCellClass, "whitespace-nowrap")}>
+                    <div className="flex flex-wrap gap-2">
+                      {post.translations.map((t) => (
+                        <StatusBadge
+                          variant={canPublish ? "plain" : undefined}
+                          key={t.locale}
+                          title={labels[t.status]}
+                          type={canPublish ? "button" : undefined}
+                          aria-describedby={
+                            canPublish ? `${tableId}-${post.id}-${t.locale}` : undefined
+                          }
+                          aria-label={
+                            canPublish
+                              ? `${labels.publicationStatus}: ${t.locale.toUpperCase()}`
+                              : undefined
+                          }
+                          aria-pressed={canPublish ? t.status !== "draft" : undefined}
+                          disabled={
+                            canPublish
+                              ? loading ||
+                                optimistic.pending ||
+                                selection.pending ||
+                                toggleAction.pending ||
+                                !!loadError
+                              : undefined
+                          }
+                          onClick={
+                            canPublish
+                              ? () => togglePublication(post, t.locale, t.status === "draft")
+                              : undefined
+                          }
+                          className={cn(
+                            "inline-flex min-h-6 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
+                            blogStatusClass[t.status],
+                            canPublish && publicationToggleClass,
+                          )}
+                        >
+                          {t.locale.toUpperCase()}
+                          <span className="sr-only" id={`${tableId}-${post.id}-${t.locale}`}>
+                            {labels[t.status]}
+                          </span>
+                        </StatusBadge>
+                      ))}
+                    </div>
+                  </td>
+                  <td className={tableCellClass}>{(post.author ?? post.editor).name}</td>
+                  <td className={tableCellClass}>{post.editor.name}</td>
+                  <td className={cn(tableCellClass, "whitespace-nowrap")}>
+                    <time dateTime={post.updatedAt}>{formatDate(post.updatedAt, "")}</time>
+                  </td>
+                  <td className={tableActionCellClass}>
+                    <div className={tableActionsClass}>
+                      <IconTooltip label={`${labels.edit}: ${post.title}`}>
                         <BlogLink
                           href={editHref(post.id)}
-                          className="block max-w-48 truncate text-foreground hover:underline md:max-w-72"
+                          className={iconButtonClass}
+                          aria-label={`${labels.edit}: ${post.title}`}
                         >
-                          {post.title}
+                          <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
                         </BlogLink>
-                      </td>
-                      <td className={tableCellClass}>
-                        <p className="max-w-48 truncate" title={post.categoryNames?.join(", ")}>
-                          {post.categoryNames?.join(", ") || "—"}
-                        </p>
-                      </td>
-                      <td className={cn(tableCellClass, "whitespace-nowrap")}>
-                        <div className="flex flex-wrap gap-2">
-                          {post.translations.map((t) => (
-                            <StatusBadge
-                              variant={canPublish ? "plain" : undefined}
-                              key={t.locale}
-                              title={labels[t.status]}
-                              type={canPublish ? "button" : undefined}
-                              aria-describedby={
-                                canPublish ? `${tableId}-${post.id}-${t.locale}` : undefined
-                              }
-                              aria-label={
-                                canPublish
-                                  ? `${labels.publicationStatus}: ${t.locale.toUpperCase()}`
-                                  : undefined
-                              }
-                              aria-pressed={canPublish ? t.status !== "draft" : undefined}
-                              disabled={
-                                canPublish
-                                  ? loading ||
-                                    optimistic.pending ||
-                                    selection.pending ||
-                                    toggleAction.pending ||
-                                    !!loadError
-                                  : undefined
-                              }
-                              onClick={
-                                canPublish
-                                  ? () => togglePublication(post, t.locale, t.status === "draft")
-                                  : undefined
-                              }
-                              className={cn(
-                                "inline-flex min-h-6 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
-                                blogStatusClass[t.status],
-                                canPublish && publicationToggleClass,
-                              )}
-                            >
-                              {t.locale.toUpperCase()}
-                              <span className="sr-only" id={`${tableId}-${post.id}-${t.locale}`}>
-                                {labels[t.status]}
-                              </span>
-                            </StatusBadge>
-                          ))}
-                        </div>
-                      </td>
-                      <td className={tableCellClass}>{(post.author ?? post.editor).name}</td>
-                      <td className={tableCellClass}>{post.editor.name}</td>
-                      <td className={cn(tableCellClass, "whitespace-nowrap")}>
-                        <time dateTime={post.updatedAt}>{formatDate(post.updatedAt, "")}</time>
-                      </td>
-                      <td className={tableActionCellClass}>
-                        <div className={tableActionsClass}>
-                          <IconTooltip label={`${labels.edit}: ${post.title}`}>
-                            <BlogLink
-                              href={editHref(post.id)}
-                              className={iconButtonClass}
-                              aria-label={`${labels.edit}: ${post.title}`}
-                            >
-                              <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
-                            </BlogLink>
-                          </IconTooltip>
-                          {showDelete && articleCapabilities(post).delete && (
-                            <ConfirmDelete
-                              labels={labels}
-                              disabled={selectionDisabled}
-                              title={`${labels.deleteTitle}: ${post.title}`}
-                              label={`${labels.delete}: ${post.title}`}
-                              description={labels.deleteDescription}
-                              onDelete={(requestId) =>
-                                optimistic.run(
-                                  (page) => ({
-                                    ...page,
-                                    items: page.items.filter((row) => row.id !== post.id),
-                                    total: Math.max(0, suppliedData.total - 1),
-                                  }),
-                                  () => onDelete!(post.id, requestId),
-                                )
-                              }
-                            />
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                },
-              )}
-            </tbody>
-          </table>
+                      </IconTooltip>
+                      {showDelete && articleCapabilities(post).delete && (
+                        <ConfirmDelete
+                          labels={labels}
+                          disabled={selectionDisabled}
+                          title={`${labels.deleteTitle}: ${post.title}`}
+                          label={`${labels.delete}: ${post.title}`}
+                          description={labels.deleteDescription}
+                          onDelete={(requestId) =>
+                            optimistic.run(
+                              (page) => ({
+                                ...page,
+                                items: page.items.filter((row) => row.id !== post.id),
+                                total: Math.max(0, suppliedData.total - 1),
+                              }),
+                              () => onDelete!(post.id, requestId),
+                            )
+                          }
+                        />
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            }}
+          </DataTable>
         </div>
         <Pagination
           {...data}

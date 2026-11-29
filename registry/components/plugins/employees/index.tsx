@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
 import { Button } from "@/components/buttons";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import {
@@ -191,14 +192,14 @@ function EmployeesPageContent({
       </header>
       <div className="px-6">
         <div className="min-w-0 overflow-x-auto">
-          <table className={tableClass} aria-busy={loading}>
-            {loading && filteredEmployees.length > 0 && (
-              <caption className="sr-only">
-                <output>{labels.loading}</output>
-              </caption>
-            )}
-            <thead className="[&_tr]:border-b">
-              <tr className={tableRowClass}>
+          <DataTable
+            className={tableClass}
+            aria-busy={loading}
+            data={retainRemovedItems(orderedEmployees, suppliedEmployees, optimistic.pending)}
+            getRowId={(employee) => employee.id}
+            columns={[
+              tableColumn(
+                "select",
                 <th scope="col" className="w-10 p-2">
                   <TableSelectionCheckbox
                     label={labels.selectAllRows}
@@ -207,18 +208,23 @@ function EmployeesPageContent({
                     onChange={selection.toggleAll}
                     disabled={selectionDisabled || !selectable.length}
                   />
-                </th>
-                {EMPLOYEE_SORT_FIELDS.map((field) => (
+                </th>,
+              ),
+              ...EMPLOYEE_SORT_FIELDS.map((field) =>
+                tableColumn(
+                  field,
                   <TableSortHeader
-                    key={field}
                     {...order}
                     onValueChange={
                       complete || sortProps.onSortChange ? order.onValueChange : undefined
                     }
                     field={field}
                     label={labels[field]}
-                  />
-                ))}
+                  />,
+                ),
+              ),
+              tableColumn(
+                "actions",
                 <th scope="col" className={tableActionHeaderClass}>
                   <div className="flex items-center justify-end gap-2">
                     <span className="sr-only">{labels.actions}</span>
@@ -244,153 +250,22 @@ function EmployeesPageContent({
                       />
                     )}
                   </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="[&_tr:last-child]:border-0">
-              {retainRemovedItems(orderedEmployees, suppliedEmployees, optimistic.pending).map(
-                (employee) => (
-                  <tr
-                    key={employee.id}
-                    hidden={
-                      selection.isDeleting(employee.id) ||
-                      !filteredEmployees.some((row) => row.id === employee.id)
-                    }
-                    className={tableRowClass}
-                  >
-                    <td className="w-10 p-2">
-                      <TableSelectionCheckbox
-                        label={`${labels.selectRow}: ${employee.name}`}
-                        checked={selection.selected.some((row) => row.id === employee.id)}
-                        mixed={false}
-                        onChange={(checked) => selection.toggle(employee.id, checked)}
-                        disabled={
-                          selectionDisabled ||
-                          !(employee.id !== currentUserId && !employee.id.startsWith("pending-"))
-                        }
-                      />
-                    </td>
-                    <td
-                      aria-label={employee.name}
-                      className={cn(tableCellClass, "whitespace-nowrap")}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Avatar.Root className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border">
-                          <Avatar.Image
-                            className="size-full object-cover"
-                            src={employee.image ?? undefined}
-                            alt=""
-                          />
-                          <Avatar.Fallback>
-                            {employee.name
-                              .trim()
-                              .split(/\s+/)
-                              .slice(0, 2)
-                              .map((part) => part.charAt(0))
-                              .join("")
-                              .toUpperCase()}
-                          </Avatar.Fallback>
-                        </Avatar.Root>
-                        <span className="max-w-48 truncate font-medium" title={employee.name}>
-                          {employee.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td
-                      className={cn(tableCellClass, "whitespace-nowrap")}
-                      aria-label={employee.email}
-                    >
-                      <div className="flex items-center gap-3">
-                        <IconTooltip
-                          label={employee.emailVerified ? labels.verified : labels.unverified}
-                        >
-                          <Button
-                            variant="plain"
-                            aria-label={
-                              employee.emailVerified ? labels.verified : labels.unverified
-                            }
-                            className={cn(
-                              "inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring md:size-8",
-                              employee.emailVerified
-                                ? "bg-status-success text-status-success-foreground"
-                                : "bg-status-pending text-status-pending-foreground",
-                            )}
-                          >
-                            {employee.emailVerified ? (
-                              <ShieldCheckIcon className="size-4 shrink-0" aria-hidden="true" />
-                            ) : (
-                              <ShieldOffIcon className="size-4 shrink-0" aria-hidden="true" />
-                            )}
-                          </Button>
-                        </IconTooltip>
-                        <span className="max-w-72 truncate" title={employee.email}>
-                          {employee.email}
-                        </span>
-                      </div>
-                    </td>
-                    <td className={cn(tableCellClass, "whitespace-nowrap")}>
-                      {isEmployeeAdmin(employee.role) ? labels.roleAdmin : labels.roleUser}
-                    </td>
-                    <td className={cn(tableCellClass, "whitespace-nowrap")}>
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
-                          employee.banned
-                            ? "bg-status-canceled text-status-canceled-foreground"
-                            : "bg-status-success text-status-success-foreground",
-                        )}
-                      >
-                        {employee.banned ? labels.disabled : labels.active}
-                      </span>
-                    </td>
-                    <EmployeeTableActionCells
-                      key={scope}
-                      deletion={deletion}
-                      onUploadPhoto={onUploadPhoto}
-                      photoOptions={photoOptions}
-                      employee={employee}
-                      disabled={selectionDisabled || employee.id.startsWith("pending-")}
-                      currentUserId={currentUserId}
-                      labels={labels}
-                      onSetWebsitePublished={
-                        onSetWebsitePublished
-                          ? (id, published) =>
-                              optimistic.run(
-                                (rows) =>
-                                  rows.map((row) =>
-                                    row.id === id ? { ...row, websitePublished: published } : row,
-                                  ),
-                                () => onSetWebsitePublished(id, published),
-                              )
-                          : undefined
-                      }
-                      onUpdate={(values) =>
-                        optimistic.run(
-                          (rows) =>
-                            rows.map((row) =>
-                              row.id === values.id
-                                ? {
-                                    ...row,
-                                    ...values,
-                                    emailVerified: row.email === values.email && row.emailVerified,
-                                  }
-                                : row,
-                            ),
-                          () => onUpdate(values),
-                        )
-                      }
-                      onDelete={(id) =>
-                        optimistic.run(
-                          (rows) => rows.filter((row) => row.id !== id),
-                          () => onDelete(id),
-                        )
-                      }
-                      onSendVerification={onSendVerification}
-                    />
-                  </tr>
-                ),
-              )}
-              {((error && !loading) || filteredEmployees.length === 0) && (
+                </th>,
+              ),
+            ]}
+            caption={
+              loading &&
+              filteredEmployees.length > 0 && (
+                <caption className="sr-only">
+                  <output>{labels.loading}</output>
+                </caption>
+              )
+            }
+            headClassName="[&_tr]:border-b"
+            headerRowClassName={tableRowClass}
+            bodyClassName="[&_tr:last-child]:border-0"
+            afterRows={
+              ((error && !loading) || filteredEmployees.length === 0) && (
                 <tr>
                   <td colSpan={7} className={cn(tableCellClass, "py-8")}>
                     {error && !loading ? (
@@ -404,9 +279,141 @@ function EmployeesPageContent({
                     )}
                   </td>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              )
+            }
+          >
+            {(employee) => (
+              <tr
+                hidden={
+                  selection.isDeleting(employee.id) ||
+                  !filteredEmployees.some((row) => row.id === employee.id)
+                }
+                className={tableRowClass}
+              >
+                <td className="w-10 p-2">
+                  <TableSelectionCheckbox
+                    label={`${labels.selectRow}: ${employee.name}`}
+                    checked={selection.isSelected(employee.id)}
+                    mixed={false}
+                    onChange={(checked) => selection.toggle(employee.id, checked)}
+                    disabled={
+                      selectionDisabled ||
+                      !(employee.id !== currentUserId && !employee.id.startsWith("pending-"))
+                    }
+                  />
+                </td>
+                <td aria-label={employee.name} className={cn(tableCellClass, "whitespace-nowrap")}>
+                  <div className="flex items-center gap-3">
+                    <Avatar.Root className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border">
+                      <Avatar.Image
+                        className="size-full object-cover"
+                        src={employee.image ?? undefined}
+                        alt=""
+                      />
+                      <Avatar.Fallback>
+                        {employee.name
+                          .trim()
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((part) => part.charAt(0))
+                          .join("")
+                          .toUpperCase()}
+                      </Avatar.Fallback>
+                    </Avatar.Root>
+                    <span className="max-w-48 truncate font-medium" title={employee.name}>
+                      {employee.name}
+                    </span>
+                  </div>
+                </td>
+                <td className={cn(tableCellClass, "whitespace-nowrap")} aria-label={employee.email}>
+                  <div className="flex items-center gap-3">
+                    <IconTooltip
+                      label={employee.emailVerified ? labels.verified : labels.unverified}
+                    >
+                      <Button
+                        variant="plain"
+                        aria-label={employee.emailVerified ? labels.verified : labels.unverified}
+                        className={cn(
+                          "inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring md:size-8",
+                          employee.emailVerified
+                            ? "bg-status-success text-status-success-foreground"
+                            : "bg-status-pending text-status-pending-foreground",
+                        )}
+                      >
+                        {employee.emailVerified ? (
+                          <ShieldCheckIcon className="size-4 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <ShieldOffIcon className="size-4 shrink-0" aria-hidden="true" />
+                        )}
+                      </Button>
+                    </IconTooltip>
+                    <span className="max-w-72 truncate" title={employee.email}>
+                      {employee.email}
+                    </span>
+                  </div>
+                </td>
+                <td className={cn(tableCellClass, "whitespace-nowrap")}>
+                  {isEmployeeAdmin(employee.role) ? labels.roleAdmin : labels.roleUser}
+                </td>
+                <td className={cn(tableCellClass, "whitespace-nowrap")}>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
+                      employee.banned
+                        ? "bg-status-canceled text-status-canceled-foreground"
+                        : "bg-status-success text-status-success-foreground",
+                    )}
+                  >
+                    {employee.banned ? labels.disabled : labels.active}
+                  </span>
+                </td>
+                <EmployeeTableActionCells
+                  key={scope}
+                  deletion={deletion}
+                  onUploadPhoto={onUploadPhoto}
+                  photoOptions={photoOptions}
+                  employee={employee}
+                  disabled={selectionDisabled || employee.id.startsWith("pending-")}
+                  currentUserId={currentUserId}
+                  labels={labels}
+                  onSetWebsitePublished={
+                    onSetWebsitePublished
+                      ? (id, published) =>
+                          optimistic.run(
+                            (rows) =>
+                              rows.map((row) =>
+                                row.id === id ? { ...row, websitePublished: published } : row,
+                              ),
+                            () => onSetWebsitePublished(id, published),
+                          )
+                      : undefined
+                  }
+                  onUpdate={(values) =>
+                    optimistic.run(
+                      (rows) =>
+                        rows.map((row) =>
+                          row.id === values.id
+                            ? {
+                                ...row,
+                                ...values,
+                                emailVerified: row.email === values.email && row.emailVerified,
+                              }
+                            : row,
+                        ),
+                      () => onUpdate(values),
+                    )
+                  }
+                  onDelete={(id) =>
+                    optimistic.run(
+                      (rows) => rows.filter((row) => row.id !== id),
+                      () => onDelete(id),
+                    )
+                  }
+                  onSendVerification={onSendVerification}
+                />
+              </tr>
+            )}
+          </DataTable>
         </div>
         <TablePagination
           disabled={selectionDisabled}

@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
 import {
@@ -253,14 +254,14 @@ function MenuItemsPageContent({
         {reordering ? <output className="block text-sm">{labels.saving}</output> : null}
         {items.mutationError ? <ErrorMessage message={labels.error} /> : null}
         <div className="mt-5 overflow-x-auto">
-          <table className={tableClass} aria-busy={loading || reordering}>
-            {loading && filteredItems.length > 0 && (
-              <caption className="sr-only">
-                <output>{labels.loading}</output>
-              </caption>
-            )}
-            <thead>
-              <tr className={tableRowClass}>
+          <DataTable
+            className={tableClass}
+            aria-busy={loading || reordering}
+            data={retainRemovedItems(filteredItems, savedData?.items ?? [], items.pending)}
+            getRowId={(item) => item.id}
+            columns={[
+              tableColumn(
+                "select",
                 <th scope="col" className="w-10 p-2">
                   <TableSelectionCheckbox
                     label={labels.selectAllRows}
@@ -269,10 +270,16 @@ function MenuItemsPageContent({
                     onChange={selection.toggleAll}
                     disabled={selectionDisabled || !selectable.length}
                   />
-                </th>
-                {MENU_SORT_FIELDS.map((field) => (
-                  <TableSortHeader key={field} {...order} field={field} label={labels[field]} />
-                ))}
+                </th>,
+              ),
+              ...MENU_SORT_FIELDS.map((field) =>
+                tableColumn(
+                  field,
+                  <TableSortHeader {...order} field={field} label={labels[field]} />,
+                ),
+              ),
+              tableColumn(
+                "actions",
                 <th scope="col" className={tableActionHeaderClass}>
                   <div className="flex items-center justify-end gap-2">
                     <span className="sr-only">{labels.actions}</span>
@@ -285,160 +292,21 @@ function MenuItemsPageContent({
                       errorMessage={() => labels.deleteFilesFirst}
                     />
                   </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="[&_tr:last-child]:border-0">
-              {retainRemovedItems(filteredItems, savedData?.items ?? [], items.pending).map(
-                (item) => (
-                  <tr
-                    key={`${items.scope}:${item.id}`}
-                    hidden={
-                      selection.isDeleting(item.id) ||
-                      !filteredItems.some((row) => row.id === item.id)
-                    }
-                    data-menu-item={item.id}
-                    data-menu-dragging={dragPreview?.id === item.id || undefined}
-                    data-menu-drop-edge={
-                      dragPreview?.targetId === item.id ? dragPreview.edge : undefined
-                    }
-                    className={cn(
-                      tableRowClass,
-                      dragPreview?.id === item.id && "opacity-40",
-                      dragPreview?.targetId === item.id &&
-                        (dragPreview.edge === "before"
-                          ? "[&>td]:shadow-[inset_0_2px_0_var(--primary)]"
-                          : "[&>td]:shadow-[inset_0_-2px_0_var(--primary)]"),
-                    )}
-                  >
-                    <td className="w-10 p-2">
-                      <TableSelectionCheckbox
-                        label={`${labels.selectRow}: ${item.translations[baseLocale]?.name ?? item.id}`}
-                        checked={selection.selected.some((row) => row.id === item.id)}
-                        mixed={false}
-                        onChange={(checked) => selection.toggle(item.id, checked)}
-                        disabled={selectionDisabled}
-                      />
-                    </td>
-                    <td className={cn(tableCellClass, "font-medium")}>
-                      <div className="flex items-center gap-2">
-                        {client.reorder && (
-                          <IconButton
-                            className="touch-none"
-                            label={`${labels.reorder}: ${item.translations[baseLocale]?.name}`}
-                            aria-describedby={reorderHelpId}
-                            aria-disabled={reorderDisabled}
-                            onPointerDown={(event) => {
-                              if (reorderDisabled || event.button !== 0 || !event.isPrimary) return;
-                              event.currentTarget.setPointerCapture(event.pointerId);
-                              event.currentTarget.focus({ preventScroll: true });
-                              drag.current = {
-                                scope: items.scope,
-                                id: item.id,
-                                pointerId: event.pointerId,
-                                startX: event.clientX,
-                                startY: event.clientY,
-                                active: false,
-                              };
-                            }}
-                            onPointerMove={updateDrag}
-                            onPointerUp={(event) => {
-                              updateDrag(event);
-                              const current = drag.current;
-                              clearDrag();
-                              if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-                                event.currentTarget.releasePointerCapture(event.pointerId);
-                              }
-                              if (current?.to !== undefined) {
-                                void moveItem(current.id, current.to);
-                              }
-                            }}
-                            onPointerCancel={clearDrag}
-                            onLostPointerCapture={clearDrag}
-                            onKeyDown={(event) => {
-                              if (event.key === "Escape") {
-                                const current = drag.current;
-                                clearDrag();
-                                if (
-                                  current &&
-                                  event.currentTarget.hasPointerCapture(current.pointerId)
-                                ) {
-                                  event.currentTarget.releasePointerCapture(current.pointerId);
-                                }
-                              }
-                              if (
-                                drag.current ||
-                                reorderDisabled ||
-                                !["ArrowUp", "ArrowDown"].includes(event.key)
-                              )
-                                return;
-                              event.preventDefault();
-                              const index = filteredItems.findIndex(
-                                (entry) => entry.id === item.id,
-                              );
-                              void moveItem(item.id, index + (event.key === "ArrowUp" ? -1 : 1));
-                            }}
-                          >
-                            <GripVerticalIcon className="size-4 shrink-0" aria-hidden="true" />
-                          </IconButton>
-                        )}
-                        {item.translations[baseLocale]?.name}
-                      </div>
-                    </td>
-                    <td className={tableCellClass}>{categoryName(item.categoryId)}</td>
-                    <td className={tableCellClass}>
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
-                          item.visible
-                            ? "bg-status-success text-status-success-foreground"
-                            : "bg-status-not-started text-status-not-started-foreground",
-                        )}
-                      >
-                        {item.visible ? labels.yes : labels.no}
-                      </span>
-                    </td>
-                    <td className={tableCellClass}>
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
-                          item.soldOut
-                            ? "bg-status-pending text-status-pending-foreground"
-                            : "bg-status-success text-status-success-foreground",
-                        )}
-                      >
-                        {item.soldOut ? labels.yes : labels.no}
-                      </span>
-                    </td>
-                    <td className={tableCellClass}>{positions.get(item.id)}</td>
-                    <td className={tableActionCellClass}>
-                      <div className={tableActionsClass}>
-                        <IconTooltip
-                          label={`${labels.editItem}: ${item.translations[baseLocale]?.name}`}
-                        >
-                          <HostLink
-                            href={getEditHref(item)}
-                            className={iconButton}
-                            aria-label={`${labels.editItem}: ${item.translations[baseLocale]?.name}`}
-                          >
-                            <PencilIcon aria-hidden="true" className="size-4 shrink-0" />
-                          </HostLink>
-                        </IconTooltip>
-                        <DeleteControl
-                          disabled={selectionDisabled}
-                          label={`${labels.deleteItem}: ${item.translations[baseLocale]?.name}`}
-                          confirm={labels.confirmDelete}
-                          cancel={labels.cancel}
-                          closeLabel={labels.close}
-                          errorMessage={labels.deleteFilesFirst}
-                          onDelete={() => items.remove(item.id)}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ),
-              )}
-              {(error || filteredItems.length === 0) && (
+                </th>,
+              ),
+            ]}
+            caption={
+              loading &&
+              filteredItems.length > 0 && (
+                <caption className="sr-only">
+                  <output>{labels.loading}</output>
+                </caption>
+              )
+            }
+            headerRowClassName={tableRowClass}
+            bodyClassName="[&_tr:last-child]:border-0"
+            afterRows={
+              (error || filteredItems.length === 0) && (
                 <tr className={tableRowClass}>
                   <td colSpan={7} className={cn(tableCellClass, "py-8")}>
                     <div className="flex flex-wrap items-center gap-2">
@@ -466,9 +334,154 @@ function MenuItemsPageContent({
                     </div>
                   </td>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              )
+            }
+          >
+            {(item) => (
+              <tr
+                key={items.scope}
+                hidden={
+                  selection.isDeleting(item.id) || !filteredItems.some((row) => row.id === item.id)
+                }
+                data-menu-item={item.id}
+                data-menu-dragging={dragPreview?.id === item.id || undefined}
+                data-menu-drop-edge={
+                  dragPreview?.targetId === item.id ? dragPreview.edge : undefined
+                }
+                className={cn(
+                  tableRowClass,
+                  dragPreview?.id === item.id && "opacity-40",
+                  dragPreview?.targetId === item.id &&
+                    (dragPreview.edge === "before"
+                      ? "[&>td]:shadow-[inset_0_2px_0_var(--primary)]"
+                      : "[&>td]:shadow-[inset_0_-2px_0_var(--primary)]"),
+                )}
+              >
+                <td className="w-10 p-2">
+                  <TableSelectionCheckbox
+                    label={`${labels.selectRow}: ${item.translations[baseLocale]?.name ?? item.id}`}
+                    checked={selection.isSelected(item.id)}
+                    mixed={false}
+                    onChange={(checked) => selection.toggle(item.id, checked)}
+                    disabled={selectionDisabled}
+                  />
+                </td>
+                <td className={cn(tableCellClass, "font-medium")}>
+                  <div className="flex items-center gap-2">
+                    {client.reorder && (
+                      <IconButton
+                        className="touch-none"
+                        label={`${labels.reorder}: ${item.translations[baseLocale]?.name}`}
+                        aria-describedby={reorderHelpId}
+                        aria-disabled={reorderDisabled}
+                        onPointerDown={(event) => {
+                          if (reorderDisabled || event.button !== 0 || !event.isPrimary) return;
+                          event.currentTarget.setPointerCapture(event.pointerId);
+                          event.currentTarget.focus({ preventScroll: true });
+                          drag.current = {
+                            scope: items.scope,
+                            id: item.id,
+                            pointerId: event.pointerId,
+                            startX: event.clientX,
+                            startY: event.clientY,
+                            active: false,
+                          };
+                        }}
+                        onPointerMove={updateDrag}
+                        onPointerUp={(event) => {
+                          updateDrag(event);
+                          const current = drag.current;
+                          clearDrag();
+                          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                            event.currentTarget.releasePointerCapture(event.pointerId);
+                          }
+                          if (current?.to !== undefined) {
+                            void moveItem(current.id, current.to);
+                          }
+                        }}
+                        onPointerCancel={clearDrag}
+                        onLostPointerCapture={clearDrag}
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") {
+                            const current = drag.current;
+                            clearDrag();
+                            if (
+                              current &&
+                              event.currentTarget.hasPointerCapture(current.pointerId)
+                            ) {
+                              event.currentTarget.releasePointerCapture(current.pointerId);
+                            }
+                          }
+                          if (
+                            drag.current ||
+                            reorderDisabled ||
+                            !["ArrowUp", "ArrowDown"].includes(event.key)
+                          )
+                            return;
+                          event.preventDefault();
+                          const index = filteredItems.findIndex((entry) => entry.id === item.id);
+                          void moveItem(item.id, index + (event.key === "ArrowUp" ? -1 : 1));
+                        }}
+                      >
+                        <GripVerticalIcon className="size-4 shrink-0" aria-hidden="true" />
+                      </IconButton>
+                    )}
+                    {item.translations[baseLocale]?.name}
+                  </div>
+                </td>
+                <td className={tableCellClass}>{categoryName(item.categoryId)}</td>
+                <td className={tableCellClass}>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
+                      item.visible
+                        ? "bg-status-success text-status-success-foreground"
+                        : "bg-status-not-started text-status-not-started-foreground",
+                    )}
+                  >
+                    {item.visible ? labels.yes : labels.no}
+                  </span>
+                </td>
+                <td className={tableCellClass}>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
+                      item.soldOut
+                        ? "bg-status-pending text-status-pending-foreground"
+                        : "bg-status-success text-status-success-foreground",
+                    )}
+                  >
+                    {item.soldOut ? labels.yes : labels.no}
+                  </span>
+                </td>
+                <td className={tableCellClass}>{positions.get(item.id)}</td>
+                <td className={tableActionCellClass}>
+                  <div className={tableActionsClass}>
+                    <IconTooltip
+                      label={`${labels.editItem}: ${item.translations[baseLocale]?.name}`}
+                    >
+                      <HostLink
+                        href={getEditHref(item)}
+                        className={iconButton}
+                        aria-label={`${labels.editItem}: ${item.translations[baseLocale]?.name}`}
+                      >
+                        <PencilIcon aria-hidden="true" className="size-4 shrink-0" />
+                      </HostLink>
+                    </IconTooltip>
+                    <DeleteControl
+                      disabled={selectionDisabled}
+                      label={`${labels.deleteItem}: ${item.translations[baseLocale]?.name}`}
+                      confirm={labels.confirmDelete}
+                      cancel={labels.cancel}
+                      closeLabel={labels.close}
+                      errorMessage={labels.deleteFilesFirst}
+                      onDelete={() => items.remove(item.id)}
+                    />
+                  </div>
+                </td>
+              </tr>
+            )}
+          </DataTable>
         </div>
       </div>
       {dragPreview &&

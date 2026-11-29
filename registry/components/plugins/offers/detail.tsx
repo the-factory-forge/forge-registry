@@ -491,6 +491,7 @@ function OfferDetailContent({
             </section>
           )}
           <OfferLineTable
+            rows={values.lines}
             labels={l}
             money={money}
             totals={totals}
@@ -499,7 +500,7 @@ function OfferDetailContent({
             onAddLine={canEdit ? () => add(emptyLine(), true) : undefined}
             addLineDisabled={!editable || values.lines.length >= 200}
           >
-            {values.lines.map((line, i) => (
+            {(line, i) => (
               <tr
                 className={cn(tableRowClass, "group/offer-line", order.rowClass(line.key))}
                 key={line.key}
@@ -553,7 +554,7 @@ function OfferDetailContent({
                   </td>
                 )}
               </tr>
-            ))}
+            )}
           </OfferLineTable>
           {canEdit && renderProductPicker && values.lines.length < 200 && (
             <details className="text-sm print:hidden">

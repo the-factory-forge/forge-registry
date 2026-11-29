@@ -1,10 +1,11 @@
 "use client";
 
 import { FolderKanbanIcon, PencilIcon, PlusIcon, UserRoundIcon } from "lucide-react";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
@@ -106,22 +107,33 @@ function CustomersPageContent({
     returnFocus: root,
     className: "max-w-md",
   });
-  const customers = sortTableRows(
-    deletion.items,
-    order.value ?? order.defaultSort,
-    (customer, field) => {
-      switch (field) {
-        case "name":
-          return customerDisplayName(customer);
-        case "email":
-          return customer.email;
-        case "status":
-          return customer.emailVerified ? labels.verified : labels.unverified;
-        case "sync":
-          return syncColumn?.sortValue?.(customer);
-      }
-    },
-    (customer) => customer.id,
+  const customers = useMemo(
+    () =>
+      sortTableRows(
+        deletion.items,
+        order.value ?? order.defaultSort,
+        (customer, field) => {
+          switch (field) {
+            case "name":
+              return customerDisplayName(customer);
+            case "email":
+              return customer.email;
+            case "status":
+              return customer.emailVerified ? labels.verified : labels.unverified;
+            case "sync":
+              return syncColumn?.sortValue?.(customer);
+          }
+        },
+        (customer) => customer.id,
+      ),
+    [
+      deletion.items,
+      order.value,
+      order.defaultSort,
+      labels.verified,
+      labels.unverified,
+      syncColumn,
+    ],
   );
   const selectable = onDelete ? customers : [];
   const selection = useTableSelection(selectable, search ?? "");
@@ -159,15 +171,15 @@ function CustomersPageContent({
           </div>
         </header>
         <div className="overflow-x-auto">
-          <table className={tableClass} aria-busy={loading}>
-            {loading && customers.length > 0 && (
-              <caption className="sr-only">
-                <output>{labels.loading}</output>
-              </caption>
-            )}
-            <thead>
-              <tr className={tableRowClass}>
-                {onDelete && (
+          <DataTable
+            className={tableClass}
+            aria-busy={loading}
+            data={customers}
+            getRowId={(customer) => customer.id}
+            columns={[
+              tableColumn(
+                "select",
+                onDelete && (
                   <th scope="col" className="w-10 p-2">
                     <TableSelectionCheckbox
                       label={labels.selectAllRows}
@@ -177,18 +189,33 @@ function CustomersPageContent({
                       disabled={selectionDisabled || !selectable.length}
                     />
                   </th>
-                )}
-                <TableSortHeader {...order} field="name" label={labels.customer} />
-                <TableSortHeader {...order} field="email" label={labels.email} />
-                <TableSortHeader {...order} field="status" label={labels.status} />
-                {syncColumn &&
+                ),
+              ),
+              tableColumn(
+                "name",
+                <TableSortHeader {...order} field="name" label={labels.customer} />,
+              ),
+              tableColumn(
+                "email",
+                <TableSortHeader {...order} field="email" label={labels.email} />,
+              ),
+              tableColumn(
+                "status",
+                <TableSortHeader {...order} field="status" label={labels.status} />,
+              ),
+              tableColumn(
+                "sync",
+                syncColumn &&
                   (syncColumn.sortValue ? (
                     <TableSortHeader {...order} field="sync" label={syncColumn.label} />
                   ) : (
                     <th scope="col" className={tableHeaderClass}>
                       {syncColumn.label}
                     </th>
-                  ))}
+                  )),
+              ),
+              tableColumn(
+                "actions",
                 <th scope="col" className={tableActionHeaderClass}>
                   <div className="flex items-center justify-end gap-2">
                     <span className="sr-only">{labels.actions}</span>
@@ -202,110 +229,21 @@ function CustomersPageContent({
                       />
                     )}
                   </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="[&_tr:last-child]:border-0">
-              {customers.map((customer) => (
-                <tr
-                  key={customer.id}
-                  hidden={selection.isDeleting(customer.id)}
-                  className={tableRowClass}
-                >
-                  {onDelete && (
-                    <td className="w-10 p-2">
-                      <TableSelectionCheckbox
-                        label={`${labels.selectRow}: ${customerDisplayName(customer)}`}
-                        checked={selection.selected.some((row) => row.id === customer.id)}
-                        mixed={false}
-                        onChange={(checked) => selection.toggle(customer.id, checked)}
-                        disabled={selectionDisabled}
-                      />
-                    </td>
-                  )}
-                  <td className={tableCellClass}>
-                    <div className="flex items-center gap-3">
-                      <CustomerAvatar customer={customer} />
-                      <div className="space-y-0.5">
-                        <CustomerLink
-                          href={getCustomerHref(customer, "about")}
-                          className="font-medium whitespace-nowrap hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          {customerDisplayName(customer)}
-                        </CustomerLink>
-                        {customer.companyName?.trim() && (
-                          <p className="text-xs text-muted-foreground">{customer.name}</p>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  <td className={tableCellClass}>
-                    <span className="whitespace-nowrap">{customer.email}</span>
-                  </td>
-                  <td className={tableCellClass}>
-                    <CustomerStatusBadge
-                      customer={customer}
-                      labels={labels}
-                      disabled={selectionDisabled}
-                      onChange={
-                        onSetVerified
-                          ? (verified) =>
-                              optimistic.run(
-                                (rows) =>
-                                  rows.map((row) =>
-                                    row.id === customer.id
-                                      ? { ...row, emailVerified: verified }
-                                      : row,
-                                  ),
-                                () => onSetVerified(customer.id, verified),
-                              )
-                          : undefined
-                      }
-                    />
-                  </td>
-                  {syncColumn && <td className={tableCellClass}>{syncColumn.render(customer)}</td>}
-                  <td className={tableActionCellClass}>
-                    <div className={tableActionsClass}>
-                      {onImpersonate && (
-                        <CustomerActionButton
-                          disabled={selectionDisabled}
-                          label={labels.impersonate}
-                          labels={labels}
-                          onAction={() => onImpersonate(customer.id)}
-                        >
-                          <UserRoundIcon aria-hidden="true" />
-                        </CustomerActionButton>
-                      )}
-                      <IconTooltip label={labels.viewProjects}>
-                        <CustomerLink
-                          href={getCustomerHref(customer, "projects")}
-                          className={iconButtonClass}
-                          aria-label={labels.viewProjects}
-                        >
-                          <FolderKanbanIcon aria-hidden="true" />
-                        </CustomerLink>
-                      </IconTooltip>
-                      <IconTooltip label={labels.edit}>
-                        <CustomerLink
-                          href={getCustomerHref(customer, "about")}
-                          className={iconButtonClass}
-                          aria-label={labels.edit}
-                        >
-                          <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
-                        </CustomerLink>
-                      </IconTooltip>
-                      {onDelete && (
-                        <RecordDeleteButton
-                          label={labels.deleteCustomer}
-                          disabled={selectionDisabled}
-                          onClick={(event) => deletion.open(customer.id, event.currentTarget)}
-                        />
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {((error && !loading) || customers.length === 0) && (
+                </th>,
+              ),
+            ]}
+            caption={
+              loading &&
+              customers.length > 0 && (
+                <caption className="sr-only">
+                  <output>{labels.loading}</output>
+                </caption>
+              )
+            }
+            headerRowClassName={tableRowClass}
+            bodyClassName="[&_tr:last-child]:border-0"
+            afterRows={
+              ((error && !loading) || customers.length === 0) && (
                 <tr className={tableRowClass}>
                   <td
                     colSpan={(syncColumn ? 5 : 4) + (onDelete ? 1 : 0)}
@@ -320,9 +258,105 @@ function CustomersPageContent({
                     )}
                   </td>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              )
+            }
+          >
+            {(customer) => (
+              <tr hidden={selection.isDeleting(customer.id)} className={tableRowClass}>
+                {onDelete && (
+                  <td className="w-10 p-2">
+                    <TableSelectionCheckbox
+                      label={`${labels.selectRow}: ${customerDisplayName(customer)}`}
+                      checked={selection.isSelected(customer.id)}
+                      mixed={false}
+                      onChange={(checked) => selection.toggle(customer.id, checked)}
+                      disabled={selectionDisabled}
+                    />
+                  </td>
+                )}
+                <td className={tableCellClass}>
+                  <div className="flex items-center gap-3">
+                    <CustomerAvatar customer={customer} />
+                    <div className="space-y-0.5">
+                      <CustomerLink
+                        href={getCustomerHref(customer, "about")}
+                        className="font-medium whitespace-nowrap hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {customerDisplayName(customer)}
+                      </CustomerLink>
+                      {customer.companyName?.trim() && (
+                        <p className="text-xs text-muted-foreground">{customer.name}</p>
+                      )}
+                    </div>
+                  </div>
+                </td>
+                <td className={tableCellClass}>
+                  <span className="whitespace-nowrap">{customer.email}</span>
+                </td>
+                <td className={tableCellClass}>
+                  <CustomerStatusBadge
+                    customer={customer}
+                    labels={labels}
+                    disabled={selectionDisabled}
+                    onChange={
+                      onSetVerified
+                        ? (verified) =>
+                            optimistic.run(
+                              (rows) =>
+                                rows.map((row) =>
+                                  row.id === customer.id
+                                    ? { ...row, emailVerified: verified }
+                                    : row,
+                                ),
+                              () => onSetVerified(customer.id, verified),
+                            )
+                        : undefined
+                    }
+                  />
+                </td>
+                {syncColumn && <td className={tableCellClass}>{syncColumn.render(customer)}</td>}
+                <td className={tableActionCellClass}>
+                  <div className={tableActionsClass}>
+                    {onImpersonate && (
+                      <CustomerActionButton
+                        disabled={selectionDisabled}
+                        label={labels.impersonate}
+                        labels={labels}
+                        onAction={() => onImpersonate(customer.id)}
+                      >
+                        <UserRoundIcon aria-hidden="true" />
+                      </CustomerActionButton>
+                    )}
+                    <IconTooltip label={labels.viewProjects}>
+                      <CustomerLink
+                        href={getCustomerHref(customer, "projects")}
+                        className={iconButtonClass}
+                        aria-label={labels.viewProjects}
+                      >
+                        <FolderKanbanIcon aria-hidden="true" />
+                      </CustomerLink>
+                    </IconTooltip>
+                    <IconTooltip label={labels.edit}>
+                      <CustomerLink
+                        href={getCustomerHref(customer, "about")}
+                        className={iconButtonClass}
+                        aria-label={labels.edit}
+                      >
+                        <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
+                      </CustomerLink>
+                    </IconTooltip>
+                    {onDelete && (
+                      <RecordDeleteButton
+                        label={labels.deleteCustomer}
+                        disabled={selectionDisabled}
+                        onClick={(event) => deletion.open(customer.id, event.currentTarget)}
+                      />
+                    )}
+                  </div>
+                </td>
+              </tr>
+            )}
+          </DataTable>
         </div>
       </section>
       {deletion.dialog}

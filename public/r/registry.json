@@ -88,6 +88,20 @@
       ]
     },
     {
+      "name": "data-table",
+      "type": "registry:ui",
+      "title": "Data table",
+      "description": "TanStack Table rows and column headers with custom row markup.",
+      "dependencies": ["@tanstack/react-table@9.3.1"],
+      "files": [
+        {
+          "path": "registry/components/data-table.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table.tsx"
+        }
+      ]
+    },
+    {
       "name": "table-styles",
       "type": "registry:lib",
       "title": "Plugin table styles",
@@ -309,7 +323,7 @@
           "target": "@components/utils/table-sort-state.ts"
         }
       ],
-      "dependencies": ["lucide-react", "zod@4.6.7"],
+      "dependencies": ["lucide-react", "zod@4.6.7", "@tanstack/table-core@9.3.1"],
       "registryDependencies": [
         "@forge/view-preference",
         "@forge/cn",
@@ -334,7 +348,7 @@
           "target": "@components/utils/table-selection-labels.ts"
         }
       ],
-      "dependencies": ["@base-ui/react", "lucide-react"],
+      "dependencies": ["@base-ui/react", "lucide-react", "@tanstack/react-table@9.3.1"],
       "registryDependencies": [
         "@forge/cn",
         "@forge/icon-tooltip",
@@ -956,6 +970,7 @@
         }
       ],
       "registryDependencies": [
+        "@forge/data-table",
         "@forge/cn",
         "@forge/section-heading",
         "@forge/section-variants",
@@ -1189,6 +1204,7 @@
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
       "registryDependencies": [
+        "@forge/data-table",
         "@forge/back-link",
         "@forge/cn",
         "@forge/ui-shims",
@@ -1214,6 +1230,7 @@
       "description": "Customer offers, priced lines, issuance and staff decisions.",
       "dependencies": ["lucide-react", "zod@4.6.7"],
       "registryDependencies": [
+        "@forge/data-table",
         "@forge/customers",
         "@forge/content-sidebar-layout",
         "@forge/cn",
@@ -1387,6 +1404,7 @@
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
       "registryDependencies": [
+        "@forge/data-table",
         "@forge/back-link",
         "@forge/customers",
         "@forge/cn",
@@ -1413,6 +1431,7 @@
       "description": "Scoped file browser with folder-tree navigation, uploads, downloads and optional trash.",
       "dependencies": ["@base-ui/react", "lucide-react", "fflate@0.8.3"],
       "registryDependencies": [
+        "@forge/data-table",
         "@forge/back-link",
         "@forge/destructive-action",
         "@forge/table-pagination",
@@ -1570,6 +1589,7 @@
       "description": "Multilingual Markdown articles, localized version history, category-aware administration and public pages.",
       "dependencies": ["@tanstack/markdown@0.0.16", "@base-ui/react", "lucide-react", "diff@9.0.0"],
       "registryDependencies": [
+        "@forge/data-table",
         "@forge/category-manager",
         "@forge/category-sidebar",
         "@forge/public-listing-header",
@@ -1724,6 +1744,7 @@
       "description": "Public product catalog with category filters and staff tools for managing products and their two-level categories.",
       "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7"],
       "registryDependencies": [
+        "@forge/data-table",
         "@forge/category-manager",
         "@forge/category-sidebar",
         "@forge/public-listing-header",
@@ -1821,9 +1842,11 @@
         "@tanstack/react-query",
         "lucide-react",
         "motion",
-        "zod@4.6.7"
+        "zod@4.6.7",
+        "@tanstack/react-table@9.3.1"
       ],
       "registryDependencies": [
+        "@forge/data-table",
         "@forge/destructive-action",
         "@forge/back-link",
         "@forge/view-preference",
@@ -2074,6 +2097,7 @@
         }
       ],
       "registryDependencies": [
+        "@forge/data-table",
         "@forge/destructive-action",
         "@forge/back-link",
         "@forge/cn",
@@ -2148,6 +2172,7 @@
         }
       ],
       "registryDependencies": [
+        "@forge/data-table",
         "@forge/destructive-action",
         "@forge/status-toggle",
         "@forge/table-pagination",
@@ -2235,7 +2260,8 @@
         "@fullcalendar/react@7.1.3",
         "temporal-polyfill@1.0.6",
         "lucide-react@1.60.0",
-        "zod@4.6.7"
+        "zod@4.6.7",
+        "@tanstack/react-table@9.3.1"
       ],
       "registryDependencies": [
         "@forge/destructive-action",
@@ -2387,7 +2413,7 @@
           "target": "@components/plugins/mailing/resend.server.ts"
         }
       ],
-      "dependencies": ["react-email@6.11.3"]
+      "dependencies": ["react-email@6.11.3", "@tanstack/table-core@9.3.1"]
     },
     {
       "name": "attachments",
@@ -2982,6 +3008,7 @@
         }
       ],
       "registryDependencies": [
+        "@forge/data-table",
         "@forge/back-link",
         "@forge/cn",
         "@forge/ui-shims",

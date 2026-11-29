@@ -1,3 +1,18 @@
+import {
+  constructTable,
+  createSortedRowModel,
+  rowSortingFeature,
+  sortFn_basic,
+  tableFeatures,
+} from "@tanstack/table-core";
+import { storeReactivityBindings } from "@tanstack/table-core/store-reactivity-bindings";
+
+const sortingFeatures = tableFeatures({
+  coreReactivityFeature: storeReactivityBindings(),
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+});
+
 export interface TableSort<Field extends string> {
   field: Field;
   direction: "asc" | "desc";
@@ -22,22 +37,34 @@ export function sortTableRows<Row, Field extends string>(
   locale = "en",
 ) {
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
-  return rows
-    .map((row) => ({ row, key: sort && value(row, sort.field), id: id(row) }))
-    .sort((a, b) => {
-      const left = a.key ?? "",
-        right = b.key ?? "";
-      if ((left === "") !== (right === "")) return left === "" ? 1 : -1;
-      const comparison =
-        typeof left === "number" && typeof right === "number"
-          ? left - right
-          : collator.compare(String(left), String(right));
-      return (
-        (sort?.direction === "desc" ? -comparison : comparison) ||
-        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-      );
-    })
-    .map(({ row }) => row);
+  const table = constructTable({
+    features: sortingFeatures,
+    data: rows.map((row) => {
+      const key = sort && value(row, sort.field);
+      return { row, id: id(row), key: key === "" ? undefined : (key ?? undefined) };
+    }),
+    columns: [
+      {
+        accessorKey: "key",
+        sortUndefined: "last",
+        sortFn: (a, b) => {
+          const left = a.original.key;
+          const right = b.original.key;
+          return typeof left === "number" && typeof right === "number"
+            ? left - right || 0
+            : collator.compare(String(left), String(right));
+        },
+      },
+      { accessorKey: "id", sortFn: sortFn_basic },
+    ],
+    initialState: {
+      sorting: [
+        ...(sort ? [{ id: "key", desc: sort.direction === "desc" }] : []),
+        { id: "id", desc: false },
+      ],
+    },
+  });
+  return table.getRowModel().rows.map(({ original }) => original.row);
 }
 
 export const tableSortLabels = {

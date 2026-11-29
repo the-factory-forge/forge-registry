@@ -48,3 +48,20 @@ await test("ordering keeps empty cells last and resolves ties and initial unsort
     ["c", "a", "d", "b"],
   );
 });
+
+await test("equal numeric keys use the row ID even when their difference is NaN", () => {
+  const rows = [
+    { id: "b", price: Infinity },
+    { id: "a", price: Infinity },
+  ];
+  const ordered = sortTableRows(
+    rows,
+    { field: "price", direction: "desc" },
+    (row) => row.price,
+    (row) => row.id,
+  );
+  assert.deepEqual(
+    ordered.map((row) => row.id),
+    ["a", "b"],
+  );
+});

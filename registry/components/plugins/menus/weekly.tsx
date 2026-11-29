@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { tableFeatures, useTable } from "@tanstack/react-table";
+import { useMemo, useState } from "react";
 
 import type { MenuFilters } from "./composed-public";
 import { MenuLabelBadge } from "./label-badge";
@@ -12,6 +13,8 @@ import { MenuSpiceBadge } from "./spice-badge";
 import type { MenuCardView, MenuViewCategory, MenuViewLabel } from "./types";
 
 const courses = ["starter", "main", "dessert"] as const;
+const weeklyFeatures = tableFeatures({});
+const courseRows = courses.map((course) => ({ course }));
 const courseNames = {
   fr: { starter: "Entrées", main: "Plats", dessert: "Desserts" },
   en: { starter: "Starters", main: "Main courses", dessert: "Desserts" },
@@ -48,7 +51,20 @@ export function WeeklyMenu({
   );
   const options = getMenuFilterLabels(data.categories, locale, filterLabels);
   const lang = locale.startsWith("de") ? "de" : locale.startsWith("en") ? "en" : "fr";
-  const days = [...(data.card.weekdays ?? [])].sort((a, b) => (a || 7) - (b || 7));
+  const columns = useMemo(
+    () =>
+      [...(data.card.weekdays ?? [])]
+        .sort((a, b) => (a || 7) - (b || 7))
+        .map((day) => ({ id: String(day) })),
+    [data.card.weekdays],
+  );
+  const table = useTable({
+    features: weeklyFeatures,
+    columns,
+    data: courseRows,
+    getRowId: (row) => row.course,
+  });
+  const days = table.getAllLeafColumns().map((column) => Number(column.id));
   const dayName = (day: number) =>
     new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
       new Date(Date.UTC(2024, 0, 7 + day)),
@@ -170,14 +186,14 @@ export function WeeklyMenu({
             </tr>
           </thead>
           <tbody>
-            {courses.map((course) => (
-              <tr key={course}>
+            {table.getRowModel().rows.map((row) => (
+              <tr key={row.id}>
                 <th scope="row" className="border-b border-border p-3 align-top font-medium">
-                  {courseNames[lang][course]}
+                  {courseNames[lang][row.original.course]}
                 </th>
-                {days.map((day) => (
-                  <td key={day} className="border-b border-border p-3 align-top">
-                    {content(category(day, course))}
+                {row.getAllCells().map((cell) => (
+                  <td key={cell.id} className="border-b border-border p-3 align-top">
+                    {content(category(Number(cell.column.id), row.original.course))}
                   </td>
                 ))}
               </tr>

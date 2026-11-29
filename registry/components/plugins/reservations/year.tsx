@@ -1,4 +1,5 @@
 "use client";
+import { tableFeatures, useTable } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { Temporal } from "temporal-polyfill";
 
@@ -8,6 +9,9 @@ import { localDate, reservationDayCounts } from "@/components/plugins/reservatio
 import type { ReservationAdminRecord } from "@/components/plugins/reservations/types";
 import { cn } from "@/components/utils/cn";
 import { tableClass, tableHeaderClass } from "@/components/utils/table-styles";
+
+const yearFeatures = tableFeatures({});
+const dayColumns = Array.from({ length: 31 }, (_, index) => ({ id: String(index + 1) }));
 
 export interface ReservationYearViewProps {
   start: string;
@@ -26,11 +30,20 @@ export function ReservationYearView({
   labels,
   onSelectDate,
 }: ReservationYearViewProps) {
-  const firstMonth = Temporal.PlainDate.from(start).with({ day: 1 });
+  const months = useMemo(() => {
+    const firstMonth = Temporal.PlainDate.from(start).with({ day: 1 });
+    return Array.from({ length: 12 }, (_, index) => firstMonth.add({ months: index }));
+  }, [start]);
+  const table = useTable({
+    features: yearFeatures,
+    data: months,
+    columns: dayColumns,
+    getRowId: (month) => month.toString(),
+  });
   const [now] = useState(() => new Date().toISOString());
   const today = localDate(now, timeZone);
   const [focused, setFocused] = useState(() =>
-    today >= start && today < firstMonth.add({ years: 1 }).toString() ? today : start,
+    today >= start && today < months[0].add({ years: 1 }).toString() ? today : start,
   );
   const counts = useMemo(() => {
     return reservationDayCounts(reservations, timeZone);
@@ -50,15 +63,15 @@ export function ReservationYearView({
           <caption className="sr-only">{labels.year}</caption>
           <colgroup>
             <col className="w-28" />
-            {Array.from({ length: 31 }, (_, i) => (
-              <col key={i} />
+            {table.getAllLeafColumns().map((column) => (
+              <col key={column.id} />
             ))}
           </colgroup>
           <tbody>
-            {Array.from({ length: 12 }, (_, index) => {
-              const month = firstMonth.add({ months: index });
+            {table.getRowModel().rows.map((row) => {
+              const month = row.original;
               return (
-                <tr key={month.toString()}>
+                <tr key={row.id}>
                   <th
                     scope="row"
                     className={cn(
@@ -73,20 +86,21 @@ export function ReservationYearView({
                       )
                       .join("")}
                   </th>
-                  {Array.from({ length: 31 }, (_, i) => {
-                    if (i >= month.daysInMonth)
+                  {row.getAllCells().map((cell) => {
+                    const dayOfMonth = Number(cell.column.id);
+                    if (dayOfMonth > month.daysInMonth)
                       return (
                         <td
-                          key={i}
+                          key={cell.id}
                           aria-hidden="true"
                           className="border-r border-b border-border bg-muted"
                         />
                       );
-                    const day = month.with({ day: i + 1 });
+                    const day = month.with({ day: dayOfMonth });
                     const date = day.toString();
                     const count = counts.get(date) ?? 0;
                     return (
-                      <td key={i} className="border-r border-b border-border p-0">
+                      <td key={cell.id} className="border-r border-b border-border p-0">
                         <Button
                           variant="plain"
                           data-date={date}

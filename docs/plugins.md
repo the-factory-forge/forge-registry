@@ -277,6 +277,12 @@ and origin. URL filters, record edits and modal workflows retain their existing 
 
 ## Table sorting
 
+Use `DataTable` from `@forge/data-table` for plugin directories. Pass the current
+rows, a stable row ID and ordered `tableColumn(id, heading)` definitions. Each
+heading supplies its `th`, and the row renderer supplies its `tr` and cells.
+For server-paged lists, pass the page returned by the host and keep sorting and
+pagination callbacks connected to the host query.
+
 Install `@forge/table-sort` and render a `TableSortHeader` in the header row
 for each sortable column. Pass its `field`, translated `label`, the current
 `value` and `onValueChange`. Sort values have the shape `{ field, direction }`,

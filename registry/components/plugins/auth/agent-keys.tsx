@@ -1,10 +1,11 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { CopyIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { Button, IconButton } from "@/components/buttons";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import { securityLabels, type SecurityLabels } from "@/components/plugins/auth/account-labels";
@@ -119,25 +120,29 @@ function AgentKeysContent({
     key: "keys",
     fields: AGENT_KEY_SORT_FIELDS,
   });
-  const sortedKeys = sortTableRows(
-    keys ?? [],
-    order.value,
-    (key, field) => {
-      switch (field) {
-        case "name":
-          return key.name;
-        case "status":
-          return key.revoked ? labels.revoked : key.expired ? labels.expired : labels.active;
-        case "created":
-          return new Date(key.createdAt).getTime();
-        case "expires":
-          return new Date(key.expiresAt).getTime();
-        case "lastUsed":
-          return key.lastUsedAt && new Date(key.lastUsedAt).getTime();
-      }
-    },
-    (key) => key.id,
-    locale,
+  const sortedKeys = useMemo(
+    () =>
+      sortTableRows(
+        keys ?? [],
+        order.value,
+        (key, field) => {
+          switch (field) {
+            case "name":
+              return key.name;
+            case "status":
+              return key.revoked ? labels.revoked : key.expired ? labels.expired : labels.active;
+            case "created":
+              return new Date(key.createdAt).getTime();
+            case "expires":
+              return new Date(key.expiresAt).getTime();
+            case "lastUsed":
+              return key.lastUsedAt && new Date(key.lastUsedAt).getTime();
+          }
+        },
+        (key) => key.id,
+        locale,
+      ),
+    [keys, order.value, labels.revoked, labels.expired, labels.active, locale],
   );
   const selection = useTableSelection(sortedKeys);
   const selectedKeys = selection.selected;
@@ -204,9 +209,13 @@ function AgentKeysContent({
           <p className="py-6 text-muted-foreground">{labels.noKeys}</p>
         ) : (
           <div className="relative overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
+            <DataTable
+              className="w-full text-sm"
+              data={sortedKeys}
+              getRowId={(key) => key.id}
+              columns={[
+                tableColumn(
+                  "select",
                   <th scope="col" className="w-10">
                     <label className="inline-flex size-10 items-center justify-center">
                       <input
@@ -223,10 +232,16 @@ function AgentKeysContent({
                         onChange={(event) => selection.toggleAll(event.target.checked)}
                       />
                     </label>
-                  </th>
-                  {AGENT_KEY_SORT_FIELDS.map((field) => (
-                    <TableSortHeader key={field} {...order} field={field} label={labels[field]} />
-                  ))}
+                  </th>,
+                ),
+                ...AGENT_KEY_SORT_FIELDS.map((field) =>
+                  tableColumn(
+                    field,
+                    <TableSortHeader {...order} field={field} label={labels[field]} />,
+                  ),
+                ),
+                tableColumn(
+                  "actions",
                   <th scope="col" className={cn(tableActionHeaderClass, "w-14")}>
                     <span className="sr-only">{labels.actions}</span>
                     <div className="h-10">
@@ -248,67 +263,63 @@ function AgentKeysContent({
                         <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
                       </IconButton>
                     </div>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedKeys.map((key) => (
-                  <tr key={key.id} className="border-b border-border last:border-0">
-                    <td>
-                      <label className="inline-flex size-10 items-center justify-center">
-                        <input
-                          type="checkbox"
-                          aria-label={`${labels.selectKey} ${key.name}`}
-                          className="size-4 cursor-pointer accent-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
-                          checked={selectedKeys.some((selected) => selected.id === key.id)}
-                          disabled={error || loading || pending}
-                          onChange={(event) => selection.toggle(key.id, event.target.checked)}
-                        />
-                      </label>
-                    </td>
-                    <td className="max-w-56 truncate p-2 font-medium">{key.name}</td>
-                    <td className="p-2">
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-1 text-xs",
-                          key.expired || key.revoked
-                            ? "bg-status-canceled text-status-canceled-foreground"
-                            : "bg-status-success text-status-success-foreground",
-                        )}
-                      >
-                        {key.revoked
-                          ? labels.revoked
-                          : key.expired
-                            ? labels.expired
-                            : labels.active}
-                      </span>
-                    </td>
-                    <td className="p-2 whitespace-nowrap tabular-nums">
-                      {accountDate(key.createdAt, locale)}
-                    </td>
-                    <td className="p-2 whitespace-nowrap tabular-nums">
-                      {key.lastUsedAt ? accountDate(key.lastUsedAt, locale) : labels.never}
-                    </td>
-                    <td className="p-2 whitespace-nowrap tabular-nums">
-                      {accountDate(key.expiresAt, locale)}
-                    </td>
-                    <td className={tableActionCellClass}>
-                      <IconButton
-                        variant="destructive"
-                        className={"size-10 border-transparent p-0 md:min-h-10"}
-                        label={`${labels.delete} ${key.name}`}
+                  </th>,
+                ),
+              ]}
+              headerRowClassName="border-b border-border"
+            >
+              {(key) => (
+                <tr className="border-b border-border last:border-0">
+                  <td>
+                    <label className="inline-flex size-10 items-center justify-center">
+                      <input
+                        type="checkbox"
+                        aria-label={`${labels.selectKey} ${key.name}`}
+                        className="size-4 cursor-pointer accent-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
+                        checked={selection.isSelected(key.id)}
                         disabled={error || loading || pending}
-                        onClick={() => {
-                          deletion.open(deletionOptions, [key]);
-                        }}
-                      >
-                        <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-                      </IconButton>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                        onChange={(event) => selection.toggle(key.id, event.target.checked)}
+                      />
+                    </label>
+                  </td>
+                  <td className="max-w-56 truncate p-2 font-medium">{key.name}</td>
+                  <td className="p-2">
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-1 text-xs",
+                        key.expired || key.revoked
+                          ? "bg-status-canceled text-status-canceled-foreground"
+                          : "bg-status-success text-status-success-foreground",
+                      )}
+                    >
+                      {key.revoked ? labels.revoked : key.expired ? labels.expired : labels.active}
+                    </span>
+                  </td>
+                  <td className="p-2 whitespace-nowrap tabular-nums">
+                    {accountDate(key.createdAt, locale)}
+                  </td>
+                  <td className="p-2 whitespace-nowrap tabular-nums">
+                    {key.lastUsedAt ? accountDate(key.lastUsedAt, locale) : labels.never}
+                  </td>
+                  <td className="p-2 whitespace-nowrap tabular-nums">
+                    {accountDate(key.expiresAt, locale)}
+                  </td>
+                  <td className={tableActionCellClass}>
+                    <IconButton
+                      variant="destructive"
+                      className={"size-10 border-transparent p-0 md:min-h-10"}
+                      label={`${labels.delete} ${key.name}`}
+                      disabled={error || loading || pending}
+                      onClick={() => {
+                        deletion.open(deletionOptions, [key]);
+                      }}
+                    >
+                      <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+                    </IconButton>
+                  </td>
+                </tr>
+              )}
+            </DataTable>
           </div>
         )}
       </div>

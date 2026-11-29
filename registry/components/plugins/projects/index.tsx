@@ -1,10 +1,11 @@
 "use client";
 
 import { PencilIcon, PlusIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
@@ -68,7 +69,7 @@ const pageClass = "mx-auto w-full min-w-0 space-y-6 px-4 py-8 text-foreground";
 function ProjectsListContent({
   projects: suppliedProjects,
   customers,
-  assignees = [],
+  assignees,
   customerId,
   search,
   onSearchChange,
@@ -85,7 +86,7 @@ function ProjectsListContent({
   ...sortProps
 }: ProjectsListProps) {
   useLoadingActivity(!!loading);
-  const labels = { ...projectLabels, ...overrides };
+  const labels = useMemo(() => ({ ...projectLabels, ...overrides }), [overrides]);
   const description = customerId === undefined ? labels.description : labels.customerDescription;
   const order = useTableSort<ProjectSortField>(
     sortProps,
@@ -101,10 +102,13 @@ function ProjectsListContent({
   const projects = optimistic.value;
   const error = loadError || (optimistic.error ? labels.actionError : undefined);
   const root = useRef<HTMLElement>(null);
-  const visibleProjects =
-    customerId === undefined
-      ? projects
-      : projects.filter((project) => project.ownerId === customerId);
+  const visibleProjects = useMemo(
+    () =>
+      customerId === undefined
+        ? projects
+        : projects.filter((project) => project.ownerId === customerId),
+    [projects, customerId],
+  );
   const deletion = useRecordDeletion({
     items: visibleProjects,
     scope: JSON.stringify([customerId, search]),
@@ -119,26 +123,36 @@ function ProjectsListContent({
   const selection = useTableSelection(selectable, `${customerId ?? ""}:${search ?? ""}`);
   const selectionDisabled =
     loading || !!loadError || optimistic.pending || deletion.pending || selection.pending;
-  const owners = new Map(customers.map((customer) => [customer.id, customer]));
-  const assigned = new Map(assignees.map((assignee) => [assignee.id, assignee]));
-  const sortedProjects = sortTableRows(
-    deletion.items,
-    order.value ?? order.defaultSort,
-    (project, field) => {
-      switch (field) {
-        case "name":
-          return project.name;
-        case "owner": {
-          const owner = owners.get(project.ownerId);
-          return owner && customerDisplayName(owner);
-        }
-        case "assignee":
-          return project.assigneeId && assigned.get(project.assigneeId)?.name;
-        case "status":
-          return labels[project.status];
-      }
-    },
-    (project) => project.id,
+  const owners = useMemo(
+    () => new Map(customers.map((customer) => [customer.id, customer])),
+    [customers],
+  );
+  const assigned = useMemo(
+    () => new Map(assignees?.map((assignee) => [assignee.id, assignee])),
+    [assignees],
+  );
+  const sortedProjects = useMemo(
+    () =>
+      sortTableRows(
+        deletion.items,
+        order.value ?? order.defaultSort,
+        (project, field) => {
+          switch (field) {
+            case "name":
+              return project.name;
+            case "owner": {
+              const owner = owners.get(project.ownerId);
+              return owner && customerDisplayName(owner);
+            }
+            case "assignee":
+              return project.assigneeId && assigned.get(project.assigneeId)?.name;
+            case "status":
+              return labels[project.status];
+          }
+        },
+        (project) => project.id,
+      ),
+    [deletion.items, order.value, order.defaultSort, owners, assigned, labels],
   );
   return (
     <section
@@ -173,15 +187,15 @@ function ProjectsListContent({
         </div>
       </header>
       <div className="overflow-x-auto">
-        <table className={tableClass} aria-busy={loading}>
-          {loading && deletion.items.length > 0 && (
-            <caption className="sr-only">
-              <output>{labels.loading}</output>
-            </caption>
-          )}
-          <thead>
-            <tr className={tableRowClass}>
-              {onDelete && (
+        <DataTable
+          className={tableClass}
+          aria-busy={loading}
+          data={sortedProjects}
+          getRowId={(project) => project.id}
+          columns={[
+            tableColumn(
+              "select",
+              onDelete && (
                 <th scope="col" className="w-10 p-2">
                   <TableSelectionCheckbox
                     label={labels.selectAllRows}
@@ -191,13 +205,25 @@ function ProjectsListContent({
                     disabled={selectionDisabled || !selectable.length}
                   />
                 </th>
-              )}
-              <TableSortHeader {...order} field="name" label={labels.name} />
-              {customerId === undefined && (
+              ),
+            ),
+            tableColumn("name", <TableSortHeader {...order} field="name" label={labels.name} />),
+            tableColumn(
+              "owner",
+              customerId === undefined && (
                 <TableSortHeader {...order} field="owner" label={labels.owner} />
-              )}
-              <TableSortHeader {...order} field="assignee" label={labels.assignee} />
-              <TableSortHeader {...order} field="status" label={labels.status} />
+              ),
+            ),
+            tableColumn(
+              "assignee",
+              <TableSortHeader {...order} field="assignee" label={labels.assignee} />,
+            ),
+            tableColumn(
+              "status",
+              <TableSortHeader {...order} field="status" label={labels.status} />,
+            ),
+            tableColumn(
+              "actions",
               <th scope="col" className={tableActionHeaderClass}>
                 <div className="flex items-center justify-end gap-2">
                   <span className="sr-only">{labels.actions}</span>
@@ -211,104 +237,21 @@ function ProjectsListContent({
                     />
                   )}
                 </div>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="[&_tr:last-child]:border-0">
-            {sortedProjects.map((project) => {
-              const owner = owners.get(project.ownerId);
-              const assignee = project.assigneeId ? assigned.get(project.assigneeId) : undefined;
-              return (
-                <tr
-                  key={project.id}
-                  hidden={selection.isDeleting(project.id)}
-                  className={tableRowClass}
-                >
-                  {onDelete && (
-                    <td className="w-10 p-2">
-                      <TableSelectionCheckbox
-                        label={`${labels.selectRow}: ${project.name}`}
-                        checked={selection.selected.some((row) => row.id === project.id)}
-                        mixed={false}
-                        onChange={(checked) => selection.toggle(project.id, checked)}
-                        disabled={selectionDisabled}
-                      />
-                    </td>
-                  )}
-                  <td className={tableCellClass}>
-                    <ProjectLink
-                      href={getProjectHref(project)}
-                      className="font-medium whitespace-nowrap hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {project.name}
-                    </ProjectLink>
-                  </td>
-                  {customerId === undefined && (
-                    <td className={tableCellClass}>
-                      {owner ? (
-                        getCustomerHref ? (
-                          <ProjectLink
-                            href={getCustomerHref(owner)}
-                            className="hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            {customerDisplayName(owner)}
-                          </ProjectLink>
-                        ) : (
-                          customerDisplayName(owner)
-                        )
-                      ) : (
-                        labels.unavailableOwner
-                      )}
-                    </td>
-                  )}
-                  <td className={tableCellClass}>
-                    {assignee?.name ??
-                      (project.assigneeId ? labels.unavailableAssignee : labels.unassigned)}
-                  </td>
-                  <td className={tableCellClass}>
-                    <ProjectStatusBadge
-                      status={project.status}
-                      name={project.name}
-                      labels={labels}
-                      disabled={selectionDisabled}
-                      onChange={
-                        onStatusChange
-                          ? (status) =>
-                              optimistic.run(
-                                (rows) =>
-                                  rows.map((row) =>
-                                    row.id === project.id ? { ...row, status } : row,
-                                  ),
-                                () => onStatusChange(project.id, status),
-                              )
-                          : undefined
-                      }
-                    />
-                  </td>
-                  <td className={tableActionCellClass}>
-                    <div className={tableActionsClass}>
-                      <IconTooltip label={labels.edit(project.name)}>
-                        <ProjectLink
-                          href={getProjectHref(project)}
-                          aria-label={labels.edit(project.name)}
-                          className={iconButtonClass}
-                        >
-                          <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
-                        </ProjectLink>
-                      </IconTooltip>
-                      {onDelete && (
-                        <RecordDeleteButton
-                          label={labels.deleteProject}
-                          disabled={selectionDisabled}
-                          onClick={(event) => deletion.open(project.id, event.currentTarget)}
-                        />
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-            {((error && !loading) || deletion.items.length === 0) && (
+              </th>,
+            ),
+          ]}
+          caption={
+            loading &&
+            deletion.items.length > 0 && (
+              <caption className="sr-only">
+                <output>{labels.loading}</output>
+              </caption>
+            )
+          }
+          headerRowClassName={tableRowClass}
+          bodyClassName="[&_tr:last-child]:border-0"
+          afterRows={
+            ((error && !loading) || deletion.items.length === 0) && (
               <tr className={tableRowClass}>
                 <td
                   colSpan={(customerId === undefined ? 5 : 4) + (onDelete ? 1 : 0)}
@@ -323,9 +266,99 @@ function ProjectsListContent({
                   )}
                 </td>
               </tr>
-            )}
-          </tbody>
-        </table>
+            )
+          }
+        >
+          {(project) => {
+            const owner = owners.get(project.ownerId);
+            const assignee = project.assigneeId ? assigned.get(project.assigneeId) : undefined;
+            return (
+              <tr hidden={selection.isDeleting(project.id)} className={tableRowClass}>
+                {onDelete && (
+                  <td className="w-10 p-2">
+                    <TableSelectionCheckbox
+                      label={`${labels.selectRow}: ${project.name}`}
+                      checked={selection.isSelected(project.id)}
+                      mixed={false}
+                      onChange={(checked) => selection.toggle(project.id, checked)}
+                      disabled={selectionDisabled}
+                    />
+                  </td>
+                )}
+                <td className={tableCellClass}>
+                  <ProjectLink
+                    href={getProjectHref(project)}
+                    className="font-medium whitespace-nowrap hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {project.name}
+                  </ProjectLink>
+                </td>
+                {customerId === undefined && (
+                  <td className={tableCellClass}>
+                    {owner ? (
+                      getCustomerHref ? (
+                        <ProjectLink
+                          href={getCustomerHref(owner)}
+                          className="hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {customerDisplayName(owner)}
+                        </ProjectLink>
+                      ) : (
+                        customerDisplayName(owner)
+                      )
+                    ) : (
+                      labels.unavailableOwner
+                    )}
+                  </td>
+                )}
+                <td className={tableCellClass}>
+                  {assignee?.name ??
+                    (project.assigneeId ? labels.unavailableAssignee : labels.unassigned)}
+                </td>
+                <td className={tableCellClass}>
+                  <ProjectStatusBadge
+                    status={project.status}
+                    name={project.name}
+                    labels={labels}
+                    disabled={selectionDisabled}
+                    onChange={
+                      onStatusChange
+                        ? (status) =>
+                            optimistic.run(
+                              (rows) =>
+                                rows.map((row) =>
+                                  row.id === project.id ? { ...row, status } : row,
+                                ),
+                              () => onStatusChange(project.id, status),
+                            )
+                        : undefined
+                    }
+                  />
+                </td>
+                <td className={tableActionCellClass}>
+                  <div className={tableActionsClass}>
+                    <IconTooltip label={labels.edit(project.name)}>
+                      <ProjectLink
+                        href={getProjectHref(project)}
+                        aria-label={labels.edit(project.name)}
+                        className={iconButtonClass}
+                      >
+                        <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
+                      </ProjectLink>
+                    </IconTooltip>
+                    {onDelete && (
+                      <RecordDeleteButton
+                        label={labels.deleteProject}
+                        disabled={selectionDisabled}
+                        onClick={(event) => deletion.open(project.id, event.currentTarget)}
+                      />
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          }}
+        </DataTable>
       </div>
       {deletion.dialog}
     </section>

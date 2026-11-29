@@ -1,5 +1,12 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
+import {
+  functionalUpdate,
+  rowSelectionFeature,
+  tableFeatures,
+  useTable,
+  type RowSelectionState,
+} from "@tanstack/react-table";
 import { Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
@@ -29,8 +36,33 @@ interface DeletionSession<T> {
   attempted: number;
 }
 
+const selectionFeatures = tableFeatures({ rowSelectionFeature });
+const selectionColumns = [{ accessorKey: "id" }];
+const emptySelection: RowSelectionState = {};
+
 export function useTableSelection<T extends { id: string }>(items: readonly T[], scope = "") {
-  const [state, setState] = useState({ ids: [] as string[], scope });
+  const [state, setState] = useState({ rows: emptySelection, scope });
+  const rows = state.scope === scope ? state.rows : emptySelection;
+  const table = useTable({
+    features: selectionFeatures,
+    columns: selectionColumns,
+    data: items,
+    getRowId: (item) => item.id,
+    state: { rowSelection: rows },
+    onRowSelectionChange: (update) =>
+      setState((previous) => ({
+        scope,
+        rows: functionalUpdate(update, previous.scope === scope ? previous.rows : emptySelection),
+      })),
+  });
+  const eligible = table.getCoreRowModel().rowsById;
+  const ids = Object.keys(rows);
+  if (state.scope !== scope || ids.some((id) => !eligible[id])) {
+    setState({
+      scope,
+      rows: Object.fromEntries(ids.filter((id) => eligible[id]).map((id) => [id, true])),
+    });
+  }
   const [session, setSession] = useState<DeletionSession<T> | null>(null);
   const active = useRef<DeletionSession<T> | null>(null);
   const requestPending = useRef(false);
@@ -53,10 +85,7 @@ export function useTableSelection<T extends { id: string }>(items: readonly T[],
     if (active.current && active.current.scope !== scope && active.current.attempted === 0)
       dispose();
   }, [scope, dispose]);
-  const selected = items.filter((item) => state.scope === scope && state.ids.includes(item.id));
-  if (state.scope !== scope || selected.length !== state.ids.length) {
-    setState({ ids: selected.map((item) => item.id), scope });
-  }
+  const selected = table.getSelectedRowModel().rows.map((row) => row.original);
   const visible = session && (session.scope === scope || session.attempted > 0) ? session : null;
   const pending = (!!visible && visible.phase !== "ready") || optimistic.pending;
   const current = (target: DeletionSession<T>) => mounted.current && active.current === target;
@@ -104,11 +133,12 @@ export function useTableSelection<T extends { id: string }>(items: readonly T[],
           () => options.onDelete(entry.item, entry.requestId),
         );
         if (current(target))
-          setState((previous) =>
-            previous.scope === target.scope
-              ? { ...previous, ids: previous.ids.filter((id) => id !== entry.item.id) }
-              : previous,
-          );
+          setState((previous) => {
+            if (previous.scope !== target.scope) return previous;
+            const rows = { ...previous.rows };
+            delete rows[entry.item.id];
+            return { ...previous, rows };
+          });
       } catch (error) {
         failed.push(entry);
         reason = error;
@@ -126,6 +156,7 @@ export function useTableSelection<T extends { id: string }>(items: readonly T[],
       await prepare(target, options);
     }
   }
+  const all = table.getIsAllRowsSelected();
   return {
     selected,
     scope,
@@ -158,19 +189,14 @@ export function useTableSelection<T extends { id: string }>(items: readonly T[],
       /** A dialog can unmount while its table remains mounted. */
       dispose,
     },
-    all: items.length > 0 && selected.length === items.length,
-    mixed: selected.length > 0 && selected.length < items.length,
+    all,
+    mixed: !all && table.getIsSomeRowsSelected(),
+    isSelected: (id: string) => eligible[id]?.getIsSelected() ?? false,
     toggleAll: (checked: boolean) => {
-      if (!busy()) setState({ ids: checked ? items.map((item) => item.id) : [], scope });
+      if (!busy()) table.toggleAllRowsSelected(checked);
     },
     toggle: (id: string, checked: boolean) => {
-      if (busy()) return;
-      setState((current) => ({
-        scope,
-        ids: checked
-          ? [...current.ids.filter((value) => value !== id), id]
-          : current.ids.filter((value) => value !== id),
-      }));
+      if (!busy()) eligible[id]?.toggleSelected(checked);
     },
   };
 }

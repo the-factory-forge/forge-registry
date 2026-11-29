@@ -4,6 +4,7 @@ import { useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { Link, type LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
 import { inputClass, Feedback, useCustomerAction } from "@/components/plugins/customers/ui";
@@ -202,56 +203,69 @@ export function OfferLinePosition({
   );
 }
 
-export function OfferLineTable({
-  labels: l,
-  children,
-  totals,
-  money,
-  lineActions = false,
-  inlineEditing = false,
-  onAddLine,
-  addLineDisabled,
-}: {
-  labels: OfferLabels;
-  children: ReactNode;
-  totals?: ReturnType<typeof offerTotals>;
-  money: (amount: number) => string;
-  lineActions?: boolean;
-  inlineEditing?: boolean;
-  onAddLine?: () => void;
-  addLineDisabled?: boolean;
-}) {
+export function OfferLineTable<T extends { key: string }>(
+  props: {
+    labels: OfferLabels;
+    totals?: ReturnType<typeof offerTotals>;
+    money: (amount: number) => string;
+    lineActions?: boolean;
+    inlineEditing?: boolean;
+    onAddLine?: () => void;
+    addLineDisabled?: boolean;
+  } & (
+    | { rows: readonly T[]; children: (line: T, index: number) => ReactNode }
+    | { rows?: undefined; children: ReactNode }
+  ),
+) {
+  const {
+    labels: l,
+    totals,
+    money,
+    lineActions = false,
+    inlineEditing = false,
+    onAddLine,
+    addLineDisabled,
+  } = props;
   return (
     <div className="overflow-x-auto">
-      <table
+      <DataTable
         className={cn(
           tableClass,
           inlineEditing &&
             "not-print:min-w-[42rem] not-print:table-fixed not-print:wrap-anywhere not-print:[&_td]:whitespace-normal",
         )}
         aria-label={l.lines}
-      >
-        <thead>
-          <tr className={tableRowClass}>
+        data={props.rows ?? []}
+        getRowId={(line) => line.key}
+        columns={[
+          tableColumn(
+            "position",
             <th
               scope="col"
               className={cn(tableHeaderClass, inlineEditing && "not-print:w-32 md:not-print:w-28")}
             >
               {l.position ?? offerLabels.position}
-            </th>
+            </th>,
+          ),
+          tableColumn(
+            "description",
             <th scope="col" className={tableHeaderClass}>
               {l.description}
-            </th>
-            {[
-              [l.quantity, "not-print:w-[13%]"],
-              [l.price, "not-print:w-[14%]"],
-              [l.discount, "not-print:w-[12%]"],
-              [l.tax, "not-print:w-[9%]"],
-              [l.net, "not-print:w-[14%]"],
-            ].map(([label, width], index) => (
+            </th>,
+          ),
+          ...(
+            [
+              ["quantity", "not-print:w-[13%]"],
+              ["price", "not-print:w-[14%]"],
+              ["discount", "not-print:w-[12%]"],
+              ["tax", "not-print:w-[9%]"],
+              ["net", "not-print:w-[14%]"],
+            ] as const
+          ).map(([field, width]) =>
+            tableColumn(
+              field,
               <th
                 scope="col"
-                key={index}
                 className={cn(
                   tableHeaderClass,
                   offerNumericColumnClass,
@@ -259,10 +273,13 @@ export function OfferLineTable({
                   inlineEditing && width,
                 )}
               >
-                {label}
-              </th>
-            ))}
-            {lineActions && (
+                {l[field]}
+              </th>,
+            ),
+          ),
+          tableColumn(
+            "actions",
+            lineActions && (
               <th
                 scope="col"
                 className={cn(
@@ -278,46 +295,51 @@ export function OfferLineTable({
                   </IconButton>
                 )}
               </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-        {totals && (
-          <tfoot>
-            {[
-              [l.net, totals.net] as const,
-              ...totals.taxes.map(
-                ({ rate, amount }) => [l.taxAmount + " " + rate / 100 + "%", amount] as const,
-              ),
-              [l.gross, totals.gross] as const,
-            ].map(([label, amount]) => (
-              <tr
-                key={label}
-                className="first:font-bold last:font-bold last:[&>*]:border-y last:[&>*]:border-border"
-              >
-                <td aria-hidden="true" />
-                <th
-                  scope="row"
-                  colSpan={5}
-                  className={cn(tableCellClass, "py-1 text-start [font-weight:inherit]")}
+            ),
+          ),
+        ]}
+        headerRowClassName={tableRowClass}
+        afterRows={props.rows ? undefined : props.children}
+        footer={
+          totals && (
+            <tfoot>
+              {[
+                [l.net, totals.net] as const,
+                ...totals.taxes.map(
+                  ({ rate, amount }) => [l.taxAmount + " " + rate / 100 + "%", amount] as const,
+                ),
+                [l.gross, totals.gross] as const,
+              ].map(([label, amount]) => (
+                <tr
+                  key={label}
+                  className="first:font-bold last:font-bold last:[&>*]:border-y last:[&>*]:border-border"
                 >
-                  {label}
-                </th>
-                <td
-                  className={cn(
-                    tableCellClass,
-                    offerNumericColumnClass,
-                    "sticky end-0 bg-card py-1",
-                  )}
-                >
-                  {money(amount)}
-                </td>
-                {lineActions && <td aria-hidden="true" />}
-              </tr>
-            ))}
-          </tfoot>
-        )}
-      </table>
+                  <td aria-hidden="true" />
+                  <th
+                    scope="row"
+                    colSpan={5}
+                    className={cn(tableCellClass, "py-1 text-start [font-weight:inherit]")}
+                  >
+                    {label}
+                  </th>
+                  <td
+                    className={cn(
+                      tableCellClass,
+                      offerNumericColumnClass,
+                      "sticky end-0 bg-card py-1",
+                    )}
+                  >
+                    {money(amount)}
+                  </td>
+                  {lineActions && <td aria-hidden="true" />}
+                </tr>
+              ))}
+            </tfoot>
+          )
+        }
+      >
+        {(line, index) => props.rows && props.children(line, index)}
+      </DataTable>
     </div>
   );
 }
@@ -476,6 +498,7 @@ export function OfferEditor({
           </section>
           <section className="space-y-3">
             <OfferLineTable
+              rows={lines}
               labels={l}
               money={money}
               lineActions
@@ -483,7 +506,7 @@ export function OfferEditor({
               addLineDisabled={lines.length >= 200}
               totals={validAmounts.every(Boolean) ? offerTotals(parsed) : undefined}
             >
-              {lines.map((line, i) => (
+              {(line, i) => (
                 <tr
                   key={line.key}
                   className={cn(tableRowClass, "group/offer-line", order.rowClass(line.key))}
@@ -555,7 +578,7 @@ export function OfferEditor({
                     </IconButton>
                   </td>
                 </tr>
-              ))}
+              )}
             </OfferLineTable>
             {lines.length < 200 && renderProductPicker?.(add)}
           </section>

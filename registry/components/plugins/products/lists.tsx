@@ -6,6 +6,7 @@ import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { IconButton } from "@/components/buttons";
 import { CategorySidebar } from "@/components/category-sidebar";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
 import { Link, type LinkProps } from "@/components/link";
@@ -521,29 +522,51 @@ function ProductDirectoryContent({
           </div>
         </header>
         <div className="relative overflow-x-auto">
-          <table className={tableClass} aria-busy={Boolean(loading)}>
-            {loading && deletion.items.length > 0 && (
-              <caption className="sr-only">
-                <output>{labels.loading}</output>
-              </caption>
-            )}
-            <thead>
-              <tr className={tableRowClass}>
-                <TableSortHeader {...headers} field="name" label={labels.name} />
-                {categories && (
+          <DataTable
+            className={tableClass}
+            aria-busy={Boolean(loading)}
+            data={!error ? deletion.items : []}
+            getRowId={(product) => product.id}
+            columns={[
+              tableColumn(
+                "name",
+                <TableSortHeader {...headers} field="name" label={labels.name} />,
+              ),
+              tableColumn(
+                "categories",
+                categories && (
                   <th scope="col" className={tableHeaderClass}>
                     {labels.categories}
                   </th>
-                )}
-                <TableSortHeader {...headers} field="priceMinor" label={labels.price} />
-                <TableSortHeader {...headers} field="published" label={labels.status} />
+                ),
+              ),
+              tableColumn(
+                "priceMinor",
+                <TableSortHeader {...headers} field="priceMinor" label={labels.price} />,
+              ),
+              tableColumn(
+                "published",
+                <TableSortHeader {...headers} field="published" label={labels.status} />,
+              ),
+              tableColumn(
+                "actions",
                 <th scope="col" className={tableActionHeaderClass}>
                   <span className="sr-only">{labels.actions}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="[&_tr:last-child]:border-0">
-              {(error || !deletion.items.length) && (
+                </th>,
+              ),
+            ]}
+            caption={
+              loading &&
+              deletion.items.length > 0 && (
+                <caption className="sr-only">
+                  <output>{labels.loading}</output>
+                </caption>
+              )
+            }
+            headerRowClassName={tableRowClass}
+            bodyClassName="[&_tr:last-child]:border-0"
+            beforeRows={
+              (error || !deletion.items.length) && (
                 <tr>
                   <td colSpan={categories ? 5 : 4} className={cn(tableCellClass, "py-8")}>
                     {error || loading ? (
@@ -555,24 +578,21 @@ function ProductDirectoryContent({
                     )}
                   </td>
                 </tr>
-              )}
-              {!error &&
-                deletion.items.map((product) => (
-                  <ProductRow
-                    key={product.id}
-                    categoryNames={
-                      categories && productCategoryNames(product, categories, locale).join(", ")
-                    }
-                    {...{ product, format, labels, HostLink, onSetPublished }}
-                    loading={Boolean(loading)}
-                    editHref={getEditHref?.(product.id)}
-                    onDelete={
-                      onDelete && ((event) => deletion.open(product.id, event.currentTarget))
-                    }
-                  />
-                ))}
-            </tbody>
-          </table>
+              )
+            }
+          >
+            {(product) => (
+              <ProductRow
+                categoryNames={
+                  categories && productCategoryNames(product, categories, locale).join(", ")
+                }
+                {...{ product, format, labels, HostLink, onSetPublished }}
+                loading={Boolean(loading)}
+                editHref={getEditHref?.(product.id)}
+                onDelete={onDelete && ((event) => deletion.open(product.id, event.currentTarget))}
+              />
+            )}
+          </DataTable>
         </div>
         {pagination}
       </div>

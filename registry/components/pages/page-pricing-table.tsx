@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { DataTable, tableColumn } from "@/components/data-table";
 import { SectionHeading } from "@/components/section-heading";
 import { matchesTableSearch, TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
@@ -121,12 +122,15 @@ export function PricingTable({
           />
         </div>
         <div className="mx-auto mt-3 max-w-4xl overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b-2 border-secondary">
-                {fields.map((field) => (
+          <DataTable
+            className="w-full text-left text-sm"
+            data={sortedItems}
+            getRowId={(item) => item.id ?? item.code ?? item.name}
+            columns={[
+              ...fields.map((field) =>
+                tableColumn(
+                  field,
                   <TableSortHeader
-                    key={field}
                     {...order}
                     field={field}
                     label={cols[field]}
@@ -135,36 +139,14 @@ export function PricingTable({
                       field === "description" && "hidden md:table-cell",
                       field === "price" && "text-right",
                     )}
-                  />
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {sortedItems.map((item) => (
-                <tr
-                  key={item.id ?? item.code ?? item.name}
-                  className="transition-colors hover:bg-muted/50"
-                >
-                  {hasCode && (
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
-                      {item.code}
-                    </td>
-                  )}
-                  <td className="px-4 py-3 font-medium text-foreground">{item.name}</td>
-                  {hasDescription && (
-                    <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">
-                      {item.description}
-                    </td>
-                  )}
-                  {hasDuration && (
-                    <td className="px-4 py-3 text-muted-foreground">{item.duration}</td>
-                  )}
-                  <td className="px-4 py-3 text-right font-semibold text-foreground">
-                    {item.price}
-                  </td>
-                </tr>
-              ))}
-              {filteredItems.length === 0 && (
+                  />,
+                ),
+              ),
+            ]}
+            headerRowClassName="border-b-2 border-secondary"
+            bodyClassName="divide-y divide-border"
+            afterRows={
+              filteredItems.length === 0 && (
                 <tr>
                   <td
                     colSpan={2 + Number(hasCode) + Number(hasDescription) + Number(hasDuration)}
@@ -173,9 +155,27 @@ export function PricingTable({
                     {emptyMessage}
                   </td>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              )
+            }
+          >
+            {(item) => (
+              <tr className="transition-colors hover:bg-muted/50">
+                {hasCode && (
+                  <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{item.code}</td>
+                )}
+                <td className="px-4 py-3 font-medium text-foreground">{item.name}</td>
+                {hasDescription && (
+                  <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">
+                    {item.description}
+                  </td>
+                )}
+                {hasDuration && (
+                  <td className="px-4 py-3 text-muted-foreground">{item.duration}</td>
+                )}
+                <td className="px-4 py-3 text-right font-semibold text-foreground">{item.price}</td>
+              </tr>
+            )}
+          </DataTable>
         </div>
         {(insuranceNote || cancellationNote) && (
           <div className="mx-auto mt-6 max-w-4xl space-y-2 text-sm text-muted-foreground">

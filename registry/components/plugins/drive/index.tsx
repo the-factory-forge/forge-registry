@@ -16,6 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BackLink, BreadcrumbSlash } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
+import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { DriveBulkDelete } from "@/components/plugins/drive/bulk-delete";
@@ -139,23 +140,40 @@ export function DrivePage({
           </div>
         </header>
         <div className="relative overflow-x-auto">
-          <table aria-label={labels.spaces} className={cn(tableClass, "min-w-[44rem]")}>
-            <caption className="sr-only">
-              <DriveFeedback message={loading && data?.items.length ? labels.loading : undefined} />
-            </caption>
-            <thead>
-              <tr className={tableRowClass}>
-                <TableSortHeader {...order} field="name" label={labels.name} />
-                <TableSortHeader {...order} field="updatedAt" label={labels.modified} />
-                <TableSortHeader {...order} field="size" label={labels.size} />
-                <TableSortHeader {...order} field="owner" label={labels.owner} />
+          <DataTable
+            aria-label={labels.spaces}
+            className={cn(tableClass, "min-w-[44rem]")}
+            data={data?.items ?? []}
+            getRowId={(space) => scopeKey(space.scope)}
+            columns={[
+              tableColumn("name", <TableSortHeader {...order} field="name" label={labels.name} />),
+              tableColumn(
+                "updatedAt",
+                <TableSortHeader {...order} field="updatedAt" label={labels.modified} />,
+              ),
+              tableColumn("size", <TableSortHeader {...order} field="size" label={labels.size} />),
+              tableColumn(
+                "owner",
+                <TableSortHeader {...order} field="owner" label={labels.owner} />,
+              ),
+              tableColumn(
+                "actions",
                 <th scope="col" className={tableActionHeaderClass}>
                   <span className="sr-only">{labels.actions}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="[&_tr:last-child]:border-0">
-              {(!!error || !data?.items.length) && (
+                </th>,
+              ),
+            ]}
+            caption={
+              <caption className="sr-only">
+                <DriveFeedback
+                  message={loading && data?.items.length ? labels.loading : undefined}
+                />
+              </caption>
+            }
+            headerRowClassName={tableRowClass}
+            bodyClassName="[&_tr:last-child]:border-0"
+            beforeRows={
+              (!!error || !data?.items.length) && (
                 <tr>
                   <td colSpan={5} className={cn(tableCellClass, "py-8")}>
                     <div className="flex flex-wrap items-center gap-2">
@@ -181,71 +199,69 @@ export function DrivePage({
                     </div>
                   </td>
                 </tr>
-              )}
-              {data?.items.map((space) => (
-                <tr key={scopeKey(space.scope)} className={tableRowClass}>
-                  <td className={tableCellClass}>
-                    <HostLink
-                      href={getSpaceHref(space)}
-                      className={cn(
-                        buttonClass,
-                        "group/drive-folder -ml-3 justify-start text-left",
-                      )}
-                    >
-                      <DriveFolderIcon />
-                      {space.name}
-                    </HostLink>
-                    {!Object.entries(space.capabilities).some(
-                      ([key, value]) => key !== "download" && value,
-                    ) && (
-                      <span className="block text-xs text-muted-foreground">{labels.readOnly}</span>
-                    )}
-                  </td>
-                  <td className={cn(tableCellClass, "whitespace-nowrap text-muted-foreground")}>
-                    <DriveModified
-                      value={space.updatedAt}
-                      locale={locale}
-                      fallback={labels.unavailable}
-                    />
-                  </td>
-                  <td className={cn(tableCellClass, "whitespace-nowrap text-muted-foreground")}>
-                    <DriveSize value={space.size} locale={locale} fallback={labels.unavailable} />
-                  </td>
-                  <td className={cn(tableCellClass, "text-muted-foreground")}>
-                    <DriveOwner owner={space.owner} fallback={labels.unavailable} />
-                  </td>
-                  <td className={tableActionCellClass}>
-                    <div className={tableActionsClass}>
-                      <IconTooltip label={`${labels.openFolder}: ${space.name}`}>
+              )
+            }
+          >
+            {(space) => (
+              <tr className={tableRowClass}>
+                <td className={tableCellClass}>
+                  <HostLink
+                    href={getSpaceHref(space)}
+                    className={cn(buttonClass, "group/drive-folder -ml-3 justify-start text-left")}
+                  >
+                    <DriveFolderIcon />
+                    {space.name}
+                  </HostLink>
+                  {!Object.entries(space.capabilities).some(
+                    ([key, value]) => key !== "download" && value,
+                  ) && (
+                    <span className="block text-xs text-muted-foreground">{labels.readOnly}</span>
+                  )}
+                </td>
+                <td className={cn(tableCellClass, "whitespace-nowrap text-muted-foreground")}>
+                  <DriveModified
+                    value={space.updatedAt}
+                    locale={locale}
+                    fallback={labels.unavailable}
+                  />
+                </td>
+                <td className={cn(tableCellClass, "whitespace-nowrap text-muted-foreground")}>
+                  <DriveSize value={space.size} locale={locale} fallback={labels.unavailable} />
+                </td>
+                <td className={cn(tableCellClass, "text-muted-foreground")}>
+                  <DriveOwner owner={space.owner} fallback={labels.unavailable} />
+                </td>
+                <td className={tableActionCellClass}>
+                  <div className={tableActionsClass}>
+                    <IconTooltip label={`${labels.openFolder}: ${space.name}`}>
+                      <HostLink
+                        href={getSpaceHref(space)}
+                        className={iconButtonClass}
+                        aria-label={`${labels.openFolder}: ${space.name}`}
+                      >
+                        <FolderOpenIcon className="size-4 shrink-0" aria-hidden="true" />
+                      </HostLink>
+                    </IconTooltip>
+                    {space.href ? (
+                      <IconTooltip label={`${labels.openRecord}: ${space.name}`}>
                         <HostLink
-                          href={getSpaceHref(space)}
+                          href={space.href}
                           className={iconButtonClass}
-                          aria-label={`${labels.openFolder}: ${space.name}`}
+                          aria-label={`${labels.openRecord}: ${space.name}`}
                         >
-                          <FolderOpenIcon className="size-4 shrink-0" aria-hidden="true" />
+                          <Link2Icon className="size-4 shrink-0" aria-hidden="true" />
                         </HostLink>
                       </IconTooltip>
-                      {space.href ? (
-                        <IconTooltip label={`${labels.openRecord}: ${space.name}`}>
-                          <HostLink
-                            href={space.href}
-                            className={iconButtonClass}
-                            aria-label={`${labels.openRecord}: ${space.name}`}
-                          >
-                            <Link2Icon className="size-4 shrink-0" aria-hidden="true" />
-                          </HostLink>
-                        </IconTooltip>
-                      ) : (
-                        <IconButton disabled label={`${labels.openRecord}: ${space.name}`}>
-                          <Link2Icon className="size-4 shrink-0" aria-hidden="true" />
-                        </IconButton>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    ) : (
+                      <IconButton disabled label={`${labels.openRecord}: ${space.name}`}>
+                        <Link2Icon className="size-4 shrink-0" aria-hidden="true" />
+                      </IconButton>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            )}
+          </DataTable>
         </div>
         <TablePagination
           label={labels.title}
@@ -917,18 +933,23 @@ function Browser({
                   </div>
                 </header>
                 <div className="relative overflow-x-auto">
-                  <table
+                  <DataTable
                     aria-label={data?.space.name ?? labels.title}
                     className={cn(tableClass, "min-w-[44rem]")}
-                  >
-                    <caption className="sr-only">
-                      <DriveFeedback
-                        message={loading && data?.items.length ? labels.loading : undefined}
-                      />
-                    </caption>
-                    <thead>
-                      <tr className={tableRowClass}>
-                        {capabilities?.delete && (
+                    data={
+                      data
+                        ? retainRemovedItems(
+                            data.items,
+                            folderData?.items ?? [],
+                            optimistic.pending,
+                          )
+                        : []
+                    }
+                    getRowId={(entry) => entry.id}
+                    columns={[
+                      tableColumn(
+                        "select",
+                        capabilities?.delete && (
                           <th scope="col" className="w-10 p-2">
                             <TableSelectionCheckbox
                               label={labels.selectAllRows}
@@ -938,13 +959,28 @@ function Browser({
                               disabled={actionsDisabled || !selectable.length}
                             />
                           </th>
-                        )}
-                        <TableSortHeader {...order} field="name" label={labels.name} />
-                        <TableSortHeader {...order} field="updatedAt" label={labels.modified} />
-                        <TableSortHeader {...order} field="size" label={labels.size} />
+                        ),
+                      ),
+                      tableColumn(
+                        "name",
+                        <TableSortHeader {...order} field="name" label={labels.name} />,
+                      ),
+                      tableColumn(
+                        "updatedAt",
+                        <TableSortHeader {...order} field="updatedAt" label={labels.modified} />,
+                      ),
+                      tableColumn(
+                        "size",
+                        <TableSortHeader {...order} field="size" label={labels.size} />,
+                      ),
+                      tableColumn(
+                        "owner",
                         <th scope="col" className={tableHeaderClass}>
                           {labels.owner}
-                        </th>
+                        </th>,
+                      ),
+                      tableColumn(
+                        "actions",
                         <th scope="col" className={tableActionHeaderClass}>
                           <div className="flex items-center justify-end gap-2">
                             <span className="sr-only">{labels.actions}</span>
@@ -961,11 +997,20 @@ function Browser({
                               />
                             )}
                           </div>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="[&_tr:last-child]:border-0">
-                      {(!!error || !data?.items.length) && (
+                        </th>,
+                      ),
+                    ]}
+                    caption={
+                      <caption className="sr-only">
+                        <DriveFeedback
+                          message={loading && data?.items.length ? labels.loading : undefined}
+                        />
+                      </caption>
+                    }
+                    headerRowClassName={tableRowClass}
+                    bodyClassName="[&_tr:last-child]:border-0"
+                    beforeRows={
+                      (!!error || !data?.items.length) && (
                         <tr>
                           <td
                             colSpan={5 + (capabilities?.delete ? 1 : 0)}
@@ -993,160 +1038,149 @@ function Browser({
                             </div>
                           </td>
                         </tr>
-                      )}
-                      {data &&
-                        retainRemovedItems(
-                          data.items,
-                          folderData?.items ?? [],
-                          optimistic.pending,
-                        ).map((entry) => (
-                          <tr
-                            key={entry.id}
-                            hidden={
-                              selection.isDeleting(entry.id) ||
-                              !data.items.some((row) => row.id === entry.id)
-                            }
-                            className={tableRowClass}
-                          >
-                            {capabilities?.delete && (
-                              <td className="w-10 p-2">
-                                <TableSelectionCheckbox
-                                  label={`${labels.selectRow}: ${entry.name}`}
-                                  checked={selection.selected.some((row) => row.id === entry.id)}
-                                  onChange={(checked) => selection.toggle(entry.id, checked)}
-                                  disabled={actionsDisabled || entry.id.startsWith("pending-")}
-                                />
-                              </td>
-                            )}
-                            <td className={cn(tableCellClass, "max-w-[14rem] sm:max-w-none")}>
-                              <div className="flex items-center gap-2">
-                                {entry.kind === "folder" && entry.state === "ready" ? (
-                                  <HostLink
-                                    href={getFolderHref(entry.id)}
-                                    aria-disabled={entry.id.startsWith("pending-")}
-                                    onClick={(event) => {
-                                      if (entry.id.startsWith("pending-")) event.preventDefault();
-                                    }}
-                                    className={cn(
-                                      "inline-flex items-center gap-2 rounded break-all hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-disabled:cursor-not-allowed",
-                                      !entry.id.startsWith("pending-") && "group/drive-folder",
-                                    )}
-                                  >
-                                    <DriveFolderIcon className="size-5 text-muted-foreground" />
-                                    <span>{entry.name}</span>
-                                  </HostLink>
+                      )
+                    }
+                  >
+                    {(entry) => (
+                      <tr
+                        hidden={
+                          selection.isDeleting(entry.id) ||
+                          !data?.items.some((row) => row.id === entry.id)
+                        }
+                        className={tableRowClass}
+                      >
+                        {capabilities?.delete && (
+                          <td className="w-10 p-2">
+                            <TableSelectionCheckbox
+                              label={`${labels.selectRow}: ${entry.name}`}
+                              checked={selection.isSelected(entry.id)}
+                              onChange={(checked) => selection.toggle(entry.id, checked)}
+                              disabled={actionsDisabled || entry.id.startsWith("pending-")}
+                            />
+                          </td>
+                        )}
+                        <td className={cn(tableCellClass, "max-w-[14rem] sm:max-w-none")}>
+                          <div className="flex items-center gap-2">
+                            {entry.kind === "folder" && entry.state === "ready" ? (
+                              <HostLink
+                                href={getFolderHref(entry.id)}
+                                aria-disabled={entry.id.startsWith("pending-")}
+                                onClick={(event) => {
+                                  if (entry.id.startsWith("pending-")) event.preventDefault();
+                                }}
+                                className={cn(
+                                  "inline-flex items-center gap-2 rounded break-all hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-disabled:cursor-not-allowed",
+                                  !entry.id.startsWith("pending-") && "group/drive-folder",
+                                )}
+                              >
+                                <DriveFolderIcon className="size-5 text-muted-foreground" />
+                                <span>{entry.name}</span>
+                              </HostLink>
+                            ) : (
+                              <>
+                                {entry.kind === "folder" ? (
+                                  <FolderIcon
+                                    className="size-5 shrink-0 text-muted-foreground"
+                                    aria-hidden="true"
+                                  />
                                 ) : (
-                                  <>
-                                    {entry.kind === "folder" ? (
-                                      <FolderIcon
-                                        className="size-5 shrink-0 text-muted-foreground"
-                                        aria-hidden="true"
-                                      />
-                                    ) : (
-                                      <FileIcon
-                                        className="size-5 shrink-0 text-muted-foreground"
-                                        aria-hidden="true"
-                                      />
-                                    )}
-                                    <span className="break-all">{entry.name}</span>
-                                  </>
+                                  <FileIcon
+                                    className="size-5 shrink-0 text-muted-foreground"
+                                    aria-hidden="true"
+                                  />
                                 )}
-                              </div>
-                              {entry.state === "deleting" && (
-                                <output className="mt-1 block text-xs text-muted-foreground">
-                                  {labels.deleting}
-                                </output>
+                                <span className="break-all">{entry.name}</span>
+                              </>
+                            )}
+                          </div>
+                          {entry.state === "deleting" && (
+                            <output className="mt-1 block text-xs text-muted-foreground">
+                              {labels.deleting}
+                            </output>
+                          )}
+                        </td>
+                        <td
+                          className={cn(tableCellClass, "whitespace-nowrap text-muted-foreground")}
+                        >
+                          <DriveModified
+                            value={entry.updatedAt}
+                            locale={locale}
+                            fallback={labels.unavailable}
+                          />
+                        </td>
+                        <td
+                          className={cn(tableCellClass, "whitespace-nowrap text-muted-foreground")}
+                        >
+                          <DriveSize
+                            value={entry.kind === "file" ? entry.size : undefined}
+                            locale={locale}
+                            fallback={labels.unavailable}
+                          />
+                        </td>
+                        <td className={cn(tableCellClass, "text-muted-foreground")}>
+                          <DriveOwner owner={data?.space.owner} fallback={labels.unavailable} />
+                        </td>
+                        <td className={tableActionCellClass}>
+                          <div className={tableActionsClass}>
+                            {onSelectFile &&
+                              entry.kind === "file" &&
+                              entry.state === "ready" &&
+                              (!isSelectableFile || isSelectableFile(entry)) && (
+                                <Button
+                                  disabled={actionsDisabled}
+                                  onClick={() => onSelectFile(entry)}
+                                >
+                                  {selectFileLabel}
+                                </Button>
                               )}
-                            </td>
-                            <td
-                              className={cn(
-                                tableCellClass,
-                                "whitespace-nowrap text-muted-foreground",
+                            {entry.state === "ready" &&
+                              capabilities?.download &&
+                              entry.kind === "file" && (
+                                <IconButton
+                                  label={labels.download}
+                                  disabled={actionsDisabled || downloading}
+                                  onClick={() => void download(entry)}
+                                >
+                                  <DownloadIcon aria-hidden="true" />
+                                </IconButton>
                               )}
-                            >
-                              <DriveModified
-                                value={entry.updatedAt}
-                                locale={locale}
-                                fallback={labels.unavailable}
-                              />
-                            </td>
-                            <td
-                              className={cn(
-                                tableCellClass,
-                                "whitespace-nowrap text-muted-foreground",
-                              )}
-                            >
-                              <DriveSize
-                                value={entry.kind === "file" ? entry.size : undefined}
-                                locale={locale}
-                                fallback={labels.unavailable}
-                              />
-                            </td>
-                            <td className={cn(tableCellClass, "text-muted-foreground")}>
-                              <DriveOwner owner={data.space.owner} fallback={labels.unavailable} />
-                            </td>
-                            <td className={tableActionCellClass}>
-                              <div className={tableActionsClass}>
-                                {onSelectFile &&
-                                  entry.kind === "file" &&
-                                  entry.state === "ready" &&
-                                  (!isSelectableFile || isSelectableFile(entry)) && (
-                                    <Button
-                                      disabled={actionsDisabled}
-                                      onClick={() => onSelectFile(entry)}
-                                    >
-                                      {selectFileLabel}
-                                    </Button>
-                                  )}
-                                {entry.state === "ready" &&
-                                  capabilities?.download &&
-                                  entry.kind === "file" && (
-                                    <IconButton
-                                      label={labels.download}
-                                      disabled={actionsDisabled || downloading}
-                                      onClick={() => void download(entry)}
-                                    >
-                                      <DownloadIcon aria-hidden="true" />
-                                    </IconButton>
-                                  )}
-                                {entry.state === "ready" && capabilities?.rename && (
-                                  <EntryDialog
-                                    client={actionClient}
-                                    scope={scope}
-                                    parentId={parentId}
-                                    entry={entry}
-                                    disabled={actionsDisabled}
-                                    labels={labels}
-                                    refresh={() => {
-                                      refresh();
-                                      setFeedback(undefined);
-                                      notify(labels.saved);
-                                    }}
-                                  >
-                                    <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
-                                  </EntryDialog>
-                                )}
-                                {capabilities?.delete && (
-                                  <EntryDialog
-                                    client={actionClient}
-                                    scope={scope}
-                                    parentId={parentId}
-                                    entry={entry}
-                                    deleting
-                                    trashing={trashEnabled && entry.state === "ready"}
-                                    disabled={actionsDisabled}
-                                    labels={labels}
-                                    refresh={() => deleted(entry)}
-                                  >
-                                    <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-                                  </EntryDialog>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
+                            {entry.state === "ready" && capabilities?.rename && (
+                              <EntryDialog
+                                client={actionClient}
+                                scope={scope}
+                                parentId={parentId}
+                                entry={entry}
+                                disabled={actionsDisabled}
+                                labels={labels}
+                                refresh={() => {
+                                  refresh();
+                                  setFeedback(undefined);
+                                  notify(labels.saved);
+                                }}
+                              >
+                                <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
+                              </EntryDialog>
+                            )}
+                            {capabilities?.delete && (
+                              <EntryDialog
+                                client={actionClient}
+                                scope={scope}
+                                parentId={parentId}
+                                entry={entry}
+                                deleting
+                                trashing={trashEnabled && entry.state === "ready"}
+                                disabled={actionsDisabled}
+                                labels={labels}
+                                refresh={() => deleted(entry)}
+                              >
+                                <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+                              </EntryDialog>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </DataTable>
                 </div>
                 <TablePagination
                   label={labels.title}
