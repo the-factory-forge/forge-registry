@@ -456,7 +456,13 @@ export function createBlogsMock() {
         searchImages: async ({ search }) => ({
           items: images()
             .filter((e) => e.name.toLowerCase().includes(search.toLowerCase()))
-            .map(({ id, name }) => ({ id, name })),
+            .map(({ id, name, scope, size, contentType }) => ({
+              id,
+              name,
+              scope,
+              size,
+              contentType,
+            })),
         }),
         attach: (input) =>
           mutate("upload", input, () => {

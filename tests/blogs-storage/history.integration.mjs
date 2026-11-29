@@ -193,6 +193,17 @@ await test("localized history uses transactional PostgreSQL and private image re
         assert.equal((await covers.upload(upload)).id, attached.id);
         const location = await adminDrive.listEntries({ scope: site, parentId: home.folderId });
         assert.equal(location.items.length, 1);
+        const downloadInput = { scope: site, entryId: location.items[0].id };
+        const preview = await adminDrive.getDownload({ ...downloadInput, preview: true });
+        const previewResponse = await fetch(preview.url);
+        assert.equal(previewResponse.headers.get("content-type"), "image/png");
+        assert.equal(previewResponse.headers.get("content-disposition"), "inline");
+        assert.deepEqual(Buffer.from(await previewResponse.arrayBuffer()), image);
+        const download = await adminDrive.getDownload(downloadInput);
+        assert.equal(
+          new URL(download.url).searchParams.get("response-content-type"),
+          "application/octet-stream",
+        );
         const privateFile = await adminDrive.prepareUpload({
           scope: privateScope,
           parentId: null,
@@ -214,6 +225,14 @@ await test("localized history uses transactional PostgreSQL and private image re
         await adminDrive.completeUpload({ scope: privateScope, uploadId: privateFile.id });
         assert.equal((await provider.searchImages("alice", { search: "cover" })).items.length, 1);
         assert.equal((await provider.searchImages("admin", { search: "cover" })).items.length, 2);
+        await rejected(
+          drive.client("alice").getDownload({
+            scope: privateScope,
+            entryId: privateFile.entryId,
+            preview: true,
+          }),
+          "NOT_FOUND",
+        );
         await rejected(
           linked.attachImage("alice", {
             id: article.id,

@@ -53,6 +53,7 @@ export const driveInputs = {
   }),
   folder: z.object({ scope, parentId, name }),
   entry,
+  download: entry.extend({ preview: z.boolean().optional() }),
   rename: entry.extend({ name }),
   deletion: entry.extend({ token: z.string() }),
   restore: entry.extend({ parentId: parentId.optional(), name: name.optional() }),

@@ -780,11 +780,33 @@ await suite("Blogs browser", async () => {
     await page.getByRole("menuitem", { name: "Choose from library" }).click();
     const library = page.getByRole("dialog", { name: "Choose from library" });
     await library.getByText("blogs", { exact: true }).waitFor();
+    const gallery = library.getByRole("button", { name: "Gallery view", exact: true });
+    const coffee = library.getByRole("button", { name: /coffee-mug/ });
+    await coffee.waitFor();
+    assert.equal(await gallery.getAttribute("aria-pressed"), "false");
+    assert.equal(await coffee.locator("img").count(), 0);
+    await gallery.press("Enter");
+    assert.equal(await gallery.getAttribute("aria-pressed"), "true");
+    const coffeePreview = coffee.locator("img");
+    await coffeePreview.waitFor();
+    await coffeePreview.evaluate((image) => image.decode());
     await library.getByRole("button", { name: "Media", exact: true }).click();
     await library.getByRole("button", { name: "blogs", exact: true }).click();
     await library.getByRole("button", { name: "Drive", exact: true }).click();
-    await library.getByRole("searchbox").fill("plant-rounded");
-    await library.getByRole("button", { name: /plant-rounded/ }).click();
+    const search = library.getByRole("searchbox");
+    await search.fill("plant-rounded");
+    const plant = library.getByRole("button", { name: /plant-rounded/ });
+    const plantPreview = plant.locator("img");
+    await page.setViewportSize({ width: 390, height: 900 });
+    await plantPreview.waitFor();
+    await plantPreview.evaluate((image) => image.decode());
+    await gallery.click();
+    await plant.waitFor();
+    assert.equal(await search.inputValue(), "plant-rounded");
+    assert.equal(await plantPreview.count(), 0);
+    await gallery.click();
+    await plant.click();
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page
       .getByRole("group", { name: "Thumbnail", exact: true })
       .locator('[data-state="done"]')

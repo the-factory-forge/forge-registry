@@ -38,7 +38,14 @@ const covers = createBlogsDriveMedia({
 const client = { ...authenticatedBlogsClient, covers };
 ```
 
-The Photo menu opens the library at **Drive → site media → blogs**. Click an ancestor to browse elsewhere. At Drive, search includes filenames in nested folders across downloadable spaces. The editor keeps alternative text per article language. New covers use the configured crop and land in `blogs` even if the last selection came from another space. When a filename already exists, the new upload receives a suffix.
+The Photo menu opens the library at **Drive → site media → blogs**. The toggle
+beside Search switches between the list and gallery in the open picker. Gallery
+previews use the authenticated Drive client’s `getDownload({ scope, entryId,
+preview: true })`. Forward the preview flag through host adapters. For gallery
+previews in Drive-wide search, return the scope, content type and size supplied
+by `library.searchImages`.
+
+Click an ancestor to browse elsewhere. At Drive, search includes filenames in nested folders across downloadable spaces. The editor keeps alternative text per article language. New covers use the configured crop and land in `blogs` even if the last selection came from another space. When a filename already exists, the new upload receives a suffix.
 
 Removing a cover or deleting an article releases its reference. Other articles, translations and retained history still protect the file. Drive owns the bytes and regular Drive deletion remains available once all references are released. Existing article-owned images and inline Markdown uploads keep their original storage.
 

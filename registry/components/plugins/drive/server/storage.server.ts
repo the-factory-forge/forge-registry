@@ -725,13 +725,15 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
         if (result.failures || result.remaining) throw new DriveError("DELETE_PENDING");
       },
       async getDownload(input) {
-        const { scope, entryId } = parseDriveInput(driveInputs.entry, input);
+        const { scope, entryId, preview } = parseDriveInput(driveInputs.download, input);
         await access(context, scope, "download");
         return authorized(context, scope, false, "download", async (tx, spaceId) => {
           const row = await entry(tx, spaceId, entryId);
           if (row.kind !== "file" || row.state !== "ready" || !row.storageId)
             throw new DriveError("NOT_FOUND");
           await parents(tx, spaceId, row.parentId);
+          if (preview && !["image/jpeg", "image/png", "image/webp"].includes(row.contentType))
+            throw new DriveError("INVALID");
           const filename = encodeURIComponent(row.name).replace(
             /[!'()*]/g,
             (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
@@ -741,8 +743,11 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
             new GetObjectCommand({
               Bucket: bucket,
               Key: key(spaceId!, row.storageId, row.storageName),
-              ResponseContentDisposition: `attachment; filename="download"; filename*=UTF-8''${filename}`,
-              ResponseContentType: "application/octet-stream",
+              ResponseContentDisposition: preview
+                ? "inline"
+                : `attachment; filename="download"; filename*=UTF-8''${filename}`,
+              ResponseContentType: preview ? row.contentType : "application/octet-stream",
+              ResponseCacheControl: preview ? "private, no-store" : undefined,
             }),
             { expiresIn: 300 },
           );

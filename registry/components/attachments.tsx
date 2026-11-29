@@ -1,7 +1,14 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { ChevronRight, Folder, ImageIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import {
+  ChevronRight,
+  Folder,
+  ImageIcon,
+  LayoutGridIcon,
+  Trash2Icon,
+  UploadIcon,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Button, IconButton } from "@/components/buttons";
@@ -17,6 +24,13 @@ export interface AttachmentEntry {
   id: string;
   name: string;
 }
+export interface AttachmentLibraryItem extends AttachmentEntry {
+  folder?: boolean;
+  contentType?: string;
+  size?: number;
+  preview?: string | (() => Promise<string>);
+}
+
 export interface AttachmentLibrary {
   rootLabel?: string;
   initialPath: readonly AttachmentEntry[];
@@ -26,7 +40,7 @@ export interface AttachmentLibrary {
     cursor?: string;
     signal: AbortSignal;
   }): Promise<{
-    items: (AttachmentEntry & { folder?: boolean })[];
+    items: AttachmentLibraryItem[];
     nextCursor?: string;
   }>;
 }
@@ -36,6 +50,7 @@ export const attachmentLabels = {
   uploadNew: "Upload new",
   root: "Library",
   search: "Search",
+  gallery: "Gallery view",
   empty: "No images found.",
   loading: "Loading…",
   failure: "Could not load images.",
@@ -225,12 +240,8 @@ export function Attachments({
             finalFocus={() =>
               trigger.current?.matches(":disabled") ? legend.current : trigger.current
             }
-            className="fixed top-1/2 left-1/2 z-50 max-h-[85dvh] w-[min(32rem,calc(100%-2rem))] -translate-1/2 space-y-4 overflow-y-auto rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-lg"
+            className="fixed top-1/2 left-1/2 z-50 max-h-[85dvh] w-[min(32rem,calc(100%-2rem))] -translate-1/2 scroll-pt-48 space-y-4 overflow-y-auto rounded-2xl border border-border bg-card px-5 pb-5 text-card-foreground shadow-lg"
           >
-            <header className="flex items-center justify-between gap-2">
-              <Dialog.Title className="text-lg font-semibold">{labels.library}</Dialog.Title>
-              <DialogCloseButton label={labels.close} />
-            </header>
             {open && (
               <LibraryContents
                 library={library}
@@ -259,6 +270,7 @@ function LibraryContents({
 }) {
   const [path, setPath] = useState(library.initialPath);
   const [search, setSearch] = useState("");
+  const [gallery, setGallery] = useState(false);
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [retry, setRetry] = useState(0);
   const cursor = cursors.at(-1);
@@ -306,32 +318,49 @@ function LibraryContents({
   }
   return (
     <>
-      <nav aria-label={labels.library} className="flex flex-wrap items-center gap-1 text-sm">
-        {[{ id: "", name: library.rootLabel ?? labels.root }, ...path].map((folder, index) => (
-          <span key={folder.id} className="inline-flex items-center gap-1">
-            {index > 0 && <ChevronRight aria-hidden="true" className="size-3" />}
-            {index === path.length ? (
-              <span aria-current="page">{folder.name}</span>
-            ) : (
-              <Button variant="link" onClick={() => navigate(path.slice(0, index))}>
-                {folder.name}
-              </Button>
-            )}
-          </span>
-        ))}
-      </nav>
-      <input
-        type="search"
-        value={search}
-        maxLength={250}
-        placeholder={labels.search}
-        aria-label={labels.search}
-        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-        onChange={(e) => {
-          setSearch(e.target.value);
-          setCursors([undefined]);
-        }}
-      />
+      <header className="sticky top-0 z-10 -mx-5 space-y-4 bg-card px-5 pt-5 pb-2 backdrop-blur-sm supports-backdrop-filter:bg-card/80">
+        <div className="flex items-center justify-between gap-2">
+          <Dialog.Title className="text-lg font-semibold">{labels.library}</Dialog.Title>
+          <DialogCloseButton label={labels.close} />
+        </div>
+        <nav aria-label={labels.library} className="flex flex-wrap items-center gap-1 text-sm">
+          {[{ id: "", name: library.rootLabel ?? labels.root }, ...path].map((folder, index) => (
+            <span key={folder.id} className="inline-flex items-center gap-1">
+              {index > 0 && <ChevronRight aria-hidden="true" className="size-3" />}
+              {index === path.length ? (
+                <span aria-current="page">{folder.name}</span>
+              ) : (
+                <Button variant="link" onClick={() => navigate(path.slice(0, index))}>
+                  {folder.name}
+                </Button>
+              )}
+            </span>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <input
+            type="search"
+            value={search}
+            maxLength={250}
+            placeholder={labels.search}
+            aria-label={labels.search}
+            className="w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm"
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCursors([undefined]);
+            }}
+          />
+          <IconButton
+            label={labels.gallery}
+            aria-pressed={gallery}
+            variant={gallery ? "primary" : "outline"}
+            className="size-10 md:size-10"
+            onClick={() => setGallery((current) => !current)}
+          >
+            <LayoutGridIcon aria-hidden="true" />
+          </IconButton>
+        </div>
+      </header>
       <div className="min-h-20 space-y-1">
         {failed ? (
           <div role="alert">
@@ -342,17 +371,45 @@ function LibraryContents({
         ) : page.items.length === 0 ? (
           <output>{labels.empty}</output>
         ) : (
-          page.items.map((item) => (
-            <Button
-              key={item.id}
-              variant="secondary"
-              className="w-full justify-start text-left"
-              onClick={() => (item.folder ? navigate([...path, item]) : onChoose(item))}
-            >
-              {item.folder ? <Folder aria-hidden="true" /> : <ImageIcon aria-hidden="true" />}
-              <span className="truncate">{item.name}</span>
-            </Button>
-          ))
+          <div className={gallery ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : "space-y-1"}>
+            {page.items.map((item) => (
+              <Button
+                key={item.id}
+                variant={gallery ? "outline" : "secondary"}
+                className={
+                  gallery
+                    ? "min-w-0 flex-col items-stretch justify-start rounded-xl p-2 text-start"
+                    : "w-full justify-start text-left"
+                }
+                onClick={() => (item.folder ? navigate([...path, item]) : onChoose(item))}
+              >
+                {gallery ? (
+                  <>
+                    <LibraryThumbnail item={item} />
+                    <span className="flex min-w-0 flex-col gap-1 px-1">
+                      <span className="truncate" title={item.name}>
+                        {item.name}
+                      </span>
+                      {item.contentType && item.size !== undefined && (
+                        <span aria-hidden="true" className="truncate text-xs text-muted-foreground">
+                          {item.contentType === "image/jpeg"
+                            ? "JPG"
+                            : item.contentType.split("/").at(-1)?.toUpperCase()}
+                          {" · "}
+                          {formatLibrarySize(item.size)}
+                        </span>
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {item.folder ? <Folder aria-hidden="true" /> : <ImageIcon aria-hidden="true" />}
+                    <span className="truncate">{item.name}</span>
+                  </>
+                )}
+              </Button>
+            ))}
+          </div>
         )}
       </div>
       {(cursors.length > 1 || page?.nextCursor) && (
@@ -369,5 +426,76 @@ function LibraryContents({
         </div>
       )}
     </>
+  );
+}
+
+function formatLibrarySize(bytes: number) {
+  const [size, unit]: [number, string] =
+    bytes >= 1_000_000
+      ? [bytes / 1_000_000, "megabyte"]
+      : bytes >= 1_000
+        ? [bytes / 1_000, "kilobyte"]
+        : [bytes, "byte"];
+  return size.toLocaleString(undefined, { style: "unit", unit, maximumFractionDigits: 1 });
+}
+
+function LibraryThumbnail({ item }: { item: AttachmentLibraryItem }) {
+  const container = useRef<HTMLSpanElement>(null);
+  const [loaded, setLoaded] = useState<{
+    preview: AttachmentLibraryItem["preview"];
+    url: string;
+  }>();
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const { preview } = item;
+  const src =
+    typeof preview === "string" ? preview : loaded?.preview === preview ? loaded?.url : undefined;
+  useEffect(() => {
+    const element = container.current;
+    if (typeof preview !== "function" || !element) return;
+    let current = true;
+    const load = () => {
+      void preview().then(
+        (url) => {
+          if (current) setLoaded({ preview, url });
+        },
+        () => {},
+      );
+    };
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? undefined
+        : new IntersectionObserver(([entry], observer) => {
+            if (!entry.isIntersecting) return;
+            observer.disconnect();
+            load();
+          });
+    if (observer) observer.observe(element);
+    else load();
+    return () => {
+      current = false;
+      observer?.disconnect();
+    };
+  }, [preview]);
+
+  return (
+    <span
+      ref={container}
+      className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground"
+    >
+      {src && failedUrl !== src ? (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="size-full object-cover"
+          onError={() => setFailedUrl(src)}
+        />
+      ) : item.folder ? (
+        <Folder className="size-4" aria-hidden="true" />
+      ) : (
+        <ImageIcon className="size-4" aria-hidden="true" />
+      )}
+    </span>
   );
 }

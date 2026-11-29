@@ -465,6 +465,7 @@ export function BlogsAdminPreview() {
                 uploadNew: "Importer une image",
                 root: "Bibliothèque",
                 search: "Rechercher",
+                gallery: "Vue galerie",
                 empty: "Aucune image trouvée.",
                 loading: "Chargement…",
                 failure: "Impossible de charger les images.",

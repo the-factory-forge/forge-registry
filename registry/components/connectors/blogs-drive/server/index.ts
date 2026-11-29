@@ -78,7 +78,13 @@ export function createBlogsDriveLibrary<Context>({
       );
     const rows = permitted.length
       ? await db
-          .select({ id: driveEntries.id, name: driveEntries.name })
+          .select({
+            id: driveEntries.id,
+            name: driveEntries.name,
+            contentType: driveEntries.contentType,
+            size: driveEntries.size,
+            scope: { type: driveSpaces.entityType, id: driveSpaces.entityId },
+          })
           .from(driveEntries)
           .innerJoin(driveSpaces, eq(driveEntries.spaceId, driveSpaces.id))
           .where(

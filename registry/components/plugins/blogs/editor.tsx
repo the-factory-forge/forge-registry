@@ -678,9 +678,9 @@ function EditorForm({
             client.covers?.library ?? {
               initialPath: [],
               list: async ({ search }) => ({
-                items: assets.filter((a) =>
-                  a.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
-                ),
+                items: assets
+                  .filter((a) => a.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))
+                  .map((asset) => ({ ...asset, preview: safeAssetUrl(assetUrl(asset.id)) })),
               }),
             }
           }

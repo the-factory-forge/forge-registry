@@ -138,7 +138,12 @@ export interface DriveClient {
   ): Promise<DriveUploadTicket>;
   completeUpload(input: { scope: DriveScope; uploadId: string }): Promise<void>;
   cancelUpload(input: { scope: DriveScope; uploadId: string }): Promise<void>;
-  getDownload(input: { scope: DriveScope; entryId: string }): Promise<{ url: string }>;
+  /** Image previews use inline delivery for JPEG, PNG and WebP. */
+  getDownload(input: {
+    scope: DriveScope;
+    entryId: string;
+    preview?: boolean;
+  }): Promise<{ url: string }>;
 }
 export interface DriveAppearanceProps {
   className?: string;

@@ -1,8 +1,8 @@
-import type { AttachmentEntry, AttachmentLibrary } from "@/components/attachments";
+import type { AttachmentLibrary, AttachmentLibraryItem } from "@/components/attachments";
 import type { BlogAsset, BlogCoverMedia } from "@/components/plugins/blogs/types";
 import { transferDriveUpload, type DriveTransfer } from "@/components/plugins/drive/transfer";
 import type { DriveClient, DriveScope } from "@/components/plugins/drive/types";
-import { DriveError } from "@/components/plugins/drive/utils";
+import { DriveError, safeDownloadUrl } from "@/components/plugins/drive/utils";
 
 export interface BlogDriveHome {
   scope: DriveScope;
@@ -13,7 +13,12 @@ export type BlogDriveSearch = (input: {
   search: string;
   cursor?: string;
   signal?: AbortSignal;
-}) => Promise<{ items: AttachmentEntry[]; nextCursor?: string }>;
+}) => Promise<{
+  items: (Pick<AttachmentLibraryItem, "id" | "name" | "contentType" | "size"> & {
+    scope?: DriveScope;
+  })[];
+  nextCursor?: string;
+}>;
 const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 
 // Provision once with the host's authorized setup client. Ordinary picker reads never create folders.
@@ -60,6 +65,29 @@ export function createBlogsDriveMedia({
   maxBytes: number;
   transfer?: DriveTransfer;
 }): BlogCoverMedia {
+  function imageItem(
+    {
+      id,
+      name,
+      contentType,
+      size,
+    }: Pick<AttachmentLibraryItem, "id" | "name" | "contentType" | "size">,
+    scope?: DriveScope,
+  ): AttachmentLibraryItem {
+    return {
+      id,
+      name,
+      contentType,
+      size,
+      preview: scope
+        ? async () => {
+            const { url } = await client.getDownload({ scope, entryId: id, preview: true });
+            return safeDownloadUrl(url) ?? "";
+          }
+        : undefined,
+    };
+  }
+
   const library: AttachmentLibrary = {
     rootLabel: "Drive",
     initialPath: [
@@ -68,7 +96,10 @@ export function createBlogsDriveMedia({
     ],
     async list({ path, search, cursor, signal }) {
       if (!path.length) {
-        if (search.trim()) return searchImages({ search: search.trim(), cursor, signal });
+        if (search.trim()) {
+          const page = await searchImages({ search: search.trim(), cursor, signal });
+          return { ...page, items: page.items.map((item) => imageItem(item, item.scope)) };
+        }
         const page = await client.listSpaces({ cursor, signal });
         return {
           ...page,
@@ -95,7 +126,9 @@ export function createBlogsDriveMedia({
               (e.kind === "folder" ||
                 (imageTypes.includes(e.contentType) && e.size > 0 && e.size <= maxBytes)),
           )
-          .map((e) => ({ id: e.id, name: e.name, folder: e.kind === "folder" })),
+          .map((e) =>
+            e.kind === "folder" ? { id: e.id, name: e.name, folder: true } : imageItem(e, scope),
+          ),
       };
     },
   };

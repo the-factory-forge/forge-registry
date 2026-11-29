@@ -1751,6 +1751,13 @@ editable per language. Removing a cover clears its article reference.
 - **WHEN** an editor chooses an existing image, the editor SHALL associate it without cropping.
 - **WHEN** an editor uploads a new cover, the configured crop precedes upload and a failed replacement preserves the previous selection.
 
+#### Scenario: Switching library views
+
+- **WHEN** an editor switches from List to Gallery in the cover library
+- **THEN** the same folder, search results and page appear as selectable cards with image previews where available.
+- **AND** unavailable previews retain a selectable filename and fallback icon.
+- **AND** switching back restores the list without changing the selection or results.
+
 #### Scenario: Selecting from Drive
 
 - **WHEN** the host installs Blogs–Drive, the picker opens in the configured media space’s `blogs` folder and new covers are uploaded there.
