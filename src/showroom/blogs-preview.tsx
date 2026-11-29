@@ -43,6 +43,7 @@ import { readViewPreference } from "@/components/utils/view-preference";
 import { isLocale } from "@/lib/i18n/config";
 import { blogsPreviewCropLabels, blogsPreviewLabels } from "@/showroom/blogs-labels";
 import { blogLocales } from "@/showroom/blogs-mock";
+import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
@@ -311,20 +312,7 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
               />
               Crop new blog images (1200 × 675)
             </label>
-            <label htmlFor={`${selectId}-directory`} className="flex items-center gap-2">
-              Directory state
-              <NativeSelect
-                id={`${selectId}-directory`}
-                aria-label="Directory state"
-                value={state.state}
-                onChange={(e) => state.setState(e.target.value)}
-              >
-                <option value="ready">Ready</option>
-                <option value="loading">Loading</option>
-                <option value="error">Error</option>
-                <option value="empty">Empty</option>
-              </NativeSelect>
-            </label>
+            <DirectoryStateControl value={state.state} onChange={state.setState} includeEmpty />
           </>
         }
       >

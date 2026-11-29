@@ -21,6 +21,7 @@ import {
   listEmployeesSchema,
 } from "@/components/plugins/employees/schema";
 import { matchesTableSearch } from "@/components/table-search";
+import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { useShowroomTableSort, useShowroomTablePage } from "@/showroom/routing";
 import { previewDataNotice, ShowroomPreview } from "@/showroom/showroom-preview";
@@ -255,19 +256,7 @@ export function EmployeesPreview() {
                 <option value="">No role</option>
               </NativeSelect>
             </label>
-            <div className="grid gap-2 text-sm">
-              <label htmlFor={`${selectId}-state`}>Directory state</label>
-              <NativeSelect
-                id={`${selectId}-state`}
-                value={state}
-                onChange={(event) => setState(event.target.value)}
-              >
-                <option value="ready">Ready</option>
-                <option value="loading">Loading</option>
-                <option value="empty">Empty</option>
-                <option value="error">Error</option>
-              </NativeSelect>
-            </div>
+            <DirectoryStateControl value={state} onChange={setState} includeEmpty />
             <label className="flex gap-2 text-sm">
               <input
                 type="checkbox"

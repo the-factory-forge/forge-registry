@@ -3,6 +3,7 @@ import { after, before, test, suite } from "node:test";
 
 import { actionToast } from "./action-toast-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
+import { directoryState } from "./showroom-helpers.mjs";
 
 await suite("Projects browser", async () => {
   const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
@@ -48,12 +49,12 @@ await suite("Projects browser", async () => {
     await search.fill("missing");
     await page.getByText("No projects found.", { exact: true }).waitFor();
     await search.fill("");
-    await page.getByLabel("Directory state").selectOption("loading");
+    await directoryState(page, "Loading").click();
     await page.locator('table[aria-busy="true"]').waitFor();
     assert.ok((await page.getByRole("row").count()) > 1);
-    await page.getByLabel("Directory state").selectOption("error");
+    await directoryState(page, "Error").click();
     await page.getByRole("alert").filter({ hasText: "Unable to load projects" }).waitFor();
-    await page.getByLabel("Directory state").selectOption("ready");
+    await directoryState(page, "Ready").click();
     await page.getByLabel("Account actions", { exact: true }).uncheck();
     assert.equal(
       await page.getByRole("button", { name: "Delete project", exact: true }).count(),
@@ -328,9 +329,9 @@ await suite("Projects browser", async () => {
     await page.getByRole("menuitemradio", { name: "Requested", exact: true }).click();
     await actionToast(page, "Project updated");
     await page.getByRole("link", { name: "Projects", exact: true }).click();
-    await page.getByLabel("Directory state").selectOption("loading");
+    await directoryState(page, "Loading").click();
     assert.equal(await tableBadge.isDisabled(), true);
-    await page.getByLabel("Directory state").selectOption("ready");
+    await directoryState(page, "Ready").click();
     await page.getByLabel("Account actions", { exact: true }).uncheck();
     assert.equal(await row.getByRole("button", { name: /Change status/ }).count(), 0);
   });

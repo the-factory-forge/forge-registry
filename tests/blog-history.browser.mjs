@@ -3,6 +3,7 @@ import { after, before, test } from "node:test";
 
 import { actionToast } from "./action-toast-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
+import { directoryState } from "./showroom-helpers.mjs";
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
 const article = "b1000000-0000-4000-8000-000000000001";
 let browser;
@@ -939,7 +940,7 @@ void test("Blogs fields, actions, dialogs and routes follow the French interface
   await page.locator('[data-preview-ready="true"]').waitFor();
   const settings = page.getByRole("button", { name: "Settings", exact: true });
   if ((await settings.getAttribute("aria-expanded")) === "false") await settings.click();
-  await page.getByLabel("Directory state", { exact: true }).selectOption("error");
+  await directoryState(page, "Error").click();
   await page.getByRole("alert").filter({ hasText: ui.error }).waitFor();
 });
 

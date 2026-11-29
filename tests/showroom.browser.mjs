@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test, suite } from "node:test";
 
 import { chromium } from "./showroom-browser.mjs";
-import { openPreviewControls, switchPreviewLanguage } from "./showroom-helpers.mjs";
+import { directoryState, openPreviewControls, switchPreviewLanguage } from "./showroom-helpers.mjs";
 
 await suite("Showroom browser", async () => {
   const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
@@ -858,7 +858,7 @@ await suite("Showroom browser", async () => {
     await page.setViewportSize({ width: 1024, height: 400 });
     await page.goto(`${baseURL}/en/projects`);
     await page.locator('[data-preview-ready="true"]').waitFor();
-    await page.getByLabel("Directory state").selectOption("error");
+    await directoryState(page, "Error").click();
     await page.getByRole("alert").waitFor();
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

@@ -3,6 +3,7 @@ import { after, before, test, suite } from "node:test";
 
 import { actionToast } from "./action-toast-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
+import { directoryState } from "./showroom-helpers.mjs";
 
 await suite("Customers browser", async () => {
   const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
@@ -38,12 +39,12 @@ await suite("Customers browser", async () => {
     await search.fill("unknown");
     await page.getByText("No customers found.", { exact: true }).waitFor();
     await search.fill("");
-    await page.getByLabel("Directory state").selectOption("loading");
+    await directoryState(page, "Loading").click();
     await page.locator('table[aria-busy="true"]').waitFor();
     assert.ok((await page.getByRole("row").count()) > 1);
-    await page.getByLabel("Directory state").selectOption("error");
+    await directoryState(page, "Error").click();
     await page.getByRole("alert").filter({ hasText: "Unable to load customers" }).waitFor();
-    await page.getByLabel("Directory state").selectOption("ready");
+    await directoryState(page, "Ready").click();
     await page.getByRole("checkbox", { name: "Account actions", exact: true }).uncheck();
     for (const name of ["Verify customer", "Impersonate customer", "Delete customer"])
       assert.equal(await page.getByRole("button", { name, exact: true }).count(), 0);
@@ -317,7 +318,7 @@ await suite("Customers browser", async () => {
     const row = page.getByRole("row").filter({ hasText: "Acme Studio" });
     await row.getByText("Verified", { exact: true }).waitFor();
     await page.getByLabel("Account actions", { exact: true }).check();
-    await page.getByLabel("Directory state").selectOption("loading");
+    await directoryState(page, "Loading").click();
     assert.equal(await row.getByRole("button", { name: /Email verification/ }).isDisabled(), true);
   });
 });

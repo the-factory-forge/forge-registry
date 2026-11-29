@@ -6,7 +6,7 @@ import { unzipSync, strFromU8 } from "fflate";
 
 import { openDriveFolderDialog, closeDriveNavigation } from "./drive-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
-import { openPreviewControls } from "./showroom-helpers.mjs";
+import { directoryState, openPreviewControls } from "./showroom-helpers.mjs";
 
 await suite("Drive browser", async () => {
   const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
@@ -286,10 +286,9 @@ await suite("Drive browser", async () => {
     const rootActions = page
       .getByRole("navigation", { name: "Drive navigation", exact: true })
       .getByRole("button", { name: "Actions: Customer portal", exact: true });
+    await directoryState(page, "Loading").click();
     await page.getByRole("button", { name: "Search this folder", exact: true }).click();
     const search = page.getByRole("searchbox", { name: "Search this folder", exact: true });
-
-    await page.getByLabel("Directory state").selectOption("loading");
     await search.fill("annual");
     await page.getByRole("table").getByRole("status").filter({ hasText: "Loading" }).waitFor();
     assert.equal(await newFolder.count(), 0);
@@ -303,7 +302,7 @@ await suite("Drive browser", async () => {
     }
     assert.equal(await search.evaluate((element) => element === document.activeElement), true);
 
-    await page.getByLabel("Directory state").selectOption("ready");
+    await directoryState(page, "Ready").click();
     await row(page, "Design brief.txt").waitFor({ state: "hidden" });
     assert.equal(await newFolder.count(), 0);
     assert.equal(await upload.count(), 0);
@@ -315,7 +314,7 @@ await suite("Drive browser", async () => {
     assert.equal(await upload.count(), 0);
     assert.equal(await rootActions.isVisible(), true);
 
-    await page.getByLabel("Directory state").selectOption("error");
+    await directoryState(page, "Error").click();
     await page
       .getByRole("table")
       .getByRole("alert")
@@ -323,13 +322,13 @@ await suite("Drive browser", async () => {
       .waitFor();
     assert.equal(await newFolder.count(), 0);
     assert.equal(await upload.count(), 0);
-    await page.getByLabel("Directory state").selectOption("loading");
+    await directoryState(page, "Loading").click();
     await search.fill("annual");
     await page.getByRole("table").getByRole("status").filter({ hasText: "Loading" }).waitFor();
     assert.equal(await newFolder.count(), 0);
     assert.equal(await upload.count(), 0);
 
-    await page.getByLabel("Directory state").selectOption("ready");
+    await directoryState(page, "Ready").click();
     await row(page, "Annual report.txt").waitFor();
     await page
       .getByRole("navigation", { name: "Folder navigation" })
@@ -337,7 +336,7 @@ await suite("Drive browser", async () => {
       .click();
     await page.getByRole("link", { name: "Team handbook", exact: true }).click();
     await row(page, "Welcome.txt").waitFor();
-    await page.getByLabel("Directory state").selectOption("loading");
+    await directoryState(page, "Loading").click();
     await page.getByRole("button", { name: "Search this folder", exact: true }).click();
     await search.fill("welcome");
     await page.getByRole("table").getByRole("status").filter({ hasText: "Loading" }).waitFor();
@@ -390,20 +389,20 @@ await suite("Drive browser", async () => {
       .click();
     await page.getByRole("link", { name: "Assets", exact: true }).click();
     await page.getByRole("link", { name: "Nested", exact: true }).waitFor();
-    await page.getByLabel("Directory state").selectOption("error");
+    await directoryState(page, "Error").click();
     await page
       .getByRole("table")
       .getByRole("alert")
       .filter({ hasText: "Storage is unavailable" })
       .waitFor();
-    await page.getByLabel("Directory state").selectOption("loading");
+    await directoryState(page, "Loading").click();
     await page
       .locator("#factory-showroom-preview")
       .getByRole("status")
       .filter({ hasText: "Loading" })
       .first()
       .waitFor();
-    await page.getByLabel("Directory state").selectOption("ready");
+    await directoryState(page, "Ready").click();
     await page.getByRole("link", { name: "Nested", exact: true }).waitFor();
     await page.getByRole("link", { name: "Customer directory", exact: true }).click();
     await row(page, "Acme Studio")
@@ -974,6 +973,18 @@ await suite("Drive browser", async () => {
           viewport: { width, height: 900 },
           colorScheme,
         });
+        const ready = directoryState(page, "Ready");
+        const loading = directoryState(page, "Loading");
+        assert.equal(await ready.getAttribute("aria-pressed"), "true");
+        assert.equal(await loading.getAttribute("aria-pressed"), "false");
+        assert.equal(await directoryState(page, "Error").getAttribute("aria-pressed"), "false");
+        await ready.click();
+        assert.equal(await ready.getAttribute("aria-pressed"), "true");
+        await ready.press("ArrowRight");
+        assert.equal(await loading.evaluate((element) => element === document.activeElement), true);
+        await loading.press("Space");
+        assert.equal(await loading.getAttribute("aria-pressed"), "true");
+        assert.equal(await ready.getAttribute("aria-pressed"), "false");
         for (const path of ["/en/drive", "/en/drive/project/portal", "/en/drive/project/website"]) {
           await page.goto(`${baseURL}${path}`);
           await page.locator('[data-preview-ready="true"]').waitFor();
@@ -993,7 +1004,7 @@ await suite("Drive browser", async () => {
             path === "/en/drive"
               ? undefined
               : await guidance.evaluate((element) => element.getBoundingClientRect().top + scrollY);
-          await page.getByLabel("Directory state").selectOption("loading");
+          await directoryState(page, "Loading").click();
           await panel.locator('[role="status"]').filter({ hasText: "Loading" }).waitFor();
           assert.deepEqual(await table.getByRole("columnheader").allTextContents(), headings);
           assert.equal(await position(), top);
@@ -1037,20 +1048,20 @@ await suite("Drive browser", async () => {
           await panel.screenshot({
             path: `/tmp/forge-drive-loading-${width}-${colorScheme}-${path.split("/").at(-1)}.png`,
           });
-          await page.getByLabel("Directory state").selectOption("ready");
+          await directoryState(page, "Ready").click();
           await page.locator('[aria-busy="false"] table').waitFor();
           assert.equal(await position(), top);
         }
-        await page.getByLabel("Directory state").selectOption("loading");
+        await directoryState(page, "Loading").click();
         await page
           .getByRole("navigation", { name: "Folder navigation" })
           .getByRole("link", { name: "Drive", exact: true })
           .click();
         await page.getByRole("table").getByRole("cell").filter({ hasText: "Loading" }).waitFor();
         assert.equal(await page.getByRole("table").getByRole("columnheader").count(), 5);
-        await page.getByLabel("Directory state").selectOption("ready");
+        await directoryState(page, "Ready").click();
         await page.getByRole("link", { name: "Customer portal", exact: true }).waitFor();
-        await page.getByLabel("Directory state").selectOption("loading");
+        await directoryState(page, "Loading").click();
         await page.getByRole("link", { name: "Customer portal", exact: true }).click();
         const table = page.getByRole("table");
         await table.getByRole("cell").filter({ hasText: "Loading" }).waitFor();
@@ -1062,7 +1073,7 @@ await suite("Drive browser", async () => {
         const top = await table
           .locator("thead")
           .evaluate((element) => element.getBoundingClientRect().top + scrollY);
-        await page.getByLabel("Directory state").selectOption("ready");
+        await directoryState(page, "Ready").click();
         await row(page, "Annual report.txt").waitFor();
         assert.equal(
           await table
@@ -1075,10 +1086,13 @@ await suite("Drive browser", async () => {
           .getByRole("button", { name: "Rename", exact: true })
           .click();
         const dialog = page.getByRole("dialog", { name: "Rename", exact: true });
-        await page.getByLabel("Directory state").selectOption("loading");
-        // Changing the preview state replaces the client and retires its rename dialog.
+        // Simulate a client change while the modal blocks interaction with preview settings.
+        await page
+          .locator("#factory-showroom-controls")
+          .getByText("Loading", { exact: true })
+          .dispatchEvent("click");
         await dialog.waitFor({ state: "hidden" });
-        await page.getByLabel("Directory state").selectOption("error");
+        await directoryState(page, "Error").click();
         await table.getByRole("alert").waitFor();
         assert.deepEqual(await table.getByRole("columnheader").allTextContents(), loadedHeadings);
         assert.equal(await row(page, "Annual report.txt").isVisible(), true);
@@ -1757,12 +1771,12 @@ await suite("Drive browser", async () => {
     }
     await panel.dispatchEvent("dragenter", { dataTransfer: files });
     await overlay.waitFor();
-    await page.getByLabel("Directory state").selectOption("loading");
+    await directoryState(page, "Loading").click();
     await overlay.waitFor({ state: "hidden" });
     await panel.dispatchEvent("dragenter", { dataTransfer: files });
     await panel.dispatchEvent("drop", { dataTransfer: files });
     assert.equal(await overlay.count(), 0);
-    await page.getByLabel("Directory state").selectOption("ready");
+    await directoryState(page, "Ready").click();
     await row(page, "Annual report.txt").waitFor();
     assert.equal(await overlay.count(), 0);
     assert.equal(await row(page, "not-uploaded.txt").count(), 0);

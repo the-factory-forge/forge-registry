@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
 import { chromium } from "./showroom-browser.mjs";
+import { directoryState } from "./showroom-helpers.mjs";
 
 let browser;
 before(async () => {
@@ -31,10 +32,10 @@ void test("selection locks during loading and clears when deletion permission or
   const page = await preview(t, "/en/projects");
   const all = page.getByRole("checkbox", { name: "Select all rows", exact: true });
   await all.check();
-  await page.getByLabel("Directory state").selectOption("loading");
+  await directoryState(page, "Loading").click();
   assert.equal(await all.isDisabled(), true);
   assert.equal(await bulk(page).isDisabled(), true);
-  await page.getByLabel("Directory state").selectOption("ready");
+  await directoryState(page, "Ready").click();
   await page.getByLabel("Account actions", { exact: true }).uncheck();
   assert.equal(await all.count(), 0);
   assert.equal(await bulk(page).count(), 0);

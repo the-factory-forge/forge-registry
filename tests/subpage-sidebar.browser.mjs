@@ -3,7 +3,7 @@ import { after, before, test, suite } from "node:test";
 
 import { openDriveFolderDialog, closeDriveNavigation } from "./drive-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
-import { openPreviewControls } from "./showroom-helpers.mjs";
+import { directoryState, openPreviewControls } from "./showroom-helpers.mjs";
 
 await suite("Subpage sidebar browser", async () => {
   const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
@@ -242,7 +242,7 @@ await suite("Subpage sidebar browser", async () => {
           assert.equal(actual, folders, "Folder trees must not reserve empty feedback rows");
         await page.clock.resume();
         await closeDriveNavigation(page);
-        await page.getByLabel("Directory state").selectOption("loading");
+        await directoryState(page, "Loading").click();
         nav = await navigation(page);
         await root.locator(".lucide-loader-circle").waitFor();
         assert.deepEqual(await root.boundingBox(), position);
@@ -261,13 +261,13 @@ await suite("Subpage sidebar browser", async () => {
         );
         await page.screenshot({ path: `/tmp/drive-root-spinner-${width}-${theme}.png` });
         await closeDriveNavigation(page);
-        await page.getByLabel("Directory state").selectOption("error");
+        await directoryState(page, "Error").click();
         nav = await navigation(page);
         await root.locator(".lucide-folder-open").waitFor();
         await nav.getByRole("alert").first().waitFor();
         assert.equal(await root.locator(".lucide-loader-circle").count(), 0);
         await closeDriveNavigation(page);
-        await page.getByLabel("Directory state").selectOption("ready");
+        await directoryState(page, "Ready").click();
         nav = await navigation(page);
         await root.locator(".lucide-folder-open").waitFor();
         await page.waitForFunction(
@@ -305,16 +305,16 @@ await suite("Subpage sidebar browser", async () => {
       trash: await nav.getByRole("button", { name: "Trash", exact: true }).boundingBox(),
     });
     const settled = await positions();
-    await page.getByLabel("Directory state").selectOption("loading");
+    await directoryState(page, "Loading").click();
     await nav.getByRole("status").waitFor();
     assert.deepEqual(await positions(), settled);
-    await page.getByLabel("Directory state").selectOption("error");
+    await directoryState(page, "Error").click();
     await nav.getByRole("alert").waitFor();
     assert.deepEqual((await positions()).folder, settled.folder);
     await nav.getByRole("button", { name: /Retry$/ }).click();
     await nav.getByRole("alert").waitFor();
     assert.deepEqual((await positions()).folder, settled.folder);
-    await page.getByLabel("Directory state").selectOption("ready");
+    await directoryState(page, "Ready").click();
     await nav.getByRole("link", { name: "Folder: Folder 00", exact: true }).waitFor();
     await nav.getByRole("alert").waitFor({ state: "hidden" });
   });

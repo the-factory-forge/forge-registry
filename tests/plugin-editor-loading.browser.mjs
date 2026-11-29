@@ -39,19 +39,10 @@ const editors = [
     heading: "Contact form confirmation is missing",
     message: "Loading tickets…",
     setting: "List state",
-    ready: "normal",
   },
 ];
 
-for (const {
-  route,
-  back,
-  field,
-  heading,
-  message,
-  setting = "Directory state",
-  ready = "ready",
-} of editors) {
+for (const { route, back, field, heading, message, setting = "Directory state" } of editors) {
   for (const width of [1440, 390]) {
     void test(`${heading} shows a safe loading shell at ${width}px`, async (t) => {
       const page = await browser.newPage({
@@ -70,11 +61,15 @@ for (const {
       const backLink = stage.getByRole("link", { name: back, exact: true }).last();
       const input = stage.getByRole("textbox", { name: field, exact: true });
 
+      const state = page.getByRole("group", { name: setting, exact: true });
+      assert.deepEqual(await state.getByRole("button", { pressed: true }).allTextContents(), [
+        "Ready",
+      ]);
       await title.waitFor();
       const beforeLoad = await input.evaluate(
         (element) => element.getBoundingClientRect().top + window.scrollY,
       );
-      await page.getByLabel(setting).selectOption("loading");
+      await state.getByRole("button", { name: "Loading", exact: true }).click();
       await status.waitFor();
       assert.equal(await input.isDisabled(), true);
       assert.equal(await input.inputValue(), "");
@@ -100,7 +95,7 @@ for (const {
           `${heading}: ${beforeLoad} → ${duringLoad}`,
         );
       }
-      await page.getByLabel(setting).selectOption(ready);
+      await state.getByRole("button", { name: "Ready", exact: true }).click();
       await title.waitFor();
       await status.waitFor({ state: "hidden" });
       assert.equal(await input.isEnabled(), true);

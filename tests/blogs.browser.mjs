@@ -3,7 +3,7 @@ import { before, after, test, suite } from "node:test";
 
 import { actionToast } from "./action-toast-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
-import { switchPreviewLanguage } from "./showroom-helpers.mjs";
+import { directoryState, switchPreviewLanguage } from "./showroom-helpers.mjs";
 
 await suite("Blogs browser", async () => {
   async function confirmHistoryPublication(page) {
@@ -123,14 +123,13 @@ await suite("Blogs browser", async () => {
   }
   await test("initial article loading keeps Back available and disables the details card", async (t) => {
     const page = await preview(t, "/en/admin/blogs");
-    const state = page.getByLabel("Directory state", { exact: true });
     const article = "Make room for better ideas";
     const back = page.getByRole("link", { name: "Posts", exact: true });
     const badge = page.getByRole("status").filter({ hasText: /^loading$/ });
     const fields = ["Title", "Slug", "Summary"].map((name) =>
       page.getByRole("textbox", { name, exact: true }),
     );
-    await state.selectOption("loading");
+    await directoryState(page, "Loading").click();
     await page.getByRole("link", { name: article, exact: true }).click();
     await badge.waitFor();
     for (const field of fields) {
@@ -153,13 +152,13 @@ await suite("Blogs browser", async () => {
     await page.getByRole("link", { name: article, exact: true }).click();
     await badge.waitFor();
     const title = fields[0];
-    await state.selectOption("ready");
+    await directoryState(page, "Ready").click();
     await page.getByRole("heading", { name: article, exact: true }).waitFor();
     assert.equal(await badge.count(), 0);
     assert.equal(await title.inputValue(), article);
     assert.ok(await title.isEditable());
     await title.fill("Unsaved title");
-    await state.selectOption("loading");
+    await directoryState(page, "Loading").click();
     assert.equal(await title.inputValue(), "Unsaved title");
   });
   await test("simulate loading previews the editor skeleton and preserves unsaved edits", async (t) => {
@@ -881,9 +880,9 @@ await suite("Blogs browser", async () => {
     await page.getByRole("button", { name: "Delete permanently", exact: true }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
     await page.getByRole("link", { name: "Table", exact: true }).click();
-    await page.getByLabel("Directory state", { exact: true }).selectOption("loading");
+    await directoryState(page, "Loading").click();
     await page.getByRole("status").filter({ hasText: "Loading" }).waitFor();
-    await page.getByLabel("Directory state", { exact: true }).selectOption("error");
+    await directoryState(page, "Error").click();
     await page
       .getByRole("alert")
       .filter({ hasText: "Something went wrong. Please try again." })

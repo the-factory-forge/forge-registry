@@ -12,6 +12,7 @@ import {
   type SupportPage,
 } from "@/components/plugins/supports";
 import { pluginIcons } from "@/components/utils/plugin-icons";
+import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { ShowroomLink, useShowroomParams } from "@/showroom/routing";
 import { ShowroomPreview, previewDataNotice } from "@/showroom/showroom-preview";
@@ -38,7 +39,7 @@ export function SupportsPreview() {
   const [detail, setDetail] = useState<SupportDetail>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [mode, setMode] = useState("normal");
+  const [mode, setMode] = useState("ready");
   const [fail, setFail] = useState(false);
   const [delay, setDelay] = useState(false);
   const generation = useRef(0);
@@ -125,19 +126,12 @@ export function SupportsPreview() {
               />
               Delay actions
             </label>
-            <label className="grid gap-2 text-sm">
-              List state
-              <select
-                value={mode}
-                onChange={(event) => setMode(event.target.value)}
-                className="rounded-md border border-border bg-background p-2"
-              >
-                <option value="normal">Normal</option>
-                <option value="empty">Empty</option>
-                <option value="loading">Loading</option>
-                <option value="error">Error</option>
-              </select>
-            </label>
+            <DirectoryStateControl
+              label="List state"
+              value={mode}
+              onChange={setMode}
+              includeEmpty
+            />
           </>
         }
       >

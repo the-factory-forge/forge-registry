@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { before, after, test } from "node:test";
 
 import { chromium } from "./showroom-browser.mjs";
-import { openPreviewControls } from "./showroom-helpers.mjs";
+import { directoryState, openPreviewControls } from "./showroom-helpers.mjs";
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
 let browser;
 before(async () => {
@@ -80,11 +80,11 @@ void test("data states across plugins share the indicator and navigation release
     await page.goto(base + route);
     await page.locator('[data-preview-ready="true"]').waitFor();
     await bar.waitFor({ state: "hidden" });
-    await page.getByLabel("Directory state").selectOption("loading");
+    await directoryState(page, "Loading").click();
     await bar.waitFor();
-    await page.getByLabel("Directory state").selectOption("ready");
+    await directoryState(page, "Ready").click();
     await bar.waitFor({ state: "hidden" });
-    await page.getByLabel("Directory state").selectOption("loading");
+    await directoryState(page, "Loading").click();
     await bar.waitFor();
     await page.shell.getByRole("link", { name: "All components", exact: true }).click();
     await page.waitForURL(base + "/");

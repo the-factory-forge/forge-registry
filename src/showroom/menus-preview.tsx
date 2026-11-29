@@ -17,7 +17,6 @@ import {
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { createMenusAgentOperation } from "@/components/connectors/agents-menus/server";
-import { NativeSelect } from "@/components/native-select";
 import {
   MenuCardPreview,
   MenuCardPage,
@@ -49,6 +48,7 @@ import {
   weeklyCourses,
 } from "@/components/plugins/menus/model";
 import { MenuConfirmation } from "@/components/plugins/menus/ui";
+import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { createDriveMock } from "@/showroom/drive-mock";
 import { useShowroomDriveOrder } from "@/showroom/drive-preview";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
@@ -700,19 +700,11 @@ export function MenusPreviewProvider({ children }: { children: ReactNode }) {
           <>
             <PreviewLanguageSwitcher />
             {(current === "items" || mock.items.some(({ id }) => id === segments.at(-1))) && (
-              <div className="grid gap-2">
-                <label htmlFor="factory-menu-directory-state">Directory state</label>
-                <NativeSelect
-                  id="factory-menu-directory-state"
-                  value={mock.listState}
-                  onChange={(event) => mock.setListState(event.target.value)}
-                >
-                  <option value="ready">Ready</option>
-                  <option value="loading">Loading</option>
-                  <option value="empty">Empty</option>
-                  <option value="error">Error</option>
-                </NativeSelect>
-              </div>
+              <DirectoryStateControl
+                value={mock.listState}
+                onChange={(value) => mock.setListState(value)}
+                includeEmpty
+              />
             )}
             <label className="flex items-center gap-2">
               <input

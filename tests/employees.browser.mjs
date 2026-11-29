@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { actionToast } from "./action-toast-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
+import { directoryState } from "./showroom-helpers.mjs";
 
 await test("an administrator can toggle website visibility directly in an employee row", async (t) => {
   const browser = await chromium.launch();
@@ -285,12 +286,12 @@ await test("employee row actions stay aligned when verification or self-deletion
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByLabel("Directory state", { exact: true }).selectOption("loading");
+  await directoryState(page, "Loading").click();
   for (const row of [self, other]) {
     assert.equal(await actions(row).count(), 3);
     for (const button of await actions(row).all()) assert.equal(await button.isDisabled(), true);
   }
-  await page.getByLabel("Directory state", { exact: true }).selectOption("ready");
+  await directoryState(page, "Ready").click();
   await otherDelete.focus();
   await otherDelete.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Delete employee", exact: true });

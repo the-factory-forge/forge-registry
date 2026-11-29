@@ -23,6 +23,7 @@ import { TablePagination } from "@/components/table-pagination";
 import { publicRecordPath } from "@/components/utils/public-identifier";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import { isLocale } from "@/lib/i18n/config";
+import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import {
@@ -368,19 +369,12 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
         <div className="grid gap-4">
           <PreviewLanguageSwitcher />
           {!isEditor && (
-            <label className="grid gap-1">
-              List state
-              <select
-                className="rounded-lg border bg-background p-2"
-                value={view}
-                onChange={(e) => setView(e.target.value)}
-              >
-                <option value="ready">Ready</option>
-                <option value="loading">Loading</option>
-                <option value="empty">Empty</option>
-                <option value="error">Error</option>
-              </select>
-            </label>
+            <DirectoryStateControl
+              label="List state"
+              value={view}
+              onChange={setView}
+              includeEmpty
+            />
           )}
           {staff && (
             <label className="flex items-center gap-2">

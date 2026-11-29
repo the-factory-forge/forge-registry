@@ -12,7 +12,6 @@ import {
 } from "react";
 
 import { Button } from "@/components/buttons";
-import { NativeSelect } from "@/components/native-select";
 import type { Customer } from "@/components/plugins/customers";
 import {
   DriveError,
@@ -23,6 +22,7 @@ import {
 import type { Offer, OfferInput } from "@/components/plugins/offers/model";
 import type { Project } from "@/components/plugins/projects";
 import { directoryAgentOperations } from "@/showroom/directory-agent-operations";
+import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { createDriveMock } from "@/showroom/drive-mock";
 import { sampleOffers } from "@/showroom/offers-samples";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
@@ -202,6 +202,7 @@ export const previewAssignees = [
 
 export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
   const path = useLocation({ select: (location) => location.pathname });
+  const plugin = path.split("/")[2];
   const state = usePreviewState();
   const { locale } = useShowroomParams();
   return (
@@ -210,7 +211,7 @@ export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
         operations={directoryAgentOperations(state)}
         revision={`${state.showActions}:${state.showDrive}`}
         context={() => ({
-          plugin: path.split("/")[2],
+          plugin,
           recordId: path.split("/")[3],
           drive: state.getDriveView(),
         })}
@@ -296,18 +297,10 @@ export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
               />
               Host integration example
             </label>
-            <label>
-              Directory state{" "}
-              <NativeSelect
-                value={state.directoryState}
-                onChange={(event) => state.setDirectoryState(event.target.value)}
-                className="rounded border border-border bg-background p-1"
-              >
-                <option value="ready">Ready</option>
-                <option value="loading">Loading</option>
-                <option value="error">Error</option>
-              </NativeSelect>
-            </label>
+            <DirectoryStateControl
+              value={state.directoryState}
+              onChange={state.setDirectoryState}
+            />
           </>
         }
       >

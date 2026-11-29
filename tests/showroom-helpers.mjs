@@ -10,3 +10,9 @@ export async function switchPreviewLanguage(page, language) {
   const controls = page.getByRole("complementary", { name: "Preview controls" });
   await controls.getByRole("link", { name: `switch language to ${language}` }).click();
 }
+
+export function directoryState(page, name) {
+  return page
+    .getByRole("group", { name: "Directory state", exact: true })
+    .getByRole("button", { name, exact: true });
+}
