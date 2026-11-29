@@ -388,10 +388,6 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
               Simulate a failed save
             </label>
           )}
-          <p>
-            Install <code>@forge/products</code> for the catalog and staff tools.{" "}
-            <code>@forge/products-storage</code> adds PostgreSQL persistence.
-          </p>
         </div>
       }
     >
