@@ -7,10 +7,14 @@ import { switchPreviewLanguage } from "./showroom-helpers.mjs";
 async function assertActionSizes(stage, size) {
   const row = stage.getByRole("row").filter({ hasText: "Linen notebook" });
   const create = await stage.getByRole("link", { name: "Create", exact: true }).boundingBox();
+  const categories = stage.getByRole("link", { name: "Categories", exact: true });
+  const categoryAction = await categories.boundingBox();
   const edit = await row.getByRole("link", { name: "Edit", exact: true }).boundingBox();
   const remove = await row.getByRole("button", { name: "Delete product" }).boundingBox();
 
   assert.equal(create?.height, size, "Create link height");
+  assert.equal(categoryAction?.height, create?.height, "Categories link height matches Create");
+  assert.equal(await categories.locator('svg[aria-hidden="true"]').count(), 1);
   assert.deepEqual([edit?.width, edit?.height], [size, size], "Edit dimensions");
   assert.deepEqual([remove?.width, remove?.height], [size, size], "Delete dimensions");
 }

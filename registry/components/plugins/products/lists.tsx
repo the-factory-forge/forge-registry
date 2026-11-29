@@ -1,5 +1,5 @@
 "use client";
-import { PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { PencilIcon, PlusIcon, RefreshCwIcon, SettingsIcon } from "lucide-react";
 import { useRef, type ComponentType, type MouseEventHandler, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
@@ -24,11 +24,7 @@ import {
   type ProductsClient,
   type ProductSort,
 } from "@/components/plugins/products/model";
-import {
-  productButtonClass,
-  productsLabels,
-  type ProductListProps,
-} from "@/components/plugins/products/presentation";
+import { productsLabels, type ProductListProps } from "@/components/plugins/products/presentation";
 import { ProductGallery } from "@/components/plugins/products/product-media";
 import { PublicListingHeader } from "@/components/public-listing-header";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
@@ -36,7 +32,11 @@ import { StatusToggle } from "@/components/status-toggle";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
 import { cn } from "@/components/utils/cn";
-import { iconButtonClass, primaryClass } from "@/components/utils/table-controls";
+import {
+  iconButtonClass,
+  outlineButtonClass,
+  primaryClass,
+} from "@/components/utils/table-controls";
 import {
   tableClass,
   tableCellClass,
@@ -504,7 +504,8 @@ function ProductDirectoryContent({
               />
             )}
             {categoriesHref && (
-              <HostLink href={categoriesHref} className={productButtonClass}>
+              <HostLink href={categoriesHref} className={outlineButtonClass}>
+                <SettingsIcon aria-hidden="true" className="size-4 shrink-0" />
                 {labels.categories}
               </HostLink>
             )}

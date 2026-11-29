@@ -100,10 +100,6 @@ export interface ProductListProps {
   pagination?: ReactNode;
   className?: string;
 }
-export const productButtonClass = cn(
-  buttonStyles("outline"),
-  "min-h-10 rounded-lg py-2 md:min-h-10",
-);
 export const productPrimaryClass = cn(
   buttonStyles("primary"),
   "min-h-10 rounded-lg px-4 py-2 md:min-h-10",
