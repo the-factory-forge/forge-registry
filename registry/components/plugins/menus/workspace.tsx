@@ -16,11 +16,11 @@ import {
   MoveIcon,
   PencilIcon,
   PlusIcon,
+  RefreshCwIcon,
   SettingsIcon,
   TagIcon,
   Trash2Icon,
   UnlinkIcon,
-  XIcon,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -40,6 +40,7 @@ import { createPortal } from "react-dom";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { buttonStyles, Button, IconButton } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link as DefaultLink, type LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
@@ -450,12 +451,13 @@ function DeleteCategoryDialog({
     >
       {snapshot.isFetching && <output className="block text-sm">{copy("Loading dishes…")}</output>}
       {(snapshot.isError || mutation.error) && (
-        <Button
+        <IconButton
+          label={copy("Refresh")}
           disabled={mutation.pending || snapshot.isFetching}
           onClick={() => void snapshot.refetch()}
         >
-          {copy("Refresh")}
-        </Button>
+          <RefreshCwIcon aria-hidden="true" />
+        </IconButton>
       )}
       {count > 0 && (
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
@@ -1361,13 +1363,7 @@ function MenuWorkspaceSection({
               <Dialog.Title className="text-xl font-semibold">
                 {copy("Menu settings")} · {rootName(menu, locale, baseLocale)}
               </Dialog.Title>
-              <Dialog.Close
-                disabled={settingsPending}
-                className={iconButton}
-                aria-label={copy("Close")}
-              >
-                <XIcon aria-hidden="true" />
-              </Dialog.Close>
+              <DialogCloseButton label={copy("Close")} disabled={settingsPending} />
             </div>
             <Dialog.Description className="sr-only">
               {copy("Menu name, translations, display and dates.")}

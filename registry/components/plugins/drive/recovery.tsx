@@ -1,12 +1,12 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
-import { XIcon, RefreshCwIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { RefreshCwIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useActionToast } from "@/components/action-toast";
 import { Button, IconButton } from "@/components/buttons";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { NativeSelect } from "@/components/native-select";
 import { DriveBulkDelete } from "@/components/plugins/drive/bulk-delete";
 import type { DriveLabels } from "@/components/plugins/drive/labels";
@@ -22,7 +22,6 @@ import type {
   DriveTrashEntry,
 } from "@/components/plugins/drive/types";
 import {
-  iconButtonClass,
   cardClass,
   DriveFeedback,
   DriveModified,
@@ -305,7 +304,7 @@ function TrashRecovery({
               }}
             />
             <IconButton
-              label={labels.retry}
+              label={labels.refreshListing}
               disabled={loading || !!restoring || optimistic.pending || selection.pending}
               onClick={refresh}
             >
@@ -598,16 +597,7 @@ function RestoreDialog({
             <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
               {labels.restoreTitle}
             </Dialog.Title>
-            <IconTooltip label={labels.close}>
-              <Dialog.Close
-                type="button"
-                aria-label={labels.close}
-                disabled={pending}
-                className={iconButtonClass}
-              >
-                <XIcon className="size-4 shrink-0" aria-hidden="true" />
-              </Dialog.Close>
-            </IconTooltip>
+            <DialogCloseButton label={labels.close} disabled={pending} />
           </div>
           <Dialog.Description className="text-sm text-muted-foreground">
             {labels.restoreDescription}

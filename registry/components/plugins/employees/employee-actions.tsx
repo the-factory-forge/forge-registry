@@ -1,10 +1,11 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { XIcon, PencilIcon, SendHorizontalIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, SendHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useId, useState } from "react";
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
 import { buttonStyles, Button, IconButton } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { NativeSelect } from "@/components/native-select";
 import {
@@ -191,16 +192,7 @@ function EmployeeActionsContent({
                     {employee.websitePublished !== undefined &&
                       websiteStatus(labels.website, "ml-auto")}
                   </div>
-                  <IconTooltip label={labels.close}>
-                    <Dialog.Close
-                      type="button"
-                      aria-label={labels.close}
-                      disabled={pending}
-                      className={iconButtonClass}
-                    >
-                      <XIcon className="size-4 shrink-0" aria-hidden="true" />
-                    </Dialog.Close>
-                  </IconTooltip>
+                  <DialogCloseButton label={labels.close} disabled={pending} />
                 </div>
                 <Dialog.Description className="text-sm text-muted-foreground">
                   {labels.editDescription}
@@ -340,16 +332,7 @@ function EmployeeActionsContent({
                     <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
                       {labels.deleteTitle}
                     </Dialog.Title>
-                    <IconTooltip label={labels.close}>
-                      <Dialog.Close
-                        type="button"
-                        aria-label={labels.close}
-                        disabled={pending}
-                        className={iconButtonClass}
-                      >
-                        <XIcon className="size-4 shrink-0" aria-hidden="true" />
-                      </Dialog.Close>
-                    </IconTooltip>
+                    <DialogCloseButton label={labels.close} disabled={pending} />
                   </div>
                   <Dialog.Description className="text-sm text-muted-foreground">
                     {labels.deleteDescription.replace("{name}", employee.name)}

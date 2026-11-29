@@ -58,6 +58,21 @@
       ]
     },
     {
+      "name": "dialog-close-button",
+      "type": "registry:ui",
+      "title": "Dialog close button",
+      "description": "Borderless dialog header close control with a translated label and tooltip.",
+      "dependencies": ["@base-ui/react", "lucide-react"],
+      "registryDependencies": ["@forge/buttons", "@forge/icon-tooltip"],
+      "files": [
+        {
+          "path": "registry/components/dialog-close-button.tsx",
+          "type": "registry:component",
+          "target": "@components/dialog-close-button.tsx"
+        }
+      ]
+    },
+    {
       "name": "back-link",
       "type": "registry:ui",
       "title": "Back link",
@@ -325,7 +340,8 @@
         "@forge/icon-tooltip",
         "@forge/action-toast",
         "@forge/optimistic-action",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/dialog-close-button"
       ]
     },
     {
@@ -346,7 +362,8 @@
         "@forge/action-toast",
         "@forge/icon-tooltip",
         "@forge/optimistic-action",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/dialog-close-button"
       ]
     },
     {
@@ -1414,7 +1431,8 @@
         "@forge/table-selection",
         "@forge/loading-indicator",
         "@forge/table-sort",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/dialog-close-button"
       ],
       "files": [
         {
@@ -1578,7 +1596,8 @@
         "@forge/loading-indicator",
         "@forge/dialog-submit",
         "@forge/table-sort",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/dialog-close-button"
       ],
       "files": [
         {
@@ -1826,7 +1845,8 @@
         "@forge/image-crop",
         "@forge/lightbox",
         "@forge/table-sort",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/dialog-close-button"
       ],
       "files": [
         {
@@ -2065,7 +2085,8 @@
         "@forge/table-styles",
         "@forge/dialog-submit",
         "@forge/table-sort",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/dialog-close-button"
       ],
       "dependencies": ["lucide-react", "@base-ui/react"]
     },
@@ -2144,7 +2165,8 @@
         "@forge/photo-picker",
         "@forge/loading-indicator",
         "@forge/table-sort",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/dialog-close-button"
       ],
       "dependencies": ["@base-ui/react", "lucide-react", "zod@^4.0.0"]
     },
@@ -2228,7 +2250,8 @@
         "@forge/optimistic-action",
         "@forge/icon-tooltip",
         "@forge/loading-indicator",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/dialog-close-button"
       ],
       "files": [
         {
@@ -2372,7 +2395,11 @@
       "title": "Attachments",
       "description": "Single image attachment with upload states and a browsable library.",
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": ["@forge/buttons", "@forge/dropdown-menu"],
+      "registryDependencies": [
+        "@forge/buttons",
+        "@forge/dropdown-menu",
+        "@forge/dialog-close-button"
+      ],
       "files": [
         {
           "path": "registry/components/attachments.tsx",
@@ -2418,7 +2445,8 @@
         "@forge/cn",
         "@forge/dialog-submit",
         "@forge/icon-tooltip",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/dialog-close-button"
       ]
     },
     {
@@ -2645,7 +2673,8 @@
         "@forge/cn",
         "@forge/ui-shims",
         "@forge/dialog-submit",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/dialog-close-button"
       ],
       "files": [
         {
@@ -2968,7 +2997,8 @@
         "@forge/loading-indicator",
         "@forge/dialog-submit",
         "@forge/editor-form",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/dialog-close-button"
       ],
       "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7", "@tanstack/markdown@0.0.16"]
     },

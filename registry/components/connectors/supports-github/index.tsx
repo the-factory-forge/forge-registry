@@ -178,7 +178,6 @@ function GithubCard({
           </span>
           <IconButton
             label={labels.refresh}
-            className="size-10 p-0 md:size-8"
             disabled={mutation.pending}
             onClick={() =>
               change(async () => {

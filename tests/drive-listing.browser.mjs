@@ -133,7 +133,9 @@ for (const kind of ["spaces", "folder", "trash"]) {
     await calls(page, 2);
     assert.equal(await row.isVisible(), true);
     await reject(page, 1, "STORAGE");
-    const retry = page.getByRole("button", { name: "Retry", exact: true }).first();
+    const retry = page
+      .getByRole("button", { name: kind === "trash" ? "Refresh listing" : "Retry", exact: true })
+      .first();
     await retry.waitFor();
     assert.equal(await row.isVisible(), true);
     assert.equal(

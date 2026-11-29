@@ -304,9 +304,7 @@ function ProductCategoryEditor({
             {labels.save}
           </Button>
           {(current || name || parentId || Object.values(translations).some(Boolean)) && (
-            <Button variant="secondary" onClick={onCancel}>
-              {labels.cancel}
-            </Button>
+            <Button onClick={onCancel}>{labels.cancel}</Button>
           )}
         </div>
       )}

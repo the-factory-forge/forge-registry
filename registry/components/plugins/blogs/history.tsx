@@ -13,6 +13,7 @@ import {
 import { createContext, useContext, useId, useMemo, useRef, useState } from "react";
 
 import { Button, IconButton } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -137,16 +138,7 @@ export function useHistoryPublication(
               <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
                 {labels.publishReview}
               </Dialog.Title>
-              <IconTooltip label={labels.close ?? labels.cancel}>
-                <Dialog.Close
-                  type="button"
-                  aria-label={labels.close ?? labels.cancel}
-                  disabled={action.pending}
-                  className={iconButtonClass}
-                >
-                  <XIcon className="size-4 shrink-0" aria-hidden="true" />
-                </Dialog.Close>
-              </IconTooltip>
+              <DialogCloseButton label={labels.close ?? labels.cancel} disabled={action.pending} />
             </div>
             <Dialog.Description className="text-sm text-muted-foreground">
               {labels.publishReviewDescription}

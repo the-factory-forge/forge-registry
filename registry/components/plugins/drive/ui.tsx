@@ -1,7 +1,7 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
-import { XIcon, FolderIcon, FolderOpenIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
+import { FolderIcon, FolderOpenIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
 import {
   createContext,
   useContext,
@@ -16,6 +16,7 @@ import {
 
 import { ActionToastFooter, type ActionToastData } from "@/components/action-toast";
 import { Button, buttonStyles } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
 import type { DriveLabels } from "@/components/plugins/drive/labels";
@@ -524,16 +525,7 @@ export function EntryDialog({
             <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
               {title}
             </Dialog.Title>
-            <IconTooltip label={labels.close}>
-              <Dialog.Close
-                type="button"
-                aria-label={labels.close}
-                disabled={pending}
-                className={iconButtonClass}
-              >
-                <XIcon className="size-4 shrink-0" aria-hidden="true" />
-              </Dialog.Close>
-            </IconTooltip>
+            <DialogCloseButton label={labels.close} disabled={pending} />
           </div>
           <Dialog.Description
             className={cn("text-sm text-muted-foreground", deleting && "mb-0 min-h-16 sm:min-h-10")}

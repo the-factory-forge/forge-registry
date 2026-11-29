@@ -7,6 +7,7 @@ import { useMemo, useRef, useState, type ComponentType, type ReactNode } from "r
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
@@ -104,15 +105,7 @@ export function SupportCreateDialog({
             <div className="sticky top-0 z-10 -mx-6 space-y-2 bg-background px-6 pt-5 pb-4 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80">
               <div className="flex items-start justify-between gap-3">
                 <Dialog.Title className="text-lg font-semibold">{labels.createTitle}</Dialog.Title>
-                <IconTooltip label={labels.close}>
-                  <Dialog.Close
-                    disabled={pending}
-                    aria-label={labels.close}
-                    className={cn(buttonClass, "size-8 shrink-0 p-0")}
-                  >
-                    <XIcon aria-hidden="true" className="size-4" />
-                  </Dialog.Close>
-                </IconTooltip>
+                <DialogCloseButton label={labels.close} disabled={pending} />
               </div>
               <Dialog.Description className="text-sm text-muted-foreground">
                 {labels.instructions}
@@ -225,12 +218,7 @@ function SupportsContent({
           </div>
           <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
             {onRefresh && (
-              <IconButton
-                label={labels.refresh}
-                disabled={loading}
-                className="size-10 rounded-md p-0 md:size-8"
-                onClick={onRefresh}
-              >
+              <IconButton label={labels.refresh} disabled={loading} onClick={onRefresh}>
                 <RefreshCwIcon className="size-4" aria-hidden="true" />
               </IconButton>
             )}
@@ -607,16 +595,7 @@ function DetailContent({
               <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
                 {labels.closeTitle}
               </Dialog.Title>
-              <IconTooltip label={labels.close}>
-                <Dialog.Close
-                  type="button"
-                  aria-label={labels.close}
-                  disabled={status.pending}
-                  className={cn(buttonClass, "size-10 p-0 md:size-8")}
-                >
-                  <XIcon className="size-4 shrink-0" aria-hidden="true" />
-                </Dialog.Close>
-              </IconTooltip>
+              <DialogCloseButton label={labels.close} disabled={status.pending} />
             </div>
             <Dialog.Description className="text-sm text-muted-foreground">
               {labels.closeDescription}

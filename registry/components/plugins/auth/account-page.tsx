@@ -206,7 +206,7 @@ function DefaultAccountSections({
             variant="primary"
             type="submit"
             disabled={pending || !name.trim()}
-            className={"justify-self-start md:min-h-10"}
+            className="justify-self-start"
           >
             {pending && <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />}
             {pending ? labels.saving : labels.save}

@@ -1,10 +1,9 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { XIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Button, buttonStyles } from "@/components/buttons";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { cn } from "@/components/utils/cn";
 import {
   exportImageCrop,
@@ -44,8 +43,6 @@ export interface ImageCropDialogProps extends ImageCropSize {
   maxFileBytes?: number;
   className?: string;
 }
-
-const buttonClass = buttonStyles("secondary");
 
 export function ImageCropDialog(props: ImageCropDialogProps) {
   return props.file ? <CropSession {...props} file={props.file} /> : null;
@@ -215,16 +212,7 @@ function CropSession({
             <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
               {labels.title}
             </Dialog.Title>
-            <IconTooltip label={labels.close ?? labels.cancel}>
-              <Dialog.Close
-                type="button"
-                aria-label={labels.close ?? labels.cancel}
-                disabled={pending}
-                className={buttonStyles("secondary", "icon")}
-              >
-                <XIcon className="size-4 shrink-0" aria-hidden="true" />
-              </Dialog.Close>
-            </IconTooltip>
+            <DialogCloseButton label={labels.close ?? labels.cancel} disabled={pending} />
           </div>
           <Dialog.Description className="text-sm text-muted-foreground">
             {labels.description}
@@ -359,14 +347,7 @@ function CropSession({
               data-dialog-footer
               className="sticky bottom-0 z-10 -mx-5 flex flex-wrap justify-end gap-2 bg-card px-5 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-card/80 sm:-mx-6 sm:px-6"
             >
-              <Dialog.Close
-                type="button"
-                disabled={pending}
-                className={cn(
-                  buttonClass,
-                  "border border-border hover:bg-accent hover:text-accent-foreground",
-                )}
-              >
+              <Dialog.Close type="button" disabled={pending} className={buttonStyles()}>
                 {labels.cancel}
               </Dialog.Close>
               <Button variant="primary" type="submit" disabled={!ready || pending}>

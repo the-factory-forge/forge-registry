@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "dialog-close-button",
+  "title": "Dialog close button",
+  "description": "Borderless dialog header close control with a translated label and tooltip.",
+  "dependencies": [
+    "@base-ui/react",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@forge/buttons",
+    "@forge/icon-tooltip"
+  ],
+  "files": [
+    {
+      "path": "registry/components/dialog-close-button.tsx",
+      "content": "\"use client\";\n\nimport { Dialog } from \"@base-ui/react/dialog\";\nimport { XIcon } from \"lucide-react\";\n\nimport { buttonStyles } from \"@/components/buttons\";\nimport { IconTooltip } from \"@/components/icon-tooltip\";\n\nexport interface DialogCloseButtonProps {\n  label: string;\n  disabled?: boolean;\n}\n\nexport function DialogCloseButton({ label, disabled }: DialogCloseButtonProps) {\n  return (\n    <IconTooltip label={label}>\n      <Dialog.Close\n        type=\"button\"\n        aria-label={label}\n        disabled={disabled}\n        className={buttonStyles(\"secondary\", \"icon\")}\n      >\n        <XIcon aria-hidden=\"true\" />\n      </Dialog.Close>\n    </IconTooltip>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "@components/dialog-close-button.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}

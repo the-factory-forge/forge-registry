@@ -1,9 +1,10 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowRightIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react";
+import { ArrowRightIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
 import { IconButton, buttonStyles } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
@@ -43,16 +44,12 @@ function IconTooltipExample() {
             <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 w-[min(26rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-xl bg-popover p-6 text-popover-foreground shadow-lg">
               <div className="flex items-center justify-between gap-2">
                 <Dialog.Title className="text-lg font-semibold">Delete example</Dialog.Title>
-                <IconTooltip label="Close confirmation">
-                  <Dialog.Close aria-label="Close confirmation" className={buttonClass}>
-                    <XIcon className="size-4" aria-hidden="true" />
-                  </Dialog.Close>
-                </IconTooltip>
+                <DialogCloseButton label="Close confirmation" />
               </div>
               <Dialog.Description>
                 This demo preserves the confirmation before a destructive action.
               </Dialog.Description>
-              <Dialog.Close className={buttonStyles("primary")}>Cancel</Dialog.Close>
+              <Dialog.Close className={buttonStyles()}>Cancel</Dialog.Close>
             </Dialog.Popup>
           </Dialog.Portal>
         </Dialog.Root>

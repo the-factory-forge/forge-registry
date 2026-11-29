@@ -151,7 +151,6 @@ function ContactLinkCard({
             {statusLabel}
           </span>
           <IconButton
-            variant="secondary"
             label={labels.refresh}
             disabled={busy}
             onClick={() => {
@@ -249,7 +248,7 @@ function ContactLinkCard({
             >
               {typeof confirm === "string" ? labels.confirmCreate : labels.confirmImport}
             </Button>
-            <Button variant="secondary" disabled={busy} onClick={() => setConfirmation(null)}>
+            <Button disabled={busy} onClick={() => setConfirmation(null)}>
               {labels.cancel}
             </Button>
           </div>

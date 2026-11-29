@@ -428,7 +428,7 @@ function Editor({
             variant="primary"
             type="submit"
             disabled={action.pending || loading || uploading}
-            className={"ml-auto min-h-10 rounded-lg px-4 py-2 md:min-h-10"}
+            className="ml-auto"
           >
             <SaveIcon />
             {labels.save}

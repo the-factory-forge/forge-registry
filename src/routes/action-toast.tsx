@@ -77,7 +77,7 @@ function ActionToastExample() {
           else notify("Project updated.");
         }}
       >
-        <Button variant="primary" type="submit" disabled={pending} className="min-h-10 px-3">
+        <Button variant="primary" type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save changes"}
         </Button>
         {error && (

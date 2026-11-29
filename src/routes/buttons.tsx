@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { LaptopIcon, PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 import inventory from "virtual:showroom-button-inventory";
 
@@ -18,7 +18,6 @@ const variants = [
   ["Outline", "Cancel", "outline"],
   ["Destructive", "Delete", "destructive"],
   ["Link", "Details", "link"],
-  ["Plain", "Preview size", "plain"],
 ] as const satisfies ReadonlyArray<readonly [string, string, ButtonVariant]>;
 
 const controls = [
@@ -66,17 +65,7 @@ function ButtonsExample() {
               className="flex items-center justify-between gap-3 rounded-lg border border-border p-3"
             >
               <span className="text-sm text-muted-foreground">{title}</span>
-              {variant === "plain" ? (
-                <IconButton
-                  label={label}
-                  variant={variant}
-                  className="inline-flex size-10 items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring md:size-8"
-                >
-                  <LaptopIcon className="size-5" aria-hidden="true" />
-                </IconButton>
-              ) : (
-                <Button variant={variant}>{label}</Button>
-              )}
+              <Button variant={variant}>{label}</Button>
             </div>
           ))}
         </section>
@@ -90,22 +79,10 @@ function ButtonsExample() {
             <IconButton label="Edit">
               <PencilIcon aria-hidden="true" />
             </IconButton>
-            <IconButton label="Refresh" variant="secondary">
+            <IconButton label="Refresh">
               <RefreshCwIcon aria-hidden="true" />
             </IconButton>
             <Button disabled>Unavailable</Button>
-            <StatusToggle
-              label="Publication status"
-              pressed={published}
-              onPressedChange={setPublished}
-              className={
-                published
-                  ? "bg-status-success text-status-success-foreground"
-                  : "bg-muted text-muted-foreground"
-              }
-            >
-              {published ? "Published" : "Draft"}
-            </StatusToggle>
             <ContentSidebarToggle
               label="Actions"
               open={actionsOpen}
@@ -152,8 +129,25 @@ function ButtonsExample() {
             </span>
           </div>
         </section>
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Specialized controls</h2>
+        <section aria-labelledby="factory-button-custom-controls" className="space-y-3">
+          <h2 id="factory-button-custom-controls" className="text-lg font-semibold">
+            Custom controls
+          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm text-muted-foreground">Plain</span>
+            <StatusToggle
+              label="Publication status"
+              pressed={published}
+              onPressedChange={setPublished}
+              className={
+                published
+                  ? "bg-status-success text-status-success-foreground"
+                  : "bg-muted text-muted-foreground"
+              }
+            >
+              {published ? "Published" : "Draft"}
+            </StatusToggle>
+          </div>
           <ShareButton title="Registry buttons" text="Buttons catalog" />
           <ul className="grid gap-2 text-sm sm:grid-cols-2">
             {controls.map(([name, href]) => (

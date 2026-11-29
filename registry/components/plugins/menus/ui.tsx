@@ -1,9 +1,10 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { XIcon, Trash2Icon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { Button, buttonStyles } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
 import { editorInvalidClass } from "@/components/utils/editor-form";
@@ -134,16 +135,7 @@ export function DeleteControl({
             <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
               {label}
             </Dialog.Title>
-            <IconTooltip label={closeLabel ?? cancel}>
-              <Dialog.Close
-                type="button"
-                aria-label={closeLabel ?? cancel}
-                disabled={pending}
-                className={iconButton}
-              >
-                <XIcon className="size-4 shrink-0" aria-hidden="true" />
-              </Dialog.Close>
-            </IconTooltip>
+            <DialogCloseButton label={closeLabel ?? cancel} disabled={pending} />
           </div>
           <Dialog.Description className="text-sm text-muted-foreground">
             {confirm}?

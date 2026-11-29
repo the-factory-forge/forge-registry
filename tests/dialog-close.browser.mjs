@@ -40,7 +40,9 @@ await test("reservation dialogs expose a translated top-right close control on d
         "close is visible without scrolling",
       );
       assert.ok(button.x + button.width <= popup.x + popup.width);
-      assert.ok(button.width >= (width < 768 ? 40 : 32));
+      assert.equal(button.width, width < 768 ? 40 : 32);
+      assert.equal(button.height, button.width);
+      assert.equal(await close.evaluate((el) => getComputedStyle(el).borderTopWidth), "0px");
       await close.hover();
       await page.getByRole("tooltip", { name: "Fermer", exact: true }).waitFor();
       await page.keyboard.press("Escape");

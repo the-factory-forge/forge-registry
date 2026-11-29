@@ -32,6 +32,7 @@ import {
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -67,7 +68,6 @@ export type * from "@/components/plugins/agents/types";
 export { AgentsError } from "@/components/plugins/agents/types";
 export { agentsLabels, type AgentsLabels } from "@/components/plugins/agents/labels";
 
-const button = cn(buttonStyles("secondary"), "py-2");
 const outline = cn(buttonStyles("outline"), "py-2");
 const field =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
@@ -279,11 +279,7 @@ function ModelSettings({
             <Dialog.Title className="text-lg font-semibold">
               {connectionSettings ? labels.settings : labels.modelSettings}
             </Dialog.Title>
-            <IconTooltip label={labels.close}>
-              <Dialog.Close aria-label={labels.close} disabled={busy} className={button}>
-                <XIcon aria-hidden="true" className="size-4" />
-              </Dialog.Close>
-            </IconTooltip>
+            <DialogCloseButton label={labels.close} disabled={busy} />
           </div>
           {connectionSettings ? (
             <Tabs.Root defaultValue="connection" className="space-y-5">
@@ -581,14 +577,11 @@ function ModelSettingsForm({
             </Button>
           )}
           {disconnecting ? (
-            <Button className="py-2" onClick={() => setDisconnecting(false)}>
-              {labels.cancel}
-            </Button>
+            <Button onClick={() => setDisconnecting(false)}>{labels.cancel}</Button>
           ) : (
             <Button
               variant="primary"
               type="submit"
-              className="py-2"
               disabled={!model || (!token.trim() && !keepToken)}
             >
               {labels.save}
@@ -1097,8 +1090,6 @@ function AgentsContent({
           <div className="flex shrink-0 items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">{labels.conversations}</h2>
             <IconButton
-              variant="secondary"
-              className="py-2"
               label={labels.refresh}
               disabled={busy || loading}
               onClick={() => {
@@ -1183,8 +1174,8 @@ function AgentsContent({
               className="mt-4 flex flex-wrap items-center gap-2 text-sm text-destructive"
             >
               <p>{errorText}</p>
-              <Button
-                className="py-2"
+              <IconButton
+                label={labels.refresh}
                 disabled={busy}
                 onClick={() => {
                   setLoading(true);
@@ -1193,8 +1184,8 @@ function AgentsContent({
                   setRevision((value) => value + 1);
                 }}
               >
-                {labels.refresh}
-              </Button>
+                <RefreshCwIcon aria-hidden="true" />
+              </IconButton>
             </div>
           )}
           <div
@@ -1654,14 +1645,7 @@ function AgentsContent({
             >
               <header className="mb-4 flex items-center justify-between gap-3">
                 <Dialog.Title className="text-lg font-semibold">{labels.fromDrive}</Dialog.Title>
-                <IconTooltip label={labels.close}>
-                  <Dialog.Close
-                    aria-label={labels.close}
-                    className={buttonStyles("secondary", "icon")}
-                  >
-                    <XIcon aria-hidden="true" />
-                  </Dialog.Close>
-                </IconTooltip>
+                <DialogCloseButton label={labels.close} />
               </header>
               {driveOpen && (
                 <DrivePicker
@@ -1700,11 +1684,7 @@ function AgentsContent({
           >
             <div className="flex items-start justify-between gap-3">
               <Dialog.Title className="text-lg font-semibold">{labels.deleteTitle}</Dialog.Title>
-              <IconTooltip label={labels.close}>
-                <Dialog.Close aria-label={labels.close} disabled={busy} className={button}>
-                  <XIcon aria-hidden="true" className="size-4" />
-                </Dialog.Close>
-              </IconTooltip>
+              <DialogCloseButton label={labels.close} disabled={busy} />
             </div>
             <Dialog.Description className="text-sm text-muted-foreground">
               {labels.deleteDescription}
@@ -1718,7 +1698,7 @@ function AgentsContent({
               </p>
             )}
             <div className="flex flex-wrap justify-end gap-2">
-              <Dialog.Close disabled={busy} className={outline}>
+              <Dialog.Close disabled={busy} className={buttonStyles()}>
                 {labels.cancel}
               </Dialog.Close>
               <Button

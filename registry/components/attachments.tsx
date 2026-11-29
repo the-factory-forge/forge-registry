@@ -1,10 +1,11 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { ChevronRight, Folder, ImageIcon, Trash2Icon, UploadIcon, XIcon } from "lucide-react";
+import { ChevronRight, Folder, ImageIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Button, IconButton } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -228,9 +229,7 @@ export function Attachments({
           >
             <header className="flex items-center justify-between gap-2">
               <Dialog.Title className="text-lg font-semibold">{labels.library}</Dialog.Title>
-              <Dialog.Close render={<Button size="icon" aria-label={labels.close} />}>
-                <XIcon />
-              </Dialog.Close>
+              <DialogCloseButton label={labels.close} />
             </header>
             {open && (
               <LibraryContents

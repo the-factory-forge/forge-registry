@@ -1,12 +1,11 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { XIcon, Trash2Icon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useActionToast } from "@/components/action-toast";
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
-import { IconTooltip } from "@/components/icon-tooltip";
-import { cn } from "@/components/utils/cn";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import {
   tableSelectionLabels,
   type TableSelectionLabels,
@@ -278,16 +277,10 @@ export function TableBulkDelete<T extends { id: string }>({
                 <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
                   {labels.bulkDeleteTitle}
                 </Dialog.Title>
-                <IconTooltip label={labels.bulkClose ?? labels.bulkCancel}>
-                  <Dialog.Close
-                    type="button"
-                    aria-label={labels.bulkClose ?? labels.bulkCancel}
-                    disabled={selection.pending}
-                    className={cn(buttonClass, "size-10 shrink-0 p-0 md:size-8")}
-                  >
-                    <XIcon className="size-4 shrink-0" aria-hidden="true" />
-                  </Dialog.Close>
-                </IconTooltip>
+                <DialogCloseButton
+                  label={labels.bulkClose ?? labels.bulkCancel}
+                  disabled={selection.pending}
+                />
               </div>
               <Dialog.Description className="text-sm text-muted-foreground">
                 {description ?? labels.bulkDeleteDescription}

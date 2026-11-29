@@ -1,10 +1,10 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { XIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useId, useState } from "react";
 
-import { buttonStyles, Button } from "@/components/buttons";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { Button } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { NativeSelect } from "@/components/native-select";
 import { employeeLabels, type EmployeeLabels } from "@/components/plugins/employees/labels";
 import {
@@ -88,16 +88,7 @@ export function EmployeeCreateDialog({
               <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
                 {labels.addTitle ?? labels.add}
               </Dialog.Title>
-              <IconTooltip label={labels.close}>
-                <Dialog.Close
-                  type="button"
-                  aria-label={labels.close}
-                  disabled={pending}
-                  className={buttonStyles("secondary", "icon")}
-                >
-                  <XIcon className="size-4 shrink-0" aria-hidden="true" />
-                </Dialog.Close>
-              </IconTooltip>
+              <DialogCloseButton label={labels.close} disabled={pending} />
             </div>
             <Dialog.Description className="text-sm text-muted-foreground">
               {labels.instructions}

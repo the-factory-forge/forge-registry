@@ -1,15 +1,13 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { XIcon, Trash2Icon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEventHandler, type RefObject } from "react";
 
 import { useActionToast } from "@/components/action-toast";
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { cn } from "@/components/utils/cn";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
-
-const buttonClass = buttonStyles("secondary");
 
 export interface RecordDeletionLabels {
   deleteDescription: (name: string) => string;
@@ -150,16 +148,7 @@ export function useRecordDeletion<T extends { id: string }>({
               <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
                 {label}
               </Dialog.Title>
-              <IconTooltip label={labels.close ?? labels.cancel}>
-                <Dialog.Close
-                  type="button"
-                  aria-label={labels.close ?? labels.cancel}
-                  disabled={pending}
-                  className={cn(buttonClass, "size-10 p-0 md:size-8")}
-                >
-                  <XIcon className="size-4 shrink-0" aria-hidden="true" />
-                </Dialog.Close>
-              </IconTooltip>
+              <DialogCloseButton label={labels.close ?? labels.cancel} disabled={pending} />
             </div>
             <Dialog.Description className="mb-0 text-sm break-words text-muted-foreground">
               {session && labels.deleteDescription(current ? getName(current) : session.name)}
@@ -171,11 +160,7 @@ export function useRecordDeletion<T extends { id: string }>({
               data-dialog-footer
               className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-2 bg-card px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-card/80"
             >
-              <Dialog.Close
-                ref={cancelRef}
-                className={cn(buttonClass, "border border-border")}
-                disabled={pending}
-              >
+              <Dialog.Close ref={cancelRef} className={buttonStyles()} disabled={pending}>
                 {labels.cancel}
               </Dialog.Close>
               <Button

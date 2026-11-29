@@ -1,11 +1,11 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { XIcon, CopyIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { CopyIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { buttonStyles, Button, IconButton } from "@/components/buttons";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { Button, IconButton } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import { securityLabels, type SecurityLabels } from "@/components/plugins/auth/account-labels";
 import {
@@ -81,16 +81,7 @@ function KeyDialog({
               <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
                 {title}
               </Dialog.Title>
-              <IconTooltip label={closeLabel}>
-                <Dialog.Close
-                  type="button"
-                  aria-label={closeLabel}
-                  disabled={busy}
-                  className={buttonStyles("secondary", "icon")}
-                >
-                  <XIcon className="size-4 shrink-0" aria-hidden="true" />
-                </Dialog.Close>
-              </IconTooltip>
+              <DialogCloseButton label={closeLabel} disabled={busy} />
             </div>
             <Dialog.Description className="text-sm text-muted-foreground">
               {description}
@@ -396,15 +387,10 @@ function AgentKeysContent({
             data-dialog-footer
             className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-2 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
           >
-            <Button className="md:min-h-10" disabled={pending} onClick={() => setCreating(false)}>
+            <Button disabled={pending} onClick={() => setCreating(false)}>
               {labels.cancel}
             </Button>
-            <Button
-              variant="primary"
-              type="submit"
-              className="md:min-h-10"
-              disabled={pending || error}
-            >
+            <Button variant="primary" type="submit" disabled={pending || error}>
               {pending ? labels.creating : labels.createKey}
             </Button>
           </div>
@@ -479,12 +465,11 @@ function AgentKeysContent({
           data-dialog-footer
           className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-2 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
         >
-          <Button className="md:min-h-10" disabled={pending} onClick={() => deletion.close()}>
+          <Button disabled={pending} onClick={() => deletion.close()}>
             {labels.cancel}
           </Button>
           <Button
             variant="destructive"
-            className="md:min-h-10"
             disabled={pending || loading || error}
             onClick={() => {
               if (!pending && !loading && !error) void deletion.confirm(deletionOptions);

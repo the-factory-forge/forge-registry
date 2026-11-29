@@ -1,11 +1,11 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { XIcon, ChevronLeftIcon, ChevronRightIcon, RefreshCwIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, RefreshCwIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Temporal } from "temporal-polyfill";
 
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import type { ReservationLabels } from "@/components/plugins/reservations/labels";
 import {
@@ -161,16 +161,7 @@ export function Modal({
             <Dialog.Title className="min-w-0 flex-1 text-xl font-semibold break-words">
               {title}
             </Dialog.Title>
-            <IconTooltip label={closeLabel}>
-              <Dialog.Close
-                type="button"
-                aria-label={closeLabel}
-                disabled={busy}
-                className={iconButtonClass}
-              >
-                <XIcon className="size-4 shrink-0" aria-hidden="true" />
-              </Dialog.Close>
-            </IconTooltip>
+            <DialogCloseButton label={closeLabel} disabled={busy} />
           </div>
           <Dialog.Description className="text-sm text-muted-foreground">
             {description}

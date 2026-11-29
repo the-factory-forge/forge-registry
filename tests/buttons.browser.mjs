@@ -83,6 +83,13 @@ await test("Secondary hover, conversation selection and FAQ navigation work in b
     const main = page.getByRole("main");
     const styles = main.getByRole("region", { name: "Button styles" });
     assert.equal(await styles.getByText("Ghost", { exact: true }).count(), 0);
+    assert.equal(await styles.getByRole("button").count(), 5);
+    assert.equal(await styles.getByText("Plain", { exact: true }).count(), 0);
+    const custom = main.getByRole("region", { name: "Custom controls" });
+    assert.equal(await custom.getByText("Plain", { exact: true }).count(), 1);
+    const status = custom.getByRole("button", { name: "Publication status" });
+    await status.click();
+    assert.equal(await status.getAttribute("aria-pressed"), "true");
     const secondary = styles.getByRole("button", { name: "Duplicate", exact: true });
     const primary = styles.getByRole("button", { name: "Save", exact: true });
     const colors = (button) =>

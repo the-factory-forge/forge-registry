@@ -8,12 +8,20 @@ Use `Button` for a visible label, including labels with a leading icon. It defau
 to an outline and `type="button"`. Set `type="submit"` for form submissions.
 Choose `primary` for the main action, `secondary` for a transparent button whose
 text turns primary on hover, `link` for a text action and `destructive` for removal.
+In admin forms, use `primary` for Save and the default outline for Cancel.
 Use `plain` when a calendar cell, status badge or other composite owns its shape.
 
 Use `IconButton label={translatedName}` around a decorative icon. Its label
 provides both the accessible name and the hover or keyboard tooltip. For a
 control whose text appears at a breakpoint or in an expanded state, compose
 `Button` with [IconTooltip](./icon-tooltip.md) and disable the hint while text is visible.
+
+Use the default outlined `IconButton` with a decorative `RefreshCwIcon` for
+refresh and reload. Keep the Retry label on actions that repeat a failed operation.
+
+Install `@forge/dialog-close-button` for standard dialog headers. Place
+`<DialogCloseButton label={labels.close} disabled={pending} />` beside the title
+inside the Base UI dialog. Pass the dialog’s existing dismissal guard to `disabled`.
 
 Apply `buttonStyles(variant, size)` to navigation links and library-owned
 triggers. Keep navigation as links, and let dialogs, tabs and menus own their

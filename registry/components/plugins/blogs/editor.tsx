@@ -3,7 +3,6 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
 import { Toast } from "@base-ui/react/toast";
 import {
-  XIcon,
   HistoryIcon,
   LoaderCircleIcon,
   RefreshCwIcon,
@@ -43,6 +42,7 @@ import {
   CategoryLanguageFields,
   categoryInputClass,
 } from "@/components/category-manager";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
 import { ImageCropDialog, type ImageCropSize, type ImageCropLabels } from "@/components/image-crop";
@@ -308,16 +308,7 @@ function BlogLeaveDialog({
             <Dialog.Title className="min-w-0 flex-1 font-semibold break-words">
               {title ?? labels.unsavedTitle}
             </Dialog.Title>
-            <IconTooltip label={labels.close ?? labels.cancel}>
-              <Dialog.Close
-                type="button"
-                aria-label={labels.close ?? labels.cancel}
-                disabled={pending}
-                className={iconButtonClass}
-              >
-                <XIcon className="size-4 shrink-0" aria-hidden="true" />
-              </Dialog.Close>
-            </IconTooltip>
+            <DialogCloseButton label={labels.close ?? labels.cancel} disabled={pending} />
           </div>
           <Dialog.Description className="text-sm text-muted-foreground">
             {description ?? labels.unsavedDescription}

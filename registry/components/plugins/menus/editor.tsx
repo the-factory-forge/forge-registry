@@ -1,7 +1,7 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
-import { XIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { PencilIcon, PlusIcon } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -15,6 +15,7 @@ import {
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { buttonStyles, Button } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
@@ -757,16 +758,7 @@ function MenuLeaveDialog({
             <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
               {labels.unsavedTitle}
             </Dialog.Title>
-            <IconTooltip label={labels.cancel}>
-              <Dialog.Close
-                type="button"
-                aria-label={labels.cancel}
-                className={iconButton}
-                disabled={pending}
-              >
-                <XIcon className="size-4 shrink-0" aria-hidden="true" />
-              </Dialog.Close>
-            </IconTooltip>
+            <DialogCloseButton label={labels.cancel} disabled={pending} />
           </div>
           <Dialog.Description className="text-sm text-muted-foreground">
             {labels.unsavedDescription}
@@ -924,16 +916,7 @@ export function MenuTaxonomyEditor({
             <Dialog.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
               {title}
             </Dialog.Title>
-            <IconTooltip label={labels.close ?? labels.cancel}>
-              <Dialog.Close
-                type="button"
-                aria-label={labels.close ?? labels.cancel}
-                disabled={pending}
-                className={iconButton}
-              >
-                <XIcon className="size-4 shrink-0" aria-hidden="true" />
-              </Dialog.Close>
-            </IconTooltip>
+            <DialogCloseButton label={labels.close ?? labels.cancel} disabled={pending} />
           </div>
           <form
             className="contents space-y-4 [&>:first-child]:mt-2"

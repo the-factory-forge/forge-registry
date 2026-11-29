@@ -4,6 +4,7 @@ import { ArrowDownIcon, ArrowUpIcon, CornerDownLeftIcon, SearchIcon, XIcon } fro
 import { useEffect, useRef, useState } from "react";
 
 import { IconButton, buttonStyles } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
 import { useMediaQuery } from "@/components/utils/use-media-query";
@@ -136,11 +137,7 @@ export function ShowroomSearch() {
                 <XIcon className="size-4" aria-hidden="true" />
               </IconButton>
             </div>
-            <IconTooltip label="Close search">
-              <Dialog.Close aria-label="Close search" className={iconButtonClass}>
-                <XIcon className="size-5" aria-hidden="true" />
-              </Dialog.Close>
-            </IconTooltip>
+            <DialogCloseButton label="Close search" />
           </div>
           <div className="min-h-0 flex-1 [scrollbar-color:var(--border)_transparent] overflow-y-auto overscroll-contain p-3 sm:p-5">
             <output aria-atomic="true" className="block min-h-5 text-xs text-muted-foreground">
