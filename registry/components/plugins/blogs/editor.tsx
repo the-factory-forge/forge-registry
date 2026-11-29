@@ -1070,7 +1070,7 @@ function EditorForm({
                     </span>
                   )}
                 </label>
-                <div className="grid gap-6 @min-[32rem]/blog-editor:grid-cols-2">
+                <div className="grid gap-6 @min-[32rem]/blog-editor:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                   {imageField("thumbnailId", "thumbnailAlt", labels.thumbnail)}
                   {imageField("bannerId", "bannerAlt", labels.banner)}
                 </div>
