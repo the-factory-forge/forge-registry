@@ -1,7 +1,7 @@
 "use client";
-
 import * as React from "react";
 
+import { Button } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 
@@ -146,13 +146,14 @@ export function Newsletter({
             aria-describedby={describedBy || undefined}
             className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 md:text-sm"
           />
-          <button
+          <Button
+            variant="primary"
             type="submit"
             disabled={isDisabled}
-            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed"
+            className="h-11 shrink-0 rounded-lg px-4 focus-visible:outline-none disabled:opacity-60"
           >
             {isLoading ? loadingLabel : buttonLabel}
-          </button>
+          </Button>
         </div>
 
         {privacyText ? (

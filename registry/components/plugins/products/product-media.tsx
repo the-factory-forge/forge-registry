@@ -1,8 +1,8 @@
 "use client";
-
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
 import { PhotoPicker } from "@/components/photo-picker";
@@ -12,9 +12,7 @@ import {
   type ProductMedia,
   type ProductPhoto,
 } from "@/components/plugins/products/model";
-import { productButtonClass, productsLabels } from "@/components/plugins/products/presentation";
-import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
+import { productsLabels } from "@/components/plugins/products/presentation";
 import type { useEditorValidation } from "@/components/utils/editor-form";
 
 type Labels = typeof productsLabels;
@@ -137,14 +135,14 @@ export function ProductMediaFields({
           )}
           {(photo?.src || typeof slot === "number") && (
             <IconTooltip label={labels.removePhoto}>
-              <button
-                type="button"
-                className={cn(productButtonClass, destructiveActionClass)}
+              <Button
+                variant="destructive"
+                className="min-h-10 rounded-lg py-2 md:min-h-10"
                 aria-label={`${labels.removePhoto} — ${title}`}
                 onClick={() => change(slot)}
               >
                 <Trash2Icon aria-hidden="true" />
-              </button>
+              </Button>
             </IconTooltip>
           )}
         </div>
@@ -181,14 +179,13 @@ export function ProductMediaFields({
               onSelect={(file) => void upload(file, gallery.length)}
             />
           ) : (
-            <button
-              type="button"
-              className={productButtonClass}
+            <Button
+              className="min-h-10 rounded-lg py-2 md:min-h-10"
               onClick={() => change(gallery.length, emptyPhoto)}
             >
               <PlusIcon aria-hidden="true" />
               {labels.addPhoto}
-            </button>
+            </Button>
           ))}
         {status(gallery.length)}
       </fieldset>
@@ -234,16 +231,14 @@ export function ProductGallery({
               const label = step < 0 ? labels.previousPhoto : labels.nextPhoto;
               const Icon = step < 0 ? ChevronLeftIcon : ChevronRightIcon;
               return (
-                <IconTooltip key={step} label={label}>
-                  <button
-                    type="button"
-                    className={productButtonClass}
-                    aria-label={label}
-                    onClick={() => move(step)}
-                  >
-                    <Icon aria-hidden="true" className="rtl:rotate-180" />
-                  </button>
-                </IconTooltip>
+                <IconButton
+                  key={step}
+                  className="min-h-10 rounded-lg py-2 md:min-h-10"
+                  label={label}
+                  onClick={() => move(step)}
+                >
+                  <Icon aria-hidden="true" className="rtl:rotate-180" />
+                </IconButton>
               );
             })}
           </div>

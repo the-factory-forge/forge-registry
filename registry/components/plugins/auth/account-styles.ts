@@ -1,7 +1,8 @@
+import { buttonStyles } from "@/components/buttons";
+import { cn } from "@/components/utils/cn";
 export const accountCardClass =
   "min-w-0 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6";
-export const accountButtonClass =
-  "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-border px-3 text-sm font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+export const accountButtonClass = cn(buttonStyles("outline"), "md:min-h-10");
 export const accountPrimaryClass =
   "border-transparent bg-primary text-primary-foreground hover:bg-primary/90";
 export const accountInputClass =

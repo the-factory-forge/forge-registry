@@ -1,7 +1,7 @@
 "use client";
-
 import type { ReactNode } from "react";
 
+import { Button } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 
 export interface StatusToggleProps {
@@ -22,8 +22,8 @@ export function StatusToggle({
   className,
 }: StatusToggleProps) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       aria-label={label}
       aria-pressed={pressed}
       disabled={disabled}
@@ -43,6 +43,6 @@ export function StatusToggle({
         <span className="size-2 rounded-full bg-current" />
       </span>
       {children}
-    </button>
+    </Button>
   );
 }

@@ -4,14 +4,15 @@ Install `@forge/icon-tooltip` for hover and keyboard hints on icon-only buttons
 and action links. Each importing registry item declares it as a dependency.
 Base UI is already used by Forge; consumers receive it through this item.
 
-```tsx
-import { IconTooltip } from "@/components/icon-tooltip";
+Use the shared [IconButton](./buttons.md) for a native icon action. Use
+`IconTooltip` directly on a link or library trigger that owns its element.
 
-<IconTooltip label={labels.edit}>
-  <button type="button" aria-label={labels.edit} onClick={onEdit}>
-    <PencilIcon aria-hidden="true" />
-  </button>
-</IconTooltip>;
+```tsx
+import { IconButton } from "@/components/buttons";
+
+<IconButton label={labels.edit} onClick={onEdit}>
+  <PencilIcon aria-hidden="true" />
+</IconButton>;
 ```
 
 Use tooltips only on icon-only controls. Visible text, numbers and keyboard shortcuts count as labels. Screen-reader-only text keeps an icon-only control accessible.

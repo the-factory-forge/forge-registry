@@ -1,8 +1,8 @@
 "use client";
-
 import { UnlinkIcon } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 
+import { Button } from "@/components/buttons";
 import { ImageCropDialog } from "@/components/image-crop";
 import { ImageWithFallback } from "@/components/image-with-fallback";
 import type { DriveClient } from "@/components/plugins/drive/types";
@@ -13,9 +13,8 @@ import {
   prepareDishPhoto,
   type PendingDishPhoto,
 } from "@/components/plugins/menus/save-with-photo";
-import { field, outlineButton } from "@/components/plugins/menus/ui";
+import { field } from "@/components/plugins/menus/ui";
 import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 
 export function DishPhotoField({
   labels,
@@ -155,14 +154,10 @@ export function DishPhotoField({
           {entryName && !photo && <p className="text-sm wrap-anywhere">{entryName}</p>}
           <div className="flex flex-wrap items-center gap-3">
             {(photo || entryId) && (
-              <button
-                type="button"
-                className={cn(outlineButton, destructiveActionClass)}
-                onClick={onRemove}
-              >
+              <Button variant="destructive" onClick={onRemove}>
                 <UnlinkIcon className="size-4 shrink-0" aria-hidden="true" />
                 {labels.removePhoto}
-              </button>
+              </Button>
             )}
             {settings}
           </div>

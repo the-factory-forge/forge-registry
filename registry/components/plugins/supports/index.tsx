@@ -1,5 +1,4 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
 import { EyeIcon, PlusIcon, RefreshCwIcon, XIcon } from "lucide-react";
@@ -7,6 +6,7 @@ import { useMemo, useRef, useState, type ComponentType, type ReactNode } from "r
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
+import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
@@ -219,17 +219,14 @@ function SupportsContent({
           </div>
           <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
             {onRefresh && (
-              <IconTooltip label={labels.refresh}>
-                <button
-                  type="button"
-                  aria-label={labels.refresh}
-                  disabled={loading}
-                  className={cn(buttonClass, "size-10 rounded-md p-0 md:size-8")}
-                  onClick={onRefresh}
-                >
-                  <RefreshCwIcon className="size-4" aria-hidden="true" />
-                </button>
-              </IconTooltip>
+              <IconButton
+                label={labels.refresh}
+                disabled={loading}
+                className="size-10 rounded-md p-0 md:size-8"
+                onClick={onRefresh}
+              >
+                <RefreshCwIcon className="size-4" aria-hidden="true" />
+              </IconButton>
             )}
             <SupportCreateDialog client={client} labels={labels} onCreated={onCreated} />
           </div>
@@ -290,11 +287,7 @@ function SupportsContent({
                       <p role="alert" className="text-destructive">
                         {labels.loadError}
                       </p>
-                      {onRetry && (
-                        <button type="button" className={buttonClass} onClick={onRetry}>
-                          {labels.retry}
-                        </button>
-                      )}
+                      {onRetry && <Button onClick={onRetry}>{labels.retry}</Button>}
                     </div>
                   </td>
                 </tr>
@@ -352,13 +345,9 @@ function SupportsContent({
                         </TicketLink>
                       </IconTooltip>
                       <IconTooltip label={labels.cancelTicket}>
-                        <button
-                          type="button"
+                        <Button
                           aria-label={`${labels.cancelTicket}: ${ticket.title}`}
-                          className={cn(
-                            buttonClass,
-                            "size-10 p-0 enabled:text-destructive md:size-8",
-                          )}
+                          className="size-10 p-0 enabled:text-destructive md:size-8"
                           disabled={
                             ticket.status !== "open" || loading || error || cancellation.pending
                           }
@@ -381,7 +370,7 @@ function SupportsContent({
                           }}
                         >
                           <XIcon className="size-4 shrink-0" aria-hidden="true" />
-                        </button>
+                        </Button>
                       </IconTooltip>
                     </div>
                   </td>
@@ -456,8 +445,6 @@ function DetailContent({
   const statusButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const confirming = closeScope === scope;
-  const dangerClass =
-    "border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30 disabled:border-border disabled:bg-muted disabled:text-muted-foreground dark:disabled:bg-muted";
   function changeStatus(next: "open" | "closed") {
     void status
       .run(
@@ -481,18 +468,17 @@ function DetailContent({
         labels={labels}
         onChanged={onChanged}
         actions={
-          <button
+          <Button
             ref={statusButton}
-            className={cn(buttonClass, status.value === "open" && dangerClass)}
+            variant={status.value === "open" ? "destructive" : "outline"}
             disabled={loading || status.pending}
-            type="button"
             onClick={() => {
               if (status.value === "open") setCloseScope(scope);
               else changeStatus("open");
             }}
           >
             {status.value === "open" ? labels.closeTicket : labels.reopen}
-          </button>
+          </Button>
         }
       >
         <header className="space-y-3">
@@ -538,9 +524,7 @@ function DetailContent({
             <p role="alert" className="text-sm text-destructive">
               {labels.loadError}
             </p>
-            <button className={buttonClass} type="button" onClick={onChanged}>
-              {labels.retry}
-            </button>
+            <Button onClick={onChanged}>{labels.retry}</Button>
           </div>
         )}
         <SupportMarkdown value={ticket.description} />
@@ -585,9 +569,9 @@ function DetailContent({
             ))}
           </ol>
           {onLoadMore && (
-            <button className={buttonClass} disabled={loading} onClick={onLoadMore} type="button">
+            <Button disabled={loading} onClick={onLoadMore}>
               {labels.loadMore}
-            </button>
+            </Button>
           )}
         </section>
       </SupportComposer>
@@ -635,15 +619,14 @@ function DetailContent({
               <Dialog.Close ref={cancelButton} className={buttonClass} disabled={status.pending}>
                 {labels.cancel}
               </Dialog.Close>
-              <button
-                type="button"
-                className={cn(buttonClass, dangerClass)}
+              <Button
+                variant="destructive"
                 disabled={loading || status.pending || status.value !== "open"}
                 aria-busy={status.pending}
                 onClick={() => changeStatus("closed")}
               >
                 {status.pending ? labels.saving : labels.closeTicket}
-              </button>
+              </Button>
             </div>
           </Dialog.Popup>
         </Dialog.Portal>

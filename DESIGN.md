@@ -109,8 +109,9 @@ Compact and restrained controls keep attention on component behavior. Borders an
 ## Colors
 
 The primary pair switches between deep teal and pale blue with the active theme.
-Primary actions use its matching foreground. Neutral surfaces share the host
-background; muted copy, borders, and input strokes use translucent foregrounds.
+Primary actions use its matching foreground. The secondary surface mixes the
+background with 10% foreground. Muted copy, borders, and input strokes use
+translucent foregrounds.
 The frontmatter preserves the stylesheet's CSS color syntax and light/dark pairs.
 
 Card, popover, secondary, muted, accent, ring, chart, and sidebar roles retain
@@ -212,7 +213,7 @@ one pixel wide and use the host's semantic roles.
 
 Administrative plugin action buttons use md corners, 32px desktop minimums, 40px
 mobile targets, 12px horizontal padding, medium 14px labels, and 8px icon gaps. Primary, outlined, destructive, and icon variants
-reuse each plugin's existing styles. CTA links have their own 44px and 48px sizes.
+use the shared [Buttons](./docs/buttons.md) styles. CTA links have their own 44px and 48px sizes.
 Focus uses the ring role. Enabled actions have pointer cursors; disabled actions
 retain their disabled semantics. Destructive controls use red text on a subtle
 tinted surface, including confirmation dialogs. The implemented registry components

@@ -1,5 +1,4 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
 import { Toast } from "@base-ui/react/toast";
@@ -29,6 +28,7 @@ import {
 } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
+import { Button, IconButton, buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { ImageCropDialog, type ImageCropLabels } from "@/components/image-crop";
 import { Link } from "@/components/link";
@@ -50,7 +50,6 @@ import type {
 } from "@/components/plugins/agents/types";
 import { safeAgentResultHref } from "@/components/plugins/agents/types";
 import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { pluginIcons } from "@/components/utils/plugin-icons";
 import { useMediaQuery } from "@/components/utils/use-media-query";
@@ -59,10 +58,8 @@ export type * from "@/components/plugins/agents/types";
 export { AgentsError } from "@/components/plugins/agents/types";
 export { agentsLabels, type AgentsLabels } from "@/components/plugins/agents/labels";
 
-const button =
-  "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
-const outline = `${button} border border-border bg-background hover:bg-accent disabled:hover:bg-background`;
-const primary = `${button} bg-primary text-primary-foreground hover:opacity-90`;
+const button = cn(buttonStyles("secondary"), "py-2");
+const outline = cn(buttonStyles("outline"), "py-2");
 const field =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 const bubble =
@@ -206,7 +203,10 @@ function ModelSettings({
                 <Tabs.Tab
                   value="connection"
                   disabled={busy}
-                  className="min-h-10 cursor-pointer border-b-2 border-transparent px-1 text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring data-active:border-primary data-active:text-foreground"
+                  className={cn(
+                    buttonStyles("plain"),
+                    "min-h-10 border-b-2 border-transparent px-1 text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring data-active:border-primary data-active:text-foreground",
+                  )}
                 >
                   {labels.externalAssistant}
                 </Tabs.Tab>
@@ -223,7 +223,10 @@ function ModelSettings({
                         data: { closeLabel: labels.close },
                       });
                   }}
-                  className="min-h-10 cursor-pointer border-b-2 border-transparent px-1 text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 data-active:border-primary data-active:text-foreground"
+                  className={cn(
+                    buttonStyles("plain"),
+                    "min-h-10 border-b-2 border-transparent px-1 text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 data-active:border-primary data-active:text-foreground",
+                  )}
                 >
                   {labels.modelSettings}
                 </Tabs.Tab>
@@ -395,30 +398,27 @@ function ModelSettingsForm({
                 setError("");
               }}
             />
-            <IconTooltip label={visible ? labels.hideKey : labels.showKey}>
-              <button
-                type="button"
-                className={cn(button, "absolute inset-y-0 end-0")}
-                aria-label={visible ? labels.hideKey : labels.showKey}
-                aria-pressed={visible}
-                aria-controls={`${id}-token`}
-                onClick={() => setVisible(!visible)}
-              >
-                {visible ? (
-                  <EyeOffIcon className="size-4" aria-hidden="true" />
-                ) : (
-                  <EyeIcon className="size-4" aria-hidden="true" />
-                )}
-              </button>
-            </IconTooltip>
+            <IconButton
+              variant="secondary"
+              className={"absolute inset-y-0 end-0 py-2"}
+              label={visible ? labels.hideKey : labels.showKey}
+              aria-pressed={visible}
+              aria-controls={`${id}-token`}
+              onClick={() => setVisible(!visible)}
+            >
+              {visible ? (
+                <EyeOffIcon className="size-4" aria-hidden="true" />
+              ) : (
+                <EyeIcon className="size-4" aria-hidden="true" />
+              )}
+            </IconButton>
           </div>
           <p id={`${id}-key-help`} className="min-h-10 text-xs leading-5 text-muted-foreground">
             {keepToken ? labels.savedKey : labels.keyHelp}
           </p>
         </div>
-        <button
-          type="button"
-          className={outline}
+        <Button
+          className="py-2"
           disabled={!token.trim() && !keepToken}
           onClick={() =>
             void run(async () => {
@@ -432,7 +432,7 @@ function ModelSettingsForm({
           }
         >
           {labels.loadModels}
-        </button>
+        </Button>
         <div className="space-y-1">
           <label htmlFor={`${id}-model`} className="text-sm font-medium">
             {labels.model}
@@ -467,9 +467,9 @@ function ModelSettingsForm({
         {disconnecting && <p className="text-sm">{labels.disconnectDescription}</p>}
         <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
           {saved && (
-            <button
-              type="button"
-              className={cn(outline, destructiveActionClass)}
+            <Button
+              variant="destructive"
+              className="py-2"
               onClick={() => {
                 if (!disconnecting) {
                   setDisconnecting(true);
@@ -490,20 +490,21 @@ function ModelSettingsForm({
               }}
             >
               {disconnecting ? labels.confirmDisconnect : labels.disconnect}
-            </button>
+            </Button>
           )}
           {disconnecting ? (
-            <button type="button" className={outline} onClick={() => setDisconnecting(false)}>
+            <Button className="py-2" onClick={() => setDisconnecting(false)}>
               {labels.cancel}
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
+              variant="primary"
               type="submit"
-              className={primary}
+              className="py-2"
               disabled={!model || (!token.trim() && !keepToken)}
             >
               {labels.save}
-            </button>
+            </Button>
           )}
         </div>
       </fieldset>
@@ -652,22 +653,17 @@ export function AgentActionReview({
       )}
       {action.status === "pending" && (
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={primary}
+          <Button
+            variant="primary"
+            className="py-2"
             disabled={disabled}
             onClick={() => decide(true)}
           >
             {labels.approve}
-          </button>
-          <button
-            type="button"
-            className={outline}
-            disabled={disabled}
-            onClick={() => decide(false)}
-          >
+          </Button>
+          <Button className="py-2" disabled={disabled} onClick={() => decide(false)}>
             {labels.reject}
-          </button>
+          </Button>
         </div>
       )}
       {(action.result || resultHref) && (
@@ -981,16 +977,16 @@ function AgentsContent({
             {labels.privateConversations} · {operation?.label ?? labels.allOperations}
           </p>
         </div>
-        <button
-          type="button"
-          className={cn(historyOpen ? primary : outline, "md:hidden")}
+        <Button
+          variant={historyOpen ? "primary" : "outline"}
+          className="py-2 md:hidden"
           aria-expanded={historyOpen}
           aria-controls={`${uid}-history`}
           onClick={() => setHistoryOpen((open) => !open)}
         >
           <PanelLeftIcon aria-hidden="true" className="size-4 shrink-0" />
           {labels.conversations}
-        </button>
+        </Button>
       </header>
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] md:grid-cols-[15rem_minmax(0,1fr)]">
         <nav
@@ -1003,26 +999,23 @@ function AgentsContent({
         >
           <div className="flex shrink-0 items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">{labels.conversations}</h2>
-            <IconTooltip label={labels.refresh}>
-              <button
-                type="button"
-                className={button}
-                aria-label={labels.refresh}
-                disabled={busy || loading}
-                onClick={() => {
-                  setLoading(true);
-                  setLoadError(null);
-                  setError("");
-                  setRevision((value) => value + 1);
-                }}
-              >
-                <RefreshCwIcon aria-hidden="true" className="size-4" />
-              </button>
-            </IconTooltip>
+            <IconButton
+              variant="secondary"
+              className="py-2"
+              label={labels.refresh}
+              disabled={busy || loading}
+              onClick={() => {
+                setLoading(true);
+                setLoadError(null);
+                setError("");
+                setRevision((value) => value + 1);
+              }}
+            >
+              <RefreshCwIcon aria-hidden="true" className="size-4" />
+            </IconButton>
           </div>
-          <button
-            type="button"
-            className={cn(outline, "w-full shrink-0")}
+          <Button
+            className={"w-full shrink-0 py-2"}
             aria-label={
               overrides?.newConversation ?? overrides?.conversation ?? agentsLabels.newConversation
             }
@@ -1038,7 +1031,7 @@ function AgentsContent({
           >
             <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
             {overrides?.newConversation ?? overrides?.conversation ?? agentsLabels.newConversation}
-          </button>
+          </Button>
           {!history.length && !loading && (
             <p className="text-sm text-muted-foreground">{labels.emptyHistory}</p>
           )}
@@ -1057,15 +1050,14 @@ function AgentsContent({
                     chat.id === conversationId && "bg-primary/15 text-foreground",
                   )}
                 >
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
                     aria-label={chat.title || labels.untitled}
                     aria-describedby={`${uid}-history-${chat.id}`}
                     aria-current={chat.id === conversationId ? "page" : undefined}
-                    className={cn(
-                      button,
-                      "min-w-0 flex-1 items-start justify-start text-start hover:bg-muted",
-                    )}
+                    className={
+                      "min-w-0 flex-1 items-start justify-start py-2 text-start hover:bg-muted"
+                    }
                     onClick={() => {
                       setHistoryOpen(false);
                       onSelectionChange({
@@ -1086,11 +1078,11 @@ function AgentsContent({
                         {operations.find((operation) => operation.id === chat.operationId)?.label}
                       </span>
                     </span>
-                  </button>
+                  </Button>
                   <IconTooltip label={labels.deleteConversation}>
-                    <button
-                      type="button"
-                      className={cn(button, destructiveActionClass, "size-10 shrink-0 px-0")}
+                    <Button
+                      variant="destructive"
+                      className={"size-10 shrink-0 px-0 py-2"}
                       aria-label={`${labels.deleteConversation}: ${chat.title || labels.untitled}`}
                       disabled={
                         blocked ||
@@ -1105,7 +1097,7 @@ function AgentsContent({
                       }}
                     >
                       <Trash2Icon aria-hidden="true" className="size-4" />
-                    </button>
+                    </Button>
                   </IconTooltip>
                 </div>
               </li>
@@ -1124,9 +1116,8 @@ function AgentsContent({
               className="mt-4 flex flex-wrap items-center gap-2 text-sm text-destructive"
             >
               <p>{errorText}</p>
-              <button
-                type="button"
-                className={outline}
+              <Button
+                className="py-2"
                 disabled={busy}
                 onClick={() => {
                   setLoading(true);
@@ -1136,7 +1127,7 @@ function AgentsContent({
                 }}
               >
                 {labels.refresh}
-              </button>
+              </Button>
             </div>
           )}
           <div
@@ -1165,8 +1156,8 @@ function AgentsContent({
                   >
                     {operations.map((op, index) => (
                       <li key={op.id} className="min-w-0">
-                        <button
-                          type="button"
+                        <Button
+                          variant="plain"
                           aria-labelledby={`${uid}-operation-${index}-title`}
                           aria-describedby={`${uid}-operation-${index}-description`}
                           className={cn(
@@ -1195,7 +1186,7 @@ function AgentsContent({
                           >
                             {op.description}
                           </span>
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -1251,9 +1242,8 @@ function AgentsContent({
                       </div>
                     )}
                     {entry.download && client.download && (
-                      <button
-                        type="button"
-                        className={outline}
+                      <Button
+                        className="py-2"
                         onClick={() =>
                           void run(async () => {
                             const file = await client.download!(conversation.id, entry.id);
@@ -1267,7 +1257,7 @@ function AgentsContent({
                       >
                         <DownloadIcon aria-hidden="true" className="size-4" />
                         {labels.download}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </article>
@@ -1393,10 +1383,10 @@ function AgentsContent({
                   >
                     <span className="text-sm break-all">{file.name}</span>
                     <IconTooltip label={labels.removeAttachment}>
-                      <button
-                        type="button"
+                      <Button
+                        variant="destructive"
                         aria-label={`${labels.removeAttachment}: ${file.name}`}
-                        className={cn(button, destructiveActionClass)}
+                        className="py-2"
                         disabled={blocked}
                         onClick={() =>
                           updateDraft({
@@ -1405,7 +1395,7 @@ function AgentsContent({
                         }
                       >
                         <XIcon aria-hidden="true" className="size-4" />
-                      </button>
+                      </Button>
                     </IconTooltip>
                   </li>
                 ))}
@@ -1419,29 +1409,23 @@ function AgentsContent({
                 <span>
                   {labels.attachmentFailed} {failedFile.name}
                 </span>
-                <button
-                  type="button"
-                  className={outline}
-                  disabled={busy}
-                  onClick={() => void upload(failedFile)}
-                >
+                <Button className="py-2" disabled={busy} onClick={() => void upload(failedFile)}>
                   {labels.retry}
-                </button>
+                </Button>
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex max-w-full flex-wrap items-center gap-2">
                 <IconTooltip label={labels.attach} disabled={attachLabelVisible}>
-                  <button
-                    type="button"
-                    className={outline}
+                  <Button
+                    className="py-2"
                     aria-label={labels.attach}
                     disabled={!operation || blocked || !!waiting || draft.attachments.length >= 10}
                     onClick={() => picker.current?.click()}
                   >
                     <PaperclipIcon aria-hidden="true" className="size-4" />
                     <span className="hidden sm:inline">{labels.attach}</span>
-                  </button>
+                  </Button>
                 </IconTooltip>
                 <input
                   ref={picker}
@@ -1476,19 +1460,17 @@ function AgentsContent({
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">
                 {conversation?.canResume && !waiting && (
-                  <button
-                    type="button"
-                    className={outline}
+                  <Button
+                    className="py-2"
                     disabled={blocked || !!externalGeneration?.running}
                     onClick={() => void send(true)}
                   >
                     {errorText ? labels.retry : labels.resume}
-                  </button>
+                  </Button>
                 )}
                 {streaming ? (
-                  <button
-                    type="button"
-                    className={outline}
+                  <Button
+                    className="py-2"
                     onClick={() => {
                       if (reply?.running) reply.stop();
                       else controller.current?.abort();
@@ -1497,11 +1479,12 @@ function AgentsContent({
                   >
                     <SquareIcon aria-hidden="true" className="size-4" />
                     {labels.stop}
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button
+                    variant="primary"
                     type="submit"
-                    className={primary}
+                    className="py-2"
                     disabled={
                       !operation ||
                       blocked ||
@@ -1512,7 +1495,7 @@ function AgentsContent({
                   >
                     <SendHorizontalIcon aria-hidden="true" className="size-4" />
                     {labels.send}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -1568,9 +1551,9 @@ function AgentsContent({
               <Dialog.Close disabled={busy} className={outline}>
                 {labels.cancel}
               </Dialog.Close>
-              <button
-                type="button"
-                className={cn(button, "bg-destructive text-destructive-foreground")}
+              <Button
+                variant="destructive"
+                className="py-2"
                 disabled={busy}
                 onClick={() =>
                   void run(async (request) => {
@@ -1595,7 +1578,7 @@ function AgentsContent({
                 }
               >
                 {labels.confirmDelete}
-              </button>
+              </Button>
             </div>
           </Dialog.Popup>
         </Dialog.Portal>

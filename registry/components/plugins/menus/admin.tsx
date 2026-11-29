@@ -1,5 +1,4 @@
 "use client";
-
 import {
   GripVerticalIcon,
   PencilIcon,
@@ -13,6 +12,7 @@ import { createPortal } from "react-dom";
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
+import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
 import {
@@ -23,7 +23,6 @@ import { MenuLabelSymbol } from "@/components/plugins/menus/label-badge";
 import { menusLabels, type MenusLabels } from "@/components/plugins/menus/labels";
 import type { MenuItem, MenusClient } from "@/components/plugins/menus/types";
 import {
-  button,
   outlineButton,
   primary,
   page,
@@ -324,70 +323,64 @@ function MenuItemsPageContent({
                     <td className={cn(tableCellClass, "font-medium")}>
                       <div className="flex items-center gap-2">
                         {client.reorder && (
-                          <IconTooltip
+                          <IconButton
+                            className="touch-none"
                             label={`${labels.reorder}: ${item.translations[baseLocale]?.name}`}
-                          >
-                            <button
-                              type="button"
-                              className={cn(iconButton, "touch-none")}
-                              aria-label={`${labels.reorder}: ${item.translations[baseLocale]?.name}`}
-                              aria-describedby={reorderHelpId}
-                              aria-disabled={reorderDisabled}
-                              onPointerDown={(event) => {
-                                if (reorderDisabled || event.button !== 0 || !event.isPrimary)
-                                  return;
-                                event.currentTarget.setPointerCapture(event.pointerId);
-                                event.currentTarget.focus({ preventScroll: true });
-                                drag.current = {
-                                  scope: items.scope,
-                                  id: item.id,
-                                  pointerId: event.pointerId,
-                                  startX: event.clientX,
-                                  startY: event.clientY,
-                                  active: false,
-                                };
-                              }}
-                              onPointerMove={updateDrag}
-                              onPointerUp={(event) => {
-                                updateDrag(event);
+                            aria-describedby={reorderHelpId}
+                            aria-disabled={reorderDisabled}
+                            onPointerDown={(event) => {
+                              if (reorderDisabled || event.button !== 0 || !event.isPrimary) return;
+                              event.currentTarget.setPointerCapture(event.pointerId);
+                              event.currentTarget.focus({ preventScroll: true });
+                              drag.current = {
+                                scope: items.scope,
+                                id: item.id,
+                                pointerId: event.pointerId,
+                                startX: event.clientX,
+                                startY: event.clientY,
+                                active: false,
+                              };
+                            }}
+                            onPointerMove={updateDrag}
+                            onPointerUp={(event) => {
+                              updateDrag(event);
+                              const current = drag.current;
+                              clearDrag();
+                              if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                                event.currentTarget.releasePointerCapture(event.pointerId);
+                              }
+                              if (current?.to !== undefined) {
+                                void moveItem(current.id, current.to);
+                              }
+                            }}
+                            onPointerCancel={clearDrag}
+                            onLostPointerCapture={clearDrag}
+                            onKeyDown={(event) => {
+                              if (event.key === "Escape") {
                                 const current = drag.current;
                                 clearDrag();
-                                if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-                                  event.currentTarget.releasePointerCapture(event.pointerId);
-                                }
-                                if (current?.to !== undefined) {
-                                  void moveItem(current.id, current.to);
-                                }
-                              }}
-                              onPointerCancel={clearDrag}
-                              onLostPointerCapture={clearDrag}
-                              onKeyDown={(event) => {
-                                if (event.key === "Escape") {
-                                  const current = drag.current;
-                                  clearDrag();
-                                  if (
-                                    current &&
-                                    event.currentTarget.hasPointerCapture(current.pointerId)
-                                  ) {
-                                    event.currentTarget.releasePointerCapture(current.pointerId);
-                                  }
-                                }
                                 if (
-                                  drag.current ||
-                                  reorderDisabled ||
-                                  !["ArrowUp", "ArrowDown"].includes(event.key)
-                                )
-                                  return;
-                                event.preventDefault();
-                                const index = filteredItems.findIndex(
-                                  (entry) => entry.id === item.id,
-                                );
-                                void moveItem(item.id, index + (event.key === "ArrowUp" ? -1 : 1));
-                              }}
-                            >
-                              <GripVerticalIcon className="size-4 shrink-0" aria-hidden="true" />
-                            </button>
-                          </IconTooltip>
+                                  current &&
+                                  event.currentTarget.hasPointerCapture(current.pointerId)
+                                ) {
+                                  event.currentTarget.releasePointerCapture(current.pointerId);
+                                }
+                              }
+                              if (
+                                drag.current ||
+                                reorderDisabled ||
+                                !["ArrowUp", "ArrowDown"].includes(event.key)
+                              )
+                                return;
+                              event.preventDefault();
+                              const index = filteredItems.findIndex(
+                                (entry) => entry.id === item.id,
+                              );
+                              void moveItem(item.id, index + (event.key === "ArrowUp" ? -1 : 1));
+                            }}
+                          >
+                            <GripVerticalIcon className="size-4 shrink-0" aria-hidden="true" />
+                          </IconButton>
                         )}
                         {item.translations[baseLocale]?.name}
                       </div>
@@ -452,15 +445,14 @@ function MenuItemsPageContent({
                       {error ? (
                         <>
                           <ErrorMessage message={labels.error} />
-                          <button
-                            type="button"
-                            className={button}
+                          <Button
+                            variant="secondary"
                             onClick={items.refresh}
                             disabled={items.pending || selection.pending}
                           >
                             <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
                             {labels.retry}
-                          </button>
+                          </Button>
                         </>
                       ) : (
                         <output className="text-muted-foreground">
@@ -551,14 +543,14 @@ function MenuTaxonomyPageContent({
       {error ? (
         <div>
           <ErrorMessage message={labels.error} />
-          <button
-            className={button}
+          <Button
+            variant="secondary"
             onClick={refresh}
             disabled={taxonomy.pending || taxonomy.loading}
           >
             <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
             {labels.retry}
-          </button>
+          </Button>
         </div>
       ) : null}
       {!data && !error ? <output>{labels.loading}</output> : null}

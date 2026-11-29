@@ -1,10 +1,10 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { XIcon, ChevronLeftIcon, ChevronRightIcon, RefreshCwIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Temporal } from "temporal-polyfill";
 
+import { Button, IconButton, buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import type { ReservationLabels } from "@/components/plugins/reservations/labels";
@@ -14,18 +14,13 @@ import {
   type ReservationSlot,
 } from "@/components/plugins/reservations/types";
 import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
 import { useActionLifetime, useMutationAction } from "@/components/utils/use-optimistic-action";
 
-export const buttonClass =
-  "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium transition-colors md:min-h-8 text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed";
-export const destructiveButtonClass = cn(buttonClass, destructiveActionClass);
-export const iconButtonClass = cn(buttonClass, "size-10 shrink-0 p-0 md:size-8");
-export const primaryClass = cn(
-  buttonClass,
-  "border-transparent bg-primary text-primary-foreground hover:bg-primary/90",
-);
+export const buttonClass = buttonStyles("outline");
+export const destructiveButtonClass = buttonStyles("destructive");
+export const iconButtonClass = buttonStyles("outline", "icon");
+export const primaryClass = buttonStyles("primary");
 export const fieldClass =
   "min-h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 aria-invalid:ring-2 aria-invalid:ring-destructive md:text-sm";
 export const panelClass = "rounded-2xl border border-border bg-card p-5 text-card-foreground";
@@ -330,29 +325,21 @@ export function DatePicker({
   return (
     <div className={cn("space-y-3", className)} data-reservation-month>
       <div className="flex items-center justify-between gap-2">
-        <IconTooltip label={labels.previous}>
-          <button
-            type="button"
-            className={buttonClass}
-            aria-label={labels.previous}
-            onClick={() => setMonth(start.subtract({ months: 1 }).toString())}
-          >
-            <ChevronLeftIcon className="size-4" aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton
+          label={labels.previous}
+          onClick={() => setMonth(start.subtract({ months: 1 }).toString())}
+        >
+          <ChevronLeftIcon className="size-4" aria-hidden="true" />
+        </IconButton>
         <span className="font-medium" aria-live="polite">
           {monthLabel}
         </span>
-        <IconTooltip label={labels.next}>
-          <button
-            type="button"
-            className={buttonClass}
-            aria-label={labels.next}
-            onClick={() => setMonth(start.add({ months: 1 }).toString())}
-          >
-            <ChevronRightIcon className="size-4" aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton
+          label={labels.next}
+          onClick={() => setMonth(start.add({ months: 1 }).toString())}
+        >
+          <ChevronRightIcon className="size-4" aria-hidden="true" />
+        </IconButton>
       </div>
       <div
         className="grid grid-cols-7 gap-1"
@@ -369,8 +356,8 @@ export function DatePicker({
           const day = gridStart.add({ days: i });
           const value = day.toString();
           return (
-            <button
-              type="button"
+            <Button
+              variant="plain"
               key={value}
               data-date={value}
               disabled={
@@ -407,7 +394,7 @@ export function DatePicker({
                   {counts.get(value) || ""}
                 </span>
               )}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -431,16 +418,9 @@ export function DatePicker({
         <div className="flex min-h-10 flex-wrap items-center gap-2">
           <ErrorNotice error={dates.error} labels={labels} />
           {dates.error ? (
-            <IconTooltip label={labels.refresh}>
-              <button
-                aria-label={labels.refresh}
-                type="button"
-                className={iconButtonClass}
-                onClick={dates.reload}
-              >
-                <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-              </button>
-            </IconTooltip>
+            <IconButton label={labels.refresh} onClick={dates.reload}>
+              <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+            </IconButton>
           ) : !dates.value ? (
             <output className="text-sm text-muted-foreground">{labels.loading}</output>
           ) : null}
@@ -566,15 +546,14 @@ export function SlotPicker({
           </legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {group.map((slot) => (
-              <button
+              <Button
+                variant={selected === slot.startsAt ? "primary" : "outline"}
                 key={slot.startsAt}
-                type="button"
-                className={selected === slot.startsAt ? primaryClass : buttonClass}
                 aria-pressed={selected === slot.startsAt}
                 onClick={() => onChange(slot.startsAt)}
               >
                 {formatTime(slot.startsAt, locale, zone)}
-              </button>
+              </Button>
             ))}
           </div>
         </fieldset>

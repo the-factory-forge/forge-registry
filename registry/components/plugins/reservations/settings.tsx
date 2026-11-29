@@ -1,11 +1,11 @@
 "use client";
-
 import { PencilIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { ComponentType } from "react";
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
+import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
@@ -28,9 +28,6 @@ import type {
 } from "@/components/plugins/reservations/types";
 import {
   buttonClass,
-  destructiveButtonClass,
-  iconButtonClass,
-  primaryClass,
   fieldClass,
   pageClass,
   panelClass,
@@ -138,16 +135,9 @@ function ReservationSettingsPageContent({
       </h1>
       <ErrorNotice error={data.error} labels={labels} />
       {data.error ? (
-        <IconTooltip label={labels.refresh}>
-          <button
-            type="button"
-            aria-label={labels.refresh}
-            className={iconButtonClass}
-            onClick={data.reload}
-          >
-            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton label={labels.refresh} onClick={data.reload}>
+          <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+        </IconButton>
       ) : !config ? (
         <output className="block">{labels.loading}</output>
       ) : editor ? (
@@ -296,9 +286,9 @@ function BusinessSettings({
           />
           {labels.publicEnabled}
         </label>
-        <button className={primaryClass} disabled={action.busy}>
+        <Button variant="primary" type="submit" disabled={action.busy}>
           {action.busy ? labels.saving : labels.save}
-        </button>
+        </Button>
       </fieldset>
     </form>
   );
@@ -508,9 +498,9 @@ function ServiceEditor({
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <button className={primaryClass} disabled={optimistic.pending}>
+          <Button variant="primary" type="submit" disabled={optimistic.pending}>
             {optimistic.pending ? labels.saving : labels.save}
-          </button>
+          </Button>
           {draft.version > 0 && !draft.archived && (
             <ArchiveButton labels={labels} onClick={() => setArchiving(true)} />
           )}
@@ -568,27 +558,23 @@ function HoursEditor({
               }
             />
           </Field>
-          <IconTooltip label={`${labels.remove} ${hours.start}–${hours.end}`}>
-            <button
-              type="button"
-              className={cn(destructiveButtonClass, "size-10 p-0")}
-              aria-label={`${labels.remove} ${hours.start}–${hours.end}`}
-              onClick={() => onChange(value.filter((_, j) => j !== i))}
-            >
-              <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-            </button>
-          </IconTooltip>
+          <IconButton
+            variant="destructive"
+            className="size-10 p-0"
+            label={`${labels.remove} ${hours.start}–${hours.end}`}
+            onClick={() => onChange(value.filter((_, j) => j !== i))}
+          >
+            <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+          </IconButton>
         </div>
       ))}
-      <button
-        type="button"
-        className={buttonClass}
+      <Button
         aria-label={labels.addHours}
         onClick={() => onChange([...value, { start: "09:00", end: "17:00" }])}
       >
         <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
         {labels.hoursInterval}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -711,26 +697,22 @@ function ResourceEditor({
                     />
                   </Field>
                 ))}
-                <IconTooltip label={`${labels.remove} ${block.from}–${block.through}`}>
-                  <button
-                    type="button"
-                    className={cn(destructiveButtonClass, "size-10 p-0")}
-                    aria-label={`${labels.remove} ${block.from}–${block.through}`}
-                    onClick={() =>
-                      change({
-                        ...draft,
-                        blockedDates: draft.blockedDates!.filter((_, i) => i !== index),
-                      })
-                    }
-                  >
-                    <Trash2Icon aria-hidden="true" className="size-4 shrink-0" />
-                  </button>
-                </IconTooltip>
+                <IconButton
+                  variant="destructive"
+                  className="size-10 p-0"
+                  label={`${labels.remove} ${block.from}–${block.through}`}
+                  onClick={() =>
+                    change({
+                      ...draft,
+                      blockedDates: draft.blockedDates!.filter((_, i) => i !== index),
+                    })
+                  }
+                >
+                  <Trash2Icon aria-hidden="true" className="size-4 shrink-0" />
+                </IconButton>
               </div>
             ))}
-            <button
-              type="button"
-              className={buttonClass}
+            <Button
               aria-label={labels.addClosure}
               onClick={() =>
                 change({
@@ -741,7 +723,7 @@ function ResourceEditor({
             >
               <PlusIcon aria-hidden="true" className="size-4 shrink-0" />
               {labels.closure}
-            </button>
+            </Button>
           </div>
         ) : (
           <>
@@ -774,11 +756,9 @@ function ResourceEditor({
                     onChange={(e) => setDate(e.target.value)}
                   />
                 </Field>
-                <button
-                  type="button"
+                <Button
                   aria-label={labels.addException}
                   disabled={!date || date in draft.exceptions}
-                  className={buttonClass}
                   onClick={() => {
                     change({ ...draft, exceptions: { ...draft.exceptions, [date]: [] } });
                     setDate("");
@@ -786,7 +766,7 @@ function ResourceEditor({
                 >
                   <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
                   {labels.exceptionDate}
-                </button>
+                </Button>
               </div>
               {Object.entries(draft.exceptions)
                 .sort(([a], [b]) => a.localeCompare(b))
@@ -800,29 +780,27 @@ function ResourceEditor({
                         change({ ...draft, exceptions: { ...draft.exceptions, [day]: next } })
                       }
                     />
-                    <IconTooltip label={`${labels.remove} ${day}`}>
-                      <button
-                        type="button"
-                        className={cn(destructiveButtonClass, "size-10 p-0")}
-                        aria-label={`${labels.remove} ${day}`}
-                        onClick={() => {
-                          const exceptions = { ...draft.exceptions };
-                          delete exceptions[day];
-                          change({ ...draft, exceptions });
-                        }}
-                      >
-                        <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-                      </button>
-                    </IconTooltip>
+                    <IconButton
+                      variant="destructive"
+                      className="size-10 p-0"
+                      label={`${labels.remove} ${day}`}
+                      onClick={() => {
+                        const exceptions = { ...draft.exceptions };
+                        delete exceptions[day];
+                        change({ ...draft, exceptions });
+                      }}
+                    >
+                      <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+                    </IconButton>
                   </fieldset>
                 ))}
             </div>
           </>
         )}
         <div className="flex items-center gap-3">
-          <button className={primaryClass} disabled={optimistic.pending}>
+          <Button variant="primary" type="submit" disabled={optimistic.pending}>
             {optimistic.pending ? labels.saving : labels.save}
-          </button>
+          </Button>
           {draft.version > 0 && !draft.archived && (
             <ArchiveButton labels={labels} onClick={() => setArchiving(true)} />
           )}
@@ -855,17 +833,15 @@ function ArchiveButton({
 }) {
   const label = name ? `${labels.archive} ${name}` : labels.archive;
   return (
-    <IconTooltip label={label}>
-      <button
-        type="button"
-        className={cn(destructiveButtonClass, "size-10 p-0")}
-        aria-label={label}
-        disabled={disabled}
-        onClick={onClick}
-      >
-        <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-      </button>
-    </IconTooltip>
+    <IconButton
+      variant="destructive"
+      className="size-10 p-0"
+      label={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+    </IconButton>
   );
 }
 function ArchiveDialog({
@@ -894,24 +870,22 @@ function ArchiveDialog({
         data-dialog-footer
         className="sticky bottom-0 z-10 -mx-6 flex flex-wrap gap-3 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
       >
-        <button
-          type="button"
-          className={cn(buttonClass, "hover:bg-primary/5 hover:text-primary")}
+        <Button
+          className="hover:bg-primary/5 hover:text-primary"
           onClick={onClose}
           disabled={pending}
         >
           {labels.back}
-        </button>
-        <button
-          type="button"
-          className={destructiveButtonClass}
+        </Button>
+        <Button
+          variant="destructive"
           disabled={pending}
           onClick={() => {
             void onArchive();
           }}
         >
           {labels.archive}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

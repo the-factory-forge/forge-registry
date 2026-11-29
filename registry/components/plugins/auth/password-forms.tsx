@@ -1,5 +1,4 @@
 "use client";
-
 import {
   CheckCircleIcon,
   EyeIcon,
@@ -11,7 +10,7 @@ import { useId, useRef, useState, type ComponentType, type ReactNode } from "rea
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { useHydrated } from "@/components/plugins/auth/auth-controls";
 import { passwordLabels, type PasswordLabels } from "@/components/plugins/auth/password-labels";
@@ -20,8 +19,7 @@ import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 
 const inputClass =
   "h-12 w-full rounded-lg border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm";
-const buttonClass =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed";
+
 const linkClass =
   "inline-flex items-center gap-2 rounded-sm text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
@@ -158,12 +156,17 @@ export function ForgotPasswordForm({
               {labels.resetRequestError}
             </p>
           )}
-          <button type="submit" className={buttonClass} disabled={state.disabled}>
+          <Button
+            variant="primary"
+            type="submit"
+            className="h-12 rounded-lg px-4"
+            disabled={state.disabled}
+          >
             {state.pending && (
               <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />
             )}
             {state.pending ? labels.sendingLink : labels.sendResetLink}
-          </button>
+          </Button>
         </form>
       )}
       {loginHref && (
@@ -254,25 +257,23 @@ function PasswordFormContent({
                           : undefined
                     }
                   />
-                  <IconTooltip label={showPassword ? labels.hidePassword : labels.showPassword}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setVisiblePasswords({ ...visiblePasswords, [name]: !showPassword })
-                      }
-                      disabled={state.disabled}
-                      aria-label={showPassword ? labels.hidePassword : labels.showPassword}
-                      aria-controls={`${id}-${name}`}
-                      aria-pressed={showPassword}
-                      className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {showPassword ? (
-                        <EyeOffIcon className="size-4" aria-hidden="true" />
-                      ) : (
-                        <EyeIcon className="size-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  </IconTooltip>
+                  <IconButton
+                    variant="plain"
+                    onClick={() =>
+                      setVisiblePasswords({ ...visiblePasswords, [name]: !showPassword })
+                    }
+                    disabled={state.disabled}
+                    label={showPassword ? labels.hidePassword : labels.showPassword}
+                    aria-controls={`${id}-${name}`}
+                    aria-pressed={showPassword}
+                    className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {showPassword ? (
+                      <EyeOffIcon className="size-4" aria-hidden="true" />
+                    ) : (
+                      <EyeIcon className="size-4" aria-hidden="true" />
+                    )}
+                  </IconButton>
                 </div>
                 {isNew && (
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -286,9 +287,13 @@ function PasswordFormContent({
             );
           })}
           <div className="grid gap-2">
-            <button
+            <Button
+              variant="primary"
               type="submit"
-              className={cn(buttonClass, !reset && !fullWidthSubmit && "justify-self-start")}
+              className={cn(
+                "h-12 rounded-lg px-4",
+                !reset && !fullWidthSubmit && "justify-self-start",
+              )}
               disabled={state.disabled}
             >
               {state.pending && (
@@ -299,7 +304,7 @@ function PasswordFormContent({
                 : reset
                   ? labels.resetSubmit
                   : labels.changePassword}
-            </button>
+            </Button>
             <p
               id={`${id}-error`}
               role={state.failed ? "alert" : undefined}

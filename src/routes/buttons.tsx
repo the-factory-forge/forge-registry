@@ -1,0 +1,192 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { LaptopIcon, PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { useState } from "react";
+import inventory from "virtual:showroom-button-inventory";
+
+import { Button, IconButton, type ButtonVariant } from "@/components/buttons";
+import { CtaLink } from "@/components/cta-button";
+import { ContentSidebarToggle } from "@/components/layouts/content-sidebar-layout";
+import { ShareButton } from "@/components/share-button";
+import { StatusToggle } from "@/components/status-toggle";
+import { showroomHead } from "@/showroom/seo";
+import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
+
+const variants = [
+  ["Primary", "Save", "primary"],
+  ["Secondary", "Duplicate", "secondary"],
+  ["Outline", "Cancel", "outline"],
+  ["Destructive", "Delete", "destructive"],
+  ["Link", "Details", "link"],
+  ["Plain", "Preview size", "plain"],
+] as const satisfies ReadonlyArray<readonly [string, string, ButtonVariant]>;
+
+const controls = [
+  ["Copy email", "/copy-email-button"],
+  ["Cookie preferences", "/cookie-banner"],
+  ["Photo picker and crop", "/image-crop"],
+  ["Pagination, sorting and search", "/table-pagination"],
+  ["Selection and confirmed deletion", "/en/customers"],
+  ["Menus, tabs and disclosures", "/en/admin/menus"],
+  ["Calendar navigation and date selection", "/en/admin/reservations"],
+  ["Intranet sidebar toggle", "/en/intranet-sidebar"],
+  ["Authentication and sign-out", "/en/login"],
+  ["Toast actions", "/action-toast"],
+  ["Email calls to action", "/mailing"],
+  ["Bexio sync", "/connectors/customers-bexio"],
+  ["GitHub delivery", "/connectors/supports-github"],
+] as const;
+
+function ButtonsExample() {
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [published, setPublished] = useState(false);
+  const [filter, setFilter] = useState("");
+  const query = filter.trim().toLowerCase();
+  const sources = inventory
+    .map(({ file, buttons }) => ({
+      file,
+      buttons: file.toLowerCase().includes(query)
+        ? buttons
+        : buttons.filter(({ label, tag }) => (label + " " + tag).toLowerCase().includes(query)),
+    }))
+    .filter(({ buttons }) => buttons.length);
+
+  return (
+    <ShowroomPreview>
+      <ShowroomIntro title="Buttons">
+        Compare button styles and find each control in the registry and showroom.
+      </ShowroomIntro>
+      <div className="space-y-8">
+        <section aria-label="Button styles" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {variants.map(([title, label, variant]) => (
+            <div
+              key={variant}
+              className="flex items-center justify-between gap-3 rounded-lg border border-border p-3"
+            >
+              <span className="text-sm text-muted-foreground">{title}</span>
+              {variant === "plain" ? (
+                <IconButton
+                  label={label}
+                  variant={variant}
+                  className="inline-flex size-10 items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring md:size-8"
+                >
+                  <LaptopIcon className="size-5" aria-hidden="true" />
+                </IconButton>
+              ) : (
+                <Button variant={variant}>{label}</Button>
+              )}
+            </div>
+          ))}
+        </section>
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Labels and states</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button>
+              <PlusIcon aria-hidden="true" />
+              Create
+            </Button>
+            <IconButton label="Edit">
+              <PencilIcon aria-hidden="true" />
+            </IconButton>
+            <IconButton label="Refresh" variant="secondary">
+              <RefreshCwIcon aria-hidden="true" />
+            </IconButton>
+            <Button disabled>Unavailable</Button>
+            <StatusToggle
+              label="Publication status"
+              pressed={published}
+              onPressedChange={setPublished}
+              className={
+                published
+                  ? "bg-status-success text-status-success-foreground"
+                  : "bg-muted text-muted-foreground"
+              }
+            >
+              {published ? "Published" : "Draft"}
+            </StatusToggle>
+            <ContentSidebarToggle
+              label="Actions"
+              open={actionsOpen}
+              onOpenChange={setActionsOpen}
+            />
+          </div>
+        </section>
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Call-to-action links</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <CtaLink href="/en/contact">Contact</CtaLink>
+            <CtaLink href="/en/faq" variant="secondary">
+              FAQ
+            </CtaLink>
+            <CtaLink href="/en/products" variant="outline" size="lg">
+              Browse products
+            </CtaLink>
+            <span className="rounded-xl bg-foreground p-2">
+              <CtaLink href="/en/blogs" variant="onDark">
+                Read articles
+              </CtaLink>
+            </span>
+          </div>
+        </section>
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Specialized controls</h2>
+          <ShareButton title="Registry buttons" text="Buttons catalog" />
+          <ul className="grid gap-2 text-sm sm:grid-cols-2">
+            {controls.map(([name, href]) => (
+              <li key={href}>
+                <a href={href} className="text-primary underline underline-offset-4">
+                  {name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Button inventory</h2>
+          <label className="block max-w-md space-y-1 text-sm">
+            <span>Find a button, label or source file</span>
+            <input
+              type="search"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+              className="block min-h-10 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-2 focus-visible:outline-ring"
+            />
+          </label>
+          <p className="text-sm text-muted-foreground">
+            {sources.reduce((sum, group) => sum + group.buttons.length, 0)} uses in {sources.length}{" "}
+            files
+          </p>
+          {sources.map(({ file, buttons }) => (
+            <details key={file} className="min-w-0 border-b border-border pb-2">
+              <summary className="cursor-pointer text-sm break-all">
+                {file} ({buttons.length})
+              </summary>
+              <ul className="mt-2 space-y-1 pl-4 text-sm">
+                {buttons.map(({ tag, label, line }, index) => (
+                  <li key={index} className="break-words">
+                    <a
+                      href={`https://github.com/the-factory-forge/forge-registry/blob/main/${file}#L${line}`}
+                      className="text-primary underline underline-offset-4"
+                    >
+                      {tag} · L{line}
+                    </a>
+                    {label !== tag && <code className="ml-2 break-all">{label}</code>}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
+        </section>
+      </div>
+    </ShowroomPreview>
+  );
+}
+
+export const Route = createFileRoute("/buttons")({
+  head: () =>
+    showroomHead({
+      title: "Buttons",
+      description: "The registry button catalog and source inventory.",
+      path: "/buttons",
+    }),
+  component: ButtonsExample,
+});

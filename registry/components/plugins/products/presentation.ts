@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+import { buttonStyles } from "@/components/buttons";
+import { cn } from "@/components/utils/cn";
+
 export const productsLabels = {
   products: "Products",
   catalog: "Product catalog",
@@ -97,7 +100,11 @@ export interface ProductListProps {
   pagination?: ReactNode;
   className?: string;
 }
-export const productButtonClass =
-  "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4";
-export const productPrimaryClass =
-  "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4";
+export const productButtonClass = cn(
+  buttonStyles("outline"),
+  "min-h-10 rounded-lg py-2 md:min-h-10",
+);
+export const productPrimaryClass = cn(
+  buttonStyles("primary"),
+  "min-h-10 rounded-lg px-4 py-2 md:min-h-10",
+);

@@ -1,8 +1,8 @@
 "use client";
-
 import { UploadIcon } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 
+import { Button } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 
 export interface PhotoPickerProps {
@@ -31,19 +31,15 @@ export function PhotoPicker({
   return (
     <div className={layout === "overlay" ? "relative" : "flex items-center gap-4"}>
       {preview}
-      <button
-        type="button"
-        className={cn(
-          "inline-flex min-h-10 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8",
-          layout === "overlay" && "absolute right-2 bottom-2",
-        )}
+      <Button
+        className={cn("min-w-0 py-2", layout === "overlay" && "absolute right-2 bottom-2")}
         aria-label={buttonAriaLabel}
         disabled={disabled}
         onClick={() => input.current?.click()}
       >
         <UploadIcon aria-hidden="true" className="size-4 shrink-0" />
         {buttonLabel}
-      </button>
+      </Button>
       <input
         ref={input}
         id={inputId}

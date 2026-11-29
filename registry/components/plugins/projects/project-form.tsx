@@ -1,14 +1,13 @@
 "use client";
-
 import { useId, useState, type FormEvent } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
+import { Button } from "@/components/buttons";
 import { NativeSelect } from "@/components/native-select";
 import {
   cardClass,
   Feedback,
   inputClass,
-  primaryButtonClass,
   useCustomerAction,
 } from "@/components/plugins/customers/ui";
 import type { ProjectsLabels } from "@/components/plugins/projects/labels";
@@ -184,9 +183,9 @@ function ProjectFormContent({
                 onClick={(event) => deletion.open(project.id, event.currentTarget)}
               />
             )}
-            <button type="submit" disabled={pending} className={cn(primaryButtonClass, "ml-auto")}>
+            <Button variant="primary" type="submit" disabled={pending} className="ml-auto">
               {pending ? labels.pending : project ? labels.save : labels.create}
-            </button>
+            </Button>
           </div>
         )}
         {deletion.dialog}

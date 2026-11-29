@@ -1,9 +1,9 @@
 "use client";
-
 import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronDownIcon } from "lucide-react";
 import * as React from "react";
 
+import { buttonStyles, Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { cn } from "@/components/utils/cn";
@@ -118,8 +118,8 @@ function NavigationItem({
     </>
   );
   const link = item.onSelect ? (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       aria-current={active ? "page" : undefined}
       className={cn(sidebarNavItemClass, itemClasses)}
       onClick={() => {
@@ -128,7 +128,7 @@ function NavigationItem({
       }}
     >
       {label}
-    </button>
+    </Button>
   ) : (
     item.href && (
       <LinkComponent
@@ -190,7 +190,8 @@ function NavigationItem({
               <Collapsible.Trigger
                 aria-label={`${expanded ? labels.collapse : labels.expand} ${item.label}`}
                 className={cn(
-                  "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
+                  buttonStyles("plain"),
+                  "flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                   sidebarFocusClassName,
                 )}
               >

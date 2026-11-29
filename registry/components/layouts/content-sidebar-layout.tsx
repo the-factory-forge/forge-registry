@@ -1,7 +1,10 @@
 "use client";
 
+import { PanelRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { Button, type ButtonProps } from "@/components/buttons";
+import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
 import { useViewPreference } from "@/components/utils/view-preference";
 
@@ -9,6 +12,49 @@ export function useContentSidebarPreference(key: string | undefined, defaultOpen
   const [choice, saveChoice] = useViewPreference(key, "default", ["open", "closed"]);
   const open = choice === "default" ? defaultOpen : choice === "open";
   return [open, (next: boolean) => saveChoice(next ? "open" : "closed")] as const;
+}
+
+type ContentSidebarToggleProps = Omit<
+  ButtonProps,
+  "children" | "variant" | "size" | "aria-label" | "aria-expanded" | "onClick"
+> & {
+  label: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+export function ContentSidebarToggle({
+  label,
+  open,
+  onOpenChange,
+  className,
+  ...props
+}: ContentSidebarToggleProps) {
+  return (
+    <IconTooltip label={label} disabled={open}>
+      <Button
+        {...props}
+        variant={open ? "primary" : "outline"}
+        aria-label={label}
+        aria-expanded={open}
+        className={cn("gap-0 px-2.75 md:px-1.75", open && "border border-primary", className)}
+        onClick={() => onOpenChange(!open)}
+      >
+        <PanelRightIcon className="shrink-0" aria-hidden="true" />
+        <span
+          aria-hidden="true"
+          className={cn(
+            "grid motion-safe:transition-[grid-template-columns] motion-safe:duration-150",
+            open ? "grid-cols-[1fr] ease-out" : "grid-cols-[0fr] ease-in",
+          )}
+        >
+          <span className="min-w-0 overflow-hidden whitespace-nowrap">
+            <span className="ps-2">{label}</span>
+          </span>
+        </span>
+      </Button>
+    </IconTooltip>
+  );
 }
 
 export interface ContentSidebarLayoutProps {

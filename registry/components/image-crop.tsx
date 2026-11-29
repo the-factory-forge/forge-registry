@@ -1,9 +1,9 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { Button, buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
 import {
@@ -44,8 +44,7 @@ export interface ImageCropDialogProps extends ImageCropSize {
   className?: string;
 }
 
-const buttonClass =
-  "inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8";
+const buttonClass = buttonStyles("secondary");
 
 export function ImageCropDialog(props: ImageCropDialogProps) {
   return props.file ? <CropSession {...props} file={props.file} /> : null;
@@ -219,7 +218,7 @@ function CropSession({
                 type="button"
                 aria-label={labels.close ?? labels.cancel}
                 disabled={pending}
-                className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:size-8"
+                className={buttonStyles("secondary", "icon")}
               >
                 <XIcon className="size-4 shrink-0" aria-hidden="true" />
               </Dialog.Close>
@@ -367,16 +366,9 @@ function CropSession({
               >
                 {labels.cancel}
               </Dialog.Close>
-              <button
-                type="submit"
-                disabled={!ready || pending}
-                className={cn(
-                  buttonClass,
-                  "bg-primary text-primary-foreground hover:bg-primary/90",
-                )}
-              >
+              <Button variant="primary" type="submit" disabled={!ready || pending}>
                 {labels.confirm}
-              </button>
+              </Button>
             </div>
           </form>
         </Dialog.Popup>

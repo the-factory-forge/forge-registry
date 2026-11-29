@@ -1,5 +1,4 @@
 "use client";
-
 import { useLocation } from "@tanstack/react-router";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronDownIcon } from "lucide-react";
@@ -16,6 +15,7 @@ import {
 } from "react";
 
 import { BackLink } from "@/components/back-link";
+import { Button } from "@/components/buttons";
 import { createMenusAgentOperation } from "@/components/connectors/agents-menus/server";
 import { NativeSelect } from "@/components/native-select";
 import {
@@ -754,7 +754,8 @@ function ComposedPublicPreview() {
         return (
           <section key={menu.id} className="border-t border-border">
             <h2>
-              <button
+              <Button
+                variant="plain"
                 id={`factory-public-menu-trigger-${menu.id}`}
                 aria-controls={`factory-public-menu-panel-${menu.id}`}
                 aria-expanded={expanded}
@@ -769,7 +770,7 @@ function ComposedPublicPreview() {
                   className={expanded ? "size-4 rotate-180" : "size-4"}
                   aria-hidden="true"
                 />
-              </button>
+              </Button>
             </h2>
             <div
               id={`factory-public-menu-panel-${menu.id}`}

@@ -1,10 +1,10 @@
 "use client";
-
 import { Avatar } from "@base-ui/react/avatar";
 import { ChevronDownIcon } from "lucide-react";
 import { useState, type ReactNode, type RefObject } from "react";
 
 import { useActionToast } from "@/components/action-toast";
+import { IconButton, buttonStyles } from "@/components/buttons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +12,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/dropdown-menu";
-import { IconTooltip } from "@/components/icon-tooltip";
 import type { CustomersLabels } from "@/components/plugins/customers/labels";
 import type { Customer } from "@/components/plugins/customers/types";
 import { customerDisplayName, customerInitials } from "@/components/plugins/customers/utils";
@@ -22,17 +21,10 @@ import { editorInvalidClass } from "@/components/utils/editor-form";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 export const cardClass = "rounded-xl border border-border bg-card p-6 text-card-foreground";
-export const buttonClass =
-  "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors md:min-h-8 text-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed";
-export const primaryButtonClass = cn(
-  buttonClass,
-  "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
-);
-export const outlineButtonClass = cn(buttonClass, "border border-border");
-export const iconButtonClass = cn(
-  buttonClass,
-  "size-10 min-h-10 border border-border bg-background p-0 md:size-8 md:min-h-8",
-);
+export const buttonClass = buttonStyles("secondary");
+export const primaryButtonClass = buttonStyles("primary");
+export const outlineButtonClass = buttonStyles("outline");
+export const iconButtonClass = buttonStyles("outline", "icon");
 export const inputClass = cn(
   "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 aria-invalid:ring-2 aria-invalid:ring-destructive md:text-sm",
   editorInvalidClass,
@@ -104,18 +96,14 @@ export function CustomerActionButton({
   const action = useCustomerAction(labels.actionError);
   return (
     <div>
-      <IconTooltip label={label}>
-        <button
-          type="button"
-          className={iconButtonClass}
-          aria-label={label}
-          disabled={disabled || action.pending}
-          aria-busy={action.pending}
-          onClick={() => void action.run(onAction, labels.actionSuccess)}
-        >
-          {children}
-        </button>
-      </IconTooltip>
+      <IconButton
+        label={label}
+        disabled={disabled || action.pending}
+        aria-busy={action.pending}
+        onClick={() => void action.run(onAction, labels.actionSuccess)}
+      >
+        {children}
+      </IconButton>
       <Feedback feedback={action.feedback} />
     </div>
   );

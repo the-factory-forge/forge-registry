@@ -1,23 +1,16 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { XIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import { employeeLabels, type EmployeeLabels } from "@/components/plugins/employees/labels";
-import {
-  buttonClass,
-  iconButtonClass,
-  outlineButtonClass,
-  dialogClass,
-  inputClass,
-} from "@/components/plugins/employees/styles";
+import { outlineButtonClass, dialogClass, inputClass } from "@/components/plugins/employees/styles";
 import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 
 export interface EmployeeDeletionGroup {
   /** Unique across the preview, including when several employees are selected. */
@@ -117,11 +110,7 @@ export function EmployeeDeleteDialog({
         <Dialog.Trigger
           aria-label={actionLabel}
           disabled={disabled || !employees.length}
-          className={cn(
-            iconButtonClass,
-            "bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30",
-            className,
-          )}
+          className={cn(buttonStyles("destructive", "icon"), className)}
         >
           <Trash2Icon className="size-4" aria-hidden="true" />
         </Dialog.Trigger>
@@ -141,7 +130,7 @@ export function EmployeeDeleteDialog({
                 type="button"
                 aria-label={labels.close}
                 disabled={status === "saving"}
-                className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:size-8"
+                className={buttonStyles("secondary", "icon")}
               >
                 <XIcon className="size-4 shrink-0" aria-hidden="true" />
               </Dialog.Close>
@@ -245,20 +234,12 @@ export function EmployeeDeleteDialog({
               {labels.cancel}
             </Dialog.Close>
             {status === "error" && (
-              <IconTooltip label={labels.reloadRelatedData}>
-                <button
-                  aria-label={labels.reloadRelatedData}
-                  type="button"
-                  className={iconButtonClass}
-                  onClick={() => void load()}
-                >
-                  <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                </button>
-              </IconTooltip>
+              <IconButton label={labels.reloadRelatedData} onClick={() => void load()}>
+                <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+              </IconButton>
             )}
-            <button
-              type="button"
-              className={cn(buttonClass, destructiveActionClass)}
+            <Button
+              variant="destructive"
               disabled={pending || !ready || status === "error"}
               onClick={async () => {
                 if (saving.current || !preview || !ready) return;
@@ -281,7 +262,7 @@ export function EmployeeDeleteDialog({
               }}
             >
               {status === "saving" ? labels.deleting : labels.delete}
-            </button>
+            </Button>
           </div>
         </Dialog.Popup>
       </Dialog.Portal>

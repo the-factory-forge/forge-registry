@@ -1,9 +1,9 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { buttonStyles, Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
 import { cn } from "@/components/utils/cn";
@@ -84,7 +84,8 @@ export function Lightbox({
     >
       <Dialog.Trigger
         className={cn(
-          "group/lightbox relative block w-full cursor-pointer overflow-hidden border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
+          buttonStyles("plain"),
+          "group/lightbox relative block w-full overflow-hidden border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
           className,
         )}
         aria-label={alt ? `${enlargeLabel} : ${alt}` : enlargeLabel}
@@ -121,7 +122,10 @@ export function Lightbox({
             <Dialog.Title className="sr-only">{current.alt || enlargeLabel}</Dialog.Title>
             <IconTooltip label={closeLabel}>
               <Dialog.Close
-                className="fixed top-4 right-4 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-dark-foreground/10 text-dark-foreground backdrop-blur-sm transition-colors hover:bg-dark-foreground/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-foreground disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed"
+                className={cn(
+                  buttonStyles("plain"),
+                  "fixed top-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-dark-foreground/10 text-dark-foreground backdrop-blur-sm transition-colors hover:bg-dark-foreground/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-foreground",
+                )}
                 aria-label={closeLabel}
               >
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -129,14 +133,14 @@ export function Lightbox({
             </IconTooltip>
             <div className="flex items-center justify-center gap-2 sm:gap-4">
               {canBrowse && (
-                <button
-                  type="button"
+                <Button
+                  variant="plain"
                   className={control}
                   aria-label={previousLabel}
                   onClick={() => move(-1)}
                 >
                   <ChevronLeft aria-hidden="true" />
-                </button>
+                </Button>
               )}
               <div
                 className="flex min-w-0 touch-pan-y items-center justify-center"
@@ -185,14 +189,14 @@ export function Lightbox({
                 )}
               </div>
               {canBrowse && (
-                <button
-                  type="button"
+                <Button
+                  variant="plain"
                   className={control}
                   aria-label={nextLabel}
                   onClick={() => move(1)}
                 >
                   <ChevronRight aria-hidden="true" />
-                </button>
+                </Button>
               )}
             </div>
             {(canBrowse || current.caption) && (

@@ -4,6 +4,7 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import * as React from "react";
 
+import { buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
 
@@ -16,10 +17,7 @@ function SheetTrigger({ className, ...props }: SheetPrimitive.Trigger.Props) {
     <SheetPrimitive.Trigger
       data-slot="sheet-trigger"
       className={(state) =>
-        cn(
-          "cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
-          typeof className === "function" ? className(state) : className,
-        )
+        cn(buttonStyles("plain"), typeof className === "function" ? className(state) : className)
       }
       {...props}
     />
@@ -31,10 +29,7 @@ function SheetClose({ className, ...props }: SheetPrimitive.Close.Props) {
     <SheetPrimitive.Close
       data-slot="sheet-close"
       className={(state) =>
-        cn(
-          "cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
-          typeof className === "function" ? className(state) : className,
-        )
+        cn(buttonStyles("plain"), typeof className === "function" ? className(state) : className)
       }
       {...props}
     />
@@ -92,7 +87,12 @@ function SheetContent({
         {children}
         {showCloseButton && (
           <IconTooltip label={closeLabel}>
-            <SheetPrimitive.Close className="absolute top-4 right-4 cursor-pointer rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed">
+            <SheetPrimitive.Close
+              className={cn(
+                buttonStyles("plain"),
+                "absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none",
+              )}
+            >
               <XIcon className="size-4" aria-hidden="true" />
               <span className="sr-only">{closeLabel}</span>
             </SheetPrimitive.Close>

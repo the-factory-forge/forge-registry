@@ -2,14 +2,9 @@ import { CopyIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
 
-import { IconTooltip } from "@/components/icon-tooltip";
-import {
-  accountButtonClass,
-  accountInputClass,
-  accountPrimaryClass,
-} from "@/components/plugins/auth/account-styles";
+import { Button, IconButton } from "@/components/buttons";
+import { accountInputClass } from "@/components/plugins/auth/account-styles";
 import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 
 const server = import.meta.env.VITE_MCP_DEMO_URL ?? "http://127.0.0.1:3222";
 const exampleResource = "https://intranet.example/api/mcp";
@@ -160,16 +155,13 @@ export function McpDemoSettings({ simulated = false }: { simulated?: boolean }) 
             value={resource}
             className={cn(accountInputClass, "min-w-0")}
           />
-          <IconTooltip label="Copy MCP URL">
-            <button
-              type="button"
-              aria-label="Copy MCP URL"
-              className={accountButtonClass}
-              onClick={() => void copy(resource)}
-            >
-              <CopyIcon className="size-4" aria-hidden="true" />
-            </button>
-          </IconTooltip>
+          <IconButton
+            label="Copy MCP URL"
+            className="md:min-h-10"
+            onClick={() => void copy(resource)}
+          >
+            <CopyIcon className="size-4" aria-hidden="true" />
+          </IconButton>
         </div>
         <p className="text-xs text-muted-foreground">
           {simulated
@@ -203,52 +195,46 @@ export function McpDemoSettings({ simulated = false }: { simulated?: boolean }) 
               value={secret}
               className={cn(accountInputClass, "min-w-0")}
             />
-            <IconTooltip label={visible ? "Hide temporary key" : "Show temporary key"}>
-              <button
-                type="button"
-                className={accountButtonClass}
-                aria-label={visible ? "Hide temporary key" : "Show temporary key"}
-                aria-pressed={visible}
-                onClick={() => setVisible(!visible)}
-              >
-                {visible ? (
-                  <EyeOffIcon className="size-4" aria-hidden="true" />
-                ) : (
-                  <EyeIcon className="size-4" aria-hidden="true" />
-                )}
-              </button>
-            </IconTooltip>
-            <IconTooltip label="Copy temporary key">
-              <button
-                type="button"
-                aria-label="Copy temporary key"
-                className={accountButtonClass}
-                onClick={() => void copy(secret)}
-              >
-                <CopyIcon className="size-4" aria-hidden="true" />
-              </button>
-            </IconTooltip>
+            <IconButton
+              className="md:min-h-10"
+              label={visible ? "Hide temporary key" : "Show temporary key"}
+              aria-pressed={visible}
+              onClick={() => setVisible(!visible)}
+            >
+              {visible ? (
+                <EyeOffIcon className="size-4" aria-hidden="true" />
+              ) : (
+                <EyeIcon className="size-4" aria-hidden="true" />
+              )}
+            </IconButton>
+            <IconButton
+              label="Copy temporary key"
+              className="md:min-h-10"
+              onClick={() => void copy(secret)}
+            >
+              <CopyIcon className="size-4" aria-hidden="true" />
+            </IconButton>
           </div>
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={cn(accountButtonClass, accountPrimaryClass)}
+        <Button
+          variant="primary"
+          className="md:min-h-10"
           disabled={busy || !state}
           onClick={() => void run("POST")}
         >
           {state?.expiresAt ? "Replace key" : "Create temporary key"}
-        </button>
+        </Button>
         {state?.expiresAt && (
-          <button
-            type="button"
-            className={cn(accountButtonClass, destructiveActionClass)}
+          <Button
+            variant="destructive"
+            className="md:min-h-10"
             disabled={busy}
             onClick={() => void run("DELETE")}
           >
             Revoke key
-          </button>
+          </Button>
         )}
       </div>
       <p className="text-xs text-muted-foreground">
@@ -258,14 +244,9 @@ export function McpDemoSettings({ simulated = false }: { simulated?: boolean }) 
         <div role="alert" className="space-y-2 text-destructive">
           <p>{error}</p>
           {!simulated && <code className="block text-xs">pnpm demo:mcp</code>}
-          <button
-            type="button"
-            className={accountButtonClass}
-            disabled={busy}
-            onClick={() => void run()}
-          >
+          <Button className="md:min-h-10" disabled={busy} onClick={() => void run()}>
             Retry
-          </button>
+          </Button>
         </div>
       )}
       <output className="block min-h-5 text-muted-foreground">

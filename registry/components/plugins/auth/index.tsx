@@ -1,5 +1,4 @@
 "use client";
-
 import { Toast } from "@base-ui/react/toast";
 import {
   ArrowBigUpDashIcon,
@@ -11,7 +10,7 @@ import {
 import { useEffect, useId, useRef, useState, type ComponentType } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { GoogleSignInButton, useAuthAction } from "@/components/plugins/auth/auth-controls";
 import { loginLabels, type LoginLabels } from "@/components/plugins/auth/labels";
@@ -87,8 +86,6 @@ export interface LoginFormProps {
 }
 const inputClass =
   "h-12 w-full rounded-lg border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:text-sm";
-const buttonClass =
-  "inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed";
 
 function recoveryHref(href: string, email: string) {
   if (!email) return href;
@@ -257,23 +254,21 @@ function LoginFormContent({
                 </>
               )}
             </output>
-            <IconTooltip label={showPassword ? labels.hidePassword : labels.showPassword}>
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                disabled={action.disabled || !enabled}
-                aria-label={showPassword ? labels.hidePassword : labels.showPassword}
-                aria-controls={`${id}-password`}
-                aria-pressed={showPassword}
-                className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-lg text-muted-foreground! hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed"
-              >
-                {showPassword ? (
-                  <EyeOffIcon className="size-4" aria-hidden="true" />
-                ) : (
-                  <EyeIcon className="size-4" aria-hidden="true" />
-                )}
-              </button>
-            </IconTooltip>
+            <IconButton
+              variant="plain"
+              onClick={() => setShowPassword(!showPassword)}
+              disabled={action.disabled || !enabled}
+              label={showPassword ? labels.hidePassword : labels.showPassword}
+              aria-controls={`${id}-password`}
+              aria-pressed={showPassword}
+              className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-lg text-muted-foreground! hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed"
+            >
+              {showPassword ? (
+                <EyeOffIcon className="size-4" aria-hidden="true" />
+              ) : (
+                <EyeIcon className="size-4" aria-hidden="true" />
+              )}
+            </IconButton>
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -296,15 +291,16 @@ function LoginFormContent({
             </LoginLink>
           )}
         </div>
-        <button
+        <Button
+          variant="primary"
           type="submit"
-          className={cn(buttonClass, "bg-primary text-primary-foreground hover:bg-primary/90")}
+          className="h-12 w-full rounded-lg"
           disabled={action.disabled || !enabled}
         >
           {pending && !googlePending ? <LoaderCircleIcon className="animate-spin" /> : null}
           {pending && !googlePending ? labels.signingIn : labels.signIn}
           {!pending && <ArrowRightIcon className="size-4" />}
-        </button>
+        </Button>
       </form>
 
       {onGoogleSignIn && (

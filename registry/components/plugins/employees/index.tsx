@@ -4,6 +4,7 @@ import { ShieldCheckIcon, ShieldOffIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
+import { Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import {
@@ -303,8 +304,8 @@ function EmployeesPageContent({
                         <IconTooltip
                           label={employee.emailVerified ? labels.verified : labels.unverified}
                         >
-                          <button
-                            type="button"
+                          <Button
+                            variant="plain"
                             aria-label={
                               employee.emailVerified ? labels.verified : labels.unverified
                             }
@@ -320,7 +321,7 @@ function EmployeesPageContent({
                             ) : (
                               <ShieldOffIcon className="size-4 shrink-0" aria-hidden="true" />
                             )}
-                          </button>
+                          </Button>
                         </IconTooltip>
                         <span className="max-w-72 truncate" title={employee.email}>
                           {employee.email}

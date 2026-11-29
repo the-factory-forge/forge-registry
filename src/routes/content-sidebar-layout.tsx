@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PanelRightIcon } from "lucide-react";
 import { useState } from "react";
 
-import { IconTooltip } from "@/components/icon-tooltip";
-import { ContentSidebarLayout } from "@/components/layouts/content-sidebar-layout";
-import { cn } from "@/components/utils/cn";
+import {
+  ContentSidebarLayout,
+  ContentSidebarToggle,
+} from "@/components/layouts/content-sidebar-layout";
 import { viewPreferenceKey } from "@/components/utils/view-preference";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
@@ -47,37 +47,17 @@ function ContentSidebarLayoutExample() {
           defaultOpen
           preferenceKey={viewPreferenceKey("showroom", "content-sidebar-layout", "details")}
           renderHeader={(open, setOpen) => (
-            <IconTooltip label="Details" disabled={open}>
-              <button
-                type="button"
-                aria-label="Details"
-                aria-expanded={open}
-                onClick={() => setOpen(!open)}
-                className={cn(
-                  "mb-6 inline-flex min-h-10 cursor-pointer items-center self-end rounded-md border border-border px-2.75 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-8 md:px-1.75",
-                  "@min-[64rem]/sidebar-example:sticky @min-[64rem]/sidebar-example:top-[calc(var(--details-host-offset)+1rem)] @min-[64rem]/sidebar-example:z-10 @min-[64rem]/sidebar-example:mt-[calc(-1*var(--details-clearance))]",
-                  open
-                    ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
-                    : "bg-background text-foreground hover:bg-accent",
-                )}
-              >
-                <PanelRightIcon className="size-4 shrink-0" aria-hidden="true" />
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "grid motion-safe:transition-[grid-template-columns] motion-safe:duration-150",
-                    open ? "grid-cols-[1fr] ease-out" : "grid-cols-[0fr] ease-in",
-                  )}
-                >
-                  <span className="min-w-0 overflow-hidden whitespace-nowrap">
-                    <span className="ps-2">Details</span>
-                  </span>
-                </span>
-              </button>
-            </IconTooltip>
+            <ContentSidebarToggle
+              label="Details"
+              open={open}
+              onOpenChange={setOpen}
+              aria-controls={open ? "factory-showroom-project-details" : undefined}
+              className="mb-6 self-end @min-[64rem]/sidebar-example:sticky @min-[64rem]/sidebar-example:top-[calc(var(--details-host-offset)+1rem)] @min-[64rem]/sidebar-example:z-10 @min-[64rem]/sidebar-example:mt-[calc(-1*var(--details-clearance))]"
+            />
           )}
           sidebar={
             <aside
+              id="factory-showroom-project-details"
               aria-label="Project details"
               className="space-y-6 rounded-xl border border-border bg-card px-4 pb-4 text-card-foreground @min-[64rem]/content-sidebar:max-h-[calc(100dvh-var(--intranet-top-offset,0rem)-2rem)] @min-[64rem]/content-sidebar:overflow-y-auto"
             >

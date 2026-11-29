@@ -1,17 +1,16 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowDownIcon, ArrowUpIcon, CornerDownLeftIcon, SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { IconButton, buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
 import { useMediaQuery } from "@/components/utils/use-media-query";
 import { examples } from "@/showroom/examples";
 import { ShowroomLink } from "@/showroom/routing";
 
-const iconButtonClass =
-  "inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring";
+const iconButtonClass = cn(buttonStyles("secondary", "icon"), "size-10 rounded-xl md:size-10");
 
 export function ShowroomSearch() {
   const shortcutVisible = useMediaQuery("(min-width: 64rem)");
@@ -72,7 +71,10 @@ export function ShowroomSearch() {
         <Dialog.Trigger
           aria-label="Search registry"
           aria-keyshortcuts="Meta+K Control+K"
-          className="inline-flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-2 hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className={cn(
+            buttonStyles("plain"),
+            "inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-xl px-2 hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          )}
         >
           <SearchIcon className="size-5 shrink-0" aria-hidden="true" />
           <kbd
@@ -119,19 +121,17 @@ export function ShowroomSearch() {
                 }}
                 className="h-10 w-full min-w-0 rounded-md bg-transparent pr-10 pl-1 text-base placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden"
               />
-              <IconTooltip label="Clear search">
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  className={cn(iconButtonClass, "absolute top-0 right-0", !query && "invisible")}
-                  onClick={() => {
-                    setQuery("");
-                    inputRef.current?.focus();
-                  }}
-                >
-                  <XIcon className="size-4" aria-hidden="true" />
-                </button>
-              </IconTooltip>
+              <IconButton
+                variant="plain"
+                label="Clear search"
+                className={cn(iconButtonClass, "absolute top-0 right-0", !query && "invisible")}
+                onClick={() => {
+                  setQuery("");
+                  inputRef.current?.focus();
+                }}
+              >
+                <XIcon className="size-4" aria-hidden="true" />
+              </IconButton>
             </div>
             <IconTooltip label="Close search">
               <Dialog.Close aria-label="Close search" className={iconButtonClass}>

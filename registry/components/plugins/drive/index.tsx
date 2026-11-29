@@ -1,5 +1,4 @@
 "use client";
-
 import { Toast } from "@base-ui/react/toast";
 import {
   RefreshCwIcon,
@@ -16,6 +15,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
+import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { DriveBulkDelete } from "@/components/plugins/drive/bulk-delete";
@@ -50,7 +50,6 @@ import {
   EntryDialog,
   iconButtonClass,
   messageFor,
-  outlineButtonClass,
 } from "@/components/plugins/drive/ui";
 import { useDriveListing, useDriveTableOrder } from "@/components/plugins/drive/use-listing";
 import { useUploads } from "@/components/plugins/drive/use-uploads";
@@ -128,17 +127,13 @@ export function DrivePage({
                 setCursors([]);
               }}
             />
-            <IconTooltip label={labels.refreshListing}>
-              <button
-                type="button"
-                className={iconButtonClass}
-                aria-label={labels.refreshListing}
-                disabled={loading}
-                onClick={() => setRevision((value) => value + 1)}
-              >
-                <RefreshCwIcon className="size-4" aria-hidden="true" />
-              </button>
-            </IconTooltip>
+            <IconButton
+              label={labels.refreshListing}
+              disabled={loading}
+              onClick={() => setRevision((value) => value + 1)}
+            >
+              <RefreshCwIcon className="size-4" aria-hidden="true" />
+            </IconButton>
           </div>
         </header>
         <div className="relative overflow-x-auto">
@@ -173,13 +168,13 @@ export function DrivePage({
                         error={!!error}
                       />
                       {!!error && (
-                        <button
-                          className={buttonClass}
+                        <Button
+                          variant="secondary"
                           onClick={() => setRevision((value) => value + 1)}
                         >
                           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
                           {labels.retry}
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </td>
@@ -239,16 +234,9 @@ export function DrivePage({
                           </HostLink>
                         </IconTooltip>
                       ) : (
-                        <IconTooltip label={`${labels.openRecord}: ${space.name}`}>
-                          <button
-                            type="button"
-                            disabled
-                            className={iconButtonClass}
-                            aria-label={`${labels.openRecord}: ${space.name}`}
-                          >
-                            <Link2Icon className="size-4 shrink-0" aria-hidden="true" />
-                          </button>
-                        </IconTooltip>
+                        <IconButton disabled label={`${labels.openRecord}: ${space.name}`}>
+                          <Link2Icon className="size-4 shrink-0" aria-hidden="true" />
+                        </IconButton>
                       )}
                     </div>
                   </td>
@@ -930,17 +918,9 @@ function Browser({
                         setCursors([]);
                       }}
                     />
-                    <IconTooltip label={labels.refreshListing}>
-                      <button
-                        type="button"
-                        className={iconButtonClass}
-                        aria-label={labels.refreshListing}
-                        disabled={loading}
-                        onClick={refresh}
-                      >
-                        <RefreshCwIcon className="size-4" aria-hidden="true" />
-                      </button>
-                    </IconTooltip>
+                    <IconButton label={labels.refreshListing} disabled={loading} onClick={refresh}>
+                      <RefreshCwIcon className="size-4" aria-hidden="true" />
+                    </IconButton>
                   </div>
                 </header>
                 <div className="relative overflow-x-auto">
@@ -1012,10 +992,10 @@ function Browser({
                                 error={!!error}
                               />
                               {!!error && (
-                                <button className={buttonClass} onClick={refresh}>
+                                <Button variant="secondary" onClick={refresh}>
                                   <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
                                   {labels.retry}
-                                </button>
+                                </Button>
                               )}
                             </div>
                           </td>
@@ -1118,28 +1098,23 @@ function Browser({
                                   entry.kind === "file" &&
                                   entry.state === "ready" &&
                                   (!isSelectableFile || isSelectableFile(entry)) && (
-                                    <button
-                                      type="button"
-                                      className={outlineButtonClass}
+                                    <Button
                                       disabled={actionsDisabled}
                                       onClick={() => onSelectFile(entry)}
                                     >
                                       {selectFileLabel}
-                                    </button>
+                                    </Button>
                                   )}
                                 {entry.state === "ready" &&
                                   capabilities?.download &&
                                   entry.kind === "file" && (
-                                    <IconTooltip label={labels.download}>
-                                      <button
-                                        className={iconButtonClass}
-                                        aria-label={labels.download}
-                                        disabled={actionsDisabled || downloading}
-                                        onClick={() => void download(entry)}
-                                      >
-                                        <DownloadIcon aria-hidden="true" />
-                                      </button>
-                                    </IconTooltip>
+                                    <IconButton
+                                      label={labels.download}
+                                      disabled={actionsDisabled || downloading}
+                                      onClick={() => void download(entry)}
+                                    >
+                                      <DownloadIcon aria-hidden="true" />
+                                    </IconButton>
                                   )}
                                 {entry.state === "ready" && capabilities?.rename && (
                                   <EntryDialog

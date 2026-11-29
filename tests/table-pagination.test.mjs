@@ -1,42 +1,20 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import test from "node:test";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { transformWithOxc } from "vite";
+import { createServer } from "vite";
 
-const tooltipSource = await readFile("registry/components/icon-tooltip.tsx", "utf8");
-const { code: tooltipCode } = await transformWithOxc(tooltipSource, "icon-tooltip.tsx", {
-  jsx: { runtime: "automatic" },
+const server = await createServer({
+  configFile: false,
+  root: fileURLToPath(new URL("..", import.meta.url)),
+  resolve: { tsconfigPaths: true },
+  server: { middlewareMode: true, ws: false, watch: null },
+  appType: "custom",
 });
-const tooltipUrl = `data:text/javascript;base64,${Buffer.from(
-  tooltipCode.replace(/"(@base-ui\/react\/tooltip|react\/jsx-runtime)"/g, (_, name) =>
-    JSON.stringify(import.meta.resolve(name)),
-  ),
-).toString("base64")}`;
-const source = await readFile("registry/components/table-pagination.tsx", "utf8");
-const { code } = await transformWithOxc(source, "table-pagination.tsx", {
-  jsx: { runtime: "automatic" },
-});
-const resolved = code.replace(
-  /"(lucide-react|@\/components\/icon-tooltip|@\/components\/utils\/cn|@\/components\/utils\/table-styles|react\/jsx-runtime)"/g,
-  (_, name) =>
-    JSON.stringify(
-      name === "@/components/icon-tooltip"
-        ? tooltipUrl
-        : import.meta.resolve(
-            name === "@/components/utils/cn"
-              ? "../registry/components/utils/cn.ts"
-              : name === "@/components/utils/table-styles"
-                ? "../registry/components/utils/table-styles.ts"
-                : name,
-          ),
-    ),
-);
-const { TablePagination } = await import(
-  `data:text/javascript;base64,${Buffer.from(resolved).toString("base64")}`
-);
+after(() => server.close());
+const { TablePagination } = await server.ssrLoadModule("/registry/components/table-pagination.tsx");
 const render = (props = {}) =>
   renderToStaticMarkup(createElement(TablePagination, { onPrevious() {}, onNext() {}, ...props }));
 

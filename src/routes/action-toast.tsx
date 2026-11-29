@@ -2,11 +2,8 @@ import { Toast } from "@base-ui/react/toast";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
-import {
-  ActionToastProvider,
-  actionToastButtonClass,
-  useActionToast,
-} from "@/components/action-toast";
+import { ActionToastProvider, useActionToast } from "@/components/action-toast";
+import { Button } from "@/components/buttons";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
@@ -14,9 +11,8 @@ function BackgroundActionExample({ fail }: { fail: boolean }) {
   const { add, update, close } = Toast.useToastManager();
   const [pending, setPending] = useState(false);
   return (
-    <button
-      type="button"
-      className={actionToastButtonClass}
+    <Button
+      variant="secondary"
       disabled={pending}
       onClick={async () => {
         if (pending) return;
@@ -39,7 +35,7 @@ function BackgroundActionExample({ fail }: { fail: boolean }) {
       }}
     >
       Run background action
-    </button>
+    </Button>
   );
 }
 
@@ -81,13 +77,9 @@ function ActionToastExample() {
           else notify("Project updated.");
         }}
       >
-        <button
-          type="submit"
-          disabled={pending}
-          className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <Button variant="primary" type="submit" disabled={pending} className="min-h-10 px-3">
           {pending ? "Saving…" : "Save changes"}
-        </button>
+        </Button>
         {error && (
           <p role="alert" className="text-sm text-destructive">
             The action failed. Please try again.

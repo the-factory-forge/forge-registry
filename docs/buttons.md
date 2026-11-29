@@ -1,0 +1,25 @@
+# Buttons
+
+Install `@forge/buttons` and import `Button`, `IconButton` or `buttonStyles` from
+`@/components/buttons`. The [Buttons showroom](/buttons) demonstrates the variants
+and lists button uses by source file.
+
+Use `Button` for a visible label, including labels with a leading icon. It defaults
+to an outline and `type="button"`. Set `type="submit"` for form submissions.
+Choose `primary` for the main action, `secondary` for a transparent button whose
+text turns primary on hover, `link` for a text action and `destructive` for removal.
+Use `plain` when a calendar cell, status badge or other composite owns its shape.
+
+Use `IconButton label={translatedName}` around a decorative icon. Its label
+provides both the accessible name and the hover or keyboard tooltip. For a
+control whose text appears at a breakpoint or in an expanded state, compose
+`Button` with [IconTooltip](./icon-tooltip.md) and disable the hint while text is visible.
+
+Apply `buttonStyles(variant, size)` to navigation links and library-owned
+triggers. Keep navigation as links, and let dialogs, tabs and menus own their
+keyboard behavior. Text and icon sizes are `default` and `icon`.
+
+The catalog’s Actions button previews `ContentSidebarToggle`. Click it to reveal
+the label and click again to return to the icon-only state. The transition
+respects reduced motion. Install and wire it with the
+[content sidebar layout](./content-sidebar-layout.md).

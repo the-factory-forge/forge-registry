@@ -1,5 +1,4 @@
 "use client";
-
 import { Tabs } from "@base-ui/react/tabs";
 import { PlusIcon, RefreshCwIcon, SettingsIcon, PencilIcon } from "lucide-react";
 import {
@@ -14,6 +13,7 @@ import {
 
 import { ActionToastProvider } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
+import { Button } from "@/components/buttons";
 import { CategoryManager } from "@/components/category-manager";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
@@ -38,7 +38,6 @@ import type {
 } from "@/components/plugins/blogs/types";
 import {
   BlogEditorClient,
-  buttonClass,
   cardClass,
   ConfirmDelete,
   errorMessage,
@@ -332,10 +331,10 @@ function BlogsPageContent({
                         error={!loading && !!error}
                       />
                       {error && !loading && onRetry && (
-                        <button type="button" className={buttonClass} onClick={onRetry}>
+                        <Button variant="secondary" onClick={onRetry}>
                           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
                           {labels.retry}
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </td>
@@ -344,7 +343,7 @@ function BlogsPageContent({
               {retainRemovedItems(orderedItems, suppliedData.items, optimistic.pending).map(
                 (post) => {
                   const canPublish = articleCapabilities(post).publish && !!onSetPublished;
-                  const StatusBadge = canPublish ? "button" : "span";
+                  const StatusBadge = canPublish ? Button : "span";
                   return (
                     <tr
                       key={post.id}
@@ -382,6 +381,7 @@ function BlogsPageContent({
                         <div className="flex flex-wrap gap-2">
                           {post.translations.map((t) => (
                             <StatusBadge
+                              variant={canPublish ? "plain" : undefined}
                               key={t.locale}
                               type={canPublish ? "button" : undefined}
                               aria-describedby={
@@ -548,9 +548,9 @@ function BlogNewPageContent({
               />
             </Tabs.Panel>
           </Tabs.Root>
-          <button className={primaryClass} disabled={!title.trim()}>
+          <Button variant="primary" type="submit" disabled={!title.trim()}>
             {action.pending ? labels.pending : labels.create}
-          </button>
+          </Button>
         </fieldset>
         <Feedback {...action.feedback} />
       </form>

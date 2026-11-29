@@ -1,5 +1,5 @@
 "use client";
-
+import { Button } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 
 export interface ManageCookiesButtonProps {
@@ -16,8 +16,8 @@ export function ManageCookiesButton({
   className,
 }: ManageCookiesButtonProps) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       onClick={() => window.dispatchEvent(new Event(manageEvent))}
       className={cn(
         size === "xs" ? "text-xs" : "text-sm",
@@ -26,6 +26,6 @@ export function ManageCookiesButton({
       )}
     >
       {label}
-    </button>
+    </Button>
   );
 }

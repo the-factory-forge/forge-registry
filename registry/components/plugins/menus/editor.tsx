@@ -1,5 +1,4 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
 import { XIcon, PencilIcon, PlusIcon } from "lucide-react";
@@ -15,6 +14,7 @@ import {
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
+import { buttonStyles, Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
@@ -55,11 +55,12 @@ import {
   DeleteControl,
 } from "@/components/plugins/menus/ui";
 import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 import { submitDialogOnShortcut, submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { editorActionsClass, useEditorValidation } from "@/components/utils/editor-form";
-const languageTabClass =
-  "min-h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground focus-visible:rounded-t-md focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed data-[active]:border-primary data-[active]:text-foreground";
+const languageTabClass = cn(
+  buttonStyles("plain"),
+  "min-h-11 shrink-0 border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground focus-visible:rounded-t-md focus-visible:outline-2 focus-visible:outline-ring data-[active]:border-primary data-[active]:text-foreground",
+);
 
 const editorLocales = (locales: readonly { code: string; name: string }[], baseLocale: string) =>
   locales.some((locale) => locale.code === baseLocale)
@@ -538,9 +539,7 @@ function MenuItemEditorPageContent({
               />
             </div>
           ))}
-          <button
-            type="button"
-            className={outlineButton}
+          <Button
             aria-label={overrides?.addSize ?? overrides?.size ?? menusLabels.addSize}
             disabled={sizes.length >= 20}
             onClick={() =>
@@ -552,7 +551,7 @@ function MenuItemEditorPageContent({
           >
             <PlusIcon aria-hidden="true" className="size-4 shrink-0" />
             {overrides?.size ?? overrides?.addSize ?? menusLabels.size}
-          </button>
+          </Button>
         </fieldset>
         <label className="block max-w-xl font-medium">
           <span>{labels.spiceLevel}</span>
@@ -675,9 +674,9 @@ function MenuItemEditorPageContent({
           </p>
         ) : null}
         <div className={editorActionsClass}>
-          <button type="submit" className={primary} disabled={pending}>
+          <Button variant="primary" type="submit" disabled={pending}>
             {pending ? labels.saving : labels.save}
-          </button>
+          </Button>
         </div>
       </form>
       {item && driveClient && getFolderHref ? (
@@ -775,22 +774,12 @@ function MenuLeaveDialog({
             <Dialog.Close className={outlineButton} disabled={pending}>
               {labels.cancel}
             </Dialog.Close>
-            <button
-              type="button"
-              className={cn(outlineButton, destructiveActionClass)}
-              disabled={pending}
-              onClick={onDiscard}
-            >
+            <Button variant="destructive" disabled={pending} onClick={onDiscard}>
               {labels.discardChanges}
-            </button>
-            <button
-              type="button"
-              className={primary}
-              disabled={pending || saveDisabled}
-              onClick={onSave}
-            >
+            </Button>
+            <Button variant="primary" disabled={pending || saveDisabled} onClick={onSave}>
               {pending ? labels.saving : labels.save}
-            </button>
+            </Button>
           </div>
         </Dialog.Popup>
       </Dialog.Portal>
@@ -1031,9 +1020,9 @@ export function MenuTaxonomyEditor({
               <Dialog.Close className={outlineButton} disabled={pending}>
                 {labels.cancel}
               </Dialog.Close>
-              <button className={primary} disabled={pending}>
+              <Button variant="primary" type="submit" disabled={pending}>
                 {pending ? labels.saving : labels.save}
-              </button>
+              </Button>
             </div>
           </form>
         </Dialog.Popup>

@@ -1,12 +1,11 @@
 "use client";
-
 import { Tabs } from "@base-ui/react/tabs";
 import { PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useId, useRef, useState, type ComponentType, type FormEvent } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import type { LinkProps } from "@/components/link";
 import { LoadingBadge, useLoadingActivity } from "@/components/loading-indicator";
 import {
@@ -23,16 +22,10 @@ import {
   type ProductContent,
   type ProductsClient,
 } from "@/components/plugins/products/model";
-import {
-  productButtonClass,
-  productPrimaryClass,
-  productsLabels,
-  type ProductsLabels,
-} from "@/components/plugins/products/presentation";
+import { productsLabels, type ProductsLabels } from "@/components/plugins/products/presentation";
 import { ProductCategoryTree } from "@/components/plugins/products/product-categories";
 import { ProductMediaFields } from "@/components/plugins/products/product-media";
 import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import {
   editorActionsClass,
@@ -73,8 +66,10 @@ const inputClass = cn(
   editorInvalidClass,
 );
 const labelClass = "grid min-w-0 gap-1 text-sm font-medium";
-const languageTabClass =
-  "min-h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground focus-visible:rounded-t-md focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 data-[active]:border-primary data-[active]:text-foreground";
+const languageTabClass = cn(
+  buttonStyles("plain"),
+  "min-h-11 shrink-0 border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground focus-visible:rounded-t-md focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 data-[active]:border-primary data-[active]:text-foreground",
+);
 type Draft = Omit<ProductContent, "characteristics"> & {
   pairs: (ProductContent["characteristics"][number] & { key: number })[];
 };
@@ -292,21 +287,18 @@ function Editor({
                 </div>
               );
             })}
-            <IconTooltip label={labels.removeCharacteristic}>
-              <button
-                type="button"
-                className={cn(productButtonClass, destructiveActionClass)}
-                aria-label={labels.removeCharacteristic}
-                onClick={() => changeDraft({ pairs: pairs.filter((p) => p.key !== pair.key) })}
-              >
-                <Trash2Icon aria-hidden="true" />
-              </button>
-            </IconTooltip>
+            <IconButton
+              variant="destructive"
+              className="min-h-10 rounded-lg py-2 md:min-h-10"
+              label={labels.removeCharacteristic}
+              onClick={() => changeDraft({ pairs: pairs.filter((p) => p.key !== pair.key) })}
+            >
+              <Trash2Icon aria-hidden="true" />
+            </IconButton>
           </div>
         ))}
-        <button
-          type="button"
-          className={productButtonClass}
+        <Button
+          className="min-h-10 rounded-lg py-2 md:min-h-10"
           disabled={pairs.length >= 100}
           onClick={() =>
             changeDraft({ pairs: [...pairs, { key: nextKey.current++, label: "", value: "" }] })
@@ -314,7 +306,7 @@ function Editor({
         >
           <PlusIcon />
           {labels.addCharacteristic}
-        </button>
+        </Button>
       </fieldset>
     </div>
   );
@@ -427,14 +419,15 @@ function Editor({
                   : labels.saveError}
             </p>
           )}
-          <button
+          <Button
+            variant="primary"
             type="submit"
             disabled={action.pending || loading || uploading}
-            className={cn(productPrimaryClass, "ml-auto")}
+            className={"ml-auto min-h-10 rounded-lg px-4 py-2 md:min-h-10"}
           >
             <SaveIcon />
             {labels.save}
-          </button>
+          </Button>
         </div>
       </form>
     </section>

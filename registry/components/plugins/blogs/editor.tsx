@@ -1,5 +1,4 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
 import {
@@ -29,6 +28,7 @@ import {
 
 import { ActionToastProvider } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
+import { Button, IconButton } from "@/components/buttons";
 import {
   CategoryEditorForm,
   CategoryLanguageFields,
@@ -79,7 +79,6 @@ import {
   inputClass,
   outlineButtonClass,
   pageClass,
-  primaryClass,
   useBlogAction,
 } from "@/components/plugins/blogs/ui";
 import { languageTabClass, blogStatusClass } from "@/components/plugins/blogs/ui";
@@ -95,7 +94,6 @@ import {
 import { emptyContent } from "@/components/plugins/blogs/utils";
 import { StatusToggle } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { editorActionsClass, useEditorValidation } from "@/components/utils/editor-form";
 import { viewPreferenceKey } from "@/components/utils/view-preference";
@@ -303,18 +301,13 @@ function BlogLeaveDialog({
             <Dialog.Close className={outlineButtonClass} disabled={pending}>
               {labels.cancel}
             </Dialog.Close>
-            <button
-              type="button"
-              className={cn(outlineButtonClass, destructiveActionClass)}
-              disabled={pending}
-              onClick={onDiscard}
-            >
+            <Button variant="destructive" disabled={pending} onClick={onDiscard}>
               {discardLabel ?? labels.discardChanges}
-            </button>
+            </Button>
             {onSave && (
-              <button type="button" className={primaryClass} disabled={pending} onClick={onSave}>
+              <Button variant="primary" disabled={pending} onClick={onSave}>
                 {pending ? labels.pending : saveLabel}
-              </button>
+              </Button>
             )}
           </div>
         </Dialog.Popup>
@@ -745,22 +738,16 @@ function EditorForm({
   const viewingHistory = Boolean(selectedId || compareWorking);
   const showRecovery = draft.feedback?.error || publication.feedback?.error;
   const historyToggle = client.history && (
-    <IconTooltip label={labels.history}>
-      <button
-        type="button"
-        className={cn(
-          iconButtonClass,
-          historyOpen &&
-            "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
-        )}
-        ref={historyTrigger}
-        aria-label={labels.history}
-        aria-expanded={historyOpen}
-        onClick={() => chooseHistoryOpen(!historyOpen)}
-      >
-        <HistoryIcon className="size-4 shrink-0" aria-hidden="true" />
-      </button>
-    </IconTooltip>
+    <IconButton
+      variant={historyOpen ? "primary" : "outline"}
+      className={historyOpen ? "border border-primary" : undefined}
+      ref={historyTrigger}
+      label={labels.history}
+      aria-expanded={historyOpen}
+      onClick={() => chooseHistoryOpen(!historyOpen)}
+    >
+      <HistoryIcon className="size-4 shrink-0" aria-hidden="true" />
+    </IconButton>
   );
   return (
     <>
@@ -791,27 +778,18 @@ function EditorForm({
           (showRecovery || viewingHistory) && (
             <div className="flex flex-wrap justify-end gap-2">
               {showRecovery && (
-                <IconTooltip label={labels.refreshArticle}>
-                  <button
-                    aria-label={labels.refreshArticle}
-                    type="button"
-                    className={iconButtonClass}
-                    disabled={pending}
-                    onClick={() => void draft.refresh()}
-                  >
-                    <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                  </button>
-                </IconTooltip>
+                <IconButton
+                  label={labels.refreshArticle}
+                  disabled={pending}
+                  onClick={() => void draft.refresh()}
+                >
+                  <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+                </IconButton>
               )}
               {viewingHistory && (
-                <button
-                  type="button"
-                  className={outlineButtonClass}
-                  disabled={pending}
-                  onClick={history.returnToDraft}
-                >
+                <Button disabled={pending} onClick={history.returnToDraft}>
                   {labels.returnToDraft}
-                </button>
+                </Button>
               )}
               {viewingHistory && historyToggle}
             </div>
@@ -863,9 +841,7 @@ function EditorForm({
                 <div className="space-y-3">
                   <Feedback message={bodyError} error />
                   <p className="text-sm">{labels.versionMissing}</p>
-                  <button type="button" className={outlineButtonClass} onClick={history.retry}>
-                    {labels.retry}
-                  </button>
+                  <Button onClick={history.retry}>{labels.retry}</Button>
                 </div>
               )}
               {(selected || compareWorking) && (
@@ -1090,17 +1066,15 @@ function EditorForm({
                       { label: labels.quote, icon: Quote, prefix: "\n> ", suffix: "" },
                       { label: labels.code, icon: Code, prefix: "`", suffix: "`" },
                     ].map((tool) => (
-                      <IconTooltip key={tool.label} label={tool.label}>
-                        <button
-                          type="button"
-                          className={buttonClass}
-                          disabled={pending || readOnly}
-                          aria-label={tool.label}
-                          onClick={() => insert(tool.prefix, tool.suffix)}
-                        >
-                          <tool.icon aria-hidden="true" />
-                        </button>
-                      </IconTooltip>
+                      <IconButton
+                        variant="secondary"
+                        key={tool.label}
+                        disabled={pending || readOnly}
+                        label={tool.label}
+                        onClick={() => insert(tool.prefix, tool.suffix)}
+                      >
+                        <tool.icon aria-hidden="true" />
+                      </IconButton>
                     ))}
                     {capabilities.upload && !readOnly && (
                       <label
@@ -1194,10 +1168,10 @@ function EditorForm({
                         {labels.asDraft}
                       </label>
                     )}
-                    <button
+                    <Button
+                      variant="primary"
                       type={readOnly ? "button" : "submit"}
                       disabled={pending || (readOnly && (dirty || !base.translations[locale]))}
-                      className={primaryClass}
                       onClick={readOnly ? () => void publish() : undefined}
                     >
                       {pending
@@ -1205,7 +1179,7 @@ function EditorForm({
                         : readOnly || publishOnSave
                           ? labels.publish
                           : labels.save}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -1389,9 +1363,9 @@ function BlogCategoryEditorContent({
             </label>
           </CategoryLanguageFields>
         ))}
-        <button className={primaryClass}>
+        <Button variant="primary" type="submit">
           {action.pending ? labels.pending : labels.saveCategory}
-        </button>
+        </Button>
       </CategoryEditorForm>
     </>
   );

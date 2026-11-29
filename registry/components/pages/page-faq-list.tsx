@@ -1,5 +1,4 @@
 "use client";
-
 import { useState } from "react";
 
 import {
@@ -8,6 +7,7 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "@/components/accordion";
+import { Button } from "@/components/buttons";
 import { SectionHeading } from "@/components/section-heading";
 import { cn } from "@/components/utils/cn";
 import { type SectionVariant, sectionVariantClasses } from "@/components/utils/section-variants";
@@ -72,8 +72,8 @@ export function FaqList({
           <fieldset className="mt-8 min-w-0">
             <legend className="sr-only">{filterLabel}</legend>
             <div className="flex justify-center-safe gap-2 overflow-x-auto p-1">
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 onClick={() => selectCategory(null)}
                 aria-pressed={activeCategory === null}
                 className={cn(
@@ -84,11 +84,11 @@ export function FaqList({
                 )}
               >
                 {allLabel}
-              </button>
+              </Button>
               {categories.map((cat) => (
-                <button
+                <Button
+                  variant="plain"
                   key={cat}
-                  type="button"
                   onClick={() => selectCategory(cat)}
                   aria-pressed={activeCategory === cat}
                   className={cn(
@@ -99,7 +99,7 @@ export function FaqList({
                   )}
                 >
                   {cat}
-                </button>
+                </Button>
               ))}
             </div>
           </fieldset>

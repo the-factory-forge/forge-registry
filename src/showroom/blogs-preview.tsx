@@ -1,5 +1,4 @@
 "use client";
-
 import {
   Link as RouterLink,
   useLoaderData,
@@ -23,6 +22,7 @@ import {
 import { z } from "zod";
 
 import { BackLink } from "@/components/back-link";
+import { Button } from "@/components/buttons";
 import { createBlogsAgentOperation } from "@/components/connectors/agents-blogs/server";
 import { NativeSelect } from "@/components/native-select";
 import {
@@ -236,7 +236,8 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
               History transport
             </label>
             <div className="space-y-2">
-              <button
+              <Button
+                variant="link"
                 className="underline disabled:text-muted-foreground disabled:no-underline"
                 disabled={!article}
                 aria-describedby={`${selectId}-history-example`}
@@ -247,7 +248,7 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
                 }}
               >
                 Load history example
-              </button>
+              </Button>
               <p id={`${selectId}-history-example`} className="text-xs text-muted-foreground">
                 {article
                   ? "Loads five publications and one draft per language for this post."
@@ -255,14 +256,15 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
               </p>
             </div>
             <div className="space-y-2">
-              <button
+              <Button
+                variant="link"
                 className="underline disabled:text-muted-foreground disabled:no-underline"
                 disabled={!article}
                 aria-describedby={`${selectId}-concurrent-correction`}
                 onClick={() => article && state.mock.applyConcurrentCorrection(article.id)}
               >
                 Simulate concurrent correction
-              </button>
+              </Button>
               <p id={`${selectId}-concurrent-correction`} className="text-xs text-muted-foreground">
                 Changes this post as another editor. The next save will conflict.
               </p>
@@ -286,7 +288,8 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
                     : "Publish a draft with illustrations to see the omission warning."}
               </p>
             </div>
-            <button
+            <Button
+              variant="link"
               onClick={() => {
                 state.mock.failNextUpload();
                 state.setFailUpload(true);
@@ -294,7 +297,7 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
               className="underline"
             >
               Fail next upload{state.failUpload ? " (armed)" : ""}
-            </button>
+            </Button>
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"

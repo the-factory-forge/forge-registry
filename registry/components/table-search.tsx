@@ -1,11 +1,9 @@
 "use client";
-
-import { Button } from "@base-ui/react/button";
 import { Input } from "@base-ui/react/input";
 import { SearchIcon, XIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
-import { IconTooltip } from "@/components/icon-tooltip";
+import { IconButton } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 
 export { matchesTableSearch } from "@/components/utils/table-search";
@@ -59,25 +57,23 @@ export function TableSearch({
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
     >
-      <IconTooltip label={label}>
-        <Button
-          type="button"
-          className={cn(
-            iconClass,
-            compact ? "left-px" : "left-0.5",
-            "z-10",
-            expanded && "text-primary",
-          )}
-          aria-label={label}
-          aria-controls={id}
-          aria-expanded={expanded}
-          tabIndex={expanded ? -1 : 0}
-          onFocus={() => inputRef.current?.focus()}
-          onClick={() => inputRef.current?.focus()}
-        >
-          <SearchIcon aria-hidden="true" />
-        </Button>
-      </IconTooltip>
+      <IconButton
+        variant="plain"
+        className={cn(
+          iconClass,
+          compact ? "left-px" : "left-0.5",
+          "z-10",
+          expanded && "text-primary",
+        )}
+        label={label}
+        aria-controls={id}
+        aria-expanded={expanded}
+        tabIndex={expanded ? -1 : 0}
+        onFocus={() => inputRef.current?.focus()}
+        onClick={() => inputRef.current?.focus()}
+      >
+        <SearchIcon aria-hidden="true" />
+      </IconButton>
       <Input
         ref={inputRef}
         id={id}
@@ -102,23 +98,21 @@ export function TableSearch({
         )}
       />
       {value && (
-        <IconTooltip label={clearLabel}>
-          <Button
-            type="button"
-            className={cn(
-              iconClass,
-              compact ? "right-px" : "right-0.5",
-              "bg-foreground/5 [&_svg]:size-3.5",
-            )}
-            aria-label={clearLabel}
-            onClick={() => {
-              onValueChange("");
-              inputRef.current?.focus();
-            }}
-          >
-            <XIcon aria-hidden="true" />
-          </Button>
-        </IconTooltip>
+        <IconButton
+          variant="plain"
+          className={cn(
+            iconClass,
+            compact ? "right-px" : "right-0.5",
+            "bg-foreground/5 [&_svg]:size-3.5",
+          )}
+          label={clearLabel}
+          onClick={() => {
+            onValueChange("");
+            inputRef.current?.focus();
+          }}
+        >
+          <XIcon aria-hidden="true" />
+        </IconButton>
       )}
     </div>
   );

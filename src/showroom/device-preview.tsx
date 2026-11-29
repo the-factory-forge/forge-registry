@@ -1,9 +1,8 @@
 "use client";
-
 import { LaptopIcon, SmartphoneIcon, TabletIcon } from "lucide-react";
 import { useEffect } from "react";
 
-import { IconTooltip } from "@/components/icon-tooltip";
+import { IconButton } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 import { useViewPreference, viewPreferenceKey } from "@/components/utils/view-preference";
 
@@ -36,20 +35,18 @@ export function DeviceControl() {
         : "Big preview — switch to small";
 
   return (
-    <IconTooltip label={label}>
-      <button
-        type="button"
-        aria-label={label}
-        onClick={() => setPreviewDevice(nextDevice)}
-        className={cn(
-          "hidden size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline-flex",
-          previewDevice !== "big"
-            ? "bg-primary text-primary-foreground hover:bg-primary/90"
-            : "hover:bg-accent hover:text-accent-foreground",
-        )}
-      >
-        <Icon className="size-5 shrink-0" aria-hidden="true" />
-      </button>
-    </IconTooltip>
+    <IconButton
+      variant="plain"
+      label={label}
+      onClick={() => setPreviewDevice(nextDevice)}
+      className={cn(
+        "hidden size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline-flex",
+        previewDevice !== "big"
+          ? "bg-primary text-primary-foreground hover:bg-primary/90"
+          : "hover:bg-accent hover:text-accent-foreground",
+      )}
+    >
+      <Icon className="size-5 shrink-0" aria-hidden="true" />
+    </IconButton>
   );
 }

@@ -4,7 +4,8 @@
   "title": "Plugin table styles",
   "description": "Shared semantic layout classes for plugin data tables.",
   "registryDependencies": [
-    "@forge/cn"
+    "@forge/cn",
+    "@forge/buttons"
   ],
   "files": [
     {
@@ -15,7 +16,7 @@
     },
     {
       "path": "registry/components/utils/table-controls.ts",
-      "content": "import { cn } from \"@/components/utils/cn\";\n\nexport const buttonClass =\n  \"inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors md:min-h-8 text-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 disabled:bg-background disabled:text-foreground disabled:hover:bg-background disabled:hover:text-foreground dark:disabled:bg-background dark:disabled:hover:bg-background [&_svg]:size-4 cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed\";\nexport const primaryClass = cn(\n  buttonClass,\n  \"bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground\",\n);\nexport const outlineButtonClass = cn(buttonClass, \"border border-border\");\nexport const iconButtonClass = cn(\n  buttonClass,\n  \"size-10 min-h-10 shrink-0 border border-border bg-background p-0 disabled:pointer-events-auto md:size-8 md:min-h-8\",\n);\n",
+      "content": "import { buttonStyles } from \"@/components/buttons\";\n\nexport const buttonClass = buttonStyles(\"secondary\");\nexport const primaryClass = buttonStyles(\"primary\");\nexport const outlineButtonClass = buttonStyles(\"outline\");\nexport const iconButtonClass = buttonStyles(\"outline\", \"icon\");\n",
       "type": "registry:lib",
       "target": "@components/utils/table-controls.ts"
     }

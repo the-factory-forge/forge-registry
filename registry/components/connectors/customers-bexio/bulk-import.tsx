@@ -1,10 +1,9 @@
 "use client";
-
 import { RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 
+import { Button } from "@/components/buttons";
 import { useLoadingActivity } from "@/components/loading-indicator";
-import { outlineButtonClass } from "@/components/plugins/customers/ui";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 import type { BexioBulkSyncResult } from "./contracts";
@@ -48,9 +47,7 @@ export function BexioSyncAllButton({
   return (
     <section className="space-y-3" aria-label={labels.action} aria-busy={mutation.pending}>
       <p className="text-sm text-muted-foreground">{labels.description}</p>
-      <button
-        type="button"
-        className={outlineButtonClass}
+      <Button
         disabled={!canWrite || mutation.pending}
         onClick={() => {
           if (!canWrite) return;
@@ -62,7 +59,7 @@ export function BexioSyncAllButton({
       >
         <RefreshCwIcon className="size-4" aria-hidden="true" />
         {labels.action}
-      </button>
+      </Button>
       <div className="min-h-6 text-sm" aria-live="polite">
         {mutation.pending ? (
           labels.pending

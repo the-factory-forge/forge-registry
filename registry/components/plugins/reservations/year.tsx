@@ -1,8 +1,8 @@
 "use client";
-
 import { useMemo, useState } from "react";
 import { Temporal } from "temporal-polyfill";
 
+import { Button } from "@/components/buttons";
 import type { ReservationLabels } from "@/components/plugins/reservations/labels";
 import { localDate, reservationDayCounts } from "@/components/plugins/reservations/model";
 import type { ReservationAdminRecord } from "@/components/plugins/reservations/types";
@@ -87,8 +87,8 @@ export function ReservationYearView({
                     const count = counts.get(date) ?? 0;
                     return (
                       <td key={i} className="border-r border-b border-border p-0">
-                        <button
-                          type="button"
+                        <Button
+                          variant="plain"
                           data-date={date}
                           tabIndex={focused === date ? 0 : -1}
                           aria-current={today === date ? "date" : undefined}
@@ -143,7 +143,7 @@ export function ReservationYearView({
                           >
                             {count > 0 ? numberFormat.format(count) : ""}
                           </span>
-                        </button>
+                        </Button>
                       </td>
                     );
                   })}

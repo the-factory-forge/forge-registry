@@ -1,9 +1,9 @@
 "use client";
-
 import { Input } from "@base-ui/react/input";
 import { useId, useState, type FormEvent } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
+import { Button } from "@/components/buttons";
 import type { CustomersLabels } from "@/components/plugins/customers/labels";
 import type {
   Customer,
@@ -15,7 +15,6 @@ import {
   CustomerAvatar,
   Feedback,
   inputClass,
-  primaryButtonClass,
   useCustomerAction,
 } from "@/components/plugins/customers/ui";
 import { customerDisplayName, customerFormValues } from "@/components/plugins/customers/utils";
@@ -229,9 +228,9 @@ function CustomerFormContent({
               onClick={(event) => deletion.open(customer.id, event.currentTarget)}
             />
           )}
-          <button type="submit" disabled={pending} className={cn(primaryButtonClass, "ml-auto")}>
+          <Button variant="primary" type="submit" disabled={pending} className="ml-auto">
             {pending ? labels.pending : creating ? labels.create : labels.save}
-          </button>
+          </Button>
         </div>
       )}
       <Feedback feedback={action.feedback} />

@@ -4,6 +4,7 @@ import { XIcon, PencilIcon, SendHorizontalIcon, Trash2Icon } from "lucide-react"
 import { useId, useState } from "react";
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
+import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { NativeSelect } from "@/components/native-select";
 import {
@@ -26,14 +27,7 @@ import {
   type UpdateEmployee,
   type VerificationResult,
 } from "@/components/plugins/employees/schema";
-import {
-  buttonClass,
-  iconButtonClass,
-  primaryButtonClass,
-  outlineButtonClass,
-  inputClass,
-  dialogClass,
-} from "@/components/plugins/employees/styles";
+import { iconButtonClass, inputClass, dialogClass } from "@/components/plugins/employees/styles";
 import { StatusToggle } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
@@ -130,41 +124,36 @@ function EmployeeActionsContent({
   const actions = (
     <div className={cn("flex flex-col items-end gap-1", className)}>
       <div className={tableActionsClass}>
-        <IconTooltip label={`${emailAction} ${employee.name}`}>
-          <button
-            type="button"
-            className={iconButtonClass}
-
-            disabled={
-              disabled ||
-              pending ||
-              employee.banned ||
-              (!employee.mustChangePassword && employee.emailVerified)
-            }
-            aria-label={`${emailAction} ${employee.name}`}
-            onClick={() =>
-              void run(
-                "send",
-                () => onSendVerification(employee.id),
-                ({ status }) => {
-                  if (status === "unavailable") {
-                    setFeedback({ error: true, message: labels.emailUnavailable });
-                  } else {
-                    notify(
-                      status === "verified"
-                        ? labels.verified
-                        : employee.mustChangePassword
-                          ? labels.invitationSent
-                          : labels.emailSent,
-                    );
-                  }
-                },
-              )
-            }
-          >
-            <SendHorizontalIcon aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton
+          disabled={
+            disabled ||
+            pending ||
+            employee.banned ||
+            (!employee.mustChangePassword && employee.emailVerified)
+          }
+          label={`${emailAction} ${employee.name}`}
+          onClick={() =>
+            void run(
+              "send",
+              () => onSendVerification(employee.id),
+              ({ status }) => {
+                if (status === "unavailable") {
+                  setFeedback({ error: true, message: labels.emailUnavailable });
+                } else {
+                  notify(
+                    status === "verified"
+                      ? labels.verified
+                      : employee.mustChangePassword
+                        ? labels.invitationSent
+                        : labels.emailSent,
+                  );
+                }
+              },
+            )
+          }
+        >
+          <SendHorizontalIcon aria-hidden="true" />
+        </IconButton>
         <Dialog.Root
           open={editing}
           onOpenChange={(open) => {
@@ -303,21 +292,12 @@ function EmployeeActionsContent({
                   data-dialog-footer
                   className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-3 bg-background px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80"
                 >
-                  <button
-                    type="button"
-                    className={outlineButtonClass}
-                    disabled={pending}
-                    onClick={() => setEditing(false)}
-                  >
+                  <Button disabled={pending} onClick={() => setEditing(false)}>
                     {labels.cancel}
-                  </button>
-                  <button
-                    type="submit"
-                    className={primaryButtonClass}
-                    disabled={disabled || pending}
-                  >
+                  </Button>
+                  <Button variant="primary" type="submit" disabled={disabled || pending}>
                     {pending ? labels.saving : labels.saveChanges}
-                  </button>
+                  </Button>
                 </div>
               </form>
             </Dialog.Popup>
@@ -343,10 +323,7 @@ function EmployeeActionsContent({
             <IconTooltip label={`${labels.delete} ${employee.name}`}>
               <Dialog.Trigger
                 disabled={disabled || pending || isSelf}
-                className={cn(
-                  iconButtonClass,
-                  "bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30",
-                )}
+                className={buttonStyles("destructive", "icon")}
                 aria-label={`${labels.delete} ${employee.name}`}
               >
                 <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -387,20 +364,11 @@ function EmployeeActionsContent({
                   data-dialog-footer
                   className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-3 bg-background px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80"
                 >
-                  <button
-                    type="button"
-                    className={outlineButtonClass}
-                    disabled={pending}
-                    onClick={() => setDeleting(false)}
-                  >
+                  <Button disabled={pending} onClick={() => setDeleting(false)}>
                     {labels.cancel}
-                  </button>
-                  <button
-                    type="button"
-                    className={cn(
-                      buttonClass,
-                      "bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30",
-                    )}
+                  </Button>
+                  <Button
+                    variant="destructive"
                     disabled={disabled || pending || isSelf}
                     onClick={() =>
                       void run(
@@ -411,7 +379,7 @@ function EmployeeActionsContent({
                     }
                   >
                     {pending ? labels.deleting : labels.delete}
-                  </button>
+                  </Button>
                 </div>
               </Dialog.Popup>
             </Dialog.Portal>

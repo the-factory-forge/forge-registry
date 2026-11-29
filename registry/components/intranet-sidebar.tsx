@@ -1,5 +1,4 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { Menu } from "@base-ui/react/menu";
 import {
@@ -12,6 +11,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 
+import { buttonStyles, Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { useAuthAction } from "@/components/plugins/auth/auth-controls";
@@ -182,7 +182,8 @@ export function IntranetSidebarToggle({
   const { id, isMobile, open, mobileOpen, toggle, triggerRef } = useIntranetSidebar();
   return (
     <IconTooltip label={label} disabled={!iconOnly}>
-      <button
+      <Button
+        variant="plain"
         type="button"
         data-sidebar="trigger"
         aria-label={label}
@@ -203,7 +204,7 @@ export function IntranetSidebarToggle({
         {...props}
       >
         {children ?? <PanelLeftIcon className="size-4" aria-hidden="true" />}
-      </button>
+      </Button>
     </IconTooltip>
   );
 }
@@ -325,7 +326,8 @@ export function IntranetSidebar({
           <Menu.Trigger
             aria-label={labels.userMenu}
             className={cn(
-              "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
+              buttonStyles("plain"),
+              "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               sidebarFocusClassName,
             )}
           >
@@ -413,7 +415,8 @@ export function IntranetSidebar({
                 <Dialog.Close
                   aria-label={labels.close}
                   className={cn(
-                    "absolute top-2 right-2 z-20 flex size-8 cursor-pointer items-center justify-center rounded-lg hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
+                    buttonStyles("plain"),
+                    "absolute top-2 right-2 z-20 flex size-8 items-center justify-center rounded-lg hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                     sidebarFocusClassName,
                   )}
                 >

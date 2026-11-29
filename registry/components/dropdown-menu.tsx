@@ -2,6 +2,7 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { ChevronRightIcon, CheckIcon } from "lucide-react";
 import * as React from "react";
 
+import { buttonStyles } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
@@ -17,10 +18,7 @@ function DropdownMenuTrigger({ className, ...props }: MenuPrimitive.Trigger.Prop
     <MenuPrimitive.Trigger
       data-slot="dropdown-menu-trigger"
       className={(state) =>
-        cn(
-          "cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
-          typeof className === "function" ? className(state) : className,
-        )
+        cn(buttonStyles("plain"), typeof className === "function" ? className(state) : className)
       }
       {...props}
     />

@@ -1,7 +1,7 @@
 import { SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { IconTooltip } from "@/components/icon-tooltip";
+import { IconButton } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 
 export function PreviewControls({
@@ -26,23 +26,21 @@ export function PreviewControls({
         <h2 hidden={!open} className="me-auto text-base font-semibold">
           Preview controls
         </h2>
-        <IconTooltip label="Settings">
-          <button
-            type="button"
-            aria-label="Settings"
-            aria-expanded={open}
-            aria-controls="factory-showroom-controls"
-            onClick={onToggle}
-            className={cn(
-              "inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-              open
-                ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
-                : "border-border bg-background text-foreground hover:bg-primary/5 hover:text-primary",
-            )}
-          >
-            <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton
+          variant="plain"
+          label="Settings"
+          aria-expanded={open}
+          aria-controls="factory-showroom-controls"
+          onClick={onToggle}
+          className={cn(
+            "inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            open
+              ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
+              : "border-border bg-background text-foreground hover:bg-primary/5 hover:text-primary",
+          )}
+        >
+          <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
+        </IconButton>
       </div>
       <div id="factory-showroom-controls" hidden={!open}>
         <p className="mt-1 mb-6 leading-relaxed text-muted-foreground">Adjust this example.</p>

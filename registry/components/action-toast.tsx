@@ -1,9 +1,9 @@
 "use client";
-
 import { Toast } from "@base-ui/react/toast";
 import { CircleAlertIcon, CircleCheckIcon, InfoIcon, LoaderCircleIcon, XIcon } from "lucide-react";
 import { createContext, useContext, type ReactNode } from "react";
 
+import { buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
 
@@ -20,8 +20,7 @@ export interface ActionToastData {
   closeLabel?: string;
 }
 
-export const actionToastButtonClass =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors md:min-h-8 text-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed";
+export const actionToastButtonClass = buttonStyles("secondary");
 
 export interface ActionToastFooterProps {
   status?: ReactNode;

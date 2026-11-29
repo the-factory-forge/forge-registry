@@ -1,5 +1,4 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { Menu as Dropdown } from "@base-ui/react/menu";
 import { Tabs } from "@base-ui/react/tabs";
@@ -40,6 +39,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
+import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link as DefaultLink, type LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
@@ -64,7 +64,6 @@ import {
   iconButton,
   MenuConfirmation,
   outlineButton,
-  primary,
 } from "@/components/plugins/menus/ui";
 import { moveMenuEntry, useMenuDrag } from "@/components/plugins/menus/use-menu-drag";
 import { StatusToggle } from "@/components/status-toggle";
@@ -265,14 +264,10 @@ function WorkspaceContent(props: MenuWorkspaceProps) {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="font-serif text-3xl font-semibold">{copy("Menus")}</h1>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={primary}
-              onClick={() => setCreating((value) => !value)}
-            >
+            <Button variant="primary" onClick={() => setCreating((value) => !value)}>
               <PlusIcon aria-hidden="true" />
               {copy("Menu")}
-            </button>
+            </Button>
             <Link href={labelsHref} className={outlineButton}>
               <TagIcon aria-hidden="true" />
               {copy("Allergens and preferences")}
@@ -293,16 +288,14 @@ function WorkspaceContent(props: MenuWorkspaceProps) {
         {(menus.isError || categories.isError) && (
           <div role="alert">
             <p>{copy("Could not load menus.")}</p>
-            <button
-              type="button"
-              className={outlineButton}
+            <Button
               onClick={() => {
                 void menus.refetch();
                 void categories.refetch();
               }}
             >
               {copy("Retry")}
-            </button>
+            </Button>
           </div>
         )}
         {(menus.isPending || categories.isPending) && (
@@ -339,9 +332,7 @@ function WorkspaceContent(props: MenuWorkspaceProps) {
             {dishes.isPending ? (
               <output>{copy("Loading dishes…")}</output>
             ) : dishes.isError ? (
-              <button className={outlineButton} onClick={() => void dishes.refetch()}>
-                {copy("Retry")}
-              </button>
+              <Button onClick={() => void dishes.refetch()}>{copy("Retry")}</Button>
             ) : (
               <ul className="divide-y divide-border">
                 {unassigned.map((category) => {
@@ -369,18 +360,13 @@ function WorkspaceContent(props: MenuWorkspaceProps) {
                             {members.length} {copy("dishes")}
                           </span>
                         ))}
-                      <IconTooltip
+                      <IconButton
+                        className="text-destructive hover:text-destructive"
                         label={`${copy("Delete category")} · ${categoryName(category, locale, baseLocale)}`}
+                        onClick={() => setDeletingCategory(category)}
                       >
-                        <button
-                          type="button"
-                          className={cn(iconButton, "text-destructive hover:text-destructive")}
-                          aria-label={`${copy("Delete category")} · ${categoryName(category, locale, baseLocale)}`}
-                          onClick={() => setDeletingCategory(category)}
-                        >
-                          <Trash2Icon aria-hidden="true" />
-                        </button>
-                      </IconTooltip>
+                        <Trash2Icon aria-hidden="true" />
+                      </IconButton>
                     </li>
                   );
                 })}
@@ -464,14 +450,12 @@ function DeleteCategoryDialog({
     >
       {snapshot.isFetching && <output className="block text-sm">{copy("Loading dishes…")}</output>}
       {(snapshot.isError || mutation.error) && (
-        <button
-          type="button"
-          className={outlineButton}
+        <Button
           disabled={mutation.pending || snapshot.isFetching}
           onClick={() => void snapshot.refetch()}
         >
           {copy("Refresh")}
-        </button>
+        </Button>
       )}
       {count > 0 && (
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
@@ -550,9 +534,7 @@ function UnassignedDishes({ categories }: { categories: MenuCategory[] }) {
           {items.isError ? (
             <div role="alert" className="space-y-2">
               <p>{copy("Could not load the dishes.")}</p>
-              <button className={outlineButton} onClick={() => void items.refetch()}>
-                {copy("Retry")}
-              </button>
+              <Button onClick={() => void items.refetch()}>{copy("Retry")}</Button>
             </div>
           ) : items.isPending ? (
             <output>{copy("Loading dishes…")}</output>
@@ -602,25 +584,18 @@ function UnassignedDish({ dish, categories }: { dish: MenuItem; categories: Menu
             <ChevronRightIcon aria-hidden="true" />
           </Link>
         ) : (
-          <button
-            type="button"
-            className={outlineButton}
-            onClick={() => setAction({ kind: "assign", dish: structuredClone(dish) })}
-          >
+          <Button onClick={() => setAction({ kind: "assign", dish: structuredClone(dish) })}>
             {copy("Choose a category")}
             <ChevronRightIcon aria-hidden="true" />
-          </button>
+          </Button>
         )}
-        <IconTooltip label={`${copy("Delete dish")} · ${name}`}>
-          <button
-            type="button"
-            className={cn(iconButton, "text-destructive hover:text-destructive")}
-            aria-label={`${copy("Delete dish")} · ${name}`}
-            onClick={() => setAction({ kind: "delete", dish: structuredClone(dish) })}
-          >
-            <Trash2Icon aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton
+          className="text-destructive hover:text-destructive"
+          label={`${copy("Delete dish")} · ${name}`}
+          onClick={() => setAction({ kind: "delete", dish: structuredClone(dish) })}
+        >
+          <Trash2Icon aria-hidden="true" />
+        </IconButton>
       </div>
       {action && (
         <MenuConfirmation
@@ -769,7 +744,10 @@ function MenuLanguageTabs({
             value={code}
             type="button"
             disabled={disabled}
-            className="min-h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed data-[active]:border-primary data-[active]:text-foreground"
+            className={cn(
+              buttonStyles("plain"),
+              "min-h-11 shrink-0 border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring data-[active]:border-primary data-[active]:text-foreground",
+            )}
           >
             {name}
           </Tabs.Tab>
@@ -1018,12 +996,12 @@ function MenuSettings({
       )}
       {!inDialog && (
         <div className="flex flex-wrap gap-2 sm:col-span-2">
-          <button className={primary} disabled={pending}>
+          <Button variant="primary" type="submit" disabled={pending}>
             {pending ? copy("Saving…") : copy("Save")}
-          </button>
-          <button type="button" className={outlineButton} disabled={pending} onClick={onCancel}>
+          </Button>
+          <Button disabled={pending} onClick={onCancel}>
             {copy("Cancel")}
-          </button>
+          </Button>
         </div>
       )}
     </form>
@@ -1127,12 +1105,12 @@ function CategoryForm({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button className={primary} disabled={pending}>
+        <Button variant="primary" type="submit" disabled={pending}>
           {copy("Save")}
-        </button>
-        <button type="button" className={outlineButton} disabled={pending} onClick={onCancel}>
+        </Button>
+        <Button disabled={pending} onClick={onCancel}>
           {copy("Cancel")}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -1317,15 +1295,14 @@ function MenuWorkspaceSection({
             {copy("Preview")}
           </Link>
           <IconTooltip label={copy("Settings")} disabled={settingsLabelVisible}>
-            <button
-              className={outlineButton}
+            <Button
               disabled={!hydrated || pending}
               onClick={() => setSettings((value) => !value)}
               aria-expanded={settingsOpen}
             >
               <SettingsIcon aria-hidden="true" className="size-4" />
               <span className="sr-only sm:not-sr-only">{copy("Settings")}</span>
-            </button>
+            </Button>
           </IconTooltip>
           {menu.kind !== "weekly" && (
             <Actions label={copy("+ Category")}>
@@ -1414,14 +1391,14 @@ function MenuWorkspaceSection({
                 errorMessage={copy("Could not delete this menu.")}
                 onDelete={() => client.removeCard(menu.id, menu.version)}
               />
-              <button
+              <Button
+                variant="primary"
                 type="submit"
                 form={settingsFormId}
-                className={primary}
                 disabled={settingsPending}
               >
                 {settingsPending ? copy("Saving…") : copy("Save")}
-              </button>
+              </Button>
             </div>
           </Dialog.Popup>
         </Dialog.Portal>
@@ -1488,20 +1465,16 @@ function MenuWorkspaceSection({
                 ))}
             </NativeSelect>
           </label>
-          <button className={primary} disabled={pending || !existing}>
+          <Button variant="primary" type="submit" disabled={pending || !existing}>
             {copy("Add")}
-          </button>
-          <button type="button" className={outlineButton} onClick={() => setAdding(null)}>
-            {copy("Cancel")}
-          </button>
+          </Button>
+          <Button onClick={() => setAdding(null)}>{copy("Cancel")}</Button>
         </form>
       )}
       {items.isError && (
         <div role="alert" className="space-y-2">
           <p>{copy("Could not load the dishes.")}</p>
-          <button className={outlineButton} onClick={() => void items.refetch()}>
-            {copy("Retry")}
-          </button>
+          <Button onClick={() => void items.refetch()}>{copy("Retry")}</Button>
         </div>
       )}
       {menu.categoryIds.length === 0 && (
@@ -1546,15 +1519,17 @@ function MenuWorkspaceSection({
                 className="rounded-xl border border-border bg-card p-4 text-card-foreground sm:p-5"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    className={cn(iconButton, "cursor-grab touch-none active:cursor-grabbing")}
+                  <Button
+                    size="icon"
+                    className="cursor-grab touch-none active:cursor-grabbing"
                     aria-label={`${copy("Move category")} ${categoryName(category, locale, baseLocale)}`}
                     disabled={pending || searching}
                     {...drag.handle("category", id)}
                   >
                     <GripVerticalIcon aria-hidden="true" className="size-4" />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="plain"
                     className={cn(buttonForCategory, "min-w-[calc(100%-3rem)] flex-1 sm:min-w-0")}
                     aria-expanded={!collapsed.includes(id)}
                     onClick={() =>
@@ -1578,7 +1553,7 @@ function MenuWorkspaceSection({
                         {items.data ? dishes.length : "…"}
                       </span>
                     </span>
-                  </button>
+                  </Button>
                   {shared && (
                     <details className="relative">
                       <summary className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-md bg-muted px-2 text-xs">
@@ -1669,16 +1644,16 @@ function MenuWorkspaceSection({
                     <p className="my-4 rounded-lg bg-muted p-3 text-sm">
                       {copy("Changes apply to")}{" "}
                       {uses.map((value) => rootName(value, locale, baseLocale)).join(", ")}.{" "}
-                      <button
-                        type="button"
+                      <Button
+                        variant="link"
                         onClick={() => {
                           setEditing(undefined);
                           setSharedCategory(undefined);
                         }}
-                        className="cursor-pointer underline underline-offset-4"
+                        className="underline underline-offset-4"
                       >
                         {copy("Finish editing shared content")}
-                      </button>
+                      </Button>
                     </p>
                   )}
                   {editing === id && (
@@ -1718,30 +1693,26 @@ function MenuWorkspaceSection({
                                 : "pointer-events-none absolute opacity-0"),
                           )}
                         >
-                          <button
-                            className={cn(
-                              iconButton,
-                              "cursor-grab touch-none active:cursor-grabbing",
-                            )}
+                          <Button
+                            size="icon"
+                            className="cursor-grab touch-none active:cursor-grabbing"
                             disabled={locked || pending || searching}
                             aria-label={`${copy("Move")} ${localized(dish.translations, locale, baseLocale).name}`}
                             {...drag.handle("dish", dish.id)}
                           >
                             <GripVerticalIcon aria-hidden="true" className="size-4" />
-                          </button>
+                          </Button>
                           <span className="min-w-24 flex-1 wrap-anywhere">
                             {localized(dish.translations, locale, baseLocale).name}
                           </span>
                           <span className="ml-auto text-sm tabular-nums">
                             {dish.priceMinor === null ? "" : money(dish.priceMinor)}
                           </span>
-                          <button
-                            type="button"
+                          <Button
                             aria-label={`${copy("Dish visibility")} · ${localized(dish.translations, locale, baseLocale).name}`}
                             aria-pressed={dish.visible}
                             disabled={!hydrated || locked || pending}
                             className={cn(
-                              outlineButton,
                               "min-h-8 gap-1.5 px-2 text-xs [&_svg]:size-3.5",
                               dish.visible &&
                                 "border-status-success-foreground/30 bg-status-success text-status-success-foreground hover:bg-status-success/65 hover:text-status-success-foreground",
@@ -1761,7 +1732,7 @@ function MenuWorkspaceSection({
                               <EyeOffIcon aria-hidden="true" />
                             )}
                             {dish.visible ? copy("Shown") : copy("Not shown")}
-                          </button>
+                          </Button>
                           <Actions
                             label={`${copy("Dish actions")} ${localized(dish.translations, locale, baseLocale).name}`}
                             icon
@@ -1865,13 +1836,9 @@ function MenuWorkspaceSection({
                       <p className="text-muted-foreground">
                         {copy("Shared content. Changes apply everywhere it is used.")}
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => setSharedCategory(id)}
-                        className={outlineButton}
-                      >
+                      <Button onClick={() => setSharedCategory(id)}>
                         {copy("Edit shared category")}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -1906,8 +1873,7 @@ function MenuWorkspaceSection({
         )}
       {menu.kind === "weekly" && (
         <div className="mt-5 space-y-2">
-          <button
-            className={outlineButton}
+          <Button
             disabled={pending}
             onClick={() =>
               void run(async () => {
@@ -1918,7 +1884,7 @@ function MenuWorkspaceSection({
             }
           >
             {copy("Create next week’s menu")}
-          </button>
+          </Button>
           <p className="text-xs text-muted-foreground">
             {copy("Copies the structure without dishes. The new menu stays unpublished.")}
           </p>

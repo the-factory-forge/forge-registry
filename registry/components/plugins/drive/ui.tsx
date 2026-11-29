@@ -1,5 +1,4 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
 import { XIcon, FolderIcon, FolderOpenIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
@@ -15,11 +14,8 @@ import {
   type RefObject,
 } from "react";
 
-import {
-  ActionToastFooter,
-  actionToastButtonClass,
-  type ActionToastData,
-} from "@/components/action-toast";
+import { ActionToastFooter, type ActionToastData } from "@/components/action-toast";
+import { Button, buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
 import type { DriveLabels } from "@/components/plugins/drive/labels";
@@ -34,21 +30,13 @@ import { useDriveDeletion } from "@/components/plugins/drive/use-deletion";
 import type { useUploads } from "@/components/plugins/drive/use-uploads";
 import { errorCode, validName } from "@/components/plugins/drive/utils";
 import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
 import { useActionLifetime } from "@/components/utils/use-optimistic-action";
 
-export const buttonClass =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors md:min-h-8 text-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed";
-export const primaryClass = cn(
-  buttonClass,
-  "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
-);
-export const outlineButtonClass = cn(buttonClass, "border border-border");
-export const iconButtonClass = cn(
-  buttonClass,
-  "size-10 min-h-10 shrink-0 border border-border bg-background p-0 md:size-8 md:min-h-8",
-);
+export const buttonClass = buttonStyles("secondary");
+export const primaryClass = buttonStyles("primary");
+export const outlineButtonClass = buttonStyles("outline");
+export const iconButtonClass = buttonStyles("outline", "icon");
 export const inputClass =
   "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-invalid:ring-2 aria-invalid:ring-destructive md:text-sm";
 export const cardClass = "rounded-xl border border-border bg-card p-6 text-card-foreground";
@@ -219,32 +207,26 @@ export function DriveToasts({
                   actions={
                     <>
                       {upload.canRetry && (
-                        <button
-                          className={cn(
-                            actionToastButtonClass,
-                            upload.state === "cancelFailed" && destructiveActionClass,
-                          )}
+                        <Button
+                          variant={upload.state === "cancelFailed" ? "destructive" : "secondary"}
                           onClick={() => currentQueue.current.retry(upload.id)}
                         >
                           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
                           {labels.retry}
-                        </button>
+                        </Button>
                       )}
                       {upload.canCancel && (
-                        <button
-                          className={cn(actionToastButtonClass, destructiveActionClass)}
+                        <Button
+                          variant="destructive"
                           onClick={() => currentQueue.current.cancel(upload.id)}
                         >
                           {labels.cancel}
-                        </button>
+                        </Button>
                       )}
                       {upload.canDismiss && (
-                        <button
-                          className={actionToastButtonClass}
-                          onClick={() => dismiss(upload.id)}
-                        >
+                        <Button variant="secondary" onClick={() => dismiss(upload.id)}>
                           {labels.dismiss}
-                        </button>
+                        </Button>
                       )}
                     </>
                   }
@@ -335,13 +317,12 @@ export function DriveTitle({
       aria-busy={pending}
     >
       {onRename ? (
-        <button
+        <Button
+          variant="secondary"
           ref={trigger}
-          type="button"
           disabled={disabled}
           aria-label={`${labels.rename}: ${name}`}
           className={cn(
-            buttonClass,
             "max-w-full justify-start px-0 text-left text-base wrap-anywhere",
             editing && "invisible",
           )}
@@ -351,7 +332,7 @@ export function DriveTitle({
           }}
         >
           {name}
-        </button>
+        </Button>
       ) : (
         <span className="inline-flex min-h-10 items-center wrap-anywhere md:min-h-8">{name}</span>
       )}
@@ -515,10 +496,9 @@ export function EntryDialog({
         <IconTooltip label={entry ? (deleting ? labels.delete : labels.rename) : undefined}>
           <Dialog.Trigger
             disabled={disabled}
-            className={cn(
-              entry ? iconButtonClass : buttonClass,
-              deleting &&
-                "bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30",
+            className={buttonStyles(
+              deleting ? "destructive" : entry ? "outline" : "secondary",
+              entry ? "icon" : "default",
             )}
             aria-label={deleting ? labels.delete : entry ? labels.rename : labels.newFolder}
           >
@@ -614,13 +594,9 @@ export function EntryDialog({
               <Dialog.Close className={outlineButtonClass} disabled={pending}>
                 {labels.cancel}
               </Dialog.Close>
-              <button
+              <Button
+                variant={deleting ? "destructive" : "primary"}
                 type="submit"
-                className={cn(
-                  primaryClass,
-                  deleting &&
-                    "bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30",
-                )}
                 disabled={pending || disabled}
               >
                 {pending && !deleting
@@ -634,7 +610,7 @@ export function EntryDialog({
                       : entry || space
                         ? labels.save
                         : labels.create}
-              </button>
+              </Button>
             </div>
           </form>
         </Dialog.Popup>

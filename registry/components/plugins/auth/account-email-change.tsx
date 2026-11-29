@@ -1,13 +1,8 @@
 "use client";
-
 import { useId, useRef, useState } from "react";
 
-import {
-  accountCardClass,
-  accountInputClass,
-  accountButtonClass,
-  accountPrimaryClass,
-} from "@/components/plugins/auth/account-styles";
+import { Button } from "@/components/buttons";
+import { accountCardClass, accountInputClass } from "@/components/plugins/auth/account-styles";
 import { useHydrated } from "@/components/plugins/auth/auth-controls";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
@@ -103,7 +98,8 @@ export function AccountEmailChange({
         )}
         {status === "sent" && <output className="col-start-1 row-start-1">{labels.sent}</output>}
       </div>
-      <button
+      <Button
+        variant="primary"
         type="submit"
         disabled={
           !hydrated ||
@@ -111,10 +107,10 @@ export function AccountEmailChange({
           !value.trim() ||
           value.trim().toLowerCase() === email.toLowerCase()
         }
-        className={cn(accountButtonClass, accountPrimaryClass, "justify-self-start")}
+        className={"justify-self-start md:min-h-10"}
       >
         {status === "pending" ? labels.sending : labels.submit}
-      </button>
+      </Button>
     </form>
   );
 }

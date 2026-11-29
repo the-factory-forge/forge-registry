@@ -3,7 +3,6 @@ import {
   DownloadIcon,
   EyeIcon,
   MailIcon,
-  PanelRightIcon,
   Trash2Icon,
   SendIcon,
   ThumbsDownIcon,
@@ -12,8 +11,11 @@ import {
 import { useId, useState, type ComponentType, type ReactNode } from "react";
 
 import { BackLink } from "@/components/back-link";
-import { IconTooltip } from "@/components/icon-tooltip";
-import { ContentSidebarLayout } from "@/components/layouts/content-sidebar-layout";
+import { Button, IconButton } from "@/components/buttons";
+import {
+  ContentSidebarLayout,
+  ContentSidebarToggle,
+} from "@/components/layouts/content-sidebar-layout";
 import { Link, type LinkProps } from "@/components/link";
 import { Feedback, StatusBadge, useCustomerAction } from "@/components/plugins/customers/ui";
 import {
@@ -49,12 +51,7 @@ import {
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { cn } from "@/components/utils/cn";
 import { destructiveActionClass } from "@/components/utils/destructive-action";
-import {
-  buttonClass,
-  iconButtonClass,
-  outlineButtonClass,
-  primaryClass,
-} from "@/components/utils/table-controls";
+import { buttonClass } from "@/components/utils/table-controls";
 import {
   tableActionCellClass,
   tablePanelClass,
@@ -70,7 +67,6 @@ const sidebarHeadingClass =
 const sidebarControlsClass = "flex flex-wrap gap-1 @min-[64rem]/content-sidebar:flex-col";
 const sidebarButtonClass = cn(buttonClass, "justify-start text-start");
 
-const rowButtonClass = cn(iconButtonClass, "border-0 bg-transparent md:size-7 md:min-h-7");
 const rowControlClass =
   "group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:hover)]:opacity-0 print:hidden";
 
@@ -283,32 +279,12 @@ function OfferDetailContent({
                   open && "@min-[64rem]/offer-detail:ms-4 @min-[64rem]/offer-detail:w-[22rem]",
                 )}
               >
-                <IconTooltip label={l.actions} disabled={open}>
-                  <button
-                    type="button"
-                    aria-label={l.actions}
-                    aria-expanded={open}
-                    aria-controls={open ? sidebarId : undefined}
-                    className={cn(
-                      open ? cn(primaryClass, "border border-primary") : outlineButtonClass,
-                      "gap-0 px-2.75 md:px-1.75",
-                    )}
-                    onClick={() => setOpen(!open)}
-                  >
-                    <PanelRightIcon className="shrink-0" aria-hidden="true" />
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "grid motion-safe:transition-[grid-template-columns] motion-safe:duration-150",
-                        open ? "grid-cols-[1fr] ease-out" : "grid-cols-[0fr] ease-in",
-                      )}
-                    >
-                      <span className="min-w-0 overflow-hidden whitespace-nowrap">
-                        <span className="ps-2">{l.actions}</span>
-                      </span>
-                    </span>
-                  </button>
-                </IconTooltip>
+                <ContentSidebarToggle
+                  label={l.actions}
+                  open={open}
+                  onOpenChange={setOpen}
+                  aria-controls={open ? sidebarId : undefined}
+                />
               </div>
             )}
           </header>
@@ -341,15 +317,15 @@ function OfferDetailContent({
                   </header>
                   <div className={sidebarControlsClass}>
                     {issue && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="primary"
                         disabled={pending || !!draft || !content.lines.length}
-                        className={cn(primaryClass, "justify-start text-start")}
+                        className="justify-start text-start"
                         onClick={() => void action.run(() => issue(offer.version), l.updated)}
                       >
                         <SendIcon aria-hidden="true" />
                         {offer.issued ? l.reissue : l.issue}
-                      </button>
+                      </Button>
                     )}
                     {decide &&
                       (
@@ -358,10 +334,10 @@ function OfferDetailContent({
                           ["declined", l.decline, ThumbsDownIcon],
                         ] as const
                       ).map(([decision, label, Icon]) => (
-                        <button
+                        <Button
+                          variant="secondary"
                           key={decision}
-                          type="button"
-                          className={sidebarButtonClass}
+                          className="justify-start text-start"
                           disabled={pending || !!draft}
                           onClick={() =>
                             void action.run(() => decide(offer.version, decision), l.updated)
@@ -369,7 +345,7 @@ function OfferDetailContent({
                         >
                           <Icon aria-hidden="true" />
                           {label}
-                        </button>
+                        </Button>
                       ))}
                   </div>
                 </div>
@@ -409,15 +385,15 @@ function OfferDetailContent({
                     {(onSend || sent) && (
                       <div className="flex flex-wrap items-center gap-1">
                         {onSend ? (
-                          <button
-                            type="button"
-                            className={cn(sidebarButtonClass, !sent && "grow")}
+                          <Button
+                            variant="secondary"
+                            className={cn("justify-start text-start", !sent && "grow")}
                             disabled={pending || !!draft || sent}
                             onClick={() => void action.run(() => onSend(issued.token), l.sent)}
                           >
                             <MailIcon aria-hidden="true" />
                             {l.send}
-                          </button>
+                          </Button>
                         ) : (
                           <span className="px-3 py-2 text-sm">{l.emailStatus}</span>
                         )}
@@ -448,24 +424,22 @@ function OfferDetailContent({
         <section aria-labelledby={titleId} className={tablePanelClass + " space-y-5"}>
           {offer.issued && offer.draft && (
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant={reviewingDraft ? "primary" : "outline"}
                 disabled={pending || !!draft}
                 aria-pressed={reviewingDraft}
-                className={reviewingDraft ? primaryClass : outlineButtonClass}
                 onClick={() => setShowIssued(false)}
               >
                 {l.draft}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant={reviewingDraft ? "outline" : "primary"}
                 disabled={pending || !!draft}
                 aria-pressed={!reviewingDraft}
-                className={reviewingDraft ? outlineButtonClass : primaryClass}
                 onClick={() => setShowIssued(true)}
               >
                 {l.issued}
-              </button>
+              </Button>
             </div>
           )}
           <div className="hidden print:block">
@@ -543,19 +517,17 @@ function OfferDetailContent({
                 </td>
                 {canEdit && (
                   <td className={cn(tableActionCellClass, "py-0 print:hidden")}>
-                    <IconTooltip label={l.remove}>
-                      <button
-                        type="button"
-                        aria-label={l.remove}
-                        className={cn(rowButtonClass, destructiveActionClass, rowControlClass)}
-                        disabled={!editable}
-                        onClick={() =>
-                          updateLines((lines) => lines.filter((item) => item.key !== line.key))
-                        }
-                      >
-                        <Trash2Icon aria-hidden="true" />
-                      </button>
-                    </IconTooltip>
+                    <IconButton
+                      variant="destructive"
+                      label={l.remove}
+                      className={cn("border-0 md:size-7", rowControlClass)}
+                      disabled={!editable}
+                      onClick={() =>
+                        updateLines((lines) => lines.filter((item) => item.key !== line.key))
+                      }
+                    >
+                      <Trash2Icon aria-hidden="true" />
+                    </IconButton>
                   </td>
                 )}
               </tr>
@@ -589,9 +561,7 @@ function OfferDetailContent({
           )}
           {draft && (
             <div className="flex flex-wrap justify-end gap-2 print:hidden">
-              <button
-                type="button"
-                className={outlineButtonClass}
+              <Button
                 disabled={pending}
                 onClick={() => {
                   setDraft(null);
@@ -599,10 +569,10 @@ function OfferDetailContent({
                 }}
               >
                 {l.cancel}
-              </button>
-              <button type="button" className={primaryClass} disabled={pending} onClick={save}>
+              </Button>
+              <Button variant="primary" disabled={pending} onClick={save}>
                 {l.save}
-              </button>
+              </Button>
             </div>
           )}
         </section>

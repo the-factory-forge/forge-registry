@@ -1,5 +1,4 @@
 "use client";
-
 import { useLocation } from "@tanstack/react-router";
 import {
   createContext,
@@ -12,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { Button } from "@/components/buttons";
 import { NativeSelect } from "@/components/native-select";
 import type { Customer } from "@/components/plugins/customers";
 import {
@@ -244,8 +244,8 @@ export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
               />
               Drive integration
             </label>
-            <button
-              type="button"
+            <Button
+              variant="link"
               className="underline"
               onClick={() => {
                 state.driveMock.failUpload();
@@ -253,9 +253,9 @@ export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
               }}
             >
               Fail next upload
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="link"
               className="underline"
               onClick={() => {
                 state.driveMock.failDeletion();
@@ -263,7 +263,7 @@ export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
               }}
             >
               Interrupt next deletion
-            </button>
+            </Button>
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"

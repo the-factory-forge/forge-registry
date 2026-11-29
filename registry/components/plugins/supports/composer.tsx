@@ -1,10 +1,9 @@
 "use client";
-
 import { XIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { useActionToast } from "@/components/action-toast";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { Button, IconButton } from "@/components/buttons";
 import { NativeSelect } from "@/components/native-select";
 import type { SupportsLabels } from "@/components/plugins/supports/labels";
 import {
@@ -20,13 +19,7 @@ import type {
   SupportTicket,
   SupportType,
 } from "@/components/plugins/supports/types";
-import {
-  buttonClass,
-  primaryClass,
-  inputClass,
-  SupportPrioritySelect,
-  supportError,
-} from "@/components/plugins/supports/ui";
+import { inputClass, SupportPrioritySelect, supportError } from "@/components/plugins/supports/ui";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { editorActionsClass } from "@/components/utils/editor-form";
@@ -291,19 +284,13 @@ export function SupportComposer({
                     className="aspect-[4/3] w-full rounded-md border border-border object-contain"
                   />
                   <span className="block text-xs break-words">{entry.file.name}</span>
-                  <IconTooltip label={`${labels.remove}: ${entry.file.name}`}>
-                    <button
-                      className={cn(
-                        buttonClass,
-                        "absolute top-1 right-1 size-8 bg-background p-0 enabled:text-destructive enabled:hover:text-destructive",
-                      )}
-                      type="button"
-                      aria-label={`${labels.remove}: ${entry.file.name}`}
-                      onClick={() => void remove(entry)}
-                    >
-                      <XIcon aria-hidden="true" className="size-4" />
-                    </button>
-                  </IconTooltip>
+                  <IconButton
+                    className="absolute top-1 right-1 size-8 bg-background p-0 enabled:text-destructive enabled:hover:text-destructive"
+                    label={`${labels.remove}: ${entry.file.name}`}
+                    onClick={() => void remove(entry)}
+                  >
+                    <XIcon aria-hidden="true" className="size-4" />
+                  </IconButton>
                 </li>
               ))}
             </ul>
@@ -317,18 +304,13 @@ export function SupportComposer({
         <div className={cn("flex flex-wrap justify-end gap-2", ticketId && editorActionsClass)}>
           {actions}
           {onCancel && (
-            <button
-              type="button"
-              className={buttonClass}
-              disabled={mutation.pending}
-              onClick={onCancel}
-            >
+            <Button disabled={mutation.pending} onClick={onCancel}>
               {labels.cancel}
-            </button>
+            </Button>
           )}
-          <button type="submit" className={primaryClass} disabled={mutation.pending}>
+          <Button variant="primary" type="submit" disabled={mutation.pending}>
             {mutation.pending ? labels.saving : ticketId ? labels.post : labels.create}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

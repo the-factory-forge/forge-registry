@@ -1,8 +1,8 @@
 "use client";
-
 import { LeafIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentType } from "react";
 
+import { Button } from "@/components/buttons";
 import { Image, type ImageProps } from "@/components/image";
 import { ImageWithFallback } from "@/components/image-with-fallback";
 import { Link } from "@/components/link";
@@ -218,14 +218,13 @@ export function MenuPage({
                 ? labels.noFilterMatches
                 : `${labels.matchingItems}: ${count}`}
             </output>
-            <button
-              type="button"
+            <Button
               disabled={!hasFilters}
-              className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-lg border border-border px-3 text-sm font-medium outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-9 rounded-lg px-3 hover:text-accent-foreground"
               onClick={() => setSelected({ allergen: [], dietary: [] })}
             >
               {labels.clearFilters}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}

@@ -1,9 +1,9 @@
 "use client";
-
 import { ArrowLeftIcon, RefreshCwIcon } from "lucide-react";
 import { useCallback, useMemo, useRef, useState, type ComponentType } from "react";
 import { Temporal } from "temporal-polyfill";
 
+import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
@@ -26,9 +26,6 @@ import type {
 } from "@/components/plugins/reservations/types";
 import {
   buttonClass,
-  destructiveButtonClass,
-  iconButtonClass,
-  primaryClass,
   fieldClass,
   pageClass,
   panelClass,
@@ -73,25 +70,16 @@ export function ReservationBookingPage({
       <h1 className="font-serif text-3xl font-semibold">{labels.booking}</h1>
       <ErrorNotice error={data.error} labels={labels} />
       {data.error ? (
-        <IconTooltip label={labels.refresh}>
-          <button
-            type="button"
-            aria-label={labels.refresh}
-            className={iconButtonClass}
-            onClick={data.reload}
-          >
-            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton label={labels.refresh} onClick={data.reload}>
+          <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+        </IconButton>
       ) : !data.value ? (
         <output className="block">{labels.loading}</output>
       ) : receipt ? (
         <div className={cn(panelClass, "space-y-5")}>
           <output className="block">{labels.booked}</output>
           <ReservationSummary reservation={receipt} locale={locale} labels={labels} />
-          <button className={buttonClass} onClick={() => setReceipt(undefined)}>
-            {labels.another}
-          </button>
+          <Button onClick={() => setReceipt(undefined)}>{labels.another}</Button>
         </div>
       ) : !data.value.settings.publicBookingEnabled ? (
         <output className="block">{labels.unavailable}</output>
@@ -290,16 +278,9 @@ export function BookingForm({
             <div className={cn(panelClass, "space-y-4")}>
               <ErrorNotice error={slots.error} labels={labels} />
               {slots.error ? (
-                <IconTooltip label={labels.refresh}>
-                  <button
-                    aria-label={labels.refresh}
-                    type="button"
-                    className={iconButtonClass}
-                    onClick={slots.reload}
-                  >
-                    <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                  </button>
-                </IconTooltip>
+                <IconButton label={labels.refresh} onClick={slots.reload}>
+                  <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+                </IconButton>
               ) : !slots.value ? (
                 <output className="block">{labels.loading}</output>
               ) : (
@@ -368,18 +349,17 @@ export function BookingForm({
       </p>
       <div className="flex flex-wrap gap-3">
         {reviewing && (
-          <button
-            type="button"
-            className={cn(buttonClass, "hover:bg-primary/5 hover:text-primary")}
+          <Button
+            className="hover:bg-primary/5 hover:text-primary"
             disabled={action.busy}
             onClick={() => setReviewing(false)}
           >
             {labels.back}
-          </button>
+          </Button>
         )}
-        <button
+        <Button
+          variant="primary"
           type="submit"
-          className={primaryClass}
           disabled={
             !startsAt ||
             action.busy ||
@@ -387,7 +367,7 @@ export function BookingForm({
           }
         >
           {action.busy ? labels.saving : reviewing || staff ? labels.book : labels.review}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -460,16 +440,9 @@ export function ReservationManagePage({
       </div>
       <ErrorNotice error={data.error ?? action.error} labels={labels} />
       {data.error ? (
-        <IconTooltip label={labels.refresh}>
-          <button
-            type="button"
-            aria-label={labels.refresh}
-            className={iconButtonClass}
-            onClick={data.reload}
-          >
-            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton label={labels.refresh} onClick={data.reload}>
+          <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+        </IconButton>
       ) : !r ? (
         <output className="block">{labels.loading}</output>
       ) : (
@@ -477,20 +450,19 @@ export function ReservationManagePage({
           <ReservationSummary reservation={r} locale={locale} labels={labels} />
           {optimistic.value?.canChange ? (
             <div className="flex flex-wrap gap-3">
-              <button
-                className={buttonClass}
+              <Button
                 disabled={optimistic.pending || action.busy}
                 onClick={() => setDialog("move")}
               >
                 {labels.reschedule}
-              </button>
-              <button
-                className={destructiveButtonClass}
+              </Button>
+              <Button
+                variant="destructive"
                 disabled={optimistic.pending || action.busy}
                 onClick={() => setDialog("cancel")}
               >
                 {labels.cancel}
-              </button>
+              </Button>
             </div>
           ) : (
             (r.status === "pending" || r.status === "confirmed") && (
@@ -510,15 +482,11 @@ export function ReservationManagePage({
                 data-dialog-footer
                 className="sticky bottom-0 z-10 -mx-6 flex flex-wrap gap-3 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
               >
-                <button
-                  className={buttonClass}
-                  disabled={action.busy}
-                  onClick={() => setDialog(undefined)}
-                >
+                <Button disabled={action.busy} onClick={() => setDialog(undefined)}>
                   {labels.keep}
-                </button>
-                <button
-                  className={destructiveButtonClass}
+                </Button>
+                <Button
+                  variant="destructive"
                   disabled={action.busy}
                   onClick={() => {
                     void action.run(
@@ -548,7 +516,7 @@ export function ReservationManagePage({
                   }}
                 >
                   {labels.cancel}
-                </button>
+                </Button>
               </div>
             </Modal>
           )}
@@ -724,32 +692,26 @@ export function RescheduleDialog({
             !slots.error && <output className="block">{labels.loading}</output>
           )}
           {!!slots.error && (
-            <IconTooltip label={labels.refresh}>
-              <button
-                aria-label={labels.refresh}
-                type="button"
-                className={iconButtonClass}
-                onClick={slots.reload}
-              >
-                <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-              </button>
-            </IconTooltip>
+            <IconButton label={labels.refresh} onClick={slots.reload}>
+              <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+            </IconButton>
           )}
           <div
             data-dialog-footer
             className="sticky bottom-0 z-10 -mx-6 flex flex-wrap gap-3 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
           >
-            <button type="button" className={buttonClass} disabled={action.busy} onClick={onClose}>
+            <Button disabled={action.busy} onClick={onClose}>
               {labels.close}
-            </button>
-            <button
-              className={primaryClass}
+            </Button>
+            <Button
+              variant="primary"
+              type="submit"
               disabled={
                 !startsAt || action.busy || !slots.value?.some((s) => s.startsAt === startsAt)
               }
             >
               {labels.saveMove}
-            </button>
+            </Button>
           </div>
         </fieldset>
       </form>

@@ -1,9 +1,8 @@
 "use client";
-
 import { Markdown } from "@tanstack/markdown/react";
 import { useEffect, useState } from "react";
 
-import { actionToastButtonClass } from "@/components/action-toast";
+import { Button, buttonStyles } from "@/components/buttons";
 import { NativeSelect } from "@/components/native-select";
 import type { SupportsLabels } from "@/components/plugins/supports/labels";
 import { supportPrioritySchema } from "@/components/plugins/supports/schema";
@@ -16,8 +15,8 @@ import type {
 } from "@/components/plugins/supports/types";
 import { cn } from "@/components/utils/cn";
 
-export const buttonClass = `${actionToastButtonClass} border border-border`;
-export const primaryClass = `${actionToastButtonClass} bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground`;
+export const buttonClass = buttonStyles("outline");
+export const primaryClass = buttonStyles("primary");
 export const inputClass =
   "min-h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:text-sm";
 export function isSelectablePriority(priority: SupportPriority | null | undefined) {
@@ -138,9 +137,7 @@ function Attachment({
     <figure className="w-40 max-w-full space-y-1">
       <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
         {state.error ? (
-          <button
-            className={buttonClass}
-            type="button"
+          <Button
             aria-label={`${labels.retry}: ${file.name}`}
             onClick={() => {
               setState({});
@@ -148,7 +145,7 @@ function Attachment({
             }}
           >
             {labels.retry}
-          </button>
+          </Button>
         ) : state.url ? (
           <a
             href={state.url}

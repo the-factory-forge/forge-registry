@@ -1,5 +1,4 @@
 "use client";
-
 import { getRouteApi, useLocation } from "@tanstack/react-router";
 import {
   createContext,
@@ -10,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { Button } from "@/components/buttons";
 import { createReservationsAgentOperation } from "@/components/connectors/agents-reservations/server";
 import { NativeSelect } from "@/components/native-select";
 import { AgentsError } from "@/components/plugins/agents/types";
@@ -254,24 +254,15 @@ export function ReservationsPreviewProvider({ children }: { children: ReactNode 
               Slow responses
             </label>
             <div className="flex flex-wrap gap-2">
-              <button
-                className="cursor-pointer rounded-md border border-border px-3 py-2"
-                onClick={() => mock.populateList()}
-              >
+              <Button className="px-3 py-2" onClick={() => mock.populateList()}>
                 Many reservations
-              </button>
-              <button
-                className="rounded-md border border-border px-3 py-2"
-                onClick={() => mock.reset(mock.scenario, true)}
-              >
+              </Button>
+              <Button className="px-3 py-2" onClick={() => mock.reset(mock.scenario, true)}>
                 Empty calendar
-              </button>
-              <button
-                className="rounded-md border border-border px-3 py-2"
-                onClick={() => mock.reset()}
-              >
+              </Button>
+              <Button className="px-3 py-2" onClick={() => mock.reset()}>
                 Reset demo
-              </button>
+              </Button>
             </div>
             <div className="space-y-2 border-t border-border pt-4">
               <h2 className="font-medium">Demo inbox</h2>

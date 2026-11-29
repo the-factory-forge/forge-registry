@@ -1,22 +1,17 @@
 "use client";
-
 import { Avatar } from "@base-ui/react/avatar";
 import { Tabs } from "@base-ui/react/tabs";
 import { LoaderCircleIcon } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
+import { buttonStyles, Button } from "@/components/buttons";
 import {
   AccountEmailChange,
   type AccountEmailChangeProps,
 } from "@/components/plugins/auth/account-email-change";
 import { accountLabels, type AccountLabels } from "@/components/plugins/auth/account-labels";
-import {
-  accountCardClass,
-  accountButtonClass,
-  accountPrimaryClass,
-  accountInputClass,
-} from "@/components/plugins/auth/account-styles";
+import { accountCardClass, accountInputClass } from "@/components/plugins/auth/account-styles";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 
@@ -140,7 +135,10 @@ function DefaultAccountSections({
             <Tabs.Tab
               key={tab.id}
               value={tab.id}
-              className="relative min-h-11 cursor-pointer border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:border-primary data-active:text-primary"
+              className={cn(
+                buttonStyles("plain"),
+                "relative min-h-11 border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:border-primary data-active:text-primary",
+              )}
             >
               {tab.label}
             </Tabs.Tab>
@@ -204,14 +202,15 @@ function DefaultAccountSections({
           <div className="min-h-5 text-sm text-destructive">
             {failed && <p role="alert">{labels.saveError}</p>}
           </div>
-          <button
+          <Button
+            variant="primary"
             type="submit"
             disabled={pending || !name.trim()}
-            className={cn(accountButtonClass, accountPrimaryClass, "justify-self-start")}
+            className={"justify-self-start md:min-h-10"}
           >
             {pending && <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />}
             {pending ? labels.saving : labels.save}
-          </button>
+          </Button>
         </form>
         {onChangeEmail && (
           <AccountEmailChange

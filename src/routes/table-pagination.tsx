@@ -5,15 +5,10 @@ import { useRef, useState } from "react";
 import { z } from "zod";
 
 import { useActionToast } from "@/components/action-toast";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { Button, IconButton } from "@/components/buttons";
 import { NativeSelect } from "@/components/native-select";
 import { blogDefaultSort } from "@/components/plugins/blogs/types";
-import {
-  iconButtonClass,
-  inputClass,
-  outlineButtonClass,
-  primaryClass,
-} from "@/components/plugins/blogs/ui";
+import { inputClass, outlineButtonClass } from "@/components/plugins/blogs/ui";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { TablePagination } from "@/components/table-pagination";
 import { matchesTableSearch, TableSearch } from "@/components/table-search";
@@ -290,23 +285,19 @@ function TablePaginationExample() {
                       </td>
                       <td className={tableActionCellClass}>
                         <div className={tableActionsClass}>
-                          <IconTooltip label={`Edit ${post.title}`}>
-                            <button
-                              type="button"
-                              className={iconButtonClass}
-                              aria-label={`Edit ${post.title}`}
-                              aria-haspopup="dialog"
-                              disabled={actionsDisabled}
-                              onClick={(event) => {
-                                editTrigger.current = event.currentTarget;
-                                setEditing(post);
-                                setTitle(post.title);
-                                setInvalid(false);
-                              }}
-                            >
-                              <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
-                            </button>
-                          </IconTooltip>
+                          <IconButton
+                            label={`Edit ${post.title}`}
+                            aria-haspopup="dialog"
+                            disabled={actionsDisabled}
+                            onClick={(event) => {
+                              editTrigger.current = event.currentTarget;
+                              setEditing(post);
+                              setTitle(post.title);
+                              setInvalid(false);
+                            }}
+                          >
+                            <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
+                          </IconButton>
                           <RecordDeleteButton
                             label={`Delete ${post.title}`}
                             disabled={actionsDisabled}
@@ -437,9 +428,9 @@ function TablePaginationExample() {
                 </div>
                 <div className="flex flex-wrap justify-end gap-2">
                   <Dialog.Close className={outlineButtonClass}>Cancel</Dialog.Close>
-                  <button type="submit" className={primaryClass}>
+                  <Button variant="primary" type="submit">
                     Save changes
-                  </button>
+                  </Button>
                 </div>
               </form>
             </Dialog.Popup>

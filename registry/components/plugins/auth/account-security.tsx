@@ -1,18 +1,13 @@
 "use client";
-
 import { LogOutIcon, RefreshCwIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
+import { Button } from "@/components/buttons";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import { securityLabels, type SecurityLabels } from "@/components/plugins/auth/account-labels";
-import {
-  accountButtonClass,
-  accountCardClass,
-  accountDate,
-} from "@/components/plugins/auth/account-styles";
+import { accountCardClass, accountDate } from "@/components/plugins/auth/account-styles";
 import { passwordLabels, type PasswordLabels } from "@/components/plugins/auth/password-labels";
 import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 
 export interface AccountSecurityData {
   signInMethod: string | null;
@@ -82,15 +77,10 @@ export function AccountSecurity({
           {error && (
             <div role="alert" className="space-y-3">
               <p>{labels.securityError}</p>
-              <button
-                type="button"
-                className={accountButtonClass}
-                disabled={loading}
-                onClick={onRetry}
-              >
+              <Button className="md:min-h-10" disabled={loading} onClick={onRetry}>
                 <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
                 {labels.retry}
-              </button>
+              </Button>
             </div>
           )}
           {!data ? (
@@ -115,9 +105,8 @@ export function AccountSecurity({
                       </p>
                     </div>
                     {provider === "credential" && onRequestPasswordReset && (
-                      <button
-                        type="button"
-                        className={accountButtonClass}
+                      <Button
+                        className="md:min-h-10"
                         disabled={error || reset === "pending" || reset === "success"}
                         onClick={async () => {
                           if (resetLock.current) return;
@@ -137,7 +126,7 @@ export function AccountSecurity({
                           : reset === "success"
                             ? labels.resetSent
                             : labels.resetPassword}
-                      </button>
+                      </Button>
                     )}
                   </li>
                 ))}
@@ -189,13 +178,9 @@ export function AccountSecurity({
                     </p>
                   </div>
                   {!session.current && (
-                    <button
-                      type="button"
-                      className={cn(
-                        accountButtonClass,
-                        destructiveActionClass,
-                        "shrink-0 self-start sm:self-center",
-                      )}
+                    <Button
+                      variant="destructive"
+                      className={"shrink-0 self-start sm:self-center md:min-h-10"}
                       disabled={error || revoking !== null}
                       onClick={async () => {
                         if (revokeLock.current) return;
@@ -214,7 +199,7 @@ export function AccountSecurity({
                     >
                       <LogOutIcon className="size-4 shrink-0" aria-hidden="true" />
                       {revoking === session.id ? labels.signingOut : labels.signOut}
-                    </button>
+                    </Button>
                   )}
                 </li>
               ))}

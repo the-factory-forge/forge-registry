@@ -4,11 +4,19 @@ import react from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite-plus";
 
+import { showroomButtonInventory } from "./scripts/showroom-button-inventory.mjs";
+
 export default defineConfig({
   cacheDir: ".vite",
   server: { port: 3000 },
   resolve: { tsconfigPaths: true },
-  plugins: [tanstackStart(), nitro({ preset: "node-server" }), react(), tailwindcss()],
+  plugins: [
+    showroomButtonInventory(),
+    tanstackStart(),
+    nitro({ preset: "node-server" }),
+    react(),
+    tailwindcss(),
+  ],
   fmt: {
     tabWidth: 2,
     semi: true,

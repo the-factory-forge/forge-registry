@@ -161,6 +161,8 @@ Prefer Server Components. Add `"use client"` only when the component uses:
 
 ### Action icons
 
+Build actions with the shared [Buttons](./docs/buttons.md) component.
+
 Follow the shared [action icon contract](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/shared-ui/spec.md#requirement-consistent-action-icons)
 when creating or modifying action toolbars. Refresh/reload uses `RefreshCwIcon`,
 settings/configuration uses `SettingsIcon`, and new/create/add entry points use

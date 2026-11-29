@@ -3,7 +3,7 @@ import { ArrowUpIcon, ArrowDownIcon, Trash2Icon, PlusIcon } from "lucide-react";
 import { useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { BackLink } from "@/components/back-link";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
 import { inputClass, Feedback, useCustomerAction } from "@/components/plugins/customers/ui";
@@ -34,12 +34,7 @@ import {
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { cn } from "@/components/utils/cn";
 import { destructiveActionClass } from "@/components/utils/destructive-action";
-import {
-  buttonClass,
-  iconButtonClass,
-  primaryClass,
-  outlineButtonClass,
-} from "@/components/utils/table-controls";
+import { outlineButtonClass } from "@/components/utils/table-controls";
 import {
   tableActionCellClass,
   tableActionHeaderClass,
@@ -171,35 +166,32 @@ export function OfferLinePosition({
     >
       {controls ? (
         <div className="flex items-center print:contents">
-          <button
+          <Button
+            variant="secondary"
             type="button"
             aria-label={labels.reorderLine + " " + position}
             aria-keyshortcuts="ArrowUp ArrowDown"
-            className={cn(
-              buttonClass,
-              "-ms-1.5 touch-none px-1.5 font-normal select-none enabled:cursor-grab enabled:active:cursor-grabbing disabled:opacity-100 print:contents",
-            )}
+            className="-ms-1.5 touch-none px-1.5 font-normal select-none enabled:cursor-grab enabled:active:cursor-grabbing disabled:opacity-100 print:contents"
             disabled={!controls.moveUp && !controls.moveDown}
             {...controls.handle}
           >
             <span>{position}</span>
-          </button>
+          </Button>
           <div className="flex group-hover/offer-line:pointer-events-auto group-hover/offer-line:opacity-100 has-[:focus-visible]:opacity-100 print:hidden [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0">
             {[
               { label: labels.up, Icon: ArrowUpIcon, move: controls.moveUp },
               { label: labels.down, Icon: ArrowDownIcon, move: controls.moveDown },
             ].map(({ label, Icon, move }) => (
-              <IconTooltip key={label} label={label}>
-                <button
-                  type="button"
-                  aria-label={label}
-                  className={cn(buttonClass, "size-10 shrink-0 p-0 md:size-7 md:min-h-7")}
-                  disabled={!move}
-                  onClick={move}
-                >
-                  <Icon aria-hidden="true" />
-                </button>
-              </IconTooltip>
+              <IconButton
+                variant="secondary"
+                key={label}
+                label={label}
+                className="size-10 shrink-0 p-0 md:size-7 md:min-h-7"
+                disabled={!move}
+                onClick={move}
+              >
+                <Icon aria-hidden="true" />
+              </IconButton>
             ))}
           </div>
         </div>
@@ -281,17 +273,9 @@ export function OfferLineTable({
               >
                 <span className="sr-only">{l.actions}</span>
                 {onAddLine && (
-                  <IconTooltip label={l.add}>
-                    <button
-                      type="button"
-                      aria-label={l.add}
-                      className={iconButtonClass}
-                      disabled={addLineDisabled}
-                      onClick={onAddLine}
-                    >
-                      <PlusIcon aria-hidden="true" />
-                    </button>
-                  </IconTooltip>
+                  <IconButton label={l.add} disabled={addLineDisabled} onClick={onAddLine}>
+                    <PlusIcon aria-hidden="true" />
+                  </IconButton>
                 )}
               </th>
             )}
@@ -557,16 +541,13 @@ export function OfferEditor({
                     {validAmounts[i] ? money(lineAmounts(parsed[i]).net) : "—"}
                   </td>
                   <td className={tableActionCellClass}>
-                    <IconTooltip label={l.remove}>
-                      <button
-                        type="button"
-                        aria-label={l.remove}
-                        className={cn(iconButtonClass, destructiveActionClass)}
-                        onClick={() => setLines((old) => old.filter((r) => r.key !== line.key))}
-                      >
-                        <Trash2Icon aria-hidden="true" />
-                      </button>
-                    </IconTooltip>
+                    <IconButton
+                      variant="destructive"
+                      label={l.remove}
+                      onClick={() => setLines((old) => old.filter((r) => r.key !== line.key))}
+                    >
+                      <Trash2Icon aria-hidden="true" />
+                    </IconButton>
                   </td>
                 </tr>
               ))}
@@ -598,17 +579,15 @@ export function OfferEditor({
           <div className="ms-auto flex flex-wrap justify-end gap-2">
             {offer &&
               (pending ? (
-                <button type="button" className={outlineButtonClass} disabled>
-                  {l.cancel}
-                </button>
+                <Button disabled>{l.cancel}</Button>
               ) : (
                 <A href={backHref} className={outlineButtonClass}>
                   {l.cancel}
                 </A>
               ))}
-            <button className={primaryClass} type="submit" disabled={pending}>
+            <Button variant="primary" type="submit" disabled={pending}>
               {l.save}
-            </button>
+            </Button>
           </div>
         </div>
         {deletion.dialog}

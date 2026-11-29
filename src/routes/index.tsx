@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRightIcon, SearchIcon } from "lucide-react";
 
+import { Button } from "@/components/buttons";
 import { TableSearch } from "@/components/table-search";
 import { categoryIcons, examples, type Category } from "@/showroom/examples";
 import { ShowroomLink as Link } from "@/showroom/routing";
@@ -52,9 +53,9 @@ function Home() {
             const Icon = option === "All" ? null : categoryIcons[option];
 
             return (
-              <button
+              <Button
+                variant="plain"
                 key={option}
-                type="button"
                 aria-pressed={type === option}
                 data-showroom-category={option === "All" ? undefined : option}
                 onClick={() => updateFilters({ category: option === "All" ? undefined : option })}
@@ -73,7 +74,7 @@ function Home() {
                     ? examples.length
                     : examples.filter((example) => example.category === option).length}
                 </span>
-              </button>
+              </Button>
             );
           })}
         </fieldset>

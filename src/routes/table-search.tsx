@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { Button } from "@/components/buttons";
 import { matchesTableSearch, TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort } from "@/components/table-sort";
 import { sortTableRows } from "@/components/utils/table-sort-state";
@@ -37,13 +38,13 @@ function SearchableTable({ title, rows }: { title: string; rows: string[][] }) {
             onValueChange={setSearch}
             label={`Search ${title.toLowerCase()}`}
           />
-          <button
-            type="button"
-            className="min-h-10 cursor-pointer rounded-md bg-primary px-3 text-sm text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-8"
+          <Button
+            variant="primary"
+            className="min-h-10 px-3 focus-visible:outline-offset-2 md:min-h-8"
             onClick={() => setSearch("")}
           >
             Show all
-          </button>
+          </Button>
         </div>
       </header>
       <div className="overflow-x-auto">

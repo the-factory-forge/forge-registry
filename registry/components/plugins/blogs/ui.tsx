@@ -1,11 +1,11 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
 import { XIcon, Trash2Icon } from "lucide-react";
 import { createContext, useContext, useRef, useState } from "react";
 
 import { useActionToast } from "@/components/action-toast";
+import { buttonStyles, Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import type { BlogsLabels } from "@/components/plugins/blogs/labels";
@@ -162,10 +162,7 @@ export function ConfirmDelete<T>({
       {!onClose && (
         <IconTooltip label={label}>
           <Dialog.Trigger
-            className={cn(
-              iconButtonClass,
-              "bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30",
-            )}
+            className={buttonStyles("destructive", "icon")}
             aria-label={label}
             disabled={disabled}
           >
@@ -213,11 +210,8 @@ export function ConfirmDelete<T>({
             <Dialog.Close className={outlineButtonClass} disabled={action.pending}>
               {labels.cancel}
             </Dialog.Close>
-            <button
-              className={cn(
-                primaryClass,
-                "bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30",
-              )}
+            <Button
+              variant="destructive"
               disabled={disabled || action.pending}
               onClick={() =>
                 void action.run("delete", onDelete, undefined, (result) => {
@@ -228,7 +222,7 @@ export function ConfirmDelete<T>({
               }
             >
               {action.pending ? labels.pending : labels.confirmDelete}
-            </button>
+            </Button>
           </div>
         </Dialog.Popup>
       </Dialog.Portal>
@@ -276,5 +270,7 @@ export const blogStatusClass = {
 export const publicationToggleClass =
   "cursor-pointer transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
-export const languageTabClass =
-  "min-h-11 shrink-0 border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground focus-visible:rounded-t-md focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 data-[active]:border-primary data-[active]:text-foreground cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed";
+export const languageTabClass = cn(
+  buttonStyles("plain"),
+  "min-h-11 shrink-0 border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground focus-visible:rounded-t-md focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 data-[active]:border-primary data-[active]:text-foreground",
+);

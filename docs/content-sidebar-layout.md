@@ -8,18 +8,28 @@ Use it for page details, review checklists or supporting controls; use
 Install with `shadcn add @forge/content-sidebar-layout`.
 
 ```tsx
-import { ContentSidebarLayout } from "@/components/layouts/content-sidebar-layout";
+import {
+  ContentSidebarLayout,
+  ContentSidebarToggle,
+} from "@/components/layouts/content-sidebar-layout";
 import { viewPreferenceKey } from "@/components/utils/view-preference";
 
 <ContentSidebarLayout
   defaultOpen={false}
   preferenceKey={viewPreferenceKey("projects", "editor", "details")}
   renderHeader={(open, setOpen) => (
-    <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-      Details
-    </button>
+    <ContentSidebarToggle
+      label="Details"
+      open={open}
+      onOpenChange={setOpen}
+      aria-controls={open ? "factory-project-details" : undefined}
+    />
   )}
-  sidebar={<aside aria-label="Details">{details}</aside>}
+  sidebar={
+    <aside id="factory-project-details" aria-label="Details">
+      {details}
+    </aside>
+  }
 >
   <EditForm />
 </ContentSidebarLayout>;

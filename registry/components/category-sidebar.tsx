@@ -1,8 +1,8 @@
 "use client";
-
 import { ChevronDownIcon, XIcon } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 
+import { Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import type { LinkProps } from "@/components/link";
 import { cn } from "@/components/utils/cn";
@@ -41,8 +41,8 @@ export function CategorySidebar(props: CategorySidebarProps) {
       );
     }
     return (
-      <button
-        type="button"
+      <Button
+        variant="plain"
         aria-label={ariaLabel}
         aria-pressed={id === null ? undefined : active}
         onClick={() => {
@@ -51,7 +51,7 @@ export function CategorySidebar(props: CategorySidebarProps) {
         className={cn("cursor-pointer text-left", className)}
       >
         {children}
-      </button>
+      </Button>
     );
   }
 

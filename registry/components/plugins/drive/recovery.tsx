@@ -1,11 +1,11 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
 import { XIcon, RefreshCwIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useActionToast } from "@/components/action-toast";
+import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { NativeSelect } from "@/components/native-select";
 import { DriveBulkDelete } from "@/components/plugins/drive/bulk-delete";
@@ -22,7 +22,6 @@ import type {
   DriveTrashEntry,
 } from "@/components/plugins/drive/types";
 import {
-  buttonClass,
   iconButtonClass,
   cardClass,
   DriveFeedback,
@@ -31,7 +30,6 @@ import {
   inputClass,
   messageFor,
   outlineButtonClass,
-  primaryClass,
 } from "@/components/plugins/drive/ui";
 import { useDriveListing, useDriveTableOrder } from "@/components/plugins/drive/use-listing";
 import { errorCode, scopeKey, validName } from "@/components/plugins/drive/utils";
@@ -306,17 +304,13 @@ function TrashRecovery({
                 setCursors([]);
               }}
             />
-            <IconTooltip label={labels.retry}>
-              <button
-                type="button"
-                aria-label={labels.retry}
-                className={iconButtonClass}
-                disabled={loading || !!restoring || optimistic.pending || selection.pending}
-                onClick={refresh}
-              >
-                <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-              </button>
-            </IconTooltip>
+            <IconButton
+              label={labels.retry}
+              disabled={loading || !!restoring || optimistic.pending || selection.pending}
+              onClick={refresh}
+            >
+              <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+            </IconButton>
           </div>
         </header>
         <div className="overflow-x-auto">
@@ -432,8 +426,8 @@ function TrashRecovery({
                       <td className={tableActionCellClass}>
                         <div className={tableActionsClass}>
                           {data.space.capabilities.restore && entry.state === "trashed" && (
-                            <button
-                              className={buttonClass}
+                            <Button
+                              variant="secondary"
                               disabled={
                                 disabled || Date.parse(entry.expiresAt) <= (listing.loadedAt ?? 0)
                               }
@@ -441,7 +435,7 @@ function TrashRecovery({
                             >
                               <RotateCcwIcon aria-hidden="true" />
                               {restoring === entry.id ? labels.pending : labels.restore}
-                            </button>
+                            </Button>
                           )}
                           {data.space.capabilities.delete && (
                             <EntryDialog
@@ -698,14 +692,10 @@ function RestoreDialog({
                   }}
                 />
                 {folderError && (
-                  <button
-                    type="button"
-                    className={buttonClass}
-                    onClick={() => setRevision((value) => value + 1)}
-                  >
+                  <Button variant="secondary" onClick={() => setRevision((value) => value + 1)}>
                     <RefreshCwIcon aria-hidden="true" />
                     {labels.retry}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -719,13 +709,13 @@ function RestoreDialog({
               <Dialog.Close className={outlineButtonClass} disabled={pending}>
                 {labels.cancel}
               </Dialog.Close>
-              <button
+              <Button
+                variant="primary"
                 type="submit"
-                className={primaryClass}
                 disabled={pending || disabled || loading || !!folderError}
               >
                 {pending ? labels.pending : labels.restore}
-              </button>
+              </Button>
             </div>
           </form>
         </Dialog.Popup>

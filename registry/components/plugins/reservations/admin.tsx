@@ -1,5 +1,4 @@
 "use client";
-
 import FullCalendar, { useCalendarController, type DatesSetInfo } from "@fullcalendar/react";
 import classicTheme from "@fullcalendar/react/themes/classic";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
@@ -15,7 +14,7 @@ import type { ComponentType } from "react";
 import { Temporal } from "temporal-polyfill";
 
 import { BackLink } from "@/components/back-link";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
 import {
@@ -44,8 +43,6 @@ import type {
 } from "@/components/plugins/reservations/types";
 import {
   buttonClass,
-  destructiveButtonClass,
-  iconButtonClass,
   primaryClass,
   fieldClass,
   pageClass,
@@ -289,16 +286,9 @@ export function ReservationsCalendar({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-serif text-3xl font-semibold">{labels.calendar}</h1>
         <div className="flex flex-wrap gap-2">
-          <IconTooltip label={labels.refresh}>
-            <button
-              type="button"
-              aria-label={labels.refresh}
-              className={iconButtonClass}
-              onClick={refresh}
-            >
-              <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-            </button>
-          </IconTooltip>
+          <IconButton label={labels.refresh} onClick={refresh}>
+            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+          </IconButton>
           {settingsHref && (
             <HostLink className={buttonClass} href={settingsHref}>
               <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
@@ -312,10 +302,10 @@ export function ReservationsCalendar({
                 {labels.createAction ?? labels.newBooking}
               </HostLink>
             ) : (
-              <button type="button" className={primaryClass} disabled>
+              <Button variant="primary" disabled>
                 <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
                 {labels.createAction ?? labels.newBooking}
-              </button>
+              </Button>
             ))}
         </div>
       </div>
@@ -404,30 +394,22 @@ export function ReservationsCalendar({
             }}
             toolbarElements={{
               previousPeriod: () => (
-                <IconTooltip label={labels.previous}>
-                  <button
-                    type="button"
-                    className={buttonClass}
-                    aria-label={labels.previous}
-                    disabled={calendar.getButtonState().prev?.isDisabled}
-                    onClick={() => calendar.prev()}
-                  >
-                    <ChevronLeftIcon className="size-4 shrink-0" aria-hidden="true" />
-                  </button>
-                </IconTooltip>
+                <IconButton
+                  label={labels.previous}
+                  disabled={calendar.getButtonState().prev?.isDisabled}
+                  onClick={() => calendar.prev()}
+                >
+                  <ChevronLeftIcon className="size-4 shrink-0" aria-hidden="true" />
+                </IconButton>
               ),
               nextPeriod: () => (
-                <IconTooltip label={labels.next}>
-                  <button
-                    type="button"
-                    className={buttonClass}
-                    aria-label={labels.next}
-                    disabled={calendar.getButtonState().next?.isDisabled}
-                    onClick={() => calendar.next()}
-                  >
-                    <ChevronRightIcon className="size-4 shrink-0" aria-hidden="true" />
-                  </button>
-                </IconTooltip>
+                <IconButton
+                  label={labels.next}
+                  disabled={calendar.getButtonState().next?.isDisabled}
+                  onClick={() => calendar.next()}
+                >
+                  <ChevronRightIcon className="size-4 shrink-0" aria-hidden="true" />
+                </IconButton>
               ),
             }}
             views={{
@@ -585,8 +567,8 @@ export function ReservationsCalendar({
               <>
                 {selected.status === "pending" && (
                   <>
-                    <button
-                      className={primaryClass}
+                    <Button
+                      variant="primary"
                       disabled={action.busy || changes.pending}
                       onClick={() => {
                         void action.run(async () => {
@@ -595,37 +577,35 @@ export function ReservationsCalendar({
                       }}
                     >
                       {labels.approve}
-                    </button>
-                    <button
-                      className={destructiveButtonClass}
+                    </Button>
+                    <Button
+                      variant="destructive"
                       disabled={action.busy || changes.pending}
                       onClick={() => setDialog("rejected")}
                     >
                       {labels.reject}
-                    </button>
+                    </Button>
                   </>
                 )}
                 {(selected.status === "pending" || selected.status === "confirmed") && (
                   <>
-                    <button
-                      className={buttonClass}
+                    <Button
                       disabled={action.busy || changes.pending}
                       onClick={() => setDialog("move")}
                     >
                       {labels.reschedule}
-                    </button>
-                    <button
-                      className={destructiveButtonClass}
+                    </Button>
+                    <Button
+                      variant="destructive"
                       disabled={action.busy || changes.pending}
                       onClick={() => setDialog("cancelled")}
                     >
                       {labels.cancel}
-                    </button>
+                    </Button>
                   </>
                 )}
                 {selected.emailFailed && (
-                  <button
-                    className={buttonClass}
+                  <Button
                     disabled={action.busy || changes.pending}
                     onClick={() => {
                       void action.run(async () => {
@@ -634,24 +614,23 @@ export function ReservationsCalendar({
                     }}
                   >
                     {labels.retryEmail}
-                  </button>
+                  </Button>
                 )}
-                <button
-                  className={destructiveButtonClass}
+                <Button
+                  variant="destructive"
                   disabled={action.busy || changes.pending}
                   onClick={() => setDialog("link")}
                 >
                   {labels.revokeLink}
-                </button>
+                </Button>
               </>
             )}
-            <button
-              className={buttonClass}
+            <Button
               disabled={action.busy || changes.pending}
               onClick={() => setSelected(undefined)}
             >
               {labels.close}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}
@@ -680,15 +659,15 @@ export function ReservationsCalendar({
             data-dialog-footer
             className="sticky bottom-0 z-10 -mx-6 flex flex-wrap gap-2 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
           >
-            <button
-              className={cn(buttonClass, "hover:bg-primary/5 hover:text-primary")}
+            <Button
+              className="hover:bg-primary/5 hover:text-primary"
               disabled={action.busy || changes.pending}
               onClick={() => setDialog(undefined)}
             >
               {labels.back}
-            </button>
-            <button
-              className={destructiveButtonClass}
+            </Button>
+            <Button
+              variant="destructive"
               disabled={action.busy || changes.pending}
               onClick={() => {
                 void action.run(async () => {
@@ -707,7 +686,7 @@ export function ReservationsCalendar({
                 : dialog === "cancelled"
                   ? labels.cancel
                   : labels.reject}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}
@@ -777,16 +756,9 @@ export function ReservationNewPage({
       <h1 className="font-serif text-3xl font-semibold">{labels.newBooking}</h1>
       <ErrorNotice error={config.error} labels={labels} />
       {config.error ? (
-        <IconTooltip label={labels.refresh}>
-          <button
-            type="button"
-            aria-label={labels.refresh}
-            className={iconButtonClass}
-            onClick={config.reload}
-          >
-            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton label={labels.refresh} onClick={config.reload}>
+          <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+        </IconButton>
       ) : !config.value ? (
         <output className="block">{labels.loading}</output>
       ) : !catalog(config.value).services.length ? (
@@ -893,8 +865,8 @@ function ReservationRows({
         <ul className="divide-y divide-border">
           {reservations.map((reservation) => (
             <li key={reservation.id}>
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className="flex w-full cursor-pointer flex-wrap items-start justify-between gap-2 rounded-lg px-2 py-3 text-left focus-visible:outline-2 focus-visible:outline-ring enabled:hover:bg-accent disabled:cursor-not-allowed"
                 disabled={loading}
                 onClick={() => onSelect(reservation)}
@@ -913,7 +885,7 @@ function ReservationRows({
                   )}
                 </span>
                 <Status status={reservation.status} labels={labels} />
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

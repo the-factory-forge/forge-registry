@@ -1,10 +1,10 @@
 "use client";
-
 import { PrinterIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { BackLink } from "@/components/back-link";
+import { Button } from "@/components/buttons";
 import { Image, type ImageProps } from "@/components/image";
 import { Link, type LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
@@ -36,8 +36,6 @@ export interface MenuPrintPageProps {
 
 const field =
   "min-h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
-const button =
-  "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 function PaperPreview({
   children,
@@ -232,15 +230,15 @@ export function MenuPrintPage({
       )}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{labels.printMenu}</h1>
-        <button
-          type="button"
+        <Button
+          variant="primary"
           disabled={busy || !visibleSections.length}
           onClick={() => void print()}
-          className={cn(button, "bg-primary text-primary-foreground enabled:hover:bg-primary/90")}
+          className="rounded-lg px-4 py-2"
         >
           <PrinterIcon aria-hidden="true" className="size-4 shrink-0" />
           {busy ? labels.preparingPrint : labels.print}
-        </button>
+        </Button>
       </header>
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-[8rem_1fr]">
         <legend className="sr-only">{labels.printSettings}</legend>

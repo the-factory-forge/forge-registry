@@ -1,10 +1,10 @@
 "use client";
-
 import { PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import { useRef, type ComponentType, type MouseEventHandler, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
+import { IconButton } from "@/components/buttons";
 import { CategorySidebar } from "@/components/category-sidebar";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
@@ -62,16 +62,9 @@ function ListState({
       <div role="alert" className="flex items-center gap-2 text-destructive">
         {labels.readError}
         {onRetry && (
-          <IconTooltip label={labels.retry}>
-            <button
-              type="button"
-              className={iconButtonClass}
-              onClick={onRetry}
-              aria-label={labels.retry}
-            >
-              <RefreshCwIcon aria-hidden="true" className="shrink-0" />
-            </button>
-          </IconTooltip>
+          <IconButton onClick={onRetry} label={labels.retry}>
+            <RefreshCwIcon aria-hidden="true" className="shrink-0" />
+          </IconButton>
         )}
       </div>
     );

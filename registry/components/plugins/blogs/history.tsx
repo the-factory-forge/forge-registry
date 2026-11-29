@@ -1,5 +1,4 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import {
   EllipsisIcon,
@@ -13,6 +12,7 @@ import {
 } from "lucide-react";
 import { createContext, useContext, useId, useMemo, useRef, useState } from "react";
 
+import { Button, IconButton } from "@/components/buttons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,12 +43,10 @@ import {
   Feedback,
   iconButtonClass,
   outlineButtonClass,
-  primaryClass,
   useBlogAction,
 } from "@/components/plugins/blogs/ui";
 import { safeAssetUrl } from "@/components/plugins/blogs/utils";
 import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 import { editorActionsClass } from "@/components/utils/editor-form";
 
 const removedTone = "bg-status-canceled/40 text-status-canceled-foreground";
@@ -193,50 +191,41 @@ export function useHistoryPublication(
                     {labels.cancel}
                   </Dialog.Close>
                   {action.feedback?.error && (
-                    <IconTooltip label={labels.refreshPlan}>
-                      <button
-                        aria-label={labels.refreshPlan}
-                        type="button"
-                        className={iconButtonClass}
-                        disabled={action.pending}
-                        onClick={() =>
-                          void action.run(
-                            "refresh-history-plan",
-                            async () => {
-                              const latest = await client!.get(plan.target.id);
-                              return client!.history!.plan({
-                                ...plan.target,
-                                versionId:
-                                  latest.translations[plan.target.locale]?.history?.currentId ??
-                                  plan.target.versionId,
-                                version: latest.version,
-                              });
-                            },
-                            undefined,
-                            (result) => {
-                              setPlan(result);
-                              setOmit(false);
-                              setRefreshed(true);
-                            },
-                          )
-                        }
-                      >
-                        <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                      </button>
-                    </IconTooltip>
+                    <IconButton
+                      label={labels.refreshPlan}
+                      disabled={action.pending}
+                      onClick={() =>
+                        void action.run(
+                          "refresh-history-plan",
+                          async () => {
+                            const latest = await client!.get(plan.target.id);
+                            return client!.history!.plan({
+                              ...plan.target,
+                              versionId:
+                                latest.translations[plan.target.locale]?.history?.currentId ??
+                                plan.target.versionId,
+                              version: latest.version,
+                            });
+                          },
+                          undefined,
+                          (result) => {
+                            setPlan(result);
+                            setOmit(false);
+                            setRefreshed(true);
+                          },
+                        )
+                      }
+                    >
+                      <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+                    </IconButton>
                   )}
-                  <button
-                    type="button"
-                    className={
-                      plan.discarded.length || omit
-                        ? cn(outlineButtonClass, destructiveActionClass)
-                        : primaryClass
-                    }
+                  <Button
+                    variant={plan.discarded.length || omit ? "destructive" : "primary"}
                     disabled={action.pending || (!!plan.missingAssetIds.length && !omit)}
                     onClick={() => void execute(plan, omit)}
                   >
                     {action.pending ? labels.pending : labels.publish}
-                  </button>
+                  </Button>
                 </div>
               </>
             )}
@@ -335,16 +324,9 @@ export function BlogHistoryPanel<T = void>({
       <header className="space-y-1">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-semibold">{labels.history}</h2>
-          <IconTooltip label={labels.closeHistory}>
-            <button
-              type="button"
-              className={iconButtonClass}
-              aria-label={labels.closeHistory}
-              onClick={onClose}
-            >
-              <XIcon aria-hidden="true" />
-            </button>
-          </IconTooltip>
+          <IconButton label={labels.closeHistory} onClick={onClose}>
+            <XIcon aria-hidden="true" />
+          </IconButton>
         </div>
         <p className="text-xs text-muted-foreground tabular-nums">
           {labels.historyCounts(
@@ -358,14 +340,9 @@ export function BlogHistoryPanel<T = void>({
           <Feedback message={error} error />
           {loading && <Feedback message={labels.loading} />}
           {error && (
-            <button
-              type="button"
-              className={outlineButtonClass}
-              onClick={onRetry}
-              disabled={loading}
-            >
+            <Button onClick={onRetry} disabled={loading}>
               {labels.retry}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -381,8 +358,8 @@ export function BlogHistoryPanel<T = void>({
           const chosen = row.id === (selectedId ?? (working ? "working" : currentId));
           return (
             <li key={row.id} data-history-id={row.id} className="flex min-w-0 items-start gap-2">
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 disabled={disabled || isWorking}
                 aria-pressed={chosen}
                 onClick={() => onSelect(row)}
@@ -431,7 +408,7 @@ export function BlogHistoryPanel<T = void>({
                       : labels.newPost}
                   </span>
                 )}
-              </button>
+              </Button>
               {(!isWorking || onCompareWorking) && (
                 <div className="shrink-0 pt-2">
                   <DropdownMenu>
@@ -812,43 +789,27 @@ export function BlogHistoryReader({
           )}
         >
           {onCompareToggle && (
-            <IconTooltip label={labels.compare}>
-              <button
-                type="button"
-                className={cn(
-                  iconButtonClass,
-                  mode === "compare" &&
-                    "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
-                )}
-                aria-label={labels.compare}
-                aria-pressed={mode === "compare"}
-                disabled={disabled}
-                onClick={onCompareToggle}
-              >
-                <GitCompareArrowsIcon aria-hidden="true" />
-              </button>
-            </IconTooltip>
+            <IconButton
+              variant={mode === "compare" ? "primary" : "outline"}
+              className={mode === "compare" ? "border border-primary" : undefined}
+              label={labels.compare}
+              aria-pressed={mode === "compare"}
+              disabled={disabled}
+              onClick={onCompareToggle}
+            >
+              <GitCompareArrowsIcon aria-hidden="true" />
+            </IconButton>
           )}
           {onResume && (
-            <button
-              type="button"
-              className={outlineButtonClass}
-              disabled={disabled}
-              onClick={onResume}
-            >
+            <Button disabled={disabled} onClick={onResume}>
               <PencilIcon aria-hidden="true" />
               {version.state === "draft" ? labels.continueDraft : labels.newReprise}
-            </button>
+            </Button>
           )}
           {onPublish && (
-            <button
-              type="button"
-              className={cn(primaryClass, "ml-auto")}
-              disabled={disabled}
-              onClick={onPublish}
-            >
+            <Button variant="primary" className="ml-auto" disabled={disabled} onClick={onPublish}>
               {labels.publishVersion}
-            </button>
+            </Button>
           )}
         </div>
       </section>

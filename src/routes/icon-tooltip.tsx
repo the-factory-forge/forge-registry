@@ -3,14 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRightIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useState } from "react";
 
+import { IconButton, buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
-import { cn } from "@/components/utils/cn";
-import { destructiveActionClass } from "@/components/utils/destructive-action";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
-const buttonClass =
-  "inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+const buttonClass = buttonStyles("outline", "icon");
 
 function IconTooltipExample() {
   const [edits, setEdits] = useState(0);
@@ -20,36 +18,22 @@ function IconTooltipExample() {
         Hover or tab to an icon for its label. Press Escape to dismiss the tooltip.
       </ShowroomIntro>
       <div className="flex flex-wrap gap-2">
-        <IconTooltip label="Edit example">
-          <button
-            type="button"
-            aria-label="Edit example"
-            className={buttonClass}
-            onClick={() => setEdits(edits + 1)}
-          >
-            <PencilIcon className="size-4" aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton label="Edit example" onClick={() => setEdits(edits + 1)}>
+          <PencilIcon className="size-4" aria-hidden="true" />
+        </IconButton>
         <IconTooltip label="Open pagination example">
           <a href="/table-pagination" aria-label="Open pagination example" className={buttonClass}>
             <ArrowRightIcon className="size-4" aria-hidden="true" />
           </a>
         </IconTooltip>
-        <IconTooltip label="Delete unavailable example">
-          <button
-            type="button"
-            aria-label="Delete unavailable example"
-            disabled
-            className={buttonClass}
-          >
-            <Trash2Icon className="size-4" aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton label="Delete unavailable example" disabled>
+          <Trash2Icon className="size-4" aria-hidden="true" />
+        </IconButton>
         <Dialog.Root>
           <IconTooltip label="Delete example">
             <Dialog.Trigger
               aria-label="Delete example"
-              className={cn(buttonClass, destructiveActionClass)}
+              className={buttonStyles("destructive", "icon")}
             >
               <Trash2Icon className="size-4" aria-hidden="true" />
             </Dialog.Trigger>
@@ -68,9 +52,7 @@ function IconTooltipExample() {
               <Dialog.Description>
                 This demo preserves the confirmation before a destructive action.
               </Dialog.Description>
-              <Dialog.Close className="min-h-10 cursor-pointer rounded-md bg-primary px-3 text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                Cancel
-              </Dialog.Close>
+              <Dialog.Close className={buttonStyles("primary")}>Cancel</Dialog.Close>
             </Dialog.Popup>
           </Dialog.Portal>
         </Dialog.Root>

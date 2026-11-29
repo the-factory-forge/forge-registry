@@ -1,14 +1,13 @@
 "use client";
-
 import { PlusIcon } from "lucide-react";
 import type { ComponentType, ReactNode, Ref, SubmitEvent } from "react";
 
 import { BackLink } from "@/components/back-link";
+import { Button } from "@/components/buttons";
 import type { LinkProps } from "@/components/link";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { editorInvalidClass } from "@/components/utils/editor-form";
-import { buttonClass, primaryClass } from "@/components/utils/table-controls";
 import { tablePageClass } from "@/components/utils/table-styles";
 
 const panelClass = "min-w-0 rounded-xl border border-border bg-card p-6 text-card-foreground";
@@ -69,11 +68,10 @@ export function CategoryManager({
 
   function categoryButton(category: CategoryManagerItem) {
     return (
-      <button
-        type="button"
+      <Button
+        variant="secondary"
         aria-current={selectedId === category.id ? "page" : undefined}
         className={cn(
-          buttonClass,
           "w-full min-w-0 justify-start text-start wrap-anywhere whitespace-normal aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary",
           category.parentId ? "font-normal text-muted-foreground" : "font-semibold",
         )}
@@ -81,7 +79,7 @@ export function CategoryManager({
         onClick={() => onSelect(category.id)}
       >
         {category.name}
-      </button>
+      </Button>
     );
   }
 
@@ -97,10 +95,10 @@ export function CategoryManager({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-serif text-3xl font-semibold">{title}</h1>
         {onCreate && (
-          <button type="button" className={primaryClass} disabled={disabled} onClick={onCreate}>
+          <Button variant="primary" disabled={disabled} onClick={onCreate}>
             <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
             {createLabel}
-          </button>
+          </Button>
         )}
       </header>
       {feedback}

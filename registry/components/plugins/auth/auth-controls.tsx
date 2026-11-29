@@ -1,8 +1,8 @@
 "use client";
-
 import { LoaderCircleIcon, LogOutIcon } from "lucide-react";
 import { useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
 
+import { Button } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 
 const emptySubscribe = () => () => {};
@@ -48,9 +48,6 @@ export interface AuthControlProps extends Omit<ComponentProps<"button">, "childr
   pendingLabel?: string;
 }
 
-const buttonClass =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed";
-
 // Monochrome Google mark follows the host's semantic foreground color.
 function GoogleIcon() {
   return (
@@ -71,16 +68,16 @@ export function GoogleSignInButton({
 }: AuthControlProps) {
   const hydrated = useHydrated();
   return (
-    <button
+    <Button
       {...props}
       type="button"
       disabled={!hydrated || disabled || pending}
       aria-busy={pending}
-      className={cn(buttonClass, className)}
+      className={cn("h-12 rounded-lg px-4", className)}
     >
       {pending ? <LoaderCircleIcon className="animate-spin" aria-hidden="true" /> : <GoogleIcon />}
       {pending ? pendingLabel : label}
-    </button>
+    </Button>
   );
 }
 
@@ -95,12 +92,12 @@ export function SignOutButton({
 }: AuthControlProps) {
   const hydrated = useHydrated();
   return (
-    <button
+    <Button
       {...props}
       type="button"
       disabled={!hydrated || disabled || pending}
       aria-busy={pending}
-      className={cn(buttonClass, className)}
+      className={cn("h-12 rounded-lg px-4", className)}
     >
       {pending ? (
         <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
@@ -108,6 +105,6 @@ export function SignOutButton({
         <LogOutIcon aria-hidden="true" />
       )}
       {pending ? pendingLabel : label}
-    </button>
+    </Button>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { Button } from "@/components/buttons";
 import {
   SupportGithubCard,
   SupportGithubSendButton,
@@ -13,7 +14,6 @@ import {
   type SupportDetail,
   type SupportActivity,
 } from "@/components/plugins/supports";
-import { buttonClass } from "@/components/plugins/supports/ui";
 import { ShowroomLink } from "@/showroom/routing";
 import { ShowroomPreview, previewDataNotice } from "@/showroom/showroom-preview";
 import { createSupportsMock } from "@/showroom/supports-mock";
@@ -209,27 +209,14 @@ export function SupportsGithubPreview() {
             Read-only connection
           </label>
           <div className="flex flex-wrap gap-2">
-            <button
-              className={buttonClass}
-              onClick={action(async () => setId(await demo.newTicket()))}
-            >
+            <Button onClick={action(async () => setId(await demo.newTicket()))}>
               Create new sample ticket
-            </button>
-            <button className={buttonClass} onClick={action(() => demo.deliver())}>
-              Run delivery worker
-            </button>
-            <button className={buttonClass} onClick={action(() => demo.reply())}>
-              Receive GitHub reply with image
-            </button>
-            <button className={buttonClass} onClick={action(() => demo.close(id))}>
-              Close on GitHub
-            </button>
-            <button className={buttonClass} onClick={action(() => demo.block())}>
-              Simulate uncertain write
-            </button>
-            <button className={buttonClass} onClick={action(() => demo.recover())}>
-              Simulate operator recovery
-            </button>
+            </Button>
+            <Button onClick={action(() => demo.deliver())}>Run delivery worker</Button>
+            <Button onClick={action(() => demo.reply())}>Receive GitHub reply with image</Button>
+            <Button onClick={action(() => demo.close(id))}>Close on GitHub</Button>
+            <Button onClick={action(() => demo.block())}>Simulate uncertain write</Button>
+            <Button onClick={action(() => demo.recover())}>Simulate operator recovery</Button>
           </div>
           <details>
             <summary className="cursor-pointer font-medium">Adapters and installation</summary>

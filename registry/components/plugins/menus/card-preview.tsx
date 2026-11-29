@@ -2,6 +2,7 @@
 
 import { Tabs } from "@base-ui/react/tabs";
 
+import { buttonStyles } from "@/components/buttons";
 import {
   ComposedMenuPage,
   type ComposedMenuPageProps,
@@ -55,8 +56,10 @@ export interface MenuCardPreviewProps {
   paperLabel?: string;
 }
 
-const tabClass =
-  "min-h-11 cursor-pointer rounded-md px-4 text-sm font-medium text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-active:bg-accent data-active:text-accent-foreground";
+const tabClass = cn(
+  buttonStyles("plain"),
+  "min-h-11 rounded-md px-4 text-sm font-medium text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-active:bg-accent data-active:text-accent-foreground",
+);
 
 export function MenuCardPreview({
   view,

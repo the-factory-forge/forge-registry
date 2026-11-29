@@ -1,24 +1,18 @@
 "use client";
-
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useActionToast } from "@/components/action-toast";
+import { Button, IconButton } from "@/components/buttons";
 import type {
   BexioContactLinkActions,
   BexioContactType,
   BexioImportPreview,
 } from "@/components/connectors/customers-bexio/contracts";
-import { IconTooltip } from "@/components/icon-tooltip";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import type { Customer } from "@/components/plugins/customers";
-import {
-  buttonClass,
-  inputClass,
-  outlineButtonClass,
-  primaryButtonClass,
-} from "@/components/plugins/customers/ui";
+import { inputClass } from "@/components/plugins/customers/ui";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -156,20 +150,17 @@ function ContactLinkCard({
           <span className={cn("rounded-md px-2 py-1 text-xs font-medium", statusClass)}>
             {statusLabel}
           </span>
-          <IconTooltip label={labels.refresh}>
-            <button
-              type="button"
-              className={buttonClass}
-              aria-label={labels.refresh}
-              disabled={busy}
-              onClick={() => {
-                setConfirmation(null);
-                void cache.refetchQueries();
-              }}
-            >
-              <RefreshCwIcon className="size-4" aria-hidden="true" />
-            </button>
-          </IconTooltip>
+          <IconButton
+            variant="secondary"
+            label={labels.refresh}
+            disabled={busy}
+            onClick={() => {
+              setConfirmation(null);
+              void cache.refetchQueries();
+            }}
+          >
+            <RefreshCwIcon className="size-4" aria-hidden="true" />
+          </IconButton>
         </div>
       </header>
       {link.isPending && <output className="sr-only">{labels.loading}</output>}
@@ -200,17 +191,14 @@ function ContactLinkCard({
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={primaryButtonClass}
+        <Button
+          variant="primary"
           disabled={disabled || !link.data}
           onClick={() => change(() => actions.syncContact(customerId))}
         >
           {labels.push}
-        </button>
-        <button
-          type="button"
-          className={outlineButtonClass}
+        </Button>
+        <Button
           disabled={disabled || !link.data?.bexioPersonId}
           onClick={() => {
             void mutation.run(
@@ -220,7 +208,7 @@ function ContactLinkCard({
           }}
         >
           {labels.pull}
-        </button>
+        </Button>
       </div>
       {confirm && (
         <section
@@ -248,9 +236,8 @@ function ContactLinkCard({
             </dl>
           )}
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={primaryButtonClass}
+            <Button
+              variant="primary"
               disabled={disabled}
               onClick={() =>
                 typeof confirm === "string"
@@ -261,15 +248,10 @@ function ContactLinkCard({
               }
             >
               {typeof confirm === "string" ? labels.confirmCreate : labels.confirmImport}
-            </button>
-            <button
-              type="button"
-              className={buttonClass}
-              disabled={busy}
-              onClick={() => setConfirmation(null)}
-            >
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => setConfirmation(null)}>
               {labels.cancel}
-            </button>
+            </Button>
           </div>
         </section>
       )}
@@ -335,14 +317,9 @@ function ContactSection({
           <p className="text-sm">
             {labels.contactId}: <span className="font-mono">{contactId}</span>
           </p>
-          <button
-            type="button"
-            className={outlineButtonClass}
-            disabled={disabled}
-            onClick={onUnlink}
-          >
+          <Button disabled={disabled} onClick={onUnlink}>
             {labels.unlink}
-          </button>
+          </Button>
         </div>
       ) : (
         <>
@@ -362,13 +339,12 @@ function ContactSection({
               maxLength={200}
               onChange={(event) => setDraft({ source: search, value: event.target.value })}
             />
-            <button
+            <Button
               type="submit"
-              className={outlineButtonClass}
               disabled={!readReady || results.isFetching || !draft.value.trim()}
             >
               {labels.search}
-            </button>
+            </Button>
           </form>
           <div className="min-h-12" aria-busy={results.isFetching}>
             {results.isError ? (
@@ -387,14 +363,9 @@ function ContactSection({
                       </p>
                       <p className="break-words text-muted-foreground">{contact.mail}</p>
                     </div>
-                    <button
-                      type="button"
-                      className={outlineButtonClass}
-                      disabled={disabled}
-                      onClick={() => onLink(contact.id)}
-                    >
+                    <Button disabled={disabled} onClick={() => onLink(contact.id)}>
                       {labels.link}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -404,14 +375,9 @@ function ContactSection({
               </p>
             )}
           </div>
-          <button
-            type="button"
-            className={outlineButtonClass}
-            disabled={disabled}
-            onClick={onCreate}
-          >
+          <Button disabled={disabled} onClick={onCreate}>
             {labels.create}
-          </button>
+          </Button>
         </>
       )}
     </section>

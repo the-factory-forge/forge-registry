@@ -1,7 +1,7 @@
 "use client";
-
 import { useState, type ComponentType } from "react";
 
+import { Button } from "@/components/buttons";
 import type { ImageProps } from "@/components/image";
 import { ImageWithFallback } from "@/components/image-with-fallback";
 import { Lightbox } from "@/components/lightbox";
@@ -15,7 +15,6 @@ import { menuPriceFormatter } from "./price";
 import { MenuSizePrices } from "./size-prices";
 import { MenuSpiceBadge } from "./spice-badge";
 import type { MenuViewCategory, MenuViewLabel } from "./types";
-import { outlineButton } from "./ui";
 
 export interface MenuFilters {
   allergen: string[];
@@ -126,13 +125,12 @@ export function ComposedMenuPage({
             <output className="text-sm text-muted-foreground" aria-live="polite">
               {hasFilters && !count ? labels.noFilterMatches : `${labels.matchingItems}: ${count}`}
             </output>
-            <button
-              className={outlineButton}
+            <Button
               disabled={!hasFilters}
               onClick={() => setFilters({ allergen: [], dietary: [] })}
             >
               {labels.clearFilters}
-            </button>
+            </Button>
           </div>
         </div>
       )}

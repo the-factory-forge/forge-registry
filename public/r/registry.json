@@ -44,12 +44,26 @@
       ]
     },
     {
+      "name": "buttons",
+      "type": "registry:ui",
+      "title": "Buttons",
+      "description": "Shared action buttons, icon-only tooltips and styles for links and composed controls.",
+      "registryDependencies": ["@forge/cn", "@forge/destructive-action", "@forge/icon-tooltip"],
+      "files": [
+        {
+          "path": "registry/components/buttons.tsx",
+          "type": "registry:component",
+          "target": "@components/buttons.tsx"
+        }
+      ]
+    },
+    {
       "name": "back-link",
       "type": "registry:ui",
       "title": "Back link",
       "description": "Return navigation with a labeled, motion-aware arrow and host link support.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@forge/cn", "@forge/ui-shims"],
+      "registryDependencies": ["@forge/cn", "@forge/ui-shims", "@forge/buttons"],
       "files": [
         {
           "path": "registry/components/back-link.tsx",
@@ -63,7 +77,7 @@
       "type": "registry:lib",
       "title": "Plugin table styles",
       "description": "Shared semantic layout classes for plugin data tables.",
-      "registryDependencies": ["@forge/cn"],
+      "registryDependencies": ["@forge/cn", "@forge/buttons"],
       "files": [
         {
           "path": "registry/components/utils/table-styles.ts",
@@ -169,7 +183,7 @@
           "target": "@components/status-toggle.tsx"
         }
       ],
-      "registryDependencies": ["@forge/cn"]
+      "registryDependencies": ["@forge/cn", "@forge/buttons"]
     },
     {
       "name": "table-pagination",
@@ -184,7 +198,12 @@
         }
       ],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@forge/cn", "@forge/table-styles", "@forge/icon-tooltip"]
+      "registryDependencies": [
+        "@forge/cn",
+        "@forge/table-styles",
+        "@forge/icon-tooltip",
+        "@forge/buttons"
+      ]
     },
     {
       "name": "category-manager",
@@ -205,7 +224,8 @@
         "@forge/dialog-submit",
         "@forge/editor-form",
         "@forge/table-styles",
-        "@forge/ui-shims"
+        "@forge/ui-shims",
+        "@forge/buttons"
       ]
     },
     {
@@ -225,7 +245,8 @@
         "@forge/cn",
         "@forge/icon-tooltip",
         "@forge/ui-shims",
-        "@forge/view-preference"
+        "@forge/view-preference",
+        "@forge/buttons"
       ]
     },
     {
@@ -274,7 +295,12 @@
         }
       ],
       "dependencies": ["lucide-react", "zod@4.6.7"],
-      "registryDependencies": ["@forge/view-preference", "@forge/cn", "@forge/table-styles"]
+      "registryDependencies": [
+        "@forge/view-preference",
+        "@forge/cn",
+        "@forge/table-styles",
+        "@forge/buttons"
+      ]
     },
     {
       "name": "table-selection",
@@ -298,7 +324,8 @@
         "@forge/cn",
         "@forge/icon-tooltip",
         "@forge/action-toast",
-        "@forge/optimistic-action"
+        "@forge/optimistic-action",
+        "@forge/buttons"
       ]
     },
     {
@@ -318,7 +345,8 @@
         "@forge/cn",
         "@forge/action-toast",
         "@forge/icon-tooltip",
-        "@forge/optimistic-action"
+        "@forge/optimistic-action",
+        "@forge/buttons"
       ]
     },
     {
@@ -339,7 +367,7 @@
         }
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": ["@forge/cn", "@forge/icon-tooltip"]
+      "registryDependencies": ["@forge/cn", "@forge/icon-tooltip", "@forge/buttons"]
     },
     {
       "name": "section-variants",
@@ -411,7 +439,7 @@
         }
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": ["@forge/cn"]
+      "registryDependencies": ["@forge/cn", "@forge/buttons"]
     },
     {
       "name": "animations",
@@ -456,7 +484,12 @@
         }
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": ["@forge/action-toast", "@forge/icon-tooltip", "@forge/cn"]
+      "registryDependencies": [
+        "@forge/action-toast",
+        "@forge/icon-tooltip",
+        "@forge/cn",
+        "@forge/buttons"
+      ]
     },
     {
       "name": "share-button",
@@ -471,7 +504,7 @@
         }
       ],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@forge/cn"]
+      "registryDependencies": ["@forge/cn", "@forge/buttons"]
     },
     {
       "name": "section-anchor",
@@ -529,7 +562,12 @@
         }
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": ["@forge/cn", "@forge/ui-shims", "@forge/icon-tooltip"]
+      "registryDependencies": [
+        "@forge/cn",
+        "@forge/ui-shims",
+        "@forge/icon-tooltip",
+        "@forge/buttons"
+      ]
     },
     {
       "name": "cta-button",
@@ -543,7 +581,7 @@
           "target": "@components/cta-button.tsx"
         }
       ],
-      "registryDependencies": ["@forge/cn", "@forge/ui-shims"]
+      "registryDependencies": ["@forge/cn", "@forge/ui-shims", "@forge/buttons"]
     },
     {
       "name": "breadcrumb",
@@ -573,7 +611,7 @@
         }
       ],
       "dependencies": ["lucide-react", "@base-ui/react"],
-      "registryDependencies": ["@forge/cn"]
+      "registryDependencies": ["@forge/cn", "@forge/buttons"]
     },
     {
       "name": "sheet",
@@ -588,7 +626,7 @@
         }
       ],
       "dependencies": ["lucide-react", "@base-ui/react"],
-      "registryDependencies": ["@forge/cn", "@forge/icon-tooltip"]
+      "registryDependencies": ["@forge/cn", "@forge/icon-tooltip", "@forge/buttons"]
     },
     {
       "name": "ui-shims",
@@ -636,7 +674,7 @@
           "target": "@components/newsletter-example.tsx"
         }
       ],
-      "registryDependencies": ["@forge/cn", "@forge/dialog-submit"]
+      "registryDependencies": ["@forge/cn", "@forge/dialog-submit", "@forge/buttons"]
     },
     {
       "name": "cookie-banner",
@@ -650,7 +688,7 @@
           "target": "@components/cookie-banner.tsx"
         }
       ],
-      "registryDependencies": ["@forge/cn", "@forge/consent-analytics"]
+      "registryDependencies": ["@forge/cn", "@forge/consent-analytics", "@forge/buttons"]
     },
     {
       "name": "language-switcher",
@@ -687,7 +725,8 @@
         "@forge/dropdown-menu",
         "@forge/sheet",
         "@forge/ui-shims",
-        "@forge/icon-tooltip"
+        "@forge/icon-tooltip",
+        "@forge/buttons"
       ]
     },
     {
@@ -702,7 +741,7 @@
           "target": "@components/manage-cookies-button.tsx"
         }
       ],
-      "registryDependencies": ["@forge/cn"]
+      "registryDependencies": ["@forge/cn", "@forge/buttons"]
     },
     {
       "name": "footer",
@@ -723,7 +762,8 @@
         "@forge/manage-cookies-button",
         "@forge/ui-shims",
         "@forge/icon-tooltip",
-        "@forge/dialog-submit"
+        "@forge/dialog-submit",
+        "@forge/buttons"
       ]
     },
     {
@@ -843,7 +883,8 @@
         "@forge/cn",
         "@forge/section-heading",
         "@forge/section-variants",
-        "@forge/accordion"
+        "@forge/accordion",
+        "@forge/buttons"
       ]
     },
     {
@@ -970,7 +1011,7 @@
       "name": "footer-helpers",
       "type": "registry:lib",
       "title": "Footer Helpers",
-      "description": "getFooterProps() \u2014 builds Footer props from site data with copyright placeholders and default The Corner attribution.",
+      "description": "getFooterProps() — builds Footer props from site data with copyright placeholders and default The Corner attribution.",
       "files": [
         {
           "path": "registry/components/utils/footer-helpers.ts",
@@ -986,7 +1027,12 @@
       "title": "Sidebar navigation",
       "description": "Shared grouped and nested navigation for intranet and subpage sidebars.",
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": ["@forge/cn", "@forge/ui-shims", "@forge/icon-tooltip"],
+      "registryDependencies": [
+        "@forge/cn",
+        "@forge/ui-shims",
+        "@forge/icon-tooltip",
+        "@forge/buttons"
+      ],
       "files": [
         {
           "path": "registry/components/sidebar-navigation.tsx",
@@ -1011,7 +1057,12 @@
       "title": "Subpage sidebar",
       "description": "Page-local grouped and nested navigation with a mobile drawer, using the intranet sidebar navigation.",
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": ["@forge/sidebar-navigation", "@forge/cn", "@forge/icon-tooltip"],
+      "registryDependencies": [
+        "@forge/sidebar-navigation",
+        "@forge/cn",
+        "@forge/icon-tooltip",
+        "@forge/buttons"
+      ],
       "files": [
         {
           "path": "registry/components/subpage-sidebar.tsx",
@@ -1032,7 +1083,8 @@
         "@forge/ui-shims",
         "@forge/auth",
         "@forge/icon-tooltip",
-        "@forge/sidebar-navigation"
+        "@forge/sidebar-navigation",
+        "@forge/buttons"
       ],
       "files": [
         {
@@ -1052,7 +1104,13 @@
       "type": "registry:block",
       "title": "Content Sidebar Layout",
       "description": "Responsive content with optional toolbar and a sticky, independently scrolling supporting panel.",
-      "registryDependencies": ["@forge/cn", "@forge/view-preference"],
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "@forge/cn",
+        "@forge/view-preference",
+        "@forge/buttons",
+        "@forge/icon-tooltip"
+      ],
       "files": [
         {
           "path": "registry/components/layouts/content-sidebar-layout.tsx",
@@ -1128,7 +1186,8 @@
         "@forge/record-deletion",
         "@forge/loading-indicator",
         "@forge/dialog-submit",
-        "@forge/table-sort"
+        "@forge/table-sort",
+        "@forge/buttons"
       ]
     },
     {
@@ -1151,7 +1210,8 @@
         "@forge/table-styles",
         "@forge/destructive-action",
         "@forge/record-deletion",
-        "@forge/loading-indicator"
+        "@forge/loading-indicator",
+        "@forge/buttons"
       ],
       "files": [
         {
@@ -1325,7 +1385,8 @@
         "@forge/record-deletion",
         "@forge/loading-indicator",
         "@forge/dialog-submit",
-        "@forge/table-sort"
+        "@forge/table-sort",
+        "@forge/buttons"
       ]
     },
     {
@@ -1351,7 +1412,8 @@
         "@forge/action-toast",
         "@forge/table-selection",
         "@forge/loading-indicator",
-        "@forge/table-sort"
+        "@forge/table-sort",
+        "@forge/buttons"
       ],
       "files": [
         {
@@ -1514,7 +1576,8 @@
         "@forge/content-sidebar-layout",
         "@forge/loading-indicator",
         "@forge/dialog-submit",
-        "@forge/table-sort"
+        "@forge/table-sort",
+        "@forge/buttons"
       ],
       "files": [
         {
@@ -1662,7 +1725,8 @@
         "@forge/dialog-submit",
         "@forge/editor-form",
         "@forge/optimistic-action",
-        "@forge/record-deletion"
+        "@forge/record-deletion",
+        "@forge/buttons"
       ],
       "files": [
         {
@@ -1760,7 +1824,8 @@
         "@forge/image-with-fallback",
         "@forge/image-crop",
         "@forge/lightbox",
-        "@forge/table-sort"
+        "@forge/table-sort",
+        "@forge/buttons"
       ],
       "files": [
         {
@@ -1998,7 +2063,8 @@
         "@forge/loading-indicator",
         "@forge/table-styles",
         "@forge/dialog-submit",
-        "@forge/table-sort"
+        "@forge/table-sort",
+        "@forge/buttons"
       ],
       "dependencies": ["lucide-react", "@base-ui/react"]
     },
@@ -2076,7 +2142,8 @@
         "@forge/image-crop",
         "@forge/photo-picker",
         "@forge/loading-indicator",
-        "@forge/table-sort"
+        "@forge/table-sort",
+        "@forge/buttons"
       ],
       "dependencies": ["@base-ui/react", "lucide-react", "zod@^4.0.0"]
     },
@@ -2159,7 +2226,8 @@
         "@forge/action-toast",
         "@forge/optimistic-action",
         "@forge/icon-tooltip",
-        "@forge/loading-indicator"
+        "@forge/loading-indicator",
+        "@forge/buttons"
       ],
       "files": [
         {
@@ -2257,7 +2325,7 @@
           "target": "@components/action-toast.tsx"
         }
       ],
-      "registryDependencies": ["@forge/icon-tooltip", "@forge/cn"]
+      "registryDependencies": ["@forge/icon-tooltip", "@forge/cn", "@forge/buttons"]
     },
     {
       "name": "optimistic-action",
@@ -2310,7 +2378,7 @@
         }
       ],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@forge/cn"]
+      "registryDependencies": ["@forge/cn", "@forge/buttons"]
     },
     {
       "name": "image-crop",
@@ -2330,7 +2398,12 @@
         }
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": ["@forge/cn", "@forge/dialog-submit", "@forge/icon-tooltip"]
+      "registryDependencies": [
+        "@forge/cn",
+        "@forge/dialog-submit",
+        "@forge/icon-tooltip",
+        "@forge/buttons"
+      ]
     },
     {
       "name": "database",
@@ -2414,7 +2487,7 @@
     {
       "name": "customers-bexio",
       "type": "registry:block",
-      "title": "Customers\u2013Bexio connector",
+      "title": "Customers–Bexio connector",
       "description": "Customer links, automatic synchronization after saving, and bulk Bexio import with reviewed identity changes.",
       "dependencies": ["zod", "@tanstack/react-query", "lucide-react"],
       "registryDependencies": [
@@ -2424,7 +2497,8 @@
         "@forge/action-toast",
         "@forge/loading-indicator",
         "@forge/optimistic-action",
-        "@forge/dialog-submit"
+        "@forge/dialog-submit",
+        "@forge/buttons"
       ],
       "files": [
         {
@@ -2447,7 +2521,7 @@
     {
       "name": "customers-bexio-server",
       "type": "registry:lib",
-      "title": "Customers\u2013Bexio server",
+      "title": "Customers–Bexio server",
       "description": "Guarded Bexio client, automatic sync, bulk import, unique contact links and transactional customer provisioning.",
       "dependencies": ["zod", "drizzle-orm@1.0.0-rc.4"],
       "registryDependencies": [
@@ -2491,7 +2565,7 @@
     {
       "name": "projects-drive",
       "type": "registry:block",
-      "title": "Projects\u2013Drive connector",
+      "title": "Projects–Drive connector",
       "description": "Embed Drive with a project scope and host-owned navigation and permissions.",
       "dependencies": [],
       "registryDependencies": ["@forge/projects", "@forge/drive"],
@@ -2523,7 +2597,8 @@
         "@forge/native-select",
         "@forge/cn",
         "@forge/ui-shims",
-        "@forge/dialog-submit"
+        "@forge/dialog-submit",
+        "@forge/buttons"
       ],
       "files": [
         {
@@ -2671,7 +2746,7 @@
     {
       "name": "agents-blogs-server",
       "type": "registry:component",
-      "title": "Agents\u2013Blogs",
+      "title": "Agents–Blogs",
       "description": "Authorized blogs tools for Agents, using existing plugin services.",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/blogs-storage"],
@@ -2686,7 +2761,7 @@
     {
       "name": "agents-employees-server",
       "type": "registry:component",
-      "title": "Agents\u2013Employees",
+      "title": "Agents–Employees",
       "description": "Authorized employees tools for Agents, using existing plugin services.",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/employees-server"],
@@ -2701,7 +2776,7 @@
     {
       "name": "agents-customers-server",
       "type": "registry:component",
-      "title": "Agents\u2013Customers",
+      "title": "Agents–Customers",
       "description": "Authorized customers tools for Agents, using existing plugin services.",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/customers-storage"],
@@ -2716,7 +2791,7 @@
     {
       "name": "agents-projects-server",
       "type": "registry:component",
-      "title": "Agents\u2013Projects",
+      "title": "Agents–Projects",
       "description": "Authorized projects tools for Agents, using existing plugin services.",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/projects-storage"],
@@ -2731,7 +2806,7 @@
     {
       "name": "agents-drive-server",
       "type": "registry:component",
-      "title": "Agents\u2013Drive",
+      "title": "Agents–Drive",
       "description": "Authorized drive tools for Agents, using existing plugin services.",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/drive-storage"],
@@ -2746,7 +2821,7 @@
     {
       "name": "agents-menus-server",
       "type": "registry:component",
-      "title": "Agents\u2013Menus",
+      "title": "Agents–Menus",
       "description": "Authorized menus tools for Agents, using existing plugin services.",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/menus-storage"],
@@ -2761,7 +2836,7 @@
     {
       "name": "agents-reservations-server",
       "type": "registry:component",
-      "title": "Agents\u2013Reservations",
+      "title": "Agents–Reservations",
       "description": "Authorized reservations tools for Agents, using existing plugin services.",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/reservations-storage"],
@@ -2824,7 +2899,8 @@
         "@forge/icon-tooltip",
         "@forge/loading-indicator",
         "@forge/dialog-submit",
-        "@forge/editor-form"
+        "@forge/editor-form",
+        "@forge/buttons"
       ],
       "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7", "@tanstack/markdown@0.0.16"]
     },
@@ -2872,7 +2948,7 @@
     {
       "name": "supports-github",
       "type": "registry:block",
-      "title": "Supports\u2013GitHub",
+      "title": "Supports–GitHub",
       "description": "GitHub issue delivery status, explicit discussion export and safe retries for Supports.",
       "files": [
         {
@@ -2892,13 +2968,14 @@
         "@forge/action-toast",
         "@forge/icon-tooltip",
         "@forge/optimistic-action",
-        "@forge/cn"
+        "@forge/cn",
+        "@forge/buttons"
       ]
     },
     {
       "name": "supports-github-server",
       "type": "registry:lib",
-      "title": "Supports\u2013GitHub server",
+      "title": "Supports–GitHub server",
       "description": "Transactional private GitHub issue synchronization, signed webhooks and operator recovery.",
       "files": [
         {
@@ -2938,7 +3015,7 @@
     {
       "name": "agents-supports-server",
       "type": "registry:component",
-      "title": "Agents\u2013Supports",
+      "title": "Agents–Supports",
       "description": "Authorized supports tools for Agents, using existing plugin services.",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/supports-storage"],

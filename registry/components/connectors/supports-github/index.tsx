@@ -1,16 +1,15 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
 import { RefreshCwIcon, UnplugIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
+import { Button, IconButton } from "@/components/buttons";
 import type {
   SupportsGithubClient,
   SupportsGithubConnection,
 } from "@/components/connectors/supports-github/contracts";
-import { IconTooltip } from "@/components/icon-tooltip";
 import {
   buttonClass,
   primaryClass,
@@ -177,22 +176,19 @@ function GithubCard({
                 ? labels.loadError
                 : labels.loading}
           </span>
-          <IconTooltip label={labels.refresh}>
-            <button
-              type="button"
-              aria-label={labels.refresh}
-              className={cn(buttonClass, "size-10 p-0 md:size-8")}
-              disabled={mutation.pending}
-              onClick={() =>
-                change(async () => {
-                  await onRefresh?.();
-                  return client.get(ticketId);
-                })
-              }
-            >
-              <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-            </button>
-          </IconTooltip>
+          <IconButton
+            label={labels.refresh}
+            className="size-10 p-0 md:size-8"
+            disabled={mutation.pending}
+            onClick={() =>
+              change(async () => {
+                await onRefresh?.();
+                return client.get(ticketId);
+              })
+            }
+          >
+            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+          </IconButton>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -213,14 +209,13 @@ function GithubCard({
           />
         )}
         {connection?.canRetry && (
-          <button
-            type="button"
-            className={awaitingSend ? primaryClass : buttonClass}
+          <Button
+            variant={awaitingSend ? "primary" : "outline"}
             disabled={!canWrite || mutation.pending}
             onClick={() => change(() => client.retry(ticketId))}
           >
             {mutation.pending ? labels.saving : awaitingSend ? labels.send : labels.retry}
-          </button>
+          </Button>
         )}
       </div>
     </section>
@@ -275,9 +270,9 @@ function SendButton({
   };
   return (
     <>
-      <button
+      <Button
+        variant="plain"
         ref={trigger}
-        type="button"
         disabled={!canWrite || mutation.pending}
         aria-busy={mutation.pending}
         aria-haspopup={action === "export" && canWrite ? "dialog" : undefined}
@@ -300,7 +295,7 @@ function SendButton({
           />
         )}
         {badge ? labels.pendingStatus : labels.send}
-      </button>
+      </Button>
       <Dialog.Root
         open={confirming}
         onOpenChange={(open) => {
@@ -322,15 +317,14 @@ function SendButton({
               <Dialog.Close ref={cancel} disabled={mutation.pending} className={buttonClass}>
                 {labels.cancel}
               </Dialog.Close>
-              <button
-                type="button"
+              <Button
+                variant="primary"
                 disabled={!canWrite || mutation.pending}
                 aria-busy={mutation.pending}
-                className={primaryClass}
                 onClick={send}
               >
                 {mutation.pending ? labels.saving : labels.send}
-              </button>
+              </Button>
             </div>
           </Dialog.Popup>
         </Dialog.Portal>

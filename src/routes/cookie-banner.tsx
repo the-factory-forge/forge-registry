@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 
+import { Button } from "@/components/buttons";
 import { CookieBanner, type ConsentState } from "@/components/cookie-banner";
 import { ManageCookiesButton } from "@/components/manage-cookies-button";
 import { createConsentAnalytics } from "@/components/utils/consent-analytics";
@@ -105,21 +106,19 @@ function CookieBannerPage() {
             <p role="alert" className="text-sm text-destructive">
               The analytics script could not load.
             </p>
-            <button
-              type="button"
-              className="rounded-md border border-border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+            <Button
+              className="px-3 py-2"
               onClick={() => {
                 if (appliedConsent) applyConsent(appliedConsent);
               }}
             >
               Retry analytics loading
-            </button>
+            </Button>
           </div>
         )}
         <div className="mt-4 flex flex-wrap gap-3">
-          <button
-            type="button"
-            className="rounded-md border border-border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+          <Button
+            className="px-3 py-2"
             onClick={() =>
               setEventResult(
                 analytics.trackEvent("preview_click")
@@ -129,10 +128,9 @@ function CookieBannerPage() {
             }
           >
             Try analytics event
-          </button>
-          <button
-            type="button"
-            className="rounded-md border border-border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+          </Button>
+          <Button
+            className="px-3 py-2"
             onClick={() =>
               setEventResult(
                 analytics.trackAdsConversion("phone")
@@ -142,7 +140,7 @@ function CookieBannerPage() {
             }
           >
             Try conversion
-          </button>
+          </Button>
         </div>
         <output className="mt-3 block text-sm" aria-label="Tracking result">
           {eventResult}

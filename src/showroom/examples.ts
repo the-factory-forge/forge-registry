@@ -86,6 +86,14 @@ export const examples = (
       keywords: ["sidebar", "layout", "panel", "editor", "sticky"],
     },
     {
+      href: "/buttons",
+      category: "Component",
+      title: "Buttons",
+      description:
+        "Button styles, icon actions, specialized controls and their uses across the registry.",
+      keywords: ["buttons", "primary", "outline", "secondary", "destructive", "tooltip", "actions"],
+    },
+    {
       href: "/lightbox",
       category: "Component",
       title: "Lightbox",

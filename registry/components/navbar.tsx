@@ -1,8 +1,8 @@
 "use client";
-
 import { Menu, X, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 
+import { IconButton } from "@/components/buttons";
 import { CtaExternal } from "@/components/cta-button";
 import {
   DropdownMenu,
@@ -178,16 +178,14 @@ export function Navbar({
               <SheetTitle className="sr-only">{menuLabel}</SheetTitle>
               <div className="flex items-center justify-between border-b border-border px-5 py-4">
                 <span className="text-lg font-bold text-foreground">{siteName}</span>
-                <IconTooltip label={closeLabel}>
-                  <button
-                    type="button"
-                    onClick={() => setMobileOpen(false)}
-                    aria-label={closeLabel}
-                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-foreground hover:bg-muted disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed"
-                  >
-                    <X className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </IconTooltip>
+                <IconButton
+                  variant="secondary"
+                  onClick={() => setMobileOpen(false)}
+                  label={closeLabel}
+                  className="h-9 w-9 text-foreground hover:bg-muted"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </IconButton>
               </div>
               <nav
                 className="flex max-h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto px-5 py-6"

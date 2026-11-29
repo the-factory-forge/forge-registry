@@ -1,18 +1,15 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { XIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEventHandler, type RefObject } from "react";
 
 import { useActionToast } from "@/components/action-toast";
+import { Button, IconButton, buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
 
-const buttonClass =
-  "inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8";
-const destructiveClass =
-  "bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30 disabled:bg-muted disabled:text-muted-foreground disabled:hover:bg-muted disabled:hover:text-muted-foreground dark:disabled:bg-muted dark:disabled:hover:bg-muted";
+const buttonClass = buttonStyles("secondary");
 
 export interface RecordDeletionLabels {
   deleteDescription: (name: string) => string;
@@ -181,15 +178,14 @@ export function useRecordDeletion<T extends { id: string }>({
               >
                 {labels.cancel}
               </Dialog.Close>
-              <button
-                type="button"
-                className={cn(buttonClass, destructiveClass)}
+              <Button
+                variant="destructive"
                 disabled={disabled || pending || !current || !onDelete}
                 aria-busy={pending}
                 onClick={() => void confirm()}
               >
                 {pending ? labels.pending : labels.confirmDelete}
-              </button>
+              </Button>
             </div>
           </Dialog.Popup>
         </Dialog.Portal>
@@ -212,22 +208,15 @@ export function RecordDeleteButton({
   className,
 }: RecordDeleteButtonProps) {
   return (
-    <IconTooltip label={label}>
-      <button
-        type="button"
-        aria-label={label}
-        aria-haspopup="dialog"
-        disabled={disabled}
-        onClick={onClick}
-        className={cn(
-          buttonClass,
-          destructiveClass,
-          "size-10 min-h-10 border border-border p-0 md:size-8 md:min-h-8",
-          className,
-        )}
-      >
-        <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-      </button>
-    </IconTooltip>
+    <IconButton
+      variant="destructive"
+      label={label}
+      aria-haspopup="dialog"
+      disabled={disabled}
+      onClick={onClick}
+      className={cn("size-10 min-h-10 border border-border p-0 md:size-8 md:min-h-8", className)}
+    >
+      <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+    </IconButton>
   );
 }

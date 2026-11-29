@@ -1,7 +1,7 @@
 "use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { Button } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 import { applyGoogleConsent } from "@/components/utils/consent-analytics";
 
@@ -16,10 +16,6 @@ const DEFAULT_CONSENT: ConsentState = {
   analytics: false,
   marketing: false,
 };
-
-const actionClass =
-  "inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed";
-const choiceClass = "border border-border bg-background text-foreground hover:bg-muted";
 
 function deserialize(raw: string): ConsentState | null {
   try {
@@ -179,10 +175,9 @@ export function CookieBanner({
       open
       aria-label={dialogLabel}
       aria-live="polite"
-      className={cn(
-        "fixed inset-x-0 top-auto bottom-0 z-[60] m-0 w-full max-w-none border-0 bg-transparent p-4 sm:p-6",
-        "animate-in duration-300 fade-in slide-in-from-bottom-4",
-      )}
+      className={
+        "fixed inset-x-0 top-auto bottom-0 z-[60] m-0 w-full max-w-none animate-in border-0 bg-transparent p-4 duration-300 fade-in slide-in-from-bottom-4 sm:p-6"
+      }
     >
       <div className="container-premium">
         <div
@@ -280,25 +275,24 @@ export function CookieBanner({
           )}
 
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <button
-              type="button"
+            <Button
               onClick={customizing ? cancelSelection : () => setCustomizing(true)}
               aria-expanded={customizing}
-              className={cn(actionClass, choiceClass)}
+              className="rounded-lg px-4 py-2 font-semibold"
             >
               {customizing ? cancelLabel : acceptSelectionLabel}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="primary"
               onClick={() =>
                 saveConsent(
                   customizing ? draft : { necessary: true, analytics: true, marketing: true },
                 )
               }
-              className={cn(actionClass, "bg-primary text-primary-foreground hover:bg-primary/90")}
+              className="rounded-lg px-4 py-2 font-semibold"
             >
               {customizing ? confirmLabel : acceptAllLabel}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

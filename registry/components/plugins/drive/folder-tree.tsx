@@ -1,9 +1,9 @@
 "use client";
-
 import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronRightIcon, RefreshCwIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import type { DriveLabels } from "@/components/plugins/drive/labels";
 import type {
@@ -71,26 +71,24 @@ export function DriveFolderTree(props: FolderTreeProps) {
               <p role="alert" className="min-w-0 flex-1 truncate text-sm text-destructive">
                 {messageFor(error, labels)}
               </p>
-              <IconTooltip label={`${messageFor(error, labels)} ${labels.retry}`}>
-                <button
-                  type="button"
-                  aria-label={`${messageFor(error, labels)} ${labels.retry}`}
-                  className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring md:size-8"
-                  onClick={retry}
-                >
-                  <RefreshCwIcon className="size-4" aria-hidden="true" />
-                </button>
-              </IconTooltip>
+              <IconButton
+                variant="secondary"
+                label={`${messageFor(error, labels)} ${labels.retry}`}
+                className="size-10 shrink-0 rounded-lg hover:bg-sidebar-accent focus-visible:ring-sidebar-ring md:size-8"
+                onClick={retry}
+              >
+                <RefreshCwIcon className="size-4" aria-hidden="true" />
+              </IconButton>
             </>
           ) : nextCursor ? (
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className={sidebarNavItemClass}
               disabled={loading}
               onClick={loadMore}
             >
               <span className="truncate">{labels.loadMoreFolders}</span>
-            </button>
+            </Button>
           ) : null}
         </div>
       )}
@@ -130,7 +128,10 @@ function FolderNode({
           <IconTooltip label={toggleLabel}>
             <Collapsible.Trigger
               aria-label={toggleLabel}
-              className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring md:size-8"
+              className={cn(
+                buttonStyles("plain"),
+                "inline-flex size-10 shrink-0 items-center justify-center rounded-lg outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring md:size-8",
+              )}
             >
               <ChevronRightIcon
                 className={cn(

@@ -1,9 +1,8 @@
 "use client";
-
 import { MoonIcon, SunIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
-import { IconTooltip } from "@/components/icon-tooltip";
+import { IconButton } from "@/components/buttons";
 import { viewPreferenceKey } from "@/components/utils/view-preference";
 
 const storageKey = viewPreferenceKey("showroom", "appearance", "theme");
@@ -53,26 +52,24 @@ export function ThemeControl() {
   const Icon = theme === "dark" ? SunIcon : MoonIcon;
 
   return (
-    <IconTooltip label="Dark mode">
-      <button
-        type="button"
-        aria-label="Dark mode"
-        aria-pressed={theme === "dark"}
-        onClick={() => {
-          const nextTheme = theme === "dark" ? "light" : "dark";
-          applyTheme(nextTheme);
-          try {
-            if (nextTheme === "light") localStorage.removeItem(storageKey);
-            else localStorage.setItem(storageKey, nextTheme);
-          } catch {
-            /* The current tab still works without storage. */
-          }
-          window.dispatchEvent(new Event("showroom-theme"));
-        }}
-        className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <Icon className="size-5" aria-hidden="true" />
-      </button>
-    </IconTooltip>
+    <IconButton
+      variant="secondary"
+      label="Dark mode"
+      aria-pressed={theme === "dark"}
+      onClick={() => {
+        const nextTheme = theme === "dark" ? "light" : "dark";
+        applyTheme(nextTheme);
+        try {
+          if (nextTheme === "light") localStorage.removeItem(storageKey);
+          else localStorage.setItem(storageKey, nextTheme);
+        } catch {
+          /* The current tab still works without storage. */
+        }
+        window.dispatchEvent(new Event("showroom-theme"));
+      }}
+      className="size-10 shrink-0 rounded-xl hover:text-accent-foreground focus-visible:outline-offset-2"
+    >
+      <Icon className="size-5" aria-hidden="true" />
+    </IconButton>
   );
 }

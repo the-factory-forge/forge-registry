@@ -4,6 +4,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { PanelLeftIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
+import { buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { SidebarNavigation, type SidebarNavigationProps } from "@/components/sidebar-navigation";
 import { cn } from "@/components/utils/cn";
@@ -35,7 +36,7 @@ export function SubpageSidebar({
         </div>
       ) : (
         <Dialog.Root open={open} onOpenChange={setOpen}>
-          <Dialog.Trigger className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring md:hidden">
+          <Dialog.Trigger className={cn(buttonStyles("outline"), "md:hidden")}>
             <PanelLeftIcon className="size-4 shrink-0" aria-hidden="true" />
             {label}
           </Dialog.Trigger>
@@ -50,7 +51,10 @@ export function SubpageSidebar({
                 <IconTooltip label={closeLabel}>
                   <Dialog.Close
                     aria-label={closeLabel}
-                    className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                    className={cn(
+                      buttonStyles("plain"),
+                      "inline-flex size-10 shrink-0 items-center justify-center rounded-lg outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                    )}
                   >
                     <XIcon className="size-4" aria-hidden="true" />
                   </Dialog.Close>

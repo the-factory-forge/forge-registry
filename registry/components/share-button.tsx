@@ -1,8 +1,8 @@
 "use client";
-
 import { Share2, Check } from "lucide-react";
 import { useState, useRef } from "react";
 
+import { Button } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 
 export interface ShareButtonProps {
@@ -47,8 +47,8 @@ export function ShareButton({
   };
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       onClick={handleShare}
       className={cn(
         "inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-primary transition-colors hover:text-primary/80 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
@@ -66,6 +66,6 @@ export function ShareButton({
           {shareLabel}
         </>
       )}
-    </button>
+    </Button>
   );
 }

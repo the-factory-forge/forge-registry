@@ -1,9 +1,9 @@
 "use client";
-
 import { CalendarDaysIcon, PencilIcon } from "lucide-react";
 import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 
+import { Button } from "@/components/buttons";
 import { inputClass } from "@/components/plugins/customers/ui";
 import { cn } from "@/components/utils/cn";
 
@@ -127,9 +127,9 @@ export function InlineOfferField({
   }
 
   return (
-    <button
+    <Button
+      variant="plain"
       ref={trigger}
-      type="button"
       aria-label={display && display !== label ? label + ": " + display : label}
       className="group/field inline-flex max-w-full cursor-pointer items-center gap-2 rounded-sm text-start hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       onClick={() => {
@@ -153,6 +153,6 @@ export function InlineOfferField({
           className="size-4 shrink-0 group-hover/field:opacity-100 group-focus-visible/field:opacity-100 print:hidden [@media(hover:hover)]:opacity-0"
         />
       )}
-    </button>
+    </Button>
   );
 }

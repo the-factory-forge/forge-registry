@@ -3,6 +3,7 @@ import { RotateCcwIcon } from "lucide-react";
 import { useEffect, useState, type ComponentProps } from "react";
 import { z } from "zod";
 
+import { Button } from "@/components/buttons";
 import { OfferProductPicker } from "@/components/connectors/offers-products";
 import {
   OfferEditor,
@@ -18,7 +19,6 @@ import {
   type IssuedOffer,
 } from "@/components/plugins/offers";
 import { catalogProduct } from "@/components/plugins/products/model";
-import { buttonClass } from "@/components/utils/table-controls";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import { showroomOfferSender } from "@/showroom/offers-samples";
 import { usePluginsPreview } from "@/showroom/plugins-preview";
@@ -245,10 +245,10 @@ export function OffersPreview() {
         pdfHref={result?.url}
         pdfFallback={
           result?.error ? (
-            <button type="button" className={buttonClass} onClick={retry}>
+            <Button variant="secondary" onClick={retry}>
               <RotateCcwIcon aria-hidden="true" />
               Retry PDF
-            </button>
+            </Button>
           ) : (
             <output className="px-3 py-2 text-sm text-muted-foreground">Preparing PDF…</output>
           )

@@ -1,5 +1,4 @@
 "use client";
-
 import {
   useLayoutEffect,
   useMemo,
@@ -11,6 +10,7 @@ import {
 } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
+import { Button } from "@/components/buttons";
 import {
   CategoryEditorForm,
   CategoryLanguageFields,
@@ -27,7 +27,6 @@ import {
 } from "@/components/plugins/products/model";
 import { productsLabels, type ProductsLabels } from "@/components/plugins/products/presentation";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
-import { buttonClass, primaryClass } from "@/components/utils/table-controls";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 export function ProductCategoryTree({
@@ -301,13 +300,13 @@ function ProductCategoryEditor({
       ))}
       {onSave && (
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className={primaryClass}>
+          <Button variant="primary" type="submit">
             {labels.save}
-          </button>
+          </Button>
           {(current || name || parentId || Object.values(translations).some(Boolean)) && (
-            <button type="button" className={buttonClass} onClick={onCancel}>
+            <Button variant="secondary" onClick={onCancel}>
               {labels.cancel}
-            </button>
+            </Button>
           )}
         </div>
       )}

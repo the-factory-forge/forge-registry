@@ -1,10 +1,10 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { XIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useActionToast } from "@/components/action-toast";
+import { Button, IconButton, buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
 import {
@@ -207,10 +207,7 @@ export function TableSelectionCheckbox({
   );
 }
 
-const buttonClass =
-  "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-border px-3 text-sm font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8";
-const destructiveClass =
-  "border-transparent bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30";
+const buttonClass = buttonStyles("outline");
 
 export interface TableBulkDeleteProps<T extends { id: string }> {
   selection: ReturnType<typeof useTableSelection<T>>;
@@ -253,25 +250,16 @@ export function TableBulkDelete<T extends { id: string }>({
   return (
     <>
       <div className="size-10 shrink-0 md:size-8">
-        <IconTooltip label={actionLabel}>
-          <button
-            type="button"
-            aria-label={actionLabel}
-            className={cn(
-              buttonClass,
-              actionDisabled
-                ? "bg-background text-foreground disabled:hover:bg-background"
-                : destructiveClass,
-              "size-10 p-0 md:size-8",
-            )}
-            disabled={actionDisabled}
-            onClick={() => {
-              if (!actionDisabled) deletion.open(options);
-            }}
-          >
-            <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <IconButton
+          label={actionLabel}
+          variant={actionDisabled ? "outline" : "destructive"}
+          disabled={actionDisabled}
+          onClick={() => {
+            if (!actionDisabled) deletion.open(options);
+          }}
+        >
+          <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+        </IconButton>
       </div>
       <Dialog.Root
         open={deletion.items.length > 0}
@@ -335,9 +323,8 @@ export function TableBulkDelete<T extends { id: string }>({
               <Dialog.Close className={buttonClass} disabled={selection.pending}>
                 {labels.bulkCancel}
               </Dialog.Close>
-              <button
-                type="button"
-                className={cn(buttonClass, destructiveClass)}
+              <Button
+                variant="destructive"
                 disabled={disabled || selection.pending}
                 onClick={() => {
                   if (!disabled) void deletion.confirm(options);
@@ -348,7 +335,7 @@ export function TableBulkDelete<T extends { id: string }>({
                   : deletion.ready
                     ? labels.bulkConfirm
                     : labels.bulkRetry}
-              </button>
+              </Button>
             </div>
           </Dialog.Popup>
         </Dialog.Portal>

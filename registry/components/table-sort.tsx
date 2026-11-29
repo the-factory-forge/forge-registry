@@ -1,9 +1,9 @@
 "use client";
-
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 
+import { Button } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 import {
   initialSortDirection,
@@ -151,8 +151,8 @@ export function TableSortHeader<Field extends string>({
       aria-sort={selected ? (direction === "asc" ? "ascending" : "descending") : undefined}
     >
       {onValueChange ? (
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="group/sort inline-flex min-h-10 w-full cursor-pointer items-center gap-1.5 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring in-[.text-right]:justify-end"
           aria-describedby={hintId}
           onClick={() => onValueChange(next)}
@@ -161,7 +161,7 @@ export function TableSortHeader<Field extends string>({
           <span id={hintId} hidden>
             {next.direction === "asc" ? labels.sortAscending : labels.sortDescending}
           </span>
-        </button>
+        </Button>
       ) : (
         <span className="inline-flex items-center gap-1.5">{content}</span>
       )}

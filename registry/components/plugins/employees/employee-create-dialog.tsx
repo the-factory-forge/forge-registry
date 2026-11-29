@@ -3,6 +3,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { XIcon, PlusIcon } from "lucide-react";
 import { useId, useState } from "react";
 
+import { buttonStyles, Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { NativeSelect } from "@/components/native-select";
 import { employeeLabels, type EmployeeLabels } from "@/components/plugins/employees/labels";
@@ -92,7 +93,7 @@ export function EmployeeCreateDialog({
                   type="button"
                   aria-label={labels.close}
                   disabled={pending}
-                  className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:size-8"
+                  className={buttonStyles("secondary", "icon")}
                 >
                   <XIcon className="size-4 shrink-0" aria-hidden="true" />
                 </Dialog.Close>
@@ -173,9 +174,9 @@ export function EmployeeCreateDialog({
                 <Dialog.Close type="button" className={outlineButtonClass} disabled={pending}>
                   {labels.cancel}
                 </Dialog.Close>
-                <button className={primaryButtonClass} type="submit" disabled={pending}>
+                <Button variant="primary" type="submit" disabled={pending}>
                   {pending ? labels.adding : labels.save}
-                </button>
+                </Button>
               </div>
             </form>
           )}

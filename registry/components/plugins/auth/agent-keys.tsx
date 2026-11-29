@@ -1,16 +1,14 @@
 "use client";
-
 import { Dialog } from "@base-ui/react/dialog";
 import { XIcon, CopyIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
+import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import { securityLabels, type SecurityLabels } from "@/components/plugins/auth/account-labels";
 import {
-  accountButtonClass,
-  accountPrimaryClass,
   accountCardClass,
   accountInputClass,
   accountDialogClass,
@@ -88,7 +86,7 @@ function KeyDialog({
                   type="button"
                   aria-label={closeLabel}
                   disabled={busy}
-                  className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:size-8"
+                  className={buttonStyles("secondary", "icon")}
                 >
                   <XIcon className="size-4 shrink-0" aria-hidden="true" />
                 </Dialog.Close>
@@ -175,9 +173,9 @@ function AgentKeysContent({
           <p className="text-sm text-muted-foreground">{labels.keysDescription}</p>
         </div>
         {onCreate && (
-          <button
-            type="button"
-            className={cn(accountButtonClass, accountPrimaryClass)}
+          <Button
+            variant="primary"
+            className="md:min-h-10"
             disabled={!keys || error || pending}
             onClick={() => {
               const now = Date.now();
@@ -194,22 +192,17 @@ function AgentKeysContent({
           >
             <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
             {labels.createKey}
-          </button>
+          </Button>
         )}
       </div>
       <div className="mt-5 min-h-24 min-w-0" aria-busy={loading}>
         {error && (
           <div role="alert" className="space-y-3">
             <p>{labels.keysError}</p>
-            <button
-              type="button"
-              className={accountButtonClass}
-              disabled={loading}
-              onClick={onRetry}
-            >
+            <Button className="md:min-h-10" disabled={loading} onClick={onRetry}>
               <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
               {labels.retry}
-            </button>
+            </Button>
           </div>
         )}
         {!keys ? (
@@ -244,26 +237,23 @@ function AgentKeysContent({
                   <th scope="col" className={cn(tableActionHeaderClass, "w-14")}>
                     <span className="sr-only">{labels.actions}</span>
                     <div className="h-10">
-                      <IconTooltip label={`${labels.deleteSelectedKeys} (${selectedKeys.length})`}>
-                        <button
-                          type="button"
-                          className={cn(
-                            accountButtonClass,
-                            "size-10 p-0",
-                            bulkDisabled
-                              ? "bg-background text-foreground disabled:hover:bg-background"
-                              : "border-transparent",
-                            destructiveActionClass,
-                          )}
-                          aria-label={`${labels.deleteSelectedKeys} (${selectedKeys.length})`}
-                          disabled={bulkDisabled}
-                          onClick={() => {
-                            deletion.open(deletionOptions);
-                          }}
-                        >
-                          <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-                        </button>
-                      </IconTooltip>
+                      <IconButton
+                        className={cn(
+                          "md:min-h-10",
+                          "size-10 p-0",
+                          bulkDisabled
+                            ? "bg-background text-foreground disabled:hover:bg-background"
+                            : "border-transparent",
+                          destructiveActionClass,
+                        )}
+                        label={`${labels.deleteSelectedKeys} (${selectedKeys.length})`}
+                        disabled={bulkDisabled}
+                        onClick={() => {
+                          deletion.open(deletionOptions);
+                        }}
+                      >
+                        <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+                      </IconButton>
                     </div>
                   </th>
                 </tr>
@@ -310,23 +300,17 @@ function AgentKeysContent({
                       {accountDate(key.expiresAt, locale)}
                     </td>
                     <td className={tableActionCellClass}>
-                      <IconTooltip label={`${labels.delete} ${key.name}`}>
-                        <button
-                          type="button"
-                          className={cn(
-                            accountButtonClass,
-                            destructiveActionClass,
-                            "size-10 border-transparent p-0",
-                          )}
-                          aria-label={`${labels.delete} ${key.name}`}
-                          disabled={error || loading || pending}
-                          onClick={() => {
-                            deletion.open(deletionOptions, [key]);
-                          }}
-                        >
-                          <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-                        </button>
-                      </IconTooltip>
+                      <IconButton
+                        variant="destructive"
+                        className={"size-10 border-transparent p-0 md:min-h-10"}
+                        label={`${labels.delete} ${key.name}`}
+                        disabled={error || loading || pending}
+                        onClick={() => {
+                          deletion.open(deletionOptions, [key]);
+                        }}
+                      >
+                        <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+                      </IconButton>
                     </td>
                   </tr>
                 ))}
@@ -412,21 +396,17 @@ function AgentKeysContent({
             data-dialog-footer
             className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-2 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
           >
-            <button
-              type="button"
-              className={accountButtonClass}
-              disabled={pending}
-              onClick={() => setCreating(false)}
-            >
+            <Button className="md:min-h-10" disabled={pending} onClick={() => setCreating(false)}>
               {labels.cancel}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="primary"
               type="submit"
-              className={cn(accountButtonClass, accountPrimaryClass)}
+              className="md:min-h-10"
               disabled={pending || error}
             >
               {pending ? labels.creating : labels.createKey}
-            </button>
+            </Button>
           </div>
         </form>
       </KeyDialog>
@@ -453,12 +433,12 @@ function AgentKeysContent({
           data-dialog-footer
           className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-2 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
         >
-          <button type="button" className={accountButtonClass} onClick={closeSecret}>
+          <Button className="md:min-h-10" onClick={closeSecret}>
             {labels.done}
-          </button>
-          <button
-            type="button"
-            className={cn(accountButtonClass, accountPrimaryClass)}
+          </Button>
+          <Button
+            variant="primary"
+            className="md:min-h-10"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(secret);
@@ -470,7 +450,7 @@ function AgentKeysContent({
           >
             <CopyIcon className="size-4 shrink-0" aria-hidden="true" />
             {labels.copy}
-          </button>
+          </Button>
         </div>
       </KeyDialog>
       <KeyDialog
@@ -499,27 +479,19 @@ function AgentKeysContent({
           data-dialog-footer
           className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-2 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
         >
-          <button
-            type="button"
-            className={accountButtonClass}
-            disabled={pending}
-            onClick={() => deletion.close()}
-          >
+          <Button className="md:min-h-10" disabled={pending} onClick={() => deletion.close()}>
             {labels.cancel}
-          </button>
-          <button
-            type="button"
-            className={cn(
-              accountButtonClass,
-              "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/90",
-            )}
+          </Button>
+          <Button
+            variant="destructive"
+            className="md:min-h-10"
             disabled={pending || loading || error}
             onClick={() => {
               if (!pending && !loading && !error) void deletion.confirm(deletionOptions);
             }}
           >
             {pending ? labels.deleting : labels.delete}
-          </button>
+          </Button>
         </div>
       </KeyDialog>
     </section>
