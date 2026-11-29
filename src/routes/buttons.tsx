@@ -6,6 +6,7 @@ import inventory from "virtual:showroom-button-inventory";
 import { Button, IconButton, type ButtonVariant } from "@/components/buttons";
 import { CtaLink } from "@/components/cta-button";
 import { ContentSidebarToggle } from "@/components/layouts/content-sidebar-layout";
+import { AgentConversationRow, agentsLabels } from "@/components/plugins/agents";
 import { ShareButton } from "@/components/share-button";
 import { StatusToggle } from "@/components/status-toggle";
 import { showroomHead } from "@/showroom/seo";
@@ -28,6 +29,7 @@ const controls = [
   ["Selection and confirmed deletion", "/en/customers"],
   ["Menus, tabs and disclosures", "/en/admin/menus"],
   ["Calendar navigation and date selection", "/en/admin/reservations"],
+  ["Agents conversation history", "/en/agents"],
   ["Intranet sidebar toggle", "/en/intranet-sidebar"],
   ["Authentication and sign-out", "/en/login"],
   ["Toast actions", "/action-toast"],
@@ -39,6 +41,7 @@ const controls = [
 function ButtonsExample() {
   const [actionsOpen, setActionsOpen] = useState(false);
   const [published, setPublished] = useState(false);
+  const [conversation, setConversation] = useState("projects");
   const [filter, setFilter] = useState("");
   const query = filter.trim().toLowerCase();
   const sources = inventory
@@ -109,6 +112,28 @@ function ButtonsExample() {
               onOpenChange={setActionsOpen}
             />
           </div>
+        </section>
+        <section aria-labelledby="factory-conversation-buttons" className="space-y-3">
+          <h2 id="factory-conversation-buttons" className="text-lg font-semibold">
+            Sidebar row actions
+          </h2>
+          <ul className="w-full max-w-60 space-y-1">
+            {[
+              ["projects", "Project updates", "Projects"],
+              ["employees", "Team directory", "Employees"],
+            ].map(([id, title, operationLabel]) => (
+              <li key={id}>
+                <AgentConversationRow
+                  title={title}
+                  operationId={id}
+                  operationLabel={operationLabel}
+                  current={conversation === id}
+                  deleteLabel={agentsLabels.deleteConversation}
+                  onSelect={() => setConversation(id)}
+                />
+              </li>
+            ))}
+          </ul>
         </section>
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Call-to-action links</h2>

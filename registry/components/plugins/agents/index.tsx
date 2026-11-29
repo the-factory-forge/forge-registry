@@ -25,6 +25,7 @@ import {
   useState,
   type Dispatch,
   type SetStateAction,
+  type MouseEventHandler,
 } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
@@ -137,6 +138,69 @@ function OperationIcon({ id }: { id: string }) {
   return <Icon className="size-4 shrink-0" aria-hidden="true" />;
 }
 async function listHistory(client: AgentsClient, operations: AgentOperation[]) {
+export function AgentConversationRow({
+  title,
+  operationId,
+  operationLabel,
+  current,
+  deleteLabel,
+  deleteDisabled,
+  onSelect,
+  onDelete,
+}: {
+  title: string;
+  operationId: string;
+  operationLabel?: string;
+  current: boolean;
+  deleteLabel: string;
+  deleteDisabled?: boolean;
+  onSelect: () => void;
+  onDelete?: MouseEventHandler<HTMLButtonElement>;
+}) {
+  const descriptionId = `factory-agent-conversation-description-${useId()}`;
+
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 items-center gap-1 rounded-md border p-1 focus-within:border-primary hover:border-primary",
+        current ? "border-primary/25" : "border-transparent",
+      )}
+    >
+      <Button
+        variant="secondary"
+        aria-label={title}
+        aria-describedby={operationLabel ? descriptionId : undefined}
+        aria-current={current ? "page" : undefined}
+        className="min-w-0 flex-1 justify-start px-2 py-1.5 text-start focus-visible:ring-inset aria-[current=page]:font-semibold"
+        onClick={onSelect}
+      >
+        <OperationIcon id={operationId} />
+        <span className="min-w-0">
+          <span className="block truncate">{title}</span>
+          {operationLabel && (
+            <span
+              id={descriptionId}
+              className="block truncate text-xs font-normal text-muted-foreground"
+            >
+              {operationLabel}
+            </span>
+          )}
+        </span>
+      </Button>
+      <IconTooltip label={deleteLabel}>
+        <Button
+          variant="destructive"
+          size="icon"
+          aria-label={`${deleteLabel}: ${title}`}
+          disabled={deleteDisabled}
+          onClick={onDelete}
+        >
+          <Trash2Icon aria-hidden="true" />
+        </Button>
+      </IconTooltip>
+    </div>
+  );
+}
   return (await Promise.all(operations.map((operation) => client.list(operation.id))))
     .flat()
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.id.localeCompare(a.id));
@@ -1044,62 +1108,32 @@ function AgentsContent({
                     {historyGroup(chat.updatedAt)}
                   </h3>
                 )}
-                <div
-                  className={cn(
-                    "flex min-w-0 items-start rounded-md",
-                    chat.id === conversationId && "bg-primary/15 text-foreground",
-                  )}
-                >
-                  <Button
-                    variant="secondary"
-                    aria-label={chat.title || labels.untitled}
-                    aria-describedby={`${uid}-history-${chat.id}`}
-                    aria-current={chat.id === conversationId ? "page" : undefined}
-                    className={
-                      "min-w-0 flex-1 items-start justify-start py-2 text-start hover:bg-muted"
-                    }
-                    onClick={() => {
-                      setHistoryOpen(false);
-                      onSelectionChange({
-                        operationId: chat.operationId,
-                        conversationId: chat.id,
-                      });
-                    }}
-                  >
-                    <span className="mt-0.5">
-                      <OperationIcon id={chat.operationId} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate">{chat.title || labels.untitled}</span>
-                      <span
-                        id={`${uid}-history-${chat.id}`}
-                        className="mt-1 block text-xs text-muted-foreground"
-                      >
-                        {operations.find((operation) => operation.id === chat.operationId)?.label}
-                      </span>
-                    </span>
-                  </Button>
-                  <IconTooltip label={labels.deleteConversation}>
-                    <Button
-                      variant="destructive"
-                      className={"size-10 shrink-0 px-0 py-2"}
-                      aria-label={`${labels.deleteConversation}: ${chat.title || labels.untitled}`}
-                      disabled={
-                        blocked ||
-                        (!!externalGeneration?.running &&
-                          externalGeneration.conversationId === chat.id)
-                      }
-                      onClick={(event) => {
-                        deleteTrigger.current = event.currentTarget;
-                        setError("");
-                        setLoadError(null);
-                        setDeleting(chat);
-                      }}
-                    >
-                      <Trash2Icon aria-hidden="true" className="size-4" />
-                    </Button>
-                  </IconTooltip>
-                </div>
+                <AgentConversationRow
+                  title={chat.title || labels.untitled}
+                  operationId={chat.operationId}
+                  operationLabel={
+                    operations.find((operation) => operation.id === chat.operationId)?.label
+                  }
+                  current={chat.id === conversationId}
+                  deleteLabel={labels.deleteConversation}
+                  deleteDisabled={
+                    blocked ||
+                    (!!externalGeneration?.running && externalGeneration.conversationId === chat.id)
+                  }
+                  onSelect={() => {
+                    setHistoryOpen(false);
+                    onSelectionChange({
+                      operationId: chat.operationId,
+                      conversationId: chat.id,
+                    });
+                  }}
+                  onDelete={(event) => {
+                    deleteTrigger.current = event.currentTarget;
+                    setError("");
+                    setLoadError(null);
+                    setDeleting(chat);
+                  }}
+                />
               </li>
             ))}
           </ul>

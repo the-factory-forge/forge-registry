@@ -65,7 +65,7 @@ await test("Actions previews the sidebar toggle with and without motion", async 
   assert.equal(await label.evaluate((element) => element.getAnimations().length), 0);
 });
 
-await test("Secondary uses text-only hover and the FAQ CTA opens the FAQ preview", async (t) => {
+await test("Secondary hover, conversation selection and FAQ navigation work in both themes", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
 
@@ -96,6 +96,38 @@ await test("Secondary uses text-only hover and the FAQ CTA opens the FAQ preview
     assert.notEqual(restText, primaryBackground);
     await secondary.hover();
     assert.deepEqual(await colors(secondary), [restBackground, primaryBackground]);
+    const conversations = main.getByRole("region", { name: "Sidebar row actions" });
+    const projects = conversations.getByRole("button", { name: "Project updates", exact: true });
+    const employees = conversations.getByRole("button", { name: "Team directory", exact: true });
+    const rowColors = (button) =>
+      button.evaluate((element) => {
+        const style = getComputedStyle(element.parentElement);
+        return [style.backgroundColor, style.borderColor];
+      });
+    assert.equal(await projects.getAttribute("aria-current"), "page");
+    const [selectedBackground, selectedBorder] = await rowColors(projects);
+    assert.equal(selectedBackground, restBackground);
+    assert.notEqual(selectedBorder, restBackground);
+    assert.deepEqual(await rowColors(employees), [restBackground, restBackground]);
+    for (const button of [projects, employees]) {
+      await button.hover();
+      assert.deepEqual(await rowColors(button), [restBackground, primaryBackground]);
+    }
+    await secondary.hover();
+    await employees.focus();
+    assert.deepEqual(await rowColors(employees), [restBackground, primaryBackground]);
+    await employees.press("Enter");
+    await primary.focus();
+    assert.equal(await employees.getAttribute("aria-current"), "page");
+    assert.equal(await projects.getAttribute("aria-current"), null);
+    assert.deepEqual(await rowColors(employees), [restBackground, selectedBorder]);
+    assert.deepEqual(await rowColors(projects), [restBackground, restBackground]);
+    assert.equal(
+      await conversations
+        .getByRole("button", { name: "Delete conversation: Team directory" })
+        .isEnabled(),
+      true,
+    );
     const faq = main.getByRole("link", { name: "FAQ", exact: true });
     const [fill, background] = await faq.evaluate((link) => [
       getComputedStyle(link).backgroundColor,
