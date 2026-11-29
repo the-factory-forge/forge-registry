@@ -1,5 +1,5 @@
 import { ArrowLeftIcon } from "lucide-react";
-import type { ComponentType } from "react";
+import { useId, type ComponentType, type ReactNode } from "react";
 
 import { buttonStyles } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
@@ -30,9 +30,46 @@ export function BackLink({
   ...props
 }: BackLinkProps) {
   return (
-    <HostLink {...props} className={cn(backLinkClass, className)}>
+    <HostLink aria-current={false} {...props} className={cn(backLinkClass, className)}>
       <BackArrow />
       {children}
     </HostLink>
+  );
+}
+
+export function BreadcrumbSlash() {
+  return (
+    <span aria-hidden="true" className="shrink-0 font-normal text-muted-foreground">
+      /
+    </span>
+  );
+}
+
+/** Pairs a page's existing return control with its current heading. */
+export function PageBreadcrumb({
+  backLink,
+  children,
+  className,
+}: {
+  backLink: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  const parentId = `factory-breadcrumb-parent-${useId()}`;
+  if (!backLink) return <>{children}</>;
+  return (
+    <nav aria-labelledby={parentId} className={cn("max-w-full min-w-0", className)}>
+      <ol className="flex min-w-0 items-baseline gap-2 text-start">
+        <li className="flex max-w-[clamp(8rem,50%,14rem)] min-w-0 shrink-0 items-baseline gap-2 wrap-anywhere">
+          <span id={parentId} className="min-w-0 [&_a]:px-1 [&_button]:px-1">
+            {backLink}
+          </span>
+          <BreadcrumbSlash />
+        </li>
+        <li aria-current="page" className="min-w-0 wrap-anywhere">
+          {children}
+        </li>
+      </ol>
+    </nav>
   );
 }

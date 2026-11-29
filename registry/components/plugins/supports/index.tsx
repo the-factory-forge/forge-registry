@@ -5,7 +5,7 @@ import { EyeIcon, PlusIcon, RefreshCwIcon, XIcon } from "lucide-react";
 import { useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
@@ -422,6 +422,7 @@ export type SupportDetailPageLoadingProps = Pick<
 > & { ticket: null };
 
 function DetailContent({
+  backLink,
   integrationContent,
   attachmentNote,
   statusBadge,
@@ -434,7 +435,7 @@ function DetailContent({
   error,
   labels: overrides,
   formatDate = formatDateDefault,
-}: SupportDetailPageProps) {
+}: SupportDetailPageProps & { backLink: ReactNode }) {
   const labels = { ...supportsLabels, ...overrides };
   const toast = useActionToast();
   const scope = useMemo(() => ({ client, id: ticket.id }), [client, ticket.id]);
@@ -483,7 +484,9 @@ function DetailContent({
       >
         <header className="space-y-3">
           <div className="flex items-start justify-between gap-3">
-            <h1 className="min-w-0 text-2xl font-semibold break-words">{ticket.title}</h1>
+            <PageBreadcrumb backLink={backLink}>
+              <h1 className="min-w-0 text-2xl font-semibold break-words">{ticket.title}</h1>
+            </PageBreadcrumb>
             {statusBadge ?? <SupportStatusBadge status={status.value} labels={labels} />}
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
@@ -637,19 +640,23 @@ function DetailContent({
 export function SupportDetailPage(props: SupportDetailPageProps | SupportDetailPageLoadingProps) {
   const labels = { ...supportsLabels, ...props.labels };
   useLoadingActivity(props.ticket === null);
+  const backLink = (
+    <BackLink linkComponent={props.linkComponent ?? Link} href={props.backHref}>
+      {labels.back}
+    </BackLink>
+  );
   return (
     <ActionToastProvider closeLabel={props.labels?.close}>
       <article
         className={cn("mx-auto max-w-4xl min-w-0 space-y-6 text-foreground", props.className)}
       >
-        <BackLink linkComponent={props.linkComponent ?? Link} href={props.backHref}>
-          {labels.back}
-        </BackLink>
         {props.ticket === null ? (
           <>
             <header className="space-y-3">
               <div className="flex min-h-8 items-start justify-between gap-3">
-                <LoadingSkeleton className="my-1 h-6 w-64 max-w-3/5" />
+                <PageBreadcrumb backLink={backLink}>
+                  <LoadingSkeleton className="my-1 h-6 w-64 max-w-full" />
+                </PageBreadcrumb>
                 <LoadingBadge label={labels.loading} />
               </div>
               <LoadingSkeleton className="h-5 w-48 max-w-full" />
@@ -663,7 +670,7 @@ export function SupportDetailPage(props: SupportDetailPageProps | SupportDetailP
             </div>
           </>
         ) : (
-          <DetailContent key={props.ticket.id} {...props} />
+          <DetailContent key={props.ticket.id} {...props} backLink={backLink} />
         )}
       </article>
     </ActionToastProvider>

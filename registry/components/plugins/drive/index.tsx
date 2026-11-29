@@ -2,7 +2,6 @@
 import { Toast } from "@base-ui/react/toast";
 import {
   RefreshCwIcon,
-  ChevronRightIcon,
   DownloadIcon,
   FileIcon,
   FolderIcon,
@@ -15,6 +14,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
+import { BackLink, BreadcrumbSlash } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
@@ -671,16 +671,10 @@ function Browser({
             <ol className="flex flex-wrap items-center gap-2 text-base">
               {backHref && (
                 <li className="flex min-w-0 items-center gap-2">
-                  <HostLink
-                    href={backHref}
-                    className={cn(buttonClass, "text-base text-muted-foreground")}
-                  >
+                  <BackLink linkComponent={HostLink} href={backHref}>
                     {labels.title}
-                  </HostLink>
-                  <ChevronRightIcon
-                    className="size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
+                  </BackLink>
+                  <BreadcrumbSlash />
                 </li>
               )}
               {[
@@ -718,10 +712,7 @@ function Browser({
                       >
                         {crumb.name}
                       </HostLink>
-                      <ChevronRightIcon
-                        className="size-4 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                      />
+                      <BreadcrumbSlash />
                     </>
                   )}
                 </li>

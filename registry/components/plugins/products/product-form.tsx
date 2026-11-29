@@ -4,7 +4,7 @@ import { PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useId, useRef, useState, type ComponentType, type FormEvent } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import type { LinkProps } from "@/components/link";
 import { LoadingBadge, useLoadingActivity } from "@/components/loading-indicator";
@@ -312,12 +312,17 @@ function Editor({
   );
   return (
     <section className={cn("mx-auto max-w-2xl space-y-4", className)}>
-      <BackLink href={backHref} linkComponent={linkComponent}>
-        {labels.back}
-      </BackLink>
-      <h1 className="text-2xl font-semibold">
-        {base || loading ? labels.editProduct : labels.add}
-      </h1>
+      <PageBreadcrumb
+        backLink={
+          <BackLink href={backHref} linkComponent={linkComponent}>
+            {labels.back}
+          </BackLink>
+        }
+      >
+        <h1 className="text-2xl font-semibold">
+          {base || loading ? labels.editProduct : labels.add}
+        </h1>
+      </PageBreadcrumb>
       {loading && <LoadingBadge label={labels.loading} />}
       <form
         ref={formRef}

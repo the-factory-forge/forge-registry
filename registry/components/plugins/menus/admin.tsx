@@ -11,7 +11,7 @@ import { useEffect, useId, useRef, useState, type ComponentType, type PointerEve
 import { createPortal } from "react-dom";
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
@@ -531,14 +531,19 @@ function MenuTaxonomyPageContent({
   const disabled = taxonomy.loading || taxonomy.pending;
   return (
     <section className={cn(page, className)}>
-      <BackLink linkComponent={HostLink} href={backHref}>
-        {labels.back}
-      </BackLink>
-      <h1 className="text-2xl font-semibold">
-        {labelsOnly
-          ? (labels.allergensAndPreferences ?? labels.labels)
-          : `${labels.categories} / ${labels.labels}`}
-      </h1>
+      <PageBreadcrumb
+        backLink={
+          <BackLink linkComponent={HostLink} href={backHref}>
+            {labels.back}
+          </BackLink>
+        }
+      >
+        <h1 className="text-2xl font-semibold">
+          {labelsOnly
+            ? (labels.allergensAndPreferences ?? labels.labels)
+            : `${labels.categories} / ${labels.labels}`}
+        </h1>
+      </PageBreadcrumb>
       <ErrorMessage message={taxonomy.mutationError ? labels.error : undefined} />
       {error ? (
         <div>

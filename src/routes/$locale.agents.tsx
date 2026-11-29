@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
-import { BackArrow, backLinkClass } from "@/components/back-link";
+import { BackArrow, backLinkClass, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { createAgentConversationsOperation } from "@/components/connectors/agents-conversations/server";
 import { AgentsPage } from "@/components/plugins/agents";
@@ -158,7 +158,16 @@ function SampleRecord({
   }, [mock, id]);
   return (
     <section aria-label="Sample record" className="space-y-6">
-      <h1 className="text-2xl font-semibold">Sample record</h1>
+      <PageBreadcrumb
+        backLink={
+          <Button variant="plain" onClick={onClose} className={backLinkClass}>
+            <BackArrow />
+            Back to chat
+          </Button>
+        }
+      >
+        <h1 className="text-2xl font-semibold">Sample record</h1>
+      </PageBreadcrumb>
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">{record?.operation}</p>
         <p className="text-lg break-words">
@@ -167,10 +176,6 @@ function SampleRecord({
             : (record?.name ?? "This sample record is unavailable.")}
         </p>
       </div>
-      <Button variant="plain" onClick={onClose} className={backLinkClass}>
-        <BackArrow />
-        Back to chat
-      </Button>
     </section>
   );
 }

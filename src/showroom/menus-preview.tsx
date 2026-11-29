@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { createMenusAgentOperation } from "@/components/connectors/agents-menus/server";
 import { NativeSelect } from "@/components/native-select";
@@ -1003,10 +1003,15 @@ export function MenuAdminPreview() {
       <div className="showroom-page space-y-4">
         {menu && (
           <div>
-            <BackLink linkComponent={Link} href={backHref}>
-              Back to menu
-            </BackLink>
-            <h1 className="mt-3 text-2xl font-semibold">Preview menu</h1>
+            <PageBreadcrumb
+              backLink={
+                <BackLink linkComponent={Link} href={backHref}>
+                  Back to menu
+                </BackLink>
+              }
+            >
+              <h1 className="text-2xl font-semibold">Preview menu</h1>
+            </PageBreadcrumb>
             <p className="text-sm text-muted-foreground">Private preview of the saved menu.</p>
           </div>
         )}

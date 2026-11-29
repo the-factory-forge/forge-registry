@@ -1,7 +1,7 @@
 import { useNavigate, useSearch, useLocation } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { createSupportsAgentOperation } from "@/components/connectors/agents-supports/server";
 import { IntranetShell } from "@/components/layouts/intranet-shell";
 import {
@@ -188,11 +188,17 @@ export function SupportsPreview() {
                 error={error}
               />
             ) : (
-              <div className="space-y-4">
-                <BackLink linkComponent={ShowroomLink} href={backHref}>
-                  Back to support
-                </BackLink>
-                <p role="alert">Ticket not found. Demo tickets reset on reload.</p>
+              <div role="alert">
+                <PageBreadcrumb
+                  backLink={
+                    <BackLink linkComponent={ShowroomLink} href={backHref}>
+                      Back to support
+                    </BackLink>
+                  }
+                >
+                  <h1 className="text-xl font-semibold">Ticket not found</h1>
+                </PageBreadcrumb>
+                <p>Demo tickets reset on reload.</p>
               </div>
             )
           ) : (

@@ -2,7 +2,7 @@
 import { ArrowUpIcon, ArrowDownIcon, Trash2Icon, PlusIcon } from "lucide-react";
 import { useRef, useState, type ComponentType, type ReactNode } from "react";
 
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
@@ -400,12 +400,17 @@ export function OfferEditor({
   const order = useOfferLineOrder(lines, setLines, pending);
   return (
     <div className="space-y-4">
-      <BackLink href={backHref} linkComponent={A}>
-        {l.back}
-      </BackLink>
-      <h1 className="text-2xl font-semibold">
-        {offer ? l.editing + " " + formatOfferNumber(offer.number) : l.newOffer}
-      </h1>
+      <PageBreadcrumb
+        backLink={
+          <BackLink href={backHref} linkComponent={A}>
+            {l.back}
+          </BackLink>
+        }
+      >
+        <h1 className="text-2xl font-semibold">
+          {offer ? l.editing + " " + formatOfferNumber(offer.number) : l.newOffer}
+        </h1>
+      </PageBreadcrumb>
       <form
         ref={formRef}
         tabIndex={-1}

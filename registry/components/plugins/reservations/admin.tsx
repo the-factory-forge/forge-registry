@@ -13,7 +13,7 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import type { ComponentType } from "react";
 import { Temporal } from "temporal-polyfill";
 
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
@@ -750,10 +750,15 @@ export function ReservationNewPage({
   );
   return (
     <section className={cn(pageClass, className)}>
-      <BackLink linkComponent={HostLink} href={backHref}>
-        {labels.back}
-      </BackLink>
-      <h1 className="font-serif text-3xl font-semibold">{labels.newBooking}</h1>
+      <PageBreadcrumb
+        backLink={
+          <BackLink linkComponent={HostLink} href={backHref}>
+            {labels.back}
+          </BackLink>
+        }
+      >
+        <h1 className="font-serif text-3xl font-semibold">{labels.newBooking}</h1>
+      </PageBreadcrumb>
       <ErrorNotice error={config.error} labels={labels} />
       {config.error ? (
         <IconButton label={labels.refresh} onClick={config.reload}>

@@ -1,8 +1,9 @@
 "use client";
-import { ArrowLeftIcon, RefreshCwIcon } from "lucide-react";
+import { RefreshCwIcon } from "lucide-react";
 import { useCallback, useMemo, useRef, useState, type ComponentType } from "react";
 import { Temporal } from "temporal-polyfill";
 
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
@@ -25,7 +26,6 @@ import type {
   ReservationSlot,
 } from "@/components/plugins/reservations/types";
 import {
-  buttonClass,
   fieldClass,
   pageClass,
   panelClass,
@@ -424,20 +424,19 @@ export function ReservationManagePage({
     );
   return (
     <section className={cn(pageClass, "max-w-3xl", className)}>
-      <div className="flex items-center gap-3">
-        {backHref && (
-          <IconTooltip label={labels.back}>
-            <HostLink
-              href={backHref}
-              className={cn(buttonClass, "size-11 shrink-0 p-0")}
-              aria-label={labels.back}
-            >
-              <ArrowLeftIcon className="size-5" aria-hidden="true" />
-            </HostLink>
-          </IconTooltip>
-        )}
+      <PageBreadcrumb
+        backLink={
+          backHref && (
+            <IconTooltip label={labels.back}>
+              <BackLink linkComponent={HostLink} href={backHref}>
+                {labels.back}
+              </BackLink>
+            </IconTooltip>
+          )
+        }
+      >
         <h1 className="font-serif text-3xl font-semibold">{labels.manage}</h1>
-      </div>
+      </PageBreadcrumb>
       <ErrorNotice error={data.error ?? action.error} labels={labels} />
       {data.error ? (
         <IconButton label={labels.refresh} onClick={data.reload}>

@@ -3,7 +3,7 @@ import { PrinterIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { Image, type ImageProps } from "@/components/image";
 import { Link, type LinkProps } from "@/components/link";
@@ -223,13 +223,18 @@ export function MenuPrintPage({
     <section
       className={cn("mx-auto w-full max-w-5xl space-y-6 px-4 py-8 text-foreground", className)}
     >
-      {!view && (
-        <BackLink linkComponent={HostLink} href={backHref}>
-          {labels.back}
-        </BackLink>
-      )}
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{labels.printMenu}</h1>
+        <PageBreadcrumb
+          backLink={
+            !view && (
+              <BackLink linkComponent={HostLink} href={backHref}>
+                {labels.back}
+              </BackLink>
+            )
+          }
+        >
+          <h1 className="text-2xl font-semibold">{labels.printMenu}</h1>
+        </PageBreadcrumb>
         <Button
           variant="primary"
           disabled={busy || !visibleSections.length}

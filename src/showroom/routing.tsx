@@ -23,6 +23,7 @@ export const ShowroomLink = forwardRef<HTMLAnchorElement, LinkProps>(function Sh
       {...props}
       ref={ref}
       to={url.pathname}
+      activeOptions={{ exact: props["aria-current"] === false }}
       search={Object.fromEntries(url.searchParams)}
       hash={url.hash.slice(1)}
     >

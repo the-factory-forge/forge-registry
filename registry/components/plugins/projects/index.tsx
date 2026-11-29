@@ -4,7 +4,7 @@ import { PencilIcon, PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
@@ -355,14 +355,21 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
   const optimistic = useOptimisticAction(suppliedProject, suppliedProject?.id);
   const project = optimistic.value;
   const [statusUpdate, setStatusUpdate] = useState<{ status: ProjectStatus }>();
+  const backLink = (
+    <BackLink linkComponent={ProjectLink} href={props.backHref}>
+      {labels.back}
+    </BackLink>
+  );
   return (
     <>
       <header className={cn(cardClass, "flex flex-wrap items-center gap-4")}>
         {ready && project ? (
           <>
-            <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:flex-1">
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 sm:w-auto sm:flex-1 sm:gap-x-4">
               <ProjectAvatar name={project.name} image={project.posterImage} large />
-              <h1 className="min-w-0 text-xl font-semibold break-words">{project.name}</h1>
+              <PageBreadcrumb backLink={backLink} className="flex-1 basis-40">
+                <h1 className="min-w-0 text-xl font-semibold break-words">{project.name}</h1>
+              </PageBreadcrumb>
             </div>
             <div className="ml-auto min-h-10 max-w-full self-start sm:min-h-6">
               <ProjectStatusBadge
@@ -385,10 +392,12 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
           </>
         ) : (
           <>
-            <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:flex-1">
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 sm:w-auto sm:flex-1 sm:gap-x-4">
               <LoadingSkeleton className="size-16 shrink-0 rounded-full" />
-              <div className="min-w-0 flex-1">
-                <LoadingSkeleton className="h-6 w-64 max-w-full" />
+              <div className="min-w-0 flex-1 basis-40">
+                <PageBreadcrumb backLink={backLink}>
+                  <LoadingSkeleton className="h-6 w-64 max-w-full" />
+                </PageBreadcrumb>
               </div>
             </div>
             <div className="ml-auto flex min-h-10 max-w-full items-center self-start sm:min-h-6 sm:items-start">
@@ -456,11 +465,16 @@ export function ProjectNewPage({
   const labels = { ...projectLabels, ...overrides };
   return (
     <div className={cn(pageClass, className)}>
-      <BackLink linkComponent={ProjectLink} href={backHref}>
-        {labels.back}
-      </BackLink>
       <header className={cn(cardClass, "space-y-1.5")}>
-        <h1 className="font-semibold">{labels.newTitle}</h1>
+        <PageBreadcrumb
+          backLink={
+            <BackLink linkComponent={ProjectLink} href={backHref}>
+              {labels.back}
+            </BackLink>
+          }
+        >
+          <h1 className="font-semibold">{labels.newTitle}</h1>
+        </PageBreadcrumb>
         <p className="text-sm text-muted-foreground">{labels.newDescription}</p>
       </header>
       <ProjectForm labels={labels} onSubmit={onCreate} />
@@ -477,14 +491,11 @@ export function ProjectsList(props: ProjectsListProps) {
 }
 
 export function ProjectDetailPage(props: ProjectDetailPageProps | ProjectDetailPageLoadingProps) {
-  const { className, backHref, labels, linkComponent } = props;
+  const { className } = props;
   useLoadingActivity(props.project === null);
   return (
     <ActionToastProvider>
       <div className={cn(pageClass, className)}>
-        <BackLink linkComponent={linkComponent ?? Link} href={backHref}>
-          {labels?.back ?? projectLabels.back}
-        </BackLink>
         <ProjectDetailPageContent key={props.project?.id} {...props} />
       </div>
     </ActionToastProvider>

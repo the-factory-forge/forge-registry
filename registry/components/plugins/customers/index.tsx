@@ -4,7 +4,7 @@ import { FolderKanbanIcon, PencilIcon, PlusIcon, UserRoundIcon } from "lucide-re
 import { useRef } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
@@ -344,17 +344,22 @@ function CustomerDetailPageContent(
   const labels = { ...customerLabels, ...overrides };
   const optimistic = useOptimisticAction(suppliedCustomer, suppliedCustomer?.id);
   const customer = optimistic.value;
+  const backLink = (
+    <BackLink linkComponent={CustomerLink} href={props.backHref}>
+      {labels.back}
+    </BackLink>
+  );
   return (
     <>
       <header className={cn(cardClass, "flex flex-wrap items-center gap-4")}>
         {ready && customer ? (
           <>
-            <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:flex-1">
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 sm:w-auto sm:flex-1 sm:gap-x-4">
               <CustomerAvatar customer={customer} large />
-              <div className="min-w-0">
-                <h1 className="truncate text-base font-semibold">
-                  {customerDisplayName(customer)}
-                </h1>
+              <div className="min-w-0 flex-1 basis-40">
+                <PageBreadcrumb backLink={backLink}>
+                  <h1 className="text-base font-semibold">{customerDisplayName(customer)}</h1>
+                </PageBreadcrumb>
                 <p className="truncate text-sm text-muted-foreground">{customer.email}</p>
               </div>
             </div>
@@ -390,10 +395,12 @@ function CustomerDetailPageContent(
           </>
         ) : (
           <>
-            <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:flex-1">
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 sm:w-auto sm:flex-1 sm:gap-x-4">
               <LoadingSkeleton className="size-16 shrink-0 rounded-full" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <LoadingSkeleton className="h-6 w-64 max-w-full" />
+              <div className="min-w-0 flex-1 basis-40 space-y-2">
+                <PageBreadcrumb backLink={backLink}>
+                  <LoadingSkeleton className="h-6 w-64 max-w-full" />
+                </PageBreadcrumb>
                 <LoadingSkeleton className="h-4 w-40 max-w-full" />
               </div>
             </div>
@@ -482,10 +489,15 @@ export function CustomerNewPage({
   const labels = { ...customerLabels, ...overrides };
   return (
     <div className={cn(pageClass, className)}>
-      <BackLink linkComponent={CustomerLink} href={backHref}>
-        {labels.back}
-      </BackLink>
-      <CustomerForm labels={labels} onSubmit={onCreate} />
+      <CustomerForm
+        labels={labels}
+        onSubmit={onCreate}
+        backLink={
+          <BackLink linkComponent={CustomerLink} href={backHref}>
+            {labels.back}
+          </BackLink>
+        }
+      />
     </div>
   );
 }
@@ -501,14 +513,11 @@ export function CustomersPage(props: CustomersPageProps) {
 export function CustomerDetailPage(
   props: CustomerDetailPageProps | CustomerDetailPageLoadingProps,
 ) {
-  const { className, backHref, labels, linkComponent } = props;
+  const { className } = props;
   useLoadingActivity(props.customer === null);
   return (
     <ActionToastProvider>
       <div className={cn(pageClass, className)}>
-        <BackLink linkComponent={linkComponent ?? Link} href={backHref}>
-          {labels?.back ?? customerLabels.back}
-        </BackLink>
         <CustomerDetailPageContent key={props.customer?.id} {...props} />
       </div>
     </ActionToastProvider>

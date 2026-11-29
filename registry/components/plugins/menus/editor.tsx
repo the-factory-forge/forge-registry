@@ -13,7 +13,7 @@ import {
 } from "react";
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { buttonStyles, Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
@@ -345,15 +345,20 @@ function MenuItemEditorPageContent({
   }
   return (
     <section className={cn(page, className)}>
-      <BackLink
-        linkComponent={HostLink}
-        href={backHref}
-        aria-disabled={pending || undefined}
-        onClick={(event) => guardNavigation(event, backHref)}
+      <PageBreadcrumb
+        backLink={
+          <BackLink
+            linkComponent={HostLink}
+            href={backHref}
+            aria-disabled={pending || undefined}
+            onClick={(event) => guardNavigation(event, backHref)}
+          >
+            {labels.back}
+          </BackLink>
+        }
       >
-        {labels.back}
-      </BackLink>
-      <h1 className="text-2xl font-semibold">{item ? labels.editItem : labels.newItem}</h1>
+        <h1 className="text-2xl font-semibold">{item ? labels.editItem : labels.newItem}</h1>
+      </PageBreadcrumb>
       <MenuLeaveDialog
         open={leaveOpen || !!blockedNavigation}
         pending={pending}
@@ -1069,11 +1074,16 @@ function MenuItemEditorLoading({
   const labels = { ...menusLabels, ...overrides };
   return (
     <section className={cn(page, className)}>
-      <BackLink linkComponent={HostLink} href={backHref}>
-        {labels.back}
-      </BackLink>
       <header className="flex min-h-8 items-center justify-between gap-3">
-        <LoadingSkeleton className="h-6 w-64 max-w-3/5" />
+        <PageBreadcrumb
+          backLink={
+            <BackLink linkComponent={HostLink} href={backHref}>
+              {labels.back}
+            </BackLink>
+          }
+        >
+          <LoadingSkeleton className="h-6 w-64 max-w-full" />
+        </PageBreadcrumb>
         <LoadingBadge label={labels.loading} />
       </header>
       <div aria-busy="true" className="space-y-6">

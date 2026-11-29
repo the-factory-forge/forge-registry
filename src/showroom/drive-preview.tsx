@@ -2,7 +2,7 @@
 
 import { useSearch } from "@tanstack/react-router";
 
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { ProjectDrive } from "@/components/connectors/projects-drive";
 import { DriveBrowser, DrivePage, type DriveScope } from "@/components/plugins/drive";
 import {
@@ -85,12 +85,15 @@ export function DrivePreview() {
     );
   if (!id || (params.segments?.length ?? 0) > 3)
     return (
-      <p>
-        Drive space not found.{" "}
-        <BackLink linkComponent={Link} href={base}>
-          Back to drive
-        </BackLink>
-      </p>
+      <PageBreadcrumb
+        backLink={
+          <BackLink linkComponent={Link} href={base}>
+            Back to drive
+          </BackLink>
+        }
+      >
+        <h1 className="text-xl font-semibold">Drive space not found.</h1>
+      </PageBreadcrumb>
     );
   return (
     <DriveBrowser

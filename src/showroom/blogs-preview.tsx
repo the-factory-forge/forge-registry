@@ -21,7 +21,7 @@ import {
 } from "react";
 import { z } from "zod";
 
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { createBlogsAgentOperation } from "@/components/connectors/agents-blogs/server";
 import { NativeSelect } from "@/components/native-select";
@@ -437,12 +437,17 @@ export function BlogsAdminPreview() {
     const article = currentArticle ?? (lastArticle?.id === segments[0] ? lastArticle : undefined);
     if (!article && !initialLoad)
       return (
-        <p role="alert" className="p-8">
-          {common.labels.NOT_FOUND}{" "}
-          <BackLink linkComponent={Link} href={root}>
-            {common.labels.back}
-          </BackLink>
-        </p>
+        <div role="alert" className="p-8">
+          <PageBreadcrumb
+            backLink={
+              <BackLink linkComponent={Link} href={root}>
+                {common.labels.back}
+              </BackLink>
+            }
+          >
+            <h1 className="text-xl font-semibold">{common.labels.NOT_FOUND}</h1>
+          </PageBreadcrumb>
+        </div>
       );
     const editor = (
       <BlogEditPage
@@ -541,12 +546,17 @@ export function BlogPublicNotFound() {
   const { locale } = useShowroomParams();
   const labels = blogsPreviewLabels[isLocale(locale) ? locale : "en"];
   return (
-    <p role="alert" className="p-8">
-      {labels.NOT_FOUND}{" "}
-      <BackLink linkComponent={Link} href={`/${locale}/blogs`}>
-        {labels.back}
-      </BackLink>
-    </p>
+    <div role="alert" className="p-8">
+      <PageBreadcrumb
+        backLink={
+          <BackLink linkComponent={Link} href={`/${locale}/blogs`}>
+            {labels.back}
+          </BackLink>
+        }
+      >
+        <h1 className="text-xl font-semibold">{labels.NOT_FOUND}</h1>
+      </PageBreadcrumb>
+    </div>
   );
 }
 

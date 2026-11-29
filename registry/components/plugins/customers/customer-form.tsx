@@ -1,8 +1,9 @@
 "use client";
 import { Input } from "@base-ui/react/input";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
+import { PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import type { CustomersLabels } from "@/components/plugins/customers/labels";
 import type {
@@ -25,6 +26,7 @@ import { editorActionsClass, useEditorValidation } from "@/components/utils/edit
 
 export interface CustomerFormProps {
   customer?: Customer;
+  backLink?: ReactNode;
   disabled?: boolean;
   labels: CustomersLabels;
   onSubmit: (values: CustomerCreateValues) => Promise<void>;
@@ -34,6 +36,7 @@ export interface CustomerFormProps {
 
 type CustomerFormLoadingProps = Pick<CustomerFormProps, "labels" | "emailChangeDescription"> & {
   customer: null;
+  backLink?: never;
   onSubmit?: never;
   onDelete?: never;
   disabled?: never;
@@ -41,6 +44,7 @@ type CustomerFormLoadingProps = Pick<CustomerFormProps, "labels" | "emailChangeD
 
 function CustomerFormContent({
   customer,
+  backLink,
   disabled,
   labels,
   onSubmit,
@@ -154,10 +158,12 @@ function CustomerFormContent({
       className="space-y-6 focus-visible:ring-2 focus-visible:ring-ring"
     >
       {creating && (
-        <header className={cn(cardClass, "flex items-center gap-4")}>
+        <header className={cn(cardClass, "flex flex-wrap items-center gap-2 sm:gap-4")}>
           <CustomerAvatar customer={values} large />
-          <div className="min-w-0 space-y-1.5">
-            <h1 className="text-base font-semibold">{labels.newTitle}</h1>
+          <div className="min-w-0 flex-1 basis-40 space-y-1.5">
+            <PageBreadcrumb backLink={backLink}>
+              <h1 className="text-base font-semibold">{labels.newTitle}</h1>
+            </PageBreadcrumb>
             <p className="text-sm text-muted-foreground">{labels.newDescription}</p>
           </div>
         </header>

@@ -12,7 +12,7 @@ import {
 } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { CategoryManager } from "@/components/category-manager";
 import { IconTooltip } from "@/components/icon-tooltip";
@@ -509,10 +509,15 @@ function BlogNewPageContent({
   }
   return (
     <section className={cn(pageClass, className)}>
-      <BackLink linkComponent={BlogLink} href={backHref}>
-        {labels.back}
-      </BackLink>
-      <h1 className="font-serif text-3xl font-semibold">{labels.newPost}</h1>
+      <PageBreadcrumb
+        backLink={
+          <BackLink linkComponent={BlogLink} href={backHref}>
+            {labels.back}
+          </BackLink>
+        }
+      >
+        <h1 className="font-serif text-3xl font-semibold">{labels.newPost}</h1>
+      </PageBreadcrumb>
       <form
         onKeyDownCapture={submitFormOnShortcut}
         onSubmit={(e) => void submit(e)}

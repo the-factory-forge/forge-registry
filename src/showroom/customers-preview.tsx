@@ -3,7 +3,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import {
   CustomersPage,
   CustomerDetailPage,
@@ -84,12 +84,15 @@ export function CustomersPreview() {
       (params.segments?.length ?? 0) > 2
     )
       return (
-        <div className="space-y-4">
+        <PageBreadcrumb
+          backLink={
+            <BackLink linkComponent={Link} href={base}>
+              Back to customers
+            </BackLink>
+          }
+        >
           <h1 className="text-xl font-semibold">Customer page not found</h1>
-          <BackLink linkComponent={Link} href={base}>
-            Back to customers
-          </BackLink>
-        </div>
+        </PageBreadcrumb>
       );
     const detailAppearance = {
       className: "showroom-page",

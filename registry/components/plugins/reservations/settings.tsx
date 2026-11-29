@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import type { ComponentType } from "react";
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
@@ -127,12 +127,21 @@ function ReservationSettingsPageContent({
       : config?.resources.find((r) => r.id === editor?.id);
   return (
     <section className={cn(pageClass, className)}>
-      <BackLink linkComponent={HostLink} href={backHref}>
-        {labels.back}
-      </BackLink>
-      <h1 className="font-serif text-3xl font-semibold">
-        {editor ? (editor.kind === "service" ? labels.service : labels.resource) : labels.settings}
-      </h1>
+      <PageBreadcrumb
+        backLink={
+          <BackLink linkComponent={HostLink} href={backHref}>
+            {labels.back}
+          </BackLink>
+        }
+      >
+        <h1 className="font-serif text-3xl font-semibold">
+          {editor
+            ? editor.kind === "service"
+              ? labels.service
+              : labels.resource
+            : labels.settings}
+        </h1>
+      </PageBreadcrumb>
       <ErrorNotice error={data.error} labels={labels} />
       {data.error ? (
         <IconButton label={labels.refresh} onClick={data.reload}>

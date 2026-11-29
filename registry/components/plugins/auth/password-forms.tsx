@@ -9,7 +9,7 @@ import {
 import { useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { useHydrated } from "@/components/plugins/auth/auth-controls";
@@ -103,9 +103,19 @@ export function ForgotPasswordForm({
   return (
     <div className={cn("grid gap-6", className)}>
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          {state.succeeded ? labels.checkEmail : labels.forgotTitle}
-        </h1>
+        <PageBreadcrumb
+          backLink={
+            loginHref && (
+              <BackLink linkComponent={FormLink} href={loginHref}>
+                {labels.backToLogin}
+              </BackLink>
+            )
+          }
+        >
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {state.succeeded ? labels.checkEmail : labels.forgotTitle}
+          </h1>
+        </PageBreadcrumb>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           {state.succeeded ? labels.resetSent : labels.forgotDescription}
         </p>
@@ -168,11 +178,6 @@ export function ForgotPasswordForm({
             {state.pending ? labels.sendingLink : labels.sendResetLink}
           </Button>
         </form>
-      )}
-      {loginHref && (
-        <BackLink linkComponent={FormLink} href={loginHref}>
-          {labels.backToLogin}
-        </BackLink>
       )}
     </div>
   );
@@ -346,7 +351,17 @@ export function ResetPasswordForm({
   return (
     <div className={cn("grid gap-6", className)}>
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">{labels.resetTitle}</h1>
+        <PageBreadcrumb
+          backLink={
+            loginHref && (
+              <BackLink linkComponent={FormLink} href={loginHref}>
+                {labels.backToLogin}
+              </BackLink>
+            )
+          }
+        >
+          <h1 className="text-3xl font-semibold tracking-tight">{labels.resetTitle}</h1>
+        </PageBreadcrumb>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           {labels.resetDescription}
         </p>
@@ -368,11 +383,6 @@ export function ResetPasswordForm({
         />
       )}
       {enabled && !validLink && requestResetLink}
-      {loginHref && (
-        <BackLink linkComponent={FormLink} href={loginHref}>
-          {labels.backToLogin}
-        </BackLink>
-      )}
     </div>
   );
 }

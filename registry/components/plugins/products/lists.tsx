@@ -3,7 +3,7 @@ import { PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import { useRef, type ComponentType, type MouseEventHandler, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { IconButton } from "@/components/buttons";
 import { CategorySidebar } from "@/components/category-sidebar";
 import { IconTooltip } from "@/components/icon-tooltip";
@@ -133,9 +133,6 @@ export function ProductDetail({
   const gallery = product.media?.gallery ?? [];
   return (
     <article className={cn("mx-auto max-w-2xl space-y-5", className)}>
-      <BackLink href={backHref} linkComponent={linkComponent}>
-        {labels?.back ?? productsLabels.back}
-      </BackLink>
       {product.media?.banner && (
         <Image
           src={imageUrl?.(product.media.banner.src) ?? product.media.banner.src}
@@ -150,9 +147,17 @@ export function ProductDetail({
         product={product}
         format={productPriceFormat(currency, locale)}
         heading={
-          <h1 className="min-w-0 text-3xl font-semibold tracking-tight wrap-anywhere">
-            {product.name}
-          </h1>
+          <PageBreadcrumb
+            backLink={
+              <BackLink href={backHref} linkComponent={linkComponent}>
+                {labels?.back ?? productsLabels.back}
+              </BackLink>
+            }
+          >
+            <h1 className="min-w-0 text-3xl font-semibold tracking-tight wrap-anywhere">
+              {product.name}
+            </h1>
+          </PageBreadcrumb>
         }
       />
       {!!categoryNames?.length && (
