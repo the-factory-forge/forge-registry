@@ -355,11 +355,11 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
   const optimistic = useOptimisticAction(suppliedProject, suppliedProject?.id);
   const project = optimistic.value;
   const [statusUpdate, setStatusUpdate] = useState<{ status: ProjectStatus }>();
-  const backLink = (
+  const backLink = props.backHref ? (
     <BackLink linkComponent={ProjectLink} href={props.backHref}>
       {labels.back}
     </BackLink>
-  );
+  ) : null;
   return (
     <>
       <header className={cn(cardClass, "flex flex-wrap items-center gap-4")}>
@@ -367,9 +367,11 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
           <>
             <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 sm:w-auto sm:flex-1 sm:gap-x-4">
               <ProjectAvatar name={project.name} image={project.posterImage} large />
-              <PageBreadcrumb backLink={backLink} className="flex-1 basis-40">
-                <h1 className="min-w-0 text-xl font-semibold break-words">{project.name}</h1>
-              </PageBreadcrumb>
+              <div className="min-w-0 flex-1 basis-40">
+                <PageBreadcrumb backLink={backLink}>
+                  <h1 className="min-w-0 text-xl font-semibold break-words">{project.name}</h1>
+                </PageBreadcrumb>
+              </div>
             </div>
             <div className="ml-auto min-h-10 max-w-full self-start sm:min-h-6">
               <ProjectStatusBadge

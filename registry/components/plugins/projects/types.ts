@@ -66,7 +66,7 @@ export type ProjectsPageProps = ProjectsListProps;
 export interface ProjectDetailPageProps extends ProjectsAppearanceProps {
   project: Project;
   section?: ProjectSection;
-  backHref: string;
+  backHref?: string;
   sectionHrefs: Record<ProjectSection, string>;
   onSave: (values: ProjectFormValues) => Promise<void>;
   onDelete?: (projectId: string) => Promise<void>;

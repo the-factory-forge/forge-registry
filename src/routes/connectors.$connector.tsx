@@ -160,7 +160,9 @@ function ConnectorExample({ connector }: { connector: keyof typeof connectors })
         </div>
       }
     >
-      <p className="mb-6 text-sm text-muted-foreground">{metadata.description}</p>
+      {connector !== "projects-drive" && (
+        <p className="mb-6 text-sm text-muted-foreground">{metadata.description}</p>
+      )}
       {connector === "customers-bexio" ? (
         <CustomerDetailPage
           customer={{ ...bexio.customer }}
@@ -214,7 +216,6 @@ function ConnectorExample({ connector }: { connector: keyof typeof connectors })
         <ProjectDetailPage
           project={project}
           section={query.section === "details" ? "details" : "drive"}
-          backHref="/?category=Connector"
           sectionHrefs={{ details: `${base}?section=details`, drive: base }}
           linkComponent={ShowroomLink}
           onSave={async (values) => {

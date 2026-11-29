@@ -43,9 +43,10 @@ projects and hides Owner. Missing create/delete props hide those controls.
 Customer company names take precedence over contact names. Project lists and
 detail summaries do not display website URLs.
 
-Detail receives `project`, `backHref`, `sectionHrefs: { details, drive }`,
-`section` (default `details`), `onSave(values)`, optional `onDelete(id)`, and
-optional `onStatusChange(id, status)` and `driveContent`. Drive is empty by default. Images are display-only;
+Detail receives `project`, `sectionHrefs: { details, drive }`, `section` (default
+`details`), `onSave(values)`, optional `onDelete(id)`, and optional
+`onStatusChange(id, status)` and `driveContent`. Pass `backHref` to show a Projects
+breadcrumb. Drive is empty by default. Images are display-only;
 there is no upload or cropping workflow. Creation takes `backHref` and
 `onCreate(values)` and has no summary, section navigation, or deletion.
 
