@@ -148,6 +148,13 @@ await test("Products staff and public catalog share the publishing and deletion 
   await stage.getByRole("heading", { name: "Sample tray" }).waitFor();
   await open("Table");
   await row().getByRole("link", { name: "Edit" }).click();
+  const breadcrumb = stage.getByRole("navigation", { name: "Products", exact: true });
+  const back = await breadcrumb.getByRole("link", { name: "Products", exact: true }).boundingBox();
+  const slash = await breadcrumb.getByText("/", { exact: true }).boundingBox();
+  const heading = await breadcrumb.getByRole("heading", { name: "Edit product" }).boundingBox();
+  const centerY = ({ y, height }) => y + height / 2;
+  assert.ok(Math.abs(centerY(back) - centerY(heading)) < 1, "Product breadcrumb text aligns");
+  assert.ok(Math.abs(centerY(slash) - centerY(heading)) < 1, "Breadcrumb slash aligns");
   await french.click();
   assert.equal(await name.inputValue(), "Petit plateau");
   assert.equal(

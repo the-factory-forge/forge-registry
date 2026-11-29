@@ -62,7 +62,7 @@ export const productsLabels = {
   deleting: "Deleting…",
   deleted: "Product deleted.",
   deleteError: "Could not delete. Try again.",
-  add: "Add product",
+  add: "New",
   createAction: "Create",
   product: "Product",
   search: "Search products",

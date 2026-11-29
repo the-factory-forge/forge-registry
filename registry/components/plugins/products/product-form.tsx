@@ -315,11 +315,11 @@ function Editor({
       <PageBreadcrumb
         backLink={
           <BackLink href={backHref} linkComponent={linkComponent}>
-            {labels.back}
+            {overrides?.back ?? labels.products}
           </BackLink>
         }
       >
-        <h1 className="text-2xl font-semibold">
+        <h1 className="text-sm font-semibold">
           {base || loading ? labels.editProduct : labels.add}
         </h1>
       </PageBreadcrumb>

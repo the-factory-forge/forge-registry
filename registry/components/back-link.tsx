@@ -59,9 +59,9 @@ export function PageBreadcrumb({
   if (!backLink) return <>{children}</>;
   return (
     <nav aria-labelledby={parentId} className={cn("max-w-full min-w-0", className)}>
-      <ol className="flex min-w-0 items-baseline gap-2 text-start">
-        <li className="flex max-w-[clamp(8rem,50%,14rem)] min-w-0 shrink-0 items-baseline gap-2 wrap-anywhere">
-          <span id={parentId} className="min-w-0 [&_a]:px-1 [&_button]:px-1">
+      <ol className="flex min-w-0 items-center gap-2 text-start">
+        <li className="flex max-w-[clamp(8rem,50%,14rem)] min-w-0 shrink-0 items-center gap-2 wrap-anywhere">
+          <span id={parentId} className="flex min-w-0 [&_a]:px-1 [&_button]:px-1">
             {backLink}
           </span>
           <BreadcrumbSlash />
