@@ -537,9 +537,9 @@ await suite("Menus browser", async () => {
     await image.evaluate((element) => element.decode());
     assert.equal(await page.locator("article img").count(), 1);
     assert.equal(await image.getAttribute("src"), "/showroom/menus/burrata-with-tomatoes.png");
-    await page.getByRole("link", { name: "Item list" }).click();
+    await page.getByRole("link", { name: "Item table" }).click();
     await page.getByRole("heading", { name: "Menu items" }).waitFor();
-    await page.getByRole("link", { name: "Public menu" }).click();
+    await page.getByRole("link", { name: "Menu page" }).click();
     await page.getByRole("heading", { name: "Burrata with tomatoes" }).waitFor();
     await page.getByText("Sold out", { exact: true }).waitFor();
     assert.equal(await page.getByText("Homemade lemonade").count(), 0);
@@ -565,9 +565,9 @@ await suite("Menus browser", async () => {
     await page.getByRole("button", { name: "Remove photo", exact: true }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
-    await page.getByRole("link", { name: "Public menu", exact: true }).click();
+    await page.getByRole("link", { name: "Menu page", exact: true }).click();
     assert.equal(await page.locator("article img").count(), 0);
-    await page.getByRole("link", { name: "Item list", exact: true }).click();
+    await page.getByRole("link", { name: "Item table", exact: true }).click();
     await page.getByRole("link", { name: "Edit item: Burrata with tomatoes", exact: true }).click();
     await page.getByText("Additional private images", { exact: true }).click();
     await page
@@ -577,12 +577,12 @@ await suite("Menus browser", async () => {
       .click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
-    await page.getByRole("link", { name: "Public menu", exact: true }).click();
+    await page.getByRole("link", { name: "Menu page", exact: true }).click();
     assert.equal(
       await page.locator("article img").getAttribute("src"),
       "/showroom/menus/burrata-with-tomatoes.png",
     );
-    await page.getByRole("link", { name: "Item list", exact: true }).click();
+    await page.getByRole("link", { name: "Item table", exact: true }).click();
     await page.getByRole("link", { name: "Edit item: Burrata with tomatoes", exact: true }).click();
     await page.getByText("Additional private images", { exact: true }).click();
     await page.locator('details input[type="file"]').setInputFiles({
@@ -600,7 +600,7 @@ await suite("Menus browser", async () => {
       .click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
-    await page.getByRole("link", { name: "Public menu", exact: true }).click();
+    await page.getByRole("link", { name: "Menu page", exact: true }).click();
     const image = page.getByRole("img", { name: "Burrata with tomatoes", exact: true });
     await image.scrollIntoViewIfNeeded();
     await image.evaluate((element) => element.decode());
@@ -662,7 +662,7 @@ await suite("Menus browser", async () => {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
-    await page.getByRole("link", { name: "Item list" }).click();
+    await page.getByRole("link", { name: "Item table" }).click();
     await page.getByRole("link", { name: "Categories / Labels" }).click();
     await page
       .getByRole("listitem")
@@ -674,7 +674,7 @@ await suite("Menus browser", async () => {
     await editor.getByRole("textbox", { name: "Name (Français)", exact: true }).fill(categoryName);
     await editor.getByRole("button", { name: "Save", exact: true }).click();
     await editor.waitFor({ state: "hidden" });
-    await page.getByRole("link", { name: "Public menu" }).click();
+    await page.getByRole("link", { name: "Menu page" }).click();
     assert.equal(await french.getByRole("link", { name: categoryName, exact: true }).count(), 1);
     await page.waitForFunction(() => window.scrollY === 0);
     assert.equal(
@@ -750,7 +750,7 @@ await suite("Menus browser", async () => {
     await page.getByText("Simulate action failures").locator("input").uncheck();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
-    await page.getByRole("link", { name: "Public menu" }).click();
+    await page.getByRole("link", { name: "Menu page" }).click();
     await page.getByRole("heading", { name: "Seasonal soup" }).waitFor();
     await switchPreviewLanguage(page, "Français");
     await page.getByRole("heading", { name: "Soupe de saison" }).waitFor();
@@ -863,7 +863,7 @@ await suite("Menus browser", async () => {
         .allTextContents(),
       ["Végétalien", "Végétarien"],
     );
-    await page.getByRole("link", { name: "Item list", exact: true }).click();
+    await page.getByRole("link", { name: "Item table", exact: true }).click();
     await page.getByRole("link", { name: "Edit item: House pasta", exact: true }).click();
     const editorLabels = page.getByRole("group", { name: "Labels Manage labels", exact: true });
     await editorLabels.waitFor();
@@ -871,18 +871,18 @@ await suite("Menus browser", async () => {
     await editorLabels.getByRole("checkbox", { name: "Pescatarian", exact: true }).check();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
-    await page.getByRole("link", { name: "Public menu", exact: true }).click();
+    await page.getByRole("link", { name: "Menu page", exact: true }).click();
     const pescatarian = page
       .getByRole("group", { name: "Régimes alimentaires", exact: true })
       .getByRole("checkbox", { name: "Pescétarien", exact: true });
     await pescatarian.check();
     assert.equal(await page.locator("article").count(), 1);
-    await page.getByRole("link", { name: "Item list", exact: true }).click();
+    await page.getByRole("link", { name: "Item table", exact: true }).click();
     await page.getByRole("link", { name: "Edit item: House pasta", exact: true }).click();
     await editorLabels.getByRole("checkbox", { name: "Pescatarian", exact: true }).uncheck();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
-    await page.getByRole("link", { name: "Public menu", exact: true }).click();
+    await page.getByRole("link", { name: "Menu page", exact: true }).click();
     await page.getByRole("heading", { name: "House pasta", exact: true }).waitFor();
     assert.equal(await pescatarian.count(), 0);
   });
@@ -929,13 +929,13 @@ await suite("Menus browser", async () => {
     assert.equal(await page.locator("[data-menu-drop-edge]").count(), 0);
     await actionToast(page, "Saved.");
     assert.deepEqual(await names(), ["House pasta", "Homemade lemonade", "Burrata with tomatoes"]);
-    await page.getByRole("link", { name: "Public menu", exact: true }).click();
+    await page.getByRole("link", { name: "Menu page", exact: true }).click();
     await page.getByRole("heading", { name: "House pasta", exact: true }).waitFor();
     assert.deepEqual(await page.locator("article h3").allTextContents(), [
       "House pasta",
       "Burrata with tomatoes",
     ]);
-    await page.getByRole("link", { name: "Item list", exact: true }).click();
+    await page.getByRole("link", { name: "Item table", exact: true }).click();
     await burrata.waitFor();
     assert.deepEqual(await names(), ["House pasta", "Homemade lemonade", "Burrata with tomatoes"]);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1083,7 +1083,7 @@ await suite("Menus browser", async () => {
       assert.equal(await spices.getAttribute("aria-valuetext"), text);
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await actionToast(page, "Saved.");
-      await page.getByRole("link", { name: "Public menu", exact: true }).click();
+      await page.getByRole("link", { name: "Menu page", exact: true }).click();
       const pasta = page
         .locator("article")
         .filter({ has: page.getByRole("heading", { name: "House pasta" }) });
@@ -1099,9 +1099,9 @@ await suite("Menus browser", async () => {
           .count(),
         0,
       );
-      await page.getByRole("link", { name: "Item list", exact: true }).click();
+      await page.getByRole("link", { name: "Item table", exact: true }).click();
     }
-    await page.getByRole("link", { name: "Public menu", exact: true }).click();
+    await page.getByRole("link", { name: "Menu page", exact: true }).click();
     await switchPreviewLanguage(page, "Français");
     await page.getByText("Extrêmement épicé", { exact: true }).waitFor();
     assert.equal(
@@ -1116,7 +1116,7 @@ await suite("Menus browser", async () => {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
-    await page.getByRole("link", { name: "Item list", exact: true }).click();
+    await page.getByRole("link", { name: "Item table", exact: true }).click();
     await page.getByRole("link", { name: "Edit item: House pasta" }).click();
     const spices = page.getByRole("slider", { name: "Spice level", exact: true });
     assert.equal(await spices.getAttribute("aria-valuetext"), "Extremely spicy");
@@ -1124,7 +1124,7 @@ await suite("Menus browser", async () => {
     assert.equal(await spices.getAttribute("aria-valuetext"), "Not spicy");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
-    await page.getByRole("link", { name: "Public menu", exact: true }).click();
+    await page.getByRole("link", { name: "Menu page", exact: true }).click();
     await page.getByRole("heading", { name: "House pasta", exact: true }).waitFor();
     assert.equal(await page.getByText("Extrêmement épicé", { exact: true }).count(), 0);
   });
@@ -1180,7 +1180,7 @@ await suite("Menus browser", async () => {
     await page.getByRole("checkbox", { name: "Visible on menu", exact: true }).check();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
-    await page.getByRole("link", { name: "Public menu", exact: true }).click();
+    await page.getByRole("link", { name: "Menu page", exact: true }).click();
     const pizza = page
       .locator("article")
       .filter({ has: page.getByRole("heading", { name: "Margherita pizza", exact: true }) });
@@ -1224,7 +1224,7 @@ await suite("Menus browser", async () => {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
-    await page.getByRole("link", { name: "Item list", exact: true }).click();
+    await page.getByRole("link", { name: "Item table", exact: true }).click();
     await page.getByRole("link", { name: "Edit item: Margherita pizza", exact: true }).click();
     assert.equal(
       await page.getByRole("textbox", { name: "Price (CHF) 2", exact: true }).inputValue(),
@@ -1250,7 +1250,7 @@ await suite("Menus browser", async () => {
     await page.getByRole("textbox", { name: "Price (CHF)", exact: true }).fill("24.00");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
-    await page.getByRole("link", { name: "Public menu", exact: true }).click();
+    await page.getByRole("link", { name: "Menu page", exact: true }).click();
     await pizza.getByRole("heading", { name: "Margherita pizza", exact: true }).waitFor();
     assert.equal(await pizza.getByRole("group").count(), 0);
     assert.match(
@@ -1364,7 +1364,7 @@ await suite("Menus browser", async () => {
       .filter({ has: page.getByRole("checkbox", { name: "Vegetarian", exact: true }) })
       .locator("svg.lucide-sprout")
       .waitFor();
-    await page.getByRole("link", { name: "Public menu", exact: true }).click();
+    await page.getByRole("link", { name: "Menu page", exact: true }).click();
     await page.getByRole("group", { name: "Exclude allergens", exact: true }).waitFor();
     const filter = page
       .getByRole("group", { name: "Dietary", exact: true })
@@ -1384,7 +1384,7 @@ await suite("Menus browser", async () => {
       .locator("svg.lucide-sprout")
       .waitFor();
     await page.shell.getByRole("button", { name: "Dark mode", exact: true }).click();
-    await page.getByRole("link", { name: "Item list", exact: true }).click();
+    await page.getByRole("link", { name: "Item table", exact: true }).click();
     await page.getByRole("link", { name: "Categories / Labels", exact: true }).click();
     await vegetarian.getByRole("button", { name: "Edit label", exact: true }).click();
     assert.equal(await selector.inputValue(), "sprout");

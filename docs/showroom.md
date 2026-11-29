@@ -248,6 +248,13 @@ Preview controls shows or hides the panel content. Settings start hidden below 4
 them preserves their values and leaves only the gear available to reopen them. Demos without settings omit the button
 and keep the full width. A manual visibility choice survives navigation and reloads. Toggling back to the
 initial viewport default removes the preference.
+
+Plugin previews with public and administrative destinations use
+`PreviewNavigationSections`. Screen readers identify the groups as **Public** and
+**Admin**. Only destination links appear in the navigation. Name each link after
+the rendered element, such as **Cards**, **Table**, **Categories**, **Calendar**,
+or **Settings**.
+
 Demo state and callbacks
 stay beside their examples. The shared header has a single sun/moon icon button
 that toggles Light/Dark mode. It also provides the first keyboard stop,

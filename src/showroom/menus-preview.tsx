@@ -52,6 +52,7 @@ import { MenuConfirmation } from "@/components/plugins/menus/ui";
 import { createDriveMock } from "@/showroom/drive-mock";
 import { useShowroomDriveOrder } from "@/showroom/drive-preview";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
+import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import { useShowroomTableSort } from "@/showroom/routing";
 import {
@@ -656,36 +657,44 @@ export function MenusPreviewProvider({ children }: { children: ReactNode }) {
       <ShowroomPreview
         notice={previewDataNotice}
         navigation={
-          <>
-            <Link href={`/${locale}/menus`}>Public menu</Link>
-            <Link href={`/${locale}/menus/showcase`}>Published menus</Link>
-            <Link href={`/${locale}/admin/menus`}>Manage menu</Link>
-            {mock === workspace && workspace.cards.length > 0 && (
-              <ul className="space-y-2 border-l border-border pl-3">
-                {workspace.cards.map((menu) => (
-                  <li key={menu.id}>
-                    <Link
-                      href={`/${locale}/admin/menus/menu/${menu.id}`}
-                      onClick={(event) => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-                          return;
-                        const href = `/${locale}/admin/menus/menu/${menu.id}`;
-                        if (window.location.pathname.replace(/\/$/, "") !== href) return;
-                        const target = document.getElementById(`factory-menu-${menu.id}`);
-                        if (target) {
-                          event.preventDefault();
-                          target.scrollIntoView({ block: "start" });
-                        }
-                      }}
-                    >
-                      {menu.translations.en?.name ?? Object.values(menu.translations)[0]?.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Link href={`/${locale}/admin/menus/items`}>Item list</Link>
-          </>
+          <PreviewNavigationSections
+            publicLinks={
+              <>
+                <Link href={`/${locale}/menus`}>Menu page</Link>
+                <Link href={`/${locale}/menus/showcase`}>Cards</Link>
+              </>
+            }
+            adminLinks={
+              <>
+                <Link href={`/${locale}/admin/menus`}>Menu cards</Link>
+                {mock === workspace && workspace.cards.length > 0 && (
+                  <ul className="border-l border-border pl-3">
+                    {workspace.cards.map((menu) => (
+                      <li key={menu.id}>
+                        <Link
+                          href={`/${locale}/admin/menus/menu/${menu.id}`}
+                          onClick={(event) => {
+                            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                              return;
+                            const href = `/${locale}/admin/menus/menu/${menu.id}`;
+                            if (window.location.pathname.replace(/\/$/, "") !== href) return;
+                            const target = document.getElementById(`factory-menu-${menu.id}`);
+                            if (target) {
+                              event.preventDefault();
+                              target.scrollIntoView({ block: "start" });
+                            }
+                          }}
+                        >
+                          {menu.translations.en?.name ?? Object.values(menu.translations)[0]?.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Link href={`/${locale}/admin/menus/items`}>Item table</Link>
+              </>
+            }
+          />
         }
         controls={
           <>

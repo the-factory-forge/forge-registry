@@ -44,6 +44,7 @@ import { isLocale } from "@/lib/i18n/config";
 import { blogsPreviewCropLabels, blogsPreviewLabels } from "@/showroom/blogs-labels";
 import { blogLocales } from "@/showroom/blogs-mock";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
+import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import { useShowroomTableSort } from "@/showroom/routing";
 import { useShowroomTablePage } from "@/showroom/routing";
@@ -150,19 +151,23 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
       <ShowroomPreview
         notice={previewDataNotice}
         navigation={
-          <>
-            <Link href={`/${locale}/blogs`}>Public blog</Link>
-            <RouterLink
-              to="/$locale/admin/blogs/$"
-              params={{ locale, _splat: "" }}
-              activeOptions={{ exact: segments[0] === "categories" }}
-            >
-              Manage posts
-            </RouterLink>
-            {blogCapabilities(state.actor).manageCategories && (
-              <Link href={`/${locale}/admin/blogs/categories`}>Categories</Link>
-            )}
-          </>
+          <PreviewNavigationSections
+            publicLinks={<Link href={`/${locale}/blogs`}>Cards</Link>}
+            adminLinks={
+              <>
+                <RouterLink
+                  to="/$locale/admin/blogs/$"
+                  params={{ locale, _splat: "" }}
+                  activeOptions={{ exact: segments[0] === "categories" }}
+                >
+                  Table
+                </RouterLink>
+                {blogCapabilities(state.actor).manageCategories && (
+                  <Link href={`/${locale}/admin/blogs/categories`}>Categories</Link>
+                )}
+              </>
+            }
+          />
         }
         controls={
           <>
@@ -252,7 +257,7 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
               <p id={`${selectId}-history-example`} className="text-xs text-muted-foreground">
                 {article
                   ? "Loads five publications and one draft per language for this post."
-                  : "Open a post in Manage posts to load its history example."}
+                  : "Open a post in the admin table to load its history example."}
               </p>
             </div>
             <div className="space-y-2">
@@ -282,7 +287,7 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
               </label>
               <p id={`${selectId}-missing-illustrations`} className="text-xs text-muted-foreground">
                 {!hasArticleEditor
-                  ? "Open a post in Manage posts to try this simulation."
+                  ? "Open a post in the admin table to try this simulation."
                   : !state.historyEnabled
                     ? "Enable History transport to simulate missing illustrations."
                     : "Publish a draft with illustrations to see the omission warning."}

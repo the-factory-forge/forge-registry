@@ -109,7 +109,7 @@ void test("publishing points to a selected category missing its translation", as
     .fill("English only");
   await page.getByRole("button", { name: "Save category", exact: true }).click();
   await actionToast(page, "Category saved.");
-  await page.getByRole("link", { name: "Manage posts", exact: true }).click();
+  await page.getByRole("link", { name: "Table", exact: true }).click();
   await page.getByRole("link", { name: "An idea for tomorrow", exact: true }).click();
   await page.getByRole("tab", { name: "Français", exact: true }).click();
   await page.getByLabel("Author", { exact: true }).selectOption("jordan");

@@ -23,6 +23,7 @@ import { TablePagination } from "@/components/table-pagination";
 import { publicRecordPath } from "@/components/utils/public-identifier";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import { isLocale } from "@/lib/i18n/config";
+import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import {
   ShowroomLink,
@@ -269,17 +270,21 @@ export function ProductsPreviewNavigation() {
   const { locale, segments } = useShowroomParams();
   const root = `/${locale}/admin/products`;
   return (
-    <>
-      <ShowroomLink href={`/${locale}/products`}>Public catalog</ShowroomLink>
-      <RouterLink
-        to="/$locale/admin/products/$"
-        params={{ locale, _splat: "" }}
-        activeOptions={{ exact: segments[0] === "categories" }}
-      >
-        Staff directory
-      </RouterLink>
-      <ShowroomLink href={root + "/categories"}>Categories</ShowroomLink>
-    </>
+    <PreviewNavigationSections
+      publicLinks={<ShowroomLink href={`/${locale}/products`}>Cards</ShowroomLink>}
+      adminLinks={
+        <>
+          <RouterLink
+            to="/$locale/admin/products/$"
+            params={{ locale, _splat: "" }}
+            activeOptions={{ exact: segments[0] === "categories" }}
+          >
+            Table
+          </RouterLink>
+          <ShowroomLink href={root + "/categories"}>Categories</ShowroomLink>
+        </>
+      }
+    />
   );
 }
 

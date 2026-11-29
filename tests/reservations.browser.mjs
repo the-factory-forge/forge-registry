@@ -218,7 +218,7 @@ await suite("Reservations browser", async () => {
     await exception.getByLabel("End", { exact: true }).fill("11:00");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
-    await page.getByRole("link", { name: "Public booking", exact: true }).click();
+    await page.getByRole("link", { name: "Booking", exact: true }).click();
     const resource = page.getByRole("combobox", { name: "Practitioner or resource", exact: true });
     const calendar = page.locator('.grid-cols-7[aria-busy="false"]');
     await resource.selectOption({ label: "Alex" });
@@ -240,7 +240,7 @@ await suite("Reservations browser", async () => {
     await page.getByRole("button", { name: "Add date", exact: true }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
-    await page.getByRole("link", { name: "Public booking", exact: true }).click();
+    await page.getByRole("link", { name: "Booking", exact: true }).click();
     await calendar.waitFor();
     assert.equal(
       await page.getByRole("button", { name: dateLabel, exact: true }).isDisabled(),
@@ -254,7 +254,7 @@ await suite("Reservations browser", async () => {
     await page.getByRole("button", { name: "Plugin", exact: true }).click();
     await page.locator('main a[href="/en/reservations"]').click();
     await createBooking(page);
-    await page.getByRole("link", { name: "Staff calendar", exact: true }).click();
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
     await page
       .getByText(/Robin Example ·/)
       .first()
@@ -473,7 +473,7 @@ await suite("Reservations browser", async () => {
     await page.getByRole("button", { name: "Book appointment", exact: true }).click();
     await page.getByText("Awaiting approval", { exact: true }).waitFor();
     await page.shell.getByRole("button", { name: "Dark mode", exact: true }).click();
-    await page.getByRole("link", { name: "Staff calendar", exact: true }).click();
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
     await page
       .getByText(/Pat Example ·/)
       .first()
@@ -494,7 +494,7 @@ await suite("Reservations browser", async () => {
     );
     await page.screenshot({ path: "/tmp/reservations-mobile.png", fullPage: true });
     await switchPreviewLanguage(page, "Français");
-    await page.getByRole("link", { name: "Public booking", exact: true }).click();
+    await page.getByRole("link", { name: "Booking", exact: true }).click();
     await page.getByRole("heading", { name: "Réserver un rendez-vous" }).waitFor();
     await page.shell.getByRole("button", { name: "Dark mode", exact: true }).click();
     assert.equal(await page.getByRole("button", { name: "Vérifier la réservation" }).count(), 1);
@@ -534,7 +534,7 @@ await suite("Reservations browser", async () => {
     await page.getByRole("checkbox", { name: "Active", exact: true }).check();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByRole("button", { name: "Archive", exact: true }).waitFor();
-    await page.getByRole("link", { name: "Public booking", exact: true }).click();
+    await page.getByRole("link", { name: "Booking", exact: true }).click();
     await page
       .getByRole("combobox", { name: "Service", exact: true })
       .selectOption({ label: "Consultation" });
@@ -546,13 +546,13 @@ await suite("Reservations browser", async () => {
     const date = page.getByLabel("Date", { exact: true });
     await date.waitFor();
     await page.getByLabel("Slow responses").check();
-    await page.getByRole("link", { name: "Staff calendar", exact: true }).click();
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
     await page.getByRole("status").filter({ hasText: "Loading" }).waitFor();
     await page.getByRole("button", { name: "Empty calendar", exact: true }).click();
     await page.getByRole("tab", { name: "List", exact: true }).click();
     await page.getByText("No reservations found.").waitFor();
     await page.screenshot({ path: "/tmp/reservations-calendar.png", fullPage: true });
-    await page.getByRole("link", { name: "Public booking", exact: true }).click();
+    await page.getByRole("link", { name: "Booking", exact: true }).click();
     const selected = page.locator('button[aria-pressed="true"]').first();
     await selected.focus();
     await page.keyboard.press("Enter");
@@ -562,7 +562,7 @@ await suite("Reservations browser", async () => {
   await test("settings list archives services and resources with confirmation and failure recovery", async (t) => {
     const page = await preview(t);
     await createBooking(page);
-    await page.getByRole("link", { name: "Staff calendar", exact: true }).click();
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
     await page.getByRole("link", { name: "Settings", exact: true }).click();
     const archiveResource = page.getByRole("button", { name: "Archive Alex", exact: true });
     const resource = page.locator("li").filter({ hasText: "Alex" });
@@ -803,7 +803,7 @@ await suite("Reservations browser", async () => {
     const page = await preview(t);
     const date = await page.getByLabel("Date", { exact: true }).inputValue();
     await createBooking(page, "Year Guest");
-    await page.getByRole("link", { name: "Staff calendar", exact: true }).click();
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
     await page.getByRole("tab", { name: "Year", exact: true }).click();
     const table = page.getByRole("table", { name: "Year", exact: true });
     await table.waitFor();
@@ -931,7 +931,7 @@ await suite("Reservations browser", async () => {
     await page.getByRole("button", { name: "Book stay", exact: true }).click();
     await page.getByText("Your reservation has been saved.", { exact: false }).waitFor();
     await page.getByText(/Nights: 3/).waitFor();
-    await page.getByRole("link", { name: "Staff calendar", exact: true }).click();
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
     for (const view of ["Month", "Week", "Day", "List"]) {
       await page.getByRole("tab", { name: view, exact: true }).click();
       await page
@@ -1074,7 +1074,7 @@ await suite("Reservations browser", async () => {
     await page.getByRole("combobox", { name: /^Approval/ }).selectOption("manual");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.waitForURL(/\/services\/(?!new)[^/]+$/);
-    await page.getByRole("link", { name: "Staff calendar", exact: true }).click();
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
     await page.getByRole("link", { name: "Create", exact: true }).click();
     const form = page.locator("form");
     await form
@@ -1141,7 +1141,7 @@ await suite("Reservations browser", async () => {
     await page.getByLabel("Date", { exact: true }).fill("2026-11-02");
     await page.getByRole("group", { name: "Time GMT+1", exact: true }).waitFor();
 
-    await page.getByRole("link", { name: "Staff calendar", exact: true }).click();
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
     await page.getByRole("link", { name: "Settings", exact: true }).click();
     await page
       .getByRole("heading", { name: "Resources", exact: true })
@@ -1168,7 +1168,7 @@ await suite("Reservations browser", async () => {
     await page.getByRole("checkbox", { name: "Active", exact: true }).check();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByRole("button", { name: "Archive", exact: true }).waitFor();
-    await page.getByRole("link", { name: "Public booking", exact: true }).click();
+    await page.getByRole("link", { name: "Booking", exact: true }).click();
     await page
       .getByRole("combobox", { name: "Service", exact: true })
       .selectOption({ label: "Night appointment" });

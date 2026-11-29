@@ -183,7 +183,9 @@ await suite("Blogs browser", async () => {
   await test("preview navigation opens category management in the current language", async (t) => {
     const page = await preview(t, "/fr/blogs");
     const nav = page.getByRole("navigation", { name: "Preview navigation" });
-    const link = nav.getByRole("link", { name: "Categories", exact: true });
+    assert.equal(await nav.getByRole("heading").count(), 0);
+    const admin = nav.getByRole("region", { name: "Admin", exact: true });
+    const link = admin.getByRole("link", { name: "Categories", exact: true });
     for (const mode of ["Read-only", "Administrator"]) {
       const control = page.getByLabel(mode, { exact: true });
       await control.click();
@@ -389,13 +391,13 @@ await suite("Blogs browser", async () => {
       .fill(categoryName);
     await page.getByRole("button", { name: "Save category", exact: true }).click();
     await actionToast(page, "Category saved.");
-    await page.getByRole("link", { name: "Manage posts", exact: true }).click();
+    await page.getByRole("link", { name: "Table", exact: true }).click();
     await row.getByRole("link", { name: "Make room for better ideas", exact: true }).click();
     const title =
       "A post title that is far too long to fit in a compact table cell without truncation";
     await page.getByLabel("Title", { exact: true }).fill(title);
     await saved(page);
-    await page.getByRole("link", { name: "Manage posts", exact: true }).click();
+    await page.getByRole("link", { name: "Table", exact: true }).click();
     for (const [theme, width] of [
       ["light", 1440],
       ["dark", 390],
@@ -536,7 +538,7 @@ await suite("Blogs browser", async () => {
     await confirm.click();
     await dialog.waitFor({ state: "hidden" });
     assert.equal(await post.count(), 0);
-    await page.getByRole("link", { name: "Public blog", exact: true }).click();
+    await page.getByRole("link", { name: "Cards", exact: true }).click();
     assert.equal(await page.getByRole("link", { name: title, exact: true }).count(), 0);
     await switchPreviewLanguage(page, "Français");
     assert.equal(
@@ -667,7 +669,7 @@ await suite("Blogs browser", async () => {
     assert.equal(await page.locator("article").count(), 1);
     await switchPreviewLanguage(page, "Français");
     await page.waitForURL(`${baseURL}/fr/blogs?search=quieter`);
-    await page.getByRole("link", { name: "Public blog", exact: true }).click();
+    await page.getByRole("link", { name: "Cards", exact: true }).click();
     await page.getByRole("heading", { name: "Faire de la place aux idées", exact: true }).waitFor();
     assert.equal(await page.locator("article").count(), 1);
     await page.getByRole("link", { name: "Faire de la place aux idées", exact: true }).click();
@@ -685,7 +687,7 @@ await suite("Blogs browser", async () => {
     await page.screenshot({ path: "/tmp/forge-blogs-mobile-dark.png", fullPage: true });
     await page.shell.getByRole("button", { name: "Dark mode", exact: true }).click();
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.getByRole("link", { name: "Public blog", exact: true }).click();
+    await page.getByRole("link", { name: "Cards", exact: true }).click();
     await page.waitForURL(`${baseURL}/fr/blogs`);
     await page.getByRole("heading", { name: "Notre blog", exact: true }).waitFor();
     await page.screenshot({ path: "/tmp/forge-blogs-desktop-light.png", fullPage: true });
@@ -714,14 +716,14 @@ await suite("Blogs browser", async () => {
     await page.getByRole("button", { name: "Publish", exact: true }).click();
     await confirmHistoryPublication(page);
     await actionToast(page, "This language is now published");
-    await page.getByRole("link", { name: "Public blog", exact: true }).click();
+    await page.getByRole("link", { name: "Cards", exact: true }).click();
     await page.getByRole("link", { name: "A browser-created post", exact: true }).click();
     await page.getByText("Jordan Lee", { exact: true }).last().waitFor();
     assert.equal(
       await page.locator("article").getByText("Alex Morgan", { exact: true }).count(),
       0,
     );
-    await page.getByRole("link", { name: "Manage posts", exact: true }).click();
+    await page.getByRole("link", { name: "Table", exact: true }).click();
     await page.getByRole("heading", { name: "Blog posts", exact: true }).waitFor();
     await page.getByRole("button", { name: "Search posts", exact: true }).click();
     await page
@@ -735,7 +737,7 @@ await suite("Blogs browser", async () => {
     await page.getByRole("link", { name: "A browser-created post", exact: true }).click();
     await page.getByLabel("Title", { exact: true }).fill("An unfinished rewrite");
     await saved(page);
-    await page.getByRole("link", { name: "Public blog", exact: true }).click();
+    await page.getByRole("link", { name: "Cards", exact: true }).click();
     await page.getByRole("link", { name: "A browser-created post", exact: true }).waitFor();
     assert.equal(
       await page.getByRole("link", { name: "An unfinished rewrite", exact: true }).count(),
@@ -842,7 +844,7 @@ await suite("Blogs browser", async () => {
     await page.getByRole("button", { name: "Delete category", exact: true }).click();
     await page.getByRole("button", { name: "Delete permanently", exact: true }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
-    await page.getByRole("link", { name: "Manage posts", exact: true }).click();
+    await page.getByRole("link", { name: "Table", exact: true }).click();
     await page.getByLabel("Directory state", { exact: true }).selectOption("loading");
     await page.getByRole("status").filter({ hasText: "Loading" }).waitFor();
     await page.getByLabel("Directory state", { exact: true }).selectOption("error");
@@ -867,7 +869,7 @@ await suite("Blogs browser", async () => {
     await page.getByRole("button", { name: "Publish", exact: true }).click();
     await confirmHistoryPublication(page);
     await actionToast(page, "This language is now published");
-    await page.getByRole("link", { name: "Public blog", exact: true }).click();
+    await page.getByRole("link", { name: "Cards", exact: true }).click();
     await switchPreviewLanguage(page, "Français");
     await page.getByRole("link", { name: "Une idée", exact: true }).waitFor();
   });
@@ -916,7 +918,7 @@ await suite("Blogs browser", async () => {
       fullPage: true,
     });
 
-    await page.getByRole("link", { name: "Manage posts", exact: true }).click();
+    await page.getByRole("link", { name: "Table", exact: true }).click();
     await page.getByRole("link", { name: "Create", exact: true }).click();
     const newTitle = page.getByRole("textbox", { name: "Title *", exact: true });
     await french.click();
@@ -983,7 +985,7 @@ await suite("Blogs browser", async () => {
               path: `/tmp/forge-blog-published-${theme.toLowerCase()}.png`,
             });
         }
-        await page.getByRole("link", { name: "Manage posts", exact: true }).click();
+        await page.getByRole("link", { name: "Table", exact: true }).click();
         const row = page.getByRole("row").filter({
           has: page.locator(`a[href="/en/admin/blogs/${existing}"]`),
         });

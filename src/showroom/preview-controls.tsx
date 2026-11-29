@@ -4,6 +4,33 @@ import type { ReactNode } from "react";
 import { IconButton } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 
+function PreviewNavigationSection({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} className="flex flex-col items-start">
+      {children}
+    </section>
+  );
+}
+
+export function PreviewNavigationSections({
+  publicLinks,
+  adminLinks,
+}: {
+  publicLinks?: ReactNode;
+  adminLinks?: ReactNode;
+}) {
+  return (
+    <div className="w-full leading-6 [&_a]:block">
+      {publicLinks && (
+        <PreviewNavigationSection label="Public">{publicLinks}</PreviewNavigationSection>
+      )}
+      {adminLinks && (
+        <PreviewNavigationSection label="Admin">{adminLinks}</PreviewNavigationSection>
+      )}
+    </div>
+  );
+}
+
 export function PreviewControls({
   children,
   open,

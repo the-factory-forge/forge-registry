@@ -135,18 +135,18 @@ await test("Products staff and public catalog share the publishing and deletion 
   await fail.uncheck();
   await name.press("Meta+Enter");
   await row().getByText("Private").waitFor();
-  await open("Public catalog");
+  await open("Cards");
   await stage.getByRole("heading", { name: "Linen notebook" }).waitFor();
   assert.equal(await stage.getByText("Sample tray").count(), 0);
-  await open("Staff directory");
+  await open("Table");
   await row()
     .getByRole("cell")
     .filter({ hasText: "Private" })
     .getByRole("button", { pressed: false })
     .click();
-  await open("Public catalog");
+  await open("Cards");
   await stage.getByRole("heading", { name: "Sample tray" }).waitFor();
-  await open("Staff directory");
+  await open("Table");
   await row().getByRole("link", { name: "Edit" }).click();
   await french.click();
   assert.equal(await name.inputValue(), "Petit plateau");
@@ -166,7 +166,7 @@ await test("Products staff and public catalog share the publishing and deletion 
   await value.fill("Oak");
   await value.press("Control+Enter");
   await row().waitFor();
-  await open("Public catalog");
+  await open("Cards");
   const card = stage.getByRole("listitem").filter({ hasText: "Sample tray" });
   await card.getByText("Oak").waitFor();
   const detail = card.getByRole("link", { name: "Sample tray" });
@@ -178,7 +178,7 @@ await test("Products staff and public catalog share the publishing and deletion 
   await stage.getByRole("link", { name: "Back to products" }).click();
   assert.match(await card.innerText(), /CHF\s*0\.00/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  await open("Staff directory");
+  await open("Table");
   await row().getByRole("link", { name: "Edit" }).click();
   const slug = stage.getByRole("textbox", { name: "URL slug" });
   await slug.fill("linen-notebook");
@@ -190,18 +190,18 @@ await test("Products staff and public catalog share the publishing and deletion 
   await slug.fill("sample-tray");
   await slug.press("Control+Enter");
   await row().getByRole("button", { name: "Publication status", pressed: true }).press("Space");
-  await open("Public catalog");
+  await open("Cards");
   await stage.getByRole("heading", { name: "Product catalog" }).waitFor();
   assert.equal(await stage.getByText("Sample tray").count(), 0);
-  await open("Staff directory");
+  await open("Table");
   await row().getByRole("button", { name: "Publication status", pressed: false }).click();
-  await open("Public catalog");
+  await open("Cards");
   await card.getByText("Oak").waitFor();
   assert.equal(await detail.getAttribute("href"), "/en/products/sample-tray");
   await detail.click();
   await stage.getByRole("heading", { name: "Sample tray", level: 1 }).waitFor();
   await stage.getByRole("link", { name: "Back to products" }).click();
-  await open("Staff directory");
+  await open("Table");
   const remove = row().getByRole("button", { name: "Delete product" });
   const dialog = page.getByRole("dialog", { name: "Delete product" });
   await remove.click();
@@ -223,7 +223,7 @@ await test("Products staff and public catalog share the publishing and deletion 
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
   await row().waitFor({ state: "detached" });
-  await open("Public catalog");
+  await open("Cards");
   await stage.getByRole("heading", { name: "Product catalog" }).waitFor();
   assert.equal(await card.count(), 0);
   assert.deepEqual(errors, []);
@@ -364,7 +364,7 @@ await test("Product photos can be uploaded, removed and browsed on a phone", asy
   await stage.getByRole("link", { name: "Create" }).waitFor();
   const settings = page.getByRole("button", { name: "Settings", exact: true });
   if ((await settings.getAttribute("aria-expanded")) === "false") await settings.click();
-  await page.getByRole("link", { name: "Public catalog", exact: true }).click();
+  await page.getByRole("link", { name: "Cards", exact: true }).click();
   await stage.getByRole("img", { name: "Closed notebook with a natural linen cover" }).waitFor();
   await stage.getByRole("link", { name: "Linen notebook" }).click();
   const slider = stage.getByRole("region", { name: "Product photos" });
@@ -459,7 +459,7 @@ await test("Product categories can be managed, assigned across branches and clea
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await select("Temporary category").waitFor({ state: "hidden" });
   await editor.getByRole("heading", { name: "New category" }).waitFor();
-  await nav.getByRole("link", { name: "Staff directory" }).click();
+  await nav.getByRole("link", { name: "Table" }).click();
   await stage.getByRole("link", { name: "Linen notebook", exact: true }).click();
   const check = (name) => stage.getByRole("checkbox", { name, exact: true });
   await check("Stationery").uncheck();
@@ -473,7 +473,7 @@ await test("Product categories can be managed, assigned across branches and clea
     .getByRole("cell")
     .filter({ hasText: "Stationery, Notebooks, Gifts, Gift sets" })
     .waitFor();
-  await nav.getByRole("link", { name: "Public catalog" }).click();
+  await nav.getByRole("link", { name: "Cards" }).click();
   await stage.getByRole("link", { name: "Linen notebook" }).click();
   await stage.getByText("Stationery, Notebooks, Gifts, Gift sets").waitFor();
 });

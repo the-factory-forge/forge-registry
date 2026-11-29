@@ -141,7 +141,7 @@ await suite("Menu print browser", async () => {
     assert.equal(await entry.count(), 1);
     assert.equal(await page.getByRole("heading", { name: "Menu printer", exact: true }).count(), 0);
     await entry.click();
-    await page.getByRole("link", { name: "Item list", exact: true }).click();
+    await page.getByRole("link", { name: "Item table", exact: true }).click();
     await page.getByRole("link", { name: "Print menu", exact: true }).click();
     const paper = page.frameLocator("[data-menu-preview-frame]").locator("[data-menu-paper]");
     assert.equal(await paper.getAttribute("data-menu-paper"), "A4");

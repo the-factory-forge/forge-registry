@@ -22,6 +22,7 @@ import {
   type ReservationLabels,
 } from "@/components/plugins/reservations";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
+import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import { createReservationsMock } from "@/showroom/reservations-mock";
 import { ShowroomLink as Link, useShowroomParams } from "@/showroom/routing";
@@ -213,11 +214,15 @@ export function ReservationsPreviewProvider({ children }: { children: ReactNode 
       <ShowroomPreview
         notice={previewDataNotice}
         navigation={
-          <>
-            <Link href={`/${locale}/reservations`}>Public booking</Link>
-            <Link href={`/${locale}/admin/reservations`}>Staff calendar</Link>
-            <Link href={`/${locale}/admin/reservations/settings`}>Settings</Link>
-          </>
+          <PreviewNavigationSections
+            publicLinks={<Link href={`/${locale}/reservations`}>Booking</Link>}
+            adminLinks={
+              <>
+                <Link href={`/${locale}/admin/reservations`}>Calendar</Link>
+                <Link href={`/${locale}/admin/reservations/settings`}>Settings</Link>
+              </>
+            }
+          />
         }
         controls={
           <div className="space-y-4">

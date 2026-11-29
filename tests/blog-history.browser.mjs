@@ -483,7 +483,7 @@ void test("history examples target every open post and give English and French i
       await page.getByRole("textbox", { name: "Markdown", exact: true }).inputValue(),
       english,
     );
-    await page.getByRole("link", { name: "Manage posts", exact: true }).click();
+    await page.getByRole("link", { name: "Table", exact: true }).click();
     assert.equal(
       await page.getByRole("button", { name: "Load history example", exact: true }).isDisabled(),
       true,
@@ -934,7 +934,7 @@ void test("Blogs fields, actions, dialogs and routes follow the French interface
     })
     .first()
     .waitFor();
-  await page.getByRole("link", { name: "Public blog", exact: true }).click();
+  await page.getByRole("link", { name: "Cards", exact: true }).click();
   await page.getByRole("heading", { name: ui.publicTitle, exact: true }).waitFor();
   await page.locator('[data-preview-ready="true"]').waitFor();
   const settings = page.getByRole("button", { name: "Settings", exact: true });
@@ -1020,10 +1020,10 @@ void test("the missing-illustrations simulation explains where it applies", asyn
   await history.check();
   assert.equal(await simulation.isEnabled(), true);
 
-  await page.getByRole("link", { name: "Manage posts", exact: true }).click();
+  await page.getByRole("link", { name: "Table", exact: true }).click();
   await page.waitForURL(`${base}/en/admin/blogs`);
   assert.equal(await simulation.isDisabled(), true);
-  assert.equal(await description(), "Open a post in Manage posts to try this simulation.");
+  assert.equal(await description(), "Open a post in the admin table to try this simulation.");
 });
 
 void test("missing illustrations require explicit omission, failures remain retryable and public rendering omits them", async (t) => {
@@ -1065,7 +1065,7 @@ void test("missing illustrations require explicit omission, failures remain retr
   await dialog.getByLabel("Publish without the missing illustrations", { exact: true }).check();
   await dialog.getByRole("button", { name: "Publish", exact: true }).click();
   await actionToast(page, "This language is now published");
-  await page.getByRole("link", { name: "Public blog", exact: true }).click();
+  await page.getByRole("link", { name: "Cards", exact: true }).click();
   await page.getByRole("link", { name: "Text without illustrations", exact: true }).click();
   assert.equal(await page.locator("article img").count(), 0);
   await page.getByText("Begin with a question", { exact: true }).waitFor();
@@ -1133,7 +1133,7 @@ void test("table badges publish a saved historical draft with automatic retentio
     .getByRole("textbox", { name: "Markdown", exact: true })
     .fill("A historical correction.");
   await save(page);
-  await page.getByRole("link", { name: "Manage posts", exact: true }).click();
+  await page.getByRole("link", { name: "Table", exact: true }).click();
   const row = page
     .getByRole("row")
     .filter({ has: page.locator(`a[href="/en/admin/blogs/${article}"]`) });
@@ -1251,7 +1251,7 @@ void test("history keeps loaded rows during read failure and a new article expla
   await panel(page).getByRole("alert").filter({ hasText: "Storage is unavailable" }).waitFor();
   await page.getByLabel("Simulate action failures", { exact: true }).uncheck();
   await counts(page, 5, 1);
-  await page.getByRole("link", { name: "Manage posts", exact: true }).click();
+  await page.getByRole("link", { name: "Table", exact: true }).click();
   await page.getByRole("link", { name: "Create", exact: true }).click();
   await page.getByRole("textbox", { name: "Title *", exact: true }).fill("Empty history example");
   await page.getByRole("button", { name: "Create draft", exact: true }).click();
