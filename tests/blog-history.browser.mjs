@@ -76,19 +76,17 @@ async function counts(page, pubs, drafts, locale = "EN") {
     .waitFor();
 }
 
-void test("History opens from the URL and both close controls remove its parameter", async (t) => {
+void test("History reopens from its URL and the toggle clears it", async (t) => {
   const page = await preview(t, false, undefined, false);
   const trigger = page.getByRole("button", { name: "History", exact: true });
-  for (const close of [trigger, page.getByRole("button", { name: "Close history", exact: true })]) {
-    await trigger.click();
-    await page.waitForURL((url) => url.searchParams.get("history") === "true");
-    await page.reload();
-    await panel(page).waitFor();
-    await close.click();
-    await page.waitForURL((url) => !url.search);
-    await page.reload();
-    assert.equal(await trigger.getAttribute("aria-expanded"), "false");
-  }
+  await trigger.click();
+  await page.waitForURL((url) => url.searchParams.get("history") === "true");
+  await page.reload();
+  await panel(page).waitFor();
+  await trigger.click();
+  await page.waitForURL((url) => !url.search);
+  await page.reload();
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
 });
 
 void test("editor deep links restore the selected version, comparison and language", async (t) => {
@@ -119,7 +117,7 @@ void test("editor deep links restore the selected version, comparison and langua
   await comparison.waitFor();
   await panel(page).waitFor();
 
-  await page.getByRole("button", { name: "Close history", exact: true }).click();
+  await page.getByRole("button", { name: "History", exact: true }).click();
   await panel(page).waitFor({ state: "hidden" });
   assert.equal(params().has("history"), false);
   await page.reload();
@@ -184,7 +182,8 @@ void test("history panel stays below the header while scrolling", async (t) => {
   const page = await preview(t, false);
   const trigger = page.getByRole("button", { name: "History", exact: true });
   assert.equal(await page.getByRole("button", { name: "Compare draft", exact: true }).count(), 0);
-  const header = page.shell.getByRole("navigation", { name: "Showroom navigation", exact: true });
+  const hostHeader = page.getByRole("navigation", { name: "Showroom navigation" }).locator("..");
+  const editorHeader = page.getByRole("heading", { level: 1 }).locator("xpath=ancestor::header[1]");
   const scroll = (top) =>
     page.evaluate(async (top) => {
       window.scrollTo(0, top);
@@ -192,15 +191,21 @@ void test("history panel stays below the header while scrolling", async (t) => {
     }, top);
   for (const top of [500, 800]) {
     await scroll(top);
-    const headerBounds = await header.boundingBox();
+    const headerBounds = await hostHeader.boundingBox();
+    const editorHeaderBounds = await editorHeader.boundingBox();
+    assert.equal(editorHeaderBounds.y, headerBounds.y + headerBounds.height);
     const history = await panel(page).boundingBox();
+    const toggle = await trigger.boundingBox();
+    assert.ok(
+      toggle.y >= headerBounds.y + headerBounds.height && toggle.y + toggle.height < history.y,
+    );
     assert.ok(history.y >= headerBounds.y + headerBounds.height, "History stays below the header");
   }
   await loadExample(page);
   await scroll(800);
   const history = await panel(page).locator("..").boundingBox();
   assert.ok(history.y + history.height <= 1000, "Long history fits inside the viewport");
-  await panel(page).getByRole("button", { name: "Close history", exact: true }).click();
+  await trigger.click();
   assert.equal(await trigger.getAttribute("aria-expanded"), "false");
   await trigger.click();
   await panel(page).waitFor();
@@ -230,7 +235,7 @@ void test("history stays readable in small and medium desktop previews without l
     assert.ok(history.x >= bounds.x && history.x + history.width <= bounds.x + bounds.width);
     if (size !== "big")
       assert.ok(
-        history.y + history.height <= content.y,
+        history.y + history.height <= (await title.boundingBox()).y,
         `${size}: History stacks above the editor`,
       );
     assert.equal(await title.inputValue(), "Keep this working draft");
@@ -247,7 +252,7 @@ void test("history trigger distinguishes open and closed states in both themes a
           await page.shell.getByRole("button", { name: "Dark mode", exact: true }).click();
         const trigger = page.getByRole("button", { name: "History", exact: true });
         const status = page.getByRole("button", { name: "Publication status", exact: true });
-        assert.equal(await trigger.textContent(), "");
+        assert.equal(await trigger.textContent(), "History");
         const statusBounds = await status.boundingBox();
         const triggerBounds = await trigger.boundingBox();
         assert.ok(triggerBounds.x > statusBounds.x + statusBounds.width);
@@ -255,7 +260,9 @@ void test("history trigger distinguishes open and closed states in both themes a
         assert.ok(triggerBounds.y + triggerBounds.height >= statusBounds.y + statusBounds.height);
         const appearance = () =>
           trigger.evaluate(async (element) => {
-            await Promise.all(element.getAnimations().map((animation) => animation.finished));
+            await Promise.all(
+              element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+            );
             const style = getComputedStyle(element);
             return {
               background: style.backgroundColor,
@@ -279,16 +286,36 @@ void test("history trigger distinguishes open and closed states in both themes a
         assert.equal(await trigger.getAttribute("aria-expanded"), "true");
         await page.getByRole("textbox", { name: "Title", exact: true }).focus();
         const open = await appearance();
+        const historyBox = await panel(page).boundingBox();
+        const openTrigger = await trigger.boundingBox();
+        assert.equal(
+          await trigger.getAttribute("aria-controls"),
+          await panel(page).getAttribute("id"),
+        );
+        assert.ok(
+          Math.abs(openTrigger.x + openTrigger.width - historyBox.x - historyBox.width) < 1,
+        );
+        assert.ok(openTrigger.y + openTrigger.height <= historyBox.y);
+        if (width >= 1024) {
+          const details = page
+            .getByRole("textbox", { name: "Title", exact: true })
+            .locator("xpath=ancestor::fieldset[1]");
+          const detailsBox = await details.boundingBox();
+          const statusBox = await status.boundingBox();
+          assert.equal(detailsBox.y, historyBox.y);
+          assert.ok(Math.abs(statusBox.x + statusBox.width - detailsBox.x - detailsBox.width) < 1);
+        }
         assert.notEqual(open.background, closed.background);
         assert.notEqual(open.color, closed.color);
-        assert.equal(open.width, closed.width);
+        assert.equal(closed.width, closed.height);
+        assert.ok(open.width > closed.width);
         assert.equal(open.height, closed.height);
         await trigger.screenshot({ path: `/tmp/forge-history-active-${width}-${theme}.png` });
         await trigger.hover();
         const hovered = await appearance();
         assert.equal(hovered.color, open.color);
         assert.notEqual(hovered.background, closed.background);
-        await panel(page).getByRole("button", { name: "Close history", exact: true }).click();
+        await trigger.click();
         assert.equal(await trigger.getAttribute("aria-expanded"), "false");
         assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
         await page.mouse.move(0, 0);

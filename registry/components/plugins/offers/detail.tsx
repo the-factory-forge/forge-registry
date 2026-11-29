@@ -11,11 +11,15 @@ import {
 } from "lucide-react";
 import { useId, useState, type ComponentType, type ReactNode } from "react";
 
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import {
   ContentSidebarLayout,
-  ContentSidebarToggle,
+  ContentSidebarHeader,
+  contentSidebarDetailClass,
+  contentSidebarBelowHeaderClass,
+  contentSidebarCardClass,
+  contentSidebarHeadingClass,
 } from "@/components/layouts/content-sidebar-layout";
 import { Link, type LinkProps } from "@/components/link";
 import { Feedback, StatusBadge, useCustomerAction } from "@/components/plugins/customers/ui";
@@ -61,10 +65,6 @@ import {
 } from "@/components/utils/table-styles";
 import { viewPreferenceKey } from "@/components/utils/view-preference";
 
-const sidebarCardClass =
-  "rounded-xl border border-border bg-card px-4 pb-4 text-card-foreground @min-[64rem]/content-sidebar:max-h-[calc(100dvh-var(--intranet-top-offset,0rem)-2rem)] @min-[64rem]/content-sidebar:overflow-y-auto";
-const sidebarHeadingClass =
-  "sticky top-[var(--offer-host-offset)] z-10 bg-card text-sm font-semibold @min-[64rem]/content-sidebar:top-0 supports-backdrop-filter:bg-card/60 supports-backdrop-filter:backdrop-blur-sm";
 const sidebarControlsClass = "flex flex-wrap gap-1 @min-[64rem]/content-sidebar:flex-col";
 const sidebarButtonClass = cn(buttonClass, "justify-start text-start");
 
@@ -255,55 +255,50 @@ function OfferDetailContent({
   }
 
   return (
-    <article className="@container/offer-detail space-y-4 [--offer-host-offset:var(--intranet-top-offset,0rem)] [--offer-toolbar-clearance:--spacing(12)]">
-      <BackLink href={backHref} linkComponent={A}>
-        {l.back}
-      </BackLink>
+    <article className={cn(contentSidebarDetailClass, "space-y-4")}>
       <ContentSidebarLayout
-        className="[--intranet-top-offset:calc(var(--offer-host-offset)+var(--offer-toolbar-clearance))]"
+        className={contentSidebarBelowHeaderClass}
         defaultOpen
         preferenceKey={viewPreferenceKey("offers", "detail", "actions")}
         renderHeader={(open, setOpen) => (
-          <header
-            className={cn(
-              "flex flex-wrap items-center gap-2",
-              hasSidebar &&
-                "@min-[64rem]/offer-detail:sticky @min-[64rem]/offer-detail:top-[calc(var(--offer-host-offset)+1rem)] @min-[64rem]/offer-detail:z-20 @min-[64rem]/offer-detail:bg-background @min-[64rem]/offer-detail:supports-backdrop-filter:bg-background/80 @min-[64rem]/offer-detail:supports-backdrop-filter:backdrop-blur-sm print:static",
-            )}
+          <ContentSidebarHeader
+            toggle={
+              hasSidebar
+                ? {
+                    label: l.actions,
+                    open,
+                    onOpenChange: setOpen,
+                    "aria-controls": open ? sidebarId : undefined,
+                  }
+                : undefined
+            }
           >
-            <p className="font-semibold">{formatOfferNumber(offer.number)}</p>
+            <PageBreadcrumb
+              backLink={
+                <BackLink href={backHref} linkComponent={A} className="md:min-h-8">
+                  {l.back}
+                </BackLink>
+              }
+            >
+              <p className="font-semibold">{formatOfferNumber(offer.number)}</p>
+            </PageBreadcrumb>
             <div className="ms-auto flex items-center">
               <OfferBadge status={reviewingDraft ? "draft" : offer.status} labels={l} />
             </div>
-            {hasSidebar && (
-              <div
-                className={cn(
-                  "flex shrink-0 justify-end print:hidden",
-                  open && "@min-[64rem]/offer-detail:ms-4 @min-[64rem]/offer-detail:w-[22rem]",
-                )}
-              >
-                <ContentSidebarToggle
-                  label={l.actions}
-                  open={open}
-                  onOpenChange={setOpen}
-                  aria-controls={open ? sidebarId : undefined}
-                />
-              </div>
-            )}
-          </header>
+          </ContentSidebarHeader>
         )}
         sidebar={
           hasSidebar ? (
             <aside
               id={sidebarId}
               aria-labelledby={sidebarId + (hasActions ? "-actions" : "-send")}
-              className={sidebarCardClass}
+              className={contentSidebarCardClass}
             >
               {hasActions && (
                 <div className="pt-4">
                   <header
                     className={cn(
-                      sidebarHeadingClass,
+                      contentSidebarHeadingClass,
                       "flex items-center justify-between gap-2",
                       (issue || decide) && "mb-2 border-b border-border pb-3",
                     )}
@@ -357,7 +352,7 @@ function OfferDetailContent({
                 <div className={hasActions ? "mt-6" : "pt-4"}>
                   <header
                     className={cn(
-                      sidebarHeadingClass,
+                      contentSidebarHeadingClass,
                       "mb-2 flex items-center justify-between gap-2 border-b border-border pb-3",
                     )}
                   >

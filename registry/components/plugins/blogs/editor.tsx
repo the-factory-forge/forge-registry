@@ -24,10 +24,11 @@ import {
   type ChangeEvent,
   type SubmitEvent,
   type RefObject,
+  type ReactNode,
 } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import {
   CategoryEditorForm,
@@ -39,6 +40,9 @@ import { Image } from "@/components/image";
 import { ImageCropDialog, type ImageCropSize, type ImageCropLabels } from "@/components/image-crop";
 import {
   ContentSidebarLayout,
+  ContentSidebarHeader,
+  contentSidebarDetailClass,
+  contentSidebarBelowHeaderClass,
   useContentSidebarPreference,
 } from "@/components/layouts/content-sidebar-layout";
 import { Link } from "@/components/link";
@@ -142,6 +146,12 @@ function Editor({
   const [localLocale, setLocale] = useState(props.defaultLocale);
   const locale = props.view?.state.locale ?? localLocale;
   const labels = { ...blogsLabels, ...props.labels };
+  const backLink = (
+    <BlogEditorBackLink
+      {...props}
+      onLeave={props.article === null ? undefined : (next) => navigationRef.current(next)}
+    />
+  );
   useLoadingActivity(props.article === null);
   return (
     <Tabs.Root
@@ -169,14 +179,20 @@ function Editor({
           </Tabs.Tab>
         ))}
       </Tabs.List>
-      <Tabs.Panel key={locale} value={locale} className="space-y-6 pt-6">
+      <Tabs.Panel
+        key={locale}
+        value={locale}
+        className={cn(contentSidebarDetailClass, "space-y-6 pt-6")}
+      >
         {props.article === null ? (
           <div className="@container/blog-editor space-y-6">
             <header className="flex min-h-10 items-start justify-between gap-3 md:min-h-9">
-              <div
-                aria-hidden="true"
-                className="my-1.5 h-6 w-64 max-w-3/5 rounded bg-foreground/15 motion-safe:animate-pulse"
-              />
+              <PageBreadcrumb backLink={backLink}>
+                <div
+                  aria-hidden="true"
+                  className="my-1.5 h-6 w-64 max-w-full rounded bg-foreground/15 motion-safe:animate-pulse"
+                />
+              </PageBreadcrumb>
               <output
                 className={cn(
                   "inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium",
@@ -191,7 +207,12 @@ function Editor({
           </div>
         ) : (
           <BlogEditorClient value={props.client}>
-            <EditorForm {...props} locale={locale} navigationRef={navigationRef} />
+            <EditorForm
+              {...props}
+              backLink={backLink}
+              locale={locale}
+              navigationRef={navigationRef}
+            />
           </BlogEditorClient>
         )}
       </Tabs.Panel>
@@ -378,6 +399,7 @@ function BlogDetailsCard({
 export const blogHistoryPreferenceKey = viewPreferenceKey("blogs", "editor", "history");
 
 function EditorForm({
+  backLink,
   client,
   article,
   categories,
@@ -406,6 +428,7 @@ function EditorForm({
   authors = [],
   imageCropLabels,
 }: BlogEditPageProps & {
+  backLink: ReactNode;
   locale: string;
   navigationRef: RefObject<(next: () => void) => void>;
 }) {
@@ -466,7 +489,7 @@ function EditorForm({
   } = history;
   const [assets, setAssets] = useState(initialAssets);
   const contentArea = useRef<HTMLDivElement>(null);
-  const historyTrigger = useRef<HTMLButtonElement>(null);
+  const historyId = `${id}-history`;
   const { formRef, ...fields } = useEditorValidation();
   const [validation, setValidation] = useState("");
   const [asDraft, setAsDraft] = useState(false);
@@ -737,18 +760,6 @@ function EditorForm({
   };
   const viewingHistory = Boolean(selectedId || compareWorking);
   const showRecovery = draft.feedback?.error || publication.feedback?.error;
-  const historyToggle = client.history && (
-    <IconButton
-      variant={historyOpen ? "primary" : "outline"}
-      className={historyOpen ? "border border-primary" : undefined}
-      ref={historyTrigger}
-      label={labels.history}
-      aria-expanded={historyOpen}
-      onClick={() => chooseHistoryOpen(!historyOpen)}
-    >
-      <HistoryIcon className="size-4 shrink-0" aria-hidden="true" />
-    </IconButton>
-  );
   return (
     <>
       {publication.dialog}
@@ -773,11 +784,52 @@ function EditorForm({
         onSave={() => void save(undefined, true)}
       />
       <ContentSidebarLayout
-        toolbar={
-          client.history &&
-          (showRecovery || viewingHistory) && (
-            <div className="flex flex-wrap justify-end gap-2">
-              {showRecovery && (
+        className={contentSidebarBelowHeaderClass}
+        renderHeader={() => (
+          <ContentSidebarHeader
+            toggle={
+              client.history
+                ? {
+                    label: labels.history,
+                    icon: HistoryIcon,
+                    open: historyOpen,
+                    onOpenChange: chooseHistoryOpen,
+                    "aria-controls": historyOpen ? historyId : undefined,
+                  }
+                : undefined
+            }
+          >
+            <PageBreadcrumb
+              backLink={backLink}
+              className="grow basis-full @min-[40rem]/sidebar-detail:basis-72"
+            >
+              <h1 className="font-serif text-3xl font-semibold wrap-anywhere">
+                {content.title || labels.newPost}
+              </h1>
+            </PageBreadcrumb>
+            <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
+              {!viewingHistory &&
+                (capabilities.publish ? (
+                  <StatusToggle
+                    label={labels.publicationStatus}
+                    pressed={status !== "draft"}
+                    disabled={pending || dirty || !base.translations[locale]}
+                    onPressedChange={(pressed) => void publish(!pressed)}
+                    className={blogStatusClass[status]}
+                  >
+                    {labels[status === "changed" ? "draft" : status]}
+                  </StatusToggle>
+                ) : (
+                  <span
+                    className={cn(
+                      "inline-flex min-h-6 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
+                      blogStatusClass[status],
+                    )}
+                  >
+                    {labels[status === "changed" ? "draft" : status]}
+                  </span>
+                ))}
+              {client.history && showRecovery && (
                 <IconButton
                   label={labels.refreshArticle}
                   disabled={pending}
@@ -791,14 +843,14 @@ function EditorForm({
                   {labels.returnToDraft}
                 </Button>
               )}
-              {viewingHistory && historyToggle}
             </div>
-          )
-        }
+          </ContentSidebarHeader>
+        )}
         sidebar={
           client.history &&
           historyOpen && (
             <BlogHistoryPanel
+              id={historyId}
               headers={headers}
               selectedId={selectedId}
               currentId={currentId}
@@ -813,10 +865,6 @@ function EditorForm({
                 focusHistoryContent();
               }}
               onRetry={history.retry}
-              onClose={() => {
-                chooseHistoryOpen(false);
-                historyTrigger.current?.focus();
-              }}
               disabled={pending}
               dirty={dirty}
               formatDate={(iso) => formatDate(iso, locale)}
@@ -900,37 +948,7 @@ function EditorForm({
                 }}
               />
             )}
-            <header className="space-y-2">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <h1 className="min-w-0 grow basis-52 font-serif text-3xl font-semibold wrap-anywhere">
-                  {content.title || labels.newPost}
-                </h1>
-                <div className="ml-auto flex items-center gap-2">
-                  {capabilities.publish ? (
-                    <StatusToggle
-                      label={labels.publicationStatus}
-                      pressed={status !== "draft"}
-                      disabled={pending || dirty || !base.translations[locale]}
-                      onPressedChange={(pressed) => void publish(!pressed)}
-                      className={blogStatusClass[status]}
-                    >
-                      {labels[status === "changed" ? "draft" : status]}
-                    </StatusToggle>
-                  ) : (
-                    <span
-                      className={cn(
-                        "inline-flex min-h-6 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
-                        blogStatusClass[status],
-                      )}
-                    >
-                      {labels[status === "changed" ? "draft" : status]}
-                    </span>
-                  )}
-                  {!viewingHistory && historyToggle}
-                </div>
-              </div>
-              {readOnly && <Feedback message={labels.readOnly} />}
-            </header>
+            {readOnly && <Feedback message={labels.readOnly} />}
             <form
               onKeyDownCapture={submitFormOnShortcut}
               ref={formRef}
@@ -1376,10 +1394,6 @@ export function BlogEditPage(props: BlogEditPageProps | BlogEditPageLoadingProps
   return (
     <ActionToastProvider>
       <section className={cn(pageClass, props.className)}>
-        <BlogEditorBackLink
-          {...props}
-          onLeave={props.article === null ? undefined : (next) => navigationRef.current(next)}
-        />
         <Editor key={props.article?.id} props={props} navigationRef={navigationRef} />
       </section>
     </ActionToastProvider>

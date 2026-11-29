@@ -1643,16 +1643,16 @@ with chronological history and detailed comparison.
 
 - **WHEN** staff scroll an article with history open on desktop
 - **THEN** the history panel sticks below the host header offset
-- **AND** long timelines scroll inside the panel and its close action remains available
+- **AND** long timelines scroll inside the panel while its heading and the History toggle remain visible
 - **AND** narrow layouts retain the controls and expanded history in normal page flow
 
 #### Scenario: Opening and closing History
 
 - **GIVEN** History defaults closed at every viewport width and remembers the user’s choice across articles and languages
 - **WHEN** staff open it through its toggle or restore a view with History open
-- **THEN** the icon-only toggle has a filled primary treatment and exposes `aria-expanded="true"`
-- **AND** it sits beside the publication status in the editor and in the toolbar when reviewing history, with a translated accessible name and tooltip
-- **AND** closing through the toggle, panel close action or mobile version selection restores its inactive outline and `aria-expanded="false"` and clears the open state
+- **THEN** the shared content sidebar toggle shows its history icon and translated History label with a filled primary treatment and exposes `aria-expanded="true"`
+- **AND** it aligns above the panel’s right edge while editing or reviewing a version
+- **AND** closing through the toggle or selecting a version on mobile restores the icon-only outline button with its translated tooltip and `aria-expanded="false"`
 
 #### Scenario: Restoring the blog editor view from its URL
 

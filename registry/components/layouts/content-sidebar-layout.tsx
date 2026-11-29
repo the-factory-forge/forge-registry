@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelRightIcon } from "lucide-react";
+import { PanelRightIcon, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button, type ButtonProps } from "@/components/buttons";
@@ -14,16 +14,18 @@ export function useContentSidebarPreference(key: string | undefined, defaultOpen
   return [open, (next: boolean) => saveChoice(next ? "open" : "closed")] as const;
 }
 
-type ContentSidebarToggleProps = Omit<
+export type ContentSidebarToggleProps = Omit<
   ButtonProps,
   "children" | "variant" | "size" | "aria-label" | "aria-expanded" | "onClick"
 > & {
+  icon?: LucideIcon;
   label: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
 export function ContentSidebarToggle({
+  icon: Icon = PanelRightIcon,
   label,
   open,
   onOpenChange,
@@ -40,7 +42,7 @@ export function ContentSidebarToggle({
         className={cn("gap-0 px-2.75 md:px-1.75", open && "border border-primary", className)}
         onClick={() => onOpenChange(!open)}
       >
-        <PanelRightIcon className="shrink-0" aria-hidden="true" />
+        <Icon className="shrink-0" aria-hidden="true" />
         <span
           aria-hidden="true"
           className={cn(
@@ -56,6 +58,49 @@ export function ContentSidebarToggle({
     </IconTooltip>
   );
 }
+
+/** Place the header and layout in the same detail container so their columns align. */
+export const contentSidebarDetailClass =
+  "@container/sidebar-detail [--sidebar-host-offset:var(--intranet-top-offset,0rem)]";
+export const contentSidebarBelowHeaderClass =
+  "[--intranet-top-offset:calc(var(--sidebar-host-offset)+3rem)]";
+
+export interface ContentSidebarHeaderProps {
+  children: ReactNode;
+  toggle?: ContentSidebarToggleProps;
+}
+
+export function ContentSidebarHeader({ children, toggle }: ContentSidebarHeaderProps) {
+  return (
+    <header
+      className={cn(
+        "flex flex-wrap items-center gap-2",
+        toggle &&
+          "@min-[64rem]/sidebar-detail:pointer-events-none @min-[64rem]/sidebar-detail:sticky @min-[64rem]/sidebar-detail:top-(--sidebar-host-offset) @min-[64rem]/sidebar-detail:z-20 print:static @min-[64rem]/sidebar-detail:[&>*]:pointer-events-auto @min-[64rem]/sidebar-detail:[&>*]:bg-background @min-[64rem]/sidebar-detail:supports-backdrop-filter:[&>*]:bg-background/80 @min-[64rem]/sidebar-detail:supports-backdrop-filter:[&>*]:backdrop-blur-sm",
+      )}
+    >
+      <div className="contents min-w-0 flex-1 flex-wrap items-center gap-2 self-stretch @min-[64rem]/sidebar-detail:flex">
+        {children}
+      </div>
+      {toggle && (
+        <div
+          className={cn(
+            "flex shrink-0 justify-end print:hidden",
+            toggle.open &&
+              "@min-[64rem]/sidebar-detail:ms-4 @min-[64rem]/sidebar-detail:w-[22rem] @min-[64rem]/sidebar-detail:self-start",
+          )}
+        >
+          <ContentSidebarToggle {...toggle} />
+        </div>
+      )}
+    </header>
+  );
+}
+
+export const contentSidebarCardClass =
+  "rounded-xl border border-border bg-card px-4 pb-4 text-card-foreground @min-[64rem]/content-sidebar:max-h-[calc(100dvh-var(--intranet-top-offset,0rem)-2rem)] @min-[64rem]/content-sidebar:overflow-y-auto";
+export const contentSidebarHeadingClass =
+  "sticky top-[var(--sidebar-host-offset,0rem)] z-10 bg-card text-sm font-semibold @min-[64rem]/content-sidebar:top-0 supports-backdrop-filter:bg-card/60 supports-backdrop-filter:backdrop-blur-sm";
 
 export interface ContentSidebarLayoutProps {
   defaultOpen?: boolean;

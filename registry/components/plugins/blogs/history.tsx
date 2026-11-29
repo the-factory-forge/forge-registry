@@ -21,6 +21,10 @@ import {
 } from "@/components/dropdown-menu";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image, type ImageProps } from "@/components/image";
+import {
+  contentSidebarCardClass,
+  contentSidebarHeadingClass,
+} from "@/components/layouts/content-sidebar-layout";
 import { blogTextDiff } from "@/components/plugins/blogs/history-diff";
 import { blogHistoryLabel, type BlogsLabels } from "@/components/plugins/blogs/labels";
 import { BlogMarkdown } from "@/components/plugins/blogs/public";
@@ -237,6 +241,7 @@ export function useHistoryPublication(
 }
 
 export function BlogHistoryPanel<T = void>({
+  id,
   headers,
   selectedId,
   currentId,
@@ -258,6 +263,7 @@ export function BlogHistoryPanel<T = void>({
   formatDate,
   working,
 }: {
+  id?: string;
   headers: BlogHistoryHeader[];
   selectedId: string | null;
   currentId: string | null;
@@ -269,7 +275,7 @@ export function BlogHistoryPanel<T = void>({
   onCompare: (header: BlogHistoryHeader) => void;
   onCompareWorking?: () => void;
   onRetry: () => void;
-  onClose: () => void;
+  onClose?: () => void;
   onPublish?: () => void;
   onUnpublish?: () => void;
   onDelete?: (version: BlogHistoryHeader, requestId: string) => Promise<T>;
@@ -318,17 +324,20 @@ export function BlogHistoryPanel<T = void>({
     headers.find((header) => header.id === row.sourcePublicationId);
   return (
     <aside
+      id={id}
       aria-label={`${labels.history} · ${headers[0]?.locale.toUpperCase() ?? ""}`}
-      className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 text-card-foreground"
+      className={cn(contentSidebarCardClass, "min-w-0 space-y-3 pt-4")}
     >
-      <header className="space-y-1">
+      <header className={cn(contentSidebarHeadingClass, "space-y-1 border-b border-border pb-3")}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-semibold">{labels.history}</h2>
-          <IconButton label={labels.closeHistory} onClick={onClose}>
-            <XIcon aria-hidden="true" />
-          </IconButton>
+          {onClose && (
+            <IconButton label={labels.closeHistory} onClick={onClose}>
+              <XIcon aria-hidden="true" />
+            </IconButton>
+          )}
         </div>
-        <p className="text-xs text-muted-foreground tabular-nums">
+        <p className="text-xs font-normal text-muted-foreground tabular-nums">
           {labels.historyCounts(
             headers.filter((header) => header.state === "publication").length,
             headers.filter((header) => header.state === "draft").length,

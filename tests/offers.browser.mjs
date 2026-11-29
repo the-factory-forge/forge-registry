@@ -193,7 +193,13 @@ await test("Offer actions sit beside the document and support keyboard decisions
   const offerDocument = page.getByRole("region", { name: "Studio website", exact: true });
   await offerDocument.getByRole("heading", { name: "Studio website", exact: true }).waitFor();
   assert.equal(await offerDocument.getByRole("textbox").count(), 0);
-  const reference = await page.getByText("#of-1", { exact: true }).boundingBox();
+  const breadcrumb = page.getByRole("navigation", { name: "Offers", exact: true });
+  const parent = await breadcrumb.getByRole("link", { name: "Offers" }).boundingBox();
+  const slash = await breadcrumb.getByText("/", { exact: true }).boundingBox();
+  const reference = await breadcrumb.locator('[aria-current="page"]').boundingBox();
+  assert.equal(await breadcrumb.locator('[aria-current="page"]').innerText(), "#of-1");
+  assert.ok(parent.x + parent.width <= slash.x && slash.x + slash.width <= reference.x);
+  assert.ok(parent.y < reference.y + reference.height && reference.y < parent.y + parent.height);
   const status = await page.getByText("Pending", { exact: true }).boundingBox();
   const documentPanel = await offerDocument.boundingBox();
   assert.ok(reference.y + reference.height <= documentPanel.y);

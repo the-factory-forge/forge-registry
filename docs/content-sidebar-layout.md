@@ -68,5 +68,12 @@ feedback. For an external trigger or router-controlled panel, use the exported
 `useContentSidebarPreference(preferenceKey, defaultOpen)` hook. It returns
 `[open, setOpen]`. Pass the visible panel to the layout’s existing `sidebar` slot.
 
+Offers and Blogs use `ContentSidebarHeader` in `renderHeader` to align the toggle
+with the panel’s right edge. Apply `contentSidebarDetailClass` to their common
+ancestor and `contentSidebarBelowHeaderClass` to the layout for desktop sticky
+positioning. The header’s `toggle` accepts `ContentSidebarToggle` props, including
+an optional Lucide `icon`. The toggle shows its label when expanded and its
+tooltip when collapsed.
+
 The [showroom example](../src/routes/content-sidebar-layout.tsx) demonstrates
 a persistent toggle, preserved form input and a long review checklist.

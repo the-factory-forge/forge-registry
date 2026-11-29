@@ -603,11 +603,12 @@ Existing hosts without the optional client retain ordinary controls. Historical 
 uses the ordinary draft save before publication.
 
 The editor uses [`@forge/content-sidebar-layout`](./content-sidebar-layout.md),
-included by the Blogs registry dependency. The icon-only History button sits beside
-the publication status in the editor and in the toolbar when reviewing history.
-On desktop, the panel sticks below the host's `--intranet-top-offset` (default
-`0rem`), and long timelines scroll inside it. On mobile, the controls and expanded
-history stay in page flow.
+included by the Blogs registry dependency. The header uses the same toggle as Offers,
+with a clock icon and the translated History label. Opening it reveals the label and
+aligns the button above the panel’s right edge. Pressing it again closes the panel.
+On desktop the toggle stays visible below the host’s `--intranet-top-offset` while
+the timeline scrolls inside its card. On narrow screens the panel sits between
+the header and the editor.
 
 The showroom restores the editor view from its URL. It records `lang` for a
 non-default article language, `history=true` for the open panel, `version` for

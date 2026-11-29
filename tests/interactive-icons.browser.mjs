@@ -150,7 +150,15 @@ void test("blog return links share the header arrow on hover and keyboard focus"
     const back = page.getByRole("link", { name: "Posts", exact: true });
     const arrow = back.locator(".lucide-arrow-left[aria-hidden=true]");
     assert.equal(await arrow.isVisible(), true);
+    const crumb = page.getByRole("navigation", { name: "Posts", exact: true });
+    const current = crumb.locator('[aria-current="page"]').getByRole("heading");
     const bounds = await back.boundingBox();
+    const separator = await crumb.getByText("/", { exact: true }).boundingBox();
+    const title = await current.boundingBox();
+    assert.ok(bounds.x + bounds.width <= separator.x && separator.x + separator.width <= title.x);
+    assert.ok(title.y < bounds.y + bounds.height && bounds.y < title.y + title.height);
+    assert.ok(title.x + title.width <= width);
+    assert.equal(bounds.height, 40, "Posts stays on one line");
     await back.hover();
     await translate(arrow, "-2px");
     assert.deepEqual(await back.boundingBox(), bounds);

@@ -200,7 +200,7 @@ void test("sidebar choices survive re-entry and remain scoped to their plugin", 
   await expectOpen(history, false);
   await page.goto(article);
   await expectOpen(history, true);
-  await page.getByRole("button", { name: "Close history", exact: true }).click();
+  await history.click();
   await expectOpen(history, false);
   await page.goto(base + "/content-sidebar-layout");
   await expectOpen(details, false);
