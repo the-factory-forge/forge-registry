@@ -2,6 +2,7 @@
 import {
   DownloadIcon,
   EyeIcon,
+  LoaderCircleIcon,
   MailIcon,
   Trash2Icon,
   SendIcon,
@@ -87,6 +88,7 @@ export interface OfferDetailProps {
   /** @deprecated Supply onSave for inline editing. */
   editHref?: string;
   pdfHref?: string;
+  pdfLoading?: boolean;
   pdfFallback?: ReactNode;
   onSave?: (version: number, values: OfferInput) => Promise<void>;
   onDelete?: (id: string, version: number) => Promise<void>;
@@ -112,6 +114,7 @@ function OfferDetailContent({
   onDelete,
   renderProductPicker,
   pdfHref,
+  pdfLoading,
   pdfFallback,
   onIssue,
   onDecision,
@@ -148,7 +151,7 @@ function OfferDetailContent({
   const decide = issued && offer.status === "pending" && onDecision;
   const hasActions = onDelete || issue || decide;
   const sent = !!issued && !!offer.sentAt;
-  const hasSend = issued && (pdfHref || pdfFallback || onSend || sent);
+  const hasSend = issued && (pdfHref || pdfLoading || pdfFallback || onSend || sent);
   const hasSidebar = hasActions || hasSend;
   const deletion = useRecordDeletion({
     items: [offer],
@@ -352,14 +355,38 @@ function OfferDetailContent({
               )}
               {hasSend && (
                 <div className={hasActions ? "mt-6" : "pt-4"}>
-                  <h2
-                    id={sidebarId + "-send"}
-                    className={cn(sidebarHeadingClass, "mb-2 border-b border-border pb-3")}
+                  <header
+                    className={cn(
+                      sidebarHeadingClass,
+                      "mb-2 flex items-center justify-between gap-2 border-b border-border pb-3",
+                    )}
                   >
-                    {l.sendHeading}
-                  </h2>
+                    <h2 id={sidebarId + "-send"}>{l.sendHeading}</h2>
+                    <output>
+                      {pdfLoading && (
+                        <>
+                          <span className="sr-only">{l.preparingPdf}</span>
+                          <LoaderCircleIcon
+                            className="size-4 motion-safe:animate-spin"
+                            aria-hidden="true"
+                          />
+                        </>
+                      )}
+                    </output>
+                  </header>
                   <div className={sidebarControlsClass}>
-                    {pdfHref ? (
+                    {pdfLoading ? (
+                      <>
+                        <button type="button" className={sidebarButtonClass} disabled>
+                          <EyeIcon aria-hidden="true" />
+                          {l.preview}
+                        </button>
+                        <button type="button" className={sidebarButtonClass} disabled>
+                          <DownloadIcon aria-hidden="true" />
+                          {l.pdf}
+                        </button>
+                      </>
+                    ) : pdfHref ? (
                       <>
                         <a
                           className={sidebarButtonClass}
@@ -388,7 +415,7 @@ function OfferDetailContent({
                           <Button
                             variant="secondary"
                             className={cn("justify-start text-start", !sent && "grow")}
-                            disabled={pending || !!draft || sent}
+                            disabled={pdfLoading || pending || !!draft || sent}
                             onClick={() => void action.run(() => onSend(issued.token), l.sent)}
                           >
                             <MailIcon aria-hidden="true" />

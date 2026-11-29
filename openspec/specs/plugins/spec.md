@@ -1099,7 +1099,8 @@ Offer references SHALL display as `#of-N`, where `N` is the assigned number. The
 
 - **WHEN** staff open the issued copy and the host provides PDF or delivery controls
 - **THEN** the detail places those controls in a PDF section within the same sidebar card as any other offer actions
-- **AND** Preview opens the issued PDF, Download saves that same file and Send uses authorized delivery when available
+- **AND** while the host prepares the PDF, Preview, Download and any available Send control stay visible and disabled, with a spinner to the right of the PDF heading
+- **AND** when ready, Preview opens the issued PDF, Download saves that same file and Send uses authorized delivery when available
 
 #### Scenario: Issue and revise
 

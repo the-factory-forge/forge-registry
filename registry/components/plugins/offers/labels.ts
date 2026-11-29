@@ -46,6 +46,7 @@ export const offerLabels = {
   accept: "Accept",
   decline: "Decline",
   sendHeading: "PDF",
+  preparingPdf: "Preparing PDF…",
   preview: "Preview",
   pdf: "Download",
   send: "Send",
@@ -64,4 +65,7 @@ export const offerLabels = {
   sender: "Sender",
   recipientHeading: "To",
 };
-export type OfferLabels = Omit<typeof offerLabels, "position"> & { position?: string };
+export type OfferLabels = Omit<typeof offerLabels, "position" | "preparingPdf"> & {
+  position?: string;
+  preparingPdf?: string;
+};

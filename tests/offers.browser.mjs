@@ -183,7 +183,13 @@ await test("Offer actions sit beside the document and support keyboard decisions
     viewport: { width: 1600, height: 900 },
     reducedMotion: "reduce",
   });
-  await page.goto(base + "/en/offers/studio");
+  const pdfImageGate = Promise.withResolvers();
+  t.after(() => pdfImageGate.resolve());
+  await page.route("**/showroom/offers/sender-logo.png", async (route) => {
+    await pdfImageGate.promise;
+    await route.continue();
+  });
+  await page.goto(base + "/en/offers/studio", { waitUntil: "domcontentloaded" });
   const offerDocument = page.getByRole("region", { name: "Studio website", exact: true });
   await offerDocument.getByRole("heading", { name: "Studio website", exact: true }).waitFor();
   assert.equal(await offerDocument.getByRole("textbox").count(), 0);
@@ -200,7 +206,29 @@ await test("Offer actions sit beside the document and support keyboard decisions
   const pdfHeading = actions.getByRole("heading", { name: "PDF", exact: true });
   const preview = actions.getByRole("link", { name: "Preview", exact: true });
   const downloadLink = actions.getByRole("link", { name: "Download", exact: true });
+  const loading = actions.getByRole("status").filter({ hasText: "Preparing PDF…" });
+  const sendWhilePreparing = actions.getByRole("button", { name: "Send", exact: true });
+  try {
+    await loading.waitFor({ state: "attached" });
+    const spinner = loading.locator("svg");
+    await spinner.waitFor();
+    const headingBox = await pdfHeading.boundingBox();
+    assert.ok((await spinner.boundingBox()).x > headingBox.x + headingBox.width);
+    assert.equal(
+      await spinner.evaluate((element) => getComputedStyle(element).animationName),
+      "none",
+    );
+    for (const name of ["Preview", "Download", "Send"]) {
+      const button = actions.getByRole("button", { name, exact: true });
+      assert.ok(await button.isVisible());
+      assert.ok(await button.isDisabled());
+    }
+  } finally {
+    pdfImageGate.resolve();
+  }
   await preview.waitFor();
+  await loading.waitFor({ state: "detached" });
+  assert.ok(await sendWhilePreparing.isEnabled());
   assert.equal(await preview.getAttribute("target"), "_blank");
   assert.equal(await preview.getAttribute("href"), await downloadLink.getAttribute("href"));
   const [download] = await Promise.all([page.waitForEvent("download"), downloadLink.click()]);

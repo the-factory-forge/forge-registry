@@ -125,7 +125,10 @@ function useIssuedPdf(issued: IssuedOffer | null) {
   }, [issued, attempt]);
   return {
     result: result?.token === issued?.token ? result : undefined,
-    retry: () => setAttempt((v) => v + 1),
+    retry: () => {
+      setResult(undefined);
+      setAttempt((v) => v + 1);
+    },
   };
 }
 export function OffersPreview() {
@@ -243,15 +246,14 @@ export function OffersPreview() {
         }
         renderProductPicker={renderProductPicker}
         pdfHref={result?.url}
+        pdfLoading={!!offer.issued && !result}
         pdfFallback={
           result?.error ? (
             <Button variant="secondary" onClick={retry}>
               <RotateCcwIcon aria-hidden="true" />
               Retry PDF
             </Button>
-          ) : (
-            <output className="px-3 py-2 text-sm text-muted-foreground">Preparing PDF…</output>
-          )
+          ) : undefined
         }
         linkComponent={ShowroomLink}
         onIssue={
