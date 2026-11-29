@@ -113,7 +113,7 @@ function AgentsPreview() {
             labels={{
               settingsDescription:
                 "One shared AI connection serves all employees in your intranet. Try this demo with the API key “demo”, then load and save a sample model. No AI provider is contacted.",
-              keyHelp: "Use the sample key “demo”. Real API keys are rejected and never saved.",
+              keyHelp: "",
               settingsError:
                 "Demo request failed. Use the sample key “demo” and turn off “Simulate failure”, then retry. Saved settings are unchanged.",
               settingsSaved:

@@ -139,7 +139,9 @@ function CustomersPageContent({
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1.5">
             <h1 className="text-base font-semibold">{labels.title}</h1>
-            <p className="text-sm text-muted-foreground">{labels.description}</p>
+            {labels.description && (
+              <p className="text-sm text-muted-foreground">{labels.description}</p>
+            )}
           </div>
           <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
             <TableSearch

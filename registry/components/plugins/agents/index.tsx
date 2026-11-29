@@ -373,6 +373,7 @@ function ModelSettingsForm({
   const active = useRef(true);
   const locked = useRef(false);
   const keepToken = saved?.provider === provider;
+  const keyHelp = keepToken ? labels.savedKey : labels.keyHelp;
   useEffect(() => {
     active.current = true;
     let disposed = false;
@@ -478,7 +479,7 @@ function ModelSettingsForm({
               required={!keepToken}
               className={cn(field, "pe-12")}
               value={token}
-              aria-describedby={`${id}-key-help`}
+              aria-describedby={keyHelp ? `${id}-key-help` : undefined}
               onChange={(event) => {
                 setToken(event.target.value);
                 setModels([]);
@@ -501,9 +502,11 @@ function ModelSettingsForm({
               )}
             </IconButton>
           </div>
-          <p id={`${id}-key-help`} className="min-h-10 text-xs leading-5 text-muted-foreground">
-            {keepToken ? labels.savedKey : labels.keyHelp}
-          </p>
+          {keyHelp && (
+            <p id={`${id}-key-help`} className="min-h-10 text-xs leading-5 text-muted-foreground">
+              {keyHelp}
+            </p>
+          )}
         </div>
         <Button
           className="py-2"

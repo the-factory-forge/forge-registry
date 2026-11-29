@@ -4,7 +4,7 @@ export const driveLabels = {
   ...tableSelectionLabels,
   clearSearch: "Clear search",
   title: "Drive",
-  description: "Files and folders linked to your workspace records.",
+  description: "",
   spaces: "Drive spaces",
   searchSpaces: "Search spaces",
   searchFiles: "Search this folder",

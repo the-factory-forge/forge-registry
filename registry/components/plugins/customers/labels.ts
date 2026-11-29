@@ -4,7 +4,7 @@ export const customerLabels = {
   ...tableSelectionLabels,
   clearSearch: "Clear search",
   title: "Customers",
-  description: "Manage your customers and their contact details.",
+  description: "",
   customer: "Customer",
   actions: "Actions",
   status: "Status",

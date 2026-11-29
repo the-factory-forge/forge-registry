@@ -5,7 +5,7 @@ export const projectLabels = {
   clearSearch: "Clear search",
   title: "Projects",
   description: "",
-  customerDescription: "Projects owned by this customer.",
+  customerDescription: "",
   create: "Create",
   newTitle: "New project",
   newDescription: "Add the project name, status, and description.",

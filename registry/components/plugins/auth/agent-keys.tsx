@@ -161,7 +161,9 @@ function AgentKeysContent({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <h2 className="font-semibold">{labels.keys}</h2>
-          <p className="text-sm text-muted-foreground">{labels.keysDescription}</p>
+          {labels.keysDescription && (
+            <p className="text-sm text-muted-foreground">{labels.keysDescription}</p>
+          )}
         </div>
         {onCreate && (
           <Button
