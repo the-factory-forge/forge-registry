@@ -92,14 +92,14 @@ export function ShowroomSearch() {
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30" />
         <Dialog.Popup
           initialFocus={inputRef}
-          className="fixed top-[10dvh] left-1/2 z-50 flex h-[min(32rem,80dvh)] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground backdrop-blur-sm outline-none supports-[backdrop-filter]:bg-popover/70"
+          className="fixed top-[10dvh] left-1/2 z-50 flex h-[min(32rem,80dvh)] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground outline-none"
         >
           <Dialog.Title className="sr-only">Search registry</Dialog.Title>
           <Dialog.Description className="sr-only">
             Find components, page sections, layouts, and plugins. Use the arrow keys to navigate
             results and Enter to open.
           </Dialog.Description>
-          <div className="flex shrink-0 items-center gap-2 border-b border-border bg-popover px-3 py-3 sm:px-5">
+          <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-3 sm:px-5">
             <SearchIcon className="size-5 shrink-0 text-foreground" aria-hidden="true" />
             <div className="relative min-w-0 flex-1">
               <input
@@ -203,7 +203,7 @@ export function ShowroomSearch() {
           </div>
           <footer
             aria-hidden="true"
-            className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-popover px-4 py-3 text-xs text-muted-foreground sm:px-6"
+            className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-4 py-3 text-xs text-muted-foreground sm:px-6"
           >
             <span className="flex items-center gap-1">
               <CornerDownLeftIcon className="size-4" /> to open
