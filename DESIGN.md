@@ -247,7 +247,8 @@ a subtle primary border and a semibold title. Conversation rows have transparent
 backgrounds and use the primary border color on hover or focus within. On mobile,
 Conversations toggles the history. User messages align right with a primary tint;
 agent replies align left on a neutral surface.
-Domain cards belong only to the empty-chat view. The transcript and composer share
+Questionnaire choices belong only to the empty-chat view and show the selected
+operation with a radio indicator. The transcript and composer share
 a centered 64rem maximum width. The page fills its host container; messages and
 history scroll independently. On mobile, history replaces the chat until a
 conversation is selected or Conversations is toggled again.

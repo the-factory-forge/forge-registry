@@ -2661,7 +2661,7 @@
       "type": "registry:component",
       "title": "Agents",
       "description": "Operation-based staff chat with saved conversations, attachments and per-action approvals.",
-      "dependencies": ["lucide-react"],
+      "dependencies": ["lucide-react", "@shadcn/react@0.3.1"],
       "registryDependencies": [
         "@forge/destructive-action",
         "@forge/action-toast",

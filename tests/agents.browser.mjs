@@ -17,25 +17,31 @@ await test("Agents: operation selection, individual approvals, saved history and
     await page.getByRole("textbox", { name: "Message", exact: true }).isDisabled(),
     true,
   );
-  const blogs = page.getByRole("button", { name: "Blogs", exact: true });
+  const blogs = page.getByRole("radio", { name: "Blogs", exact: true });
   await blogs.waitFor();
-  assert.equal(await blogs.textContent(), "BlogsWork with blogs.");
+  assert.equal(await page.getByText("Work with blogs.", { exact: true }).isVisible(), true);
   assert.equal(
-    await page.getByRole("button", { name: "Example workflow", exact: true }).textContent(),
-    "Example workflowA host-defined operation can combine selected plugin tools.",
+    await page
+      .getByText("A host-defined operation can combine selected plugin tools.", { exact: true })
+      .isVisible(),
+    true,
   );
   await page.setViewportSize({ width: 390, height: 1000 });
-  await page.getByRole("button", { name: "Example workflow", exact: true }).click();
+  await page.getByRole("radio", { name: "Example workflow", exact: true }).click();
   await page.getByRole("textbox", { name: "Message", exact: true }).waitFor();
   assert.equal(new URL(page.url()).searchParams.get("operation"), "review");
   await page.goBack();
   await blogs.waitFor();
   await page.setViewportSize({ width: 1440, height: 740 });
-  await blogs.click();
+  await blogs.focus();
+  await page.keyboard.press("Space");
+  await page.waitForURL("**/agents?operation=blogs");
+  await page.getByRole("radio", { name: "Blogs", exact: true, checked: true }).waitFor();
+  assert.equal(await blogs.evaluate((input) => input === document.activeElement), true);
   await page.getByRole("textbox", { name: "Message", exact: true }).waitFor();
   assert.equal(new URL(page.url()).searchParams.get("operation"), "blogs");
   assert.equal(new URL(page.url()).searchParams.get("operation"), "blogs");
-  assert.equal(await blogs.getAttribute("aria-pressed"), "true");
+  assert.equal(await blogs.isChecked(), true);
   await page.getByRole("textbox", { name: "Message", exact: true }).waitFor();
   await blogs.waitFor();
   assert.equal(
@@ -76,7 +82,7 @@ await test("Agents: operation selection, individual approvals, saved history and
   await record.getByRole("button", { name: "Back to chat", exact: true }).click();
   await page.getByRole("textbox", { name: "Message", exact: true }).fill("Unsent draft");
   await page.getByRole("button", { name: "New conversation", exact: true }).click();
-  await page.getByRole("button", { name: "Employees", exact: true }).click();
+  await page.getByRole("radio", { name: "Employees", exact: true }).click();
   await history.getByRole("button", { name: "Updated article", exact: true }).waitFor();
   await page.goBack();
   await page.goBack();
@@ -132,7 +138,7 @@ await test("Agents: file cropping, approved previews, mobile themes and deletion
   t.after(() => context.close());
   const page = await context.newPage();
   await page.goto(`${baseURL}/en/agents?operation=blogs`);
-  await page.getByRole("button", { name: "Blogs", exact: true, pressed: true }).waitFor();
+  await page.getByRole("radio", { name: "Blogs", exact: true, checked: true }).waitFor();
   const firstMessage =
     "Article with its reviewed cover image and a title that wraps comfortably on a narrow screen";
   await page.getByRole("textbox", { name: "Message", exact: true }).fill(firstMessage);
@@ -272,7 +278,7 @@ await test("Agents: deletion errors stay inside the confirmation dialog", async 
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("textbox", { name: "Message", exact: true }).waitFor();
 });
-await test("Agents: domain cards preserve drafts and the first message starts the chat", async (t) => {
+await test("Agents: operation choices preserve drafts and the first message starts the chat", async (t) => {
   const context = await browser.newContext();
   t.after(() => context.close());
   const page = await context.newPage();
@@ -294,15 +300,20 @@ await test("Agents: domain cards preserve drafts and the first message starts th
   );
   const emptyURL = page.url();
   await page.reload();
-  const operation = page.getByRole("button", { name: "Blogs", exact: true });
+  const operation = page.getByRole("radio", { name: "Blogs", exact: true });
   await page.getByRole("textbox", { name: "Message", exact: true }).waitFor();
   await operation.waitFor();
-  assert.equal(await operation.getAttribute("aria-pressed"), "true");
+  assert.equal(await operation.isChecked(), true);
   await operation.click();
   assert.equal(page.url(), emptyURL, "selecting the current operation preserves the empty chat");
   const message = page.getByRole("textbox", { name: "Message", exact: true });
   await message.fill("My blog draft");
-  await page.getByRole("button", { name: "Employees", exact: true }).click();
+  await operation.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**/agents?operation=employees");
+  const employees = page.getByRole("radio", { name: "Employees", exact: true, checked: true });
+  await employees.waitFor();
+  assert.equal(await employees.evaluate((input) => input === document.activeElement), true);
   assert.equal(new URL(page.url()).searchParams.get("operation"), "employees");
   assert.equal(new URL(page.url()).searchParams.has("conversation"), false);
   await page.goBack();
@@ -313,12 +324,12 @@ await test("Agents: domain cards preserve drafts and the first message starts th
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.getByText("Awaiting approval", { exact: true }).waitFor();
   assert.equal(await page.getByRole("combobox", { name: "Operation", exact: true }).count(), 0);
-  assert.equal(await page.getByRole("list", { name: "Operation", exact: true }).count(), 0);
+  assert.equal(await page.getByRole("radio").count(), 0);
   const newConversation = page.getByRole("button", { name: "New conversation", exact: true });
   assert.equal(await newConversation.innerText(), "New conversation");
   await newConversation.click();
   await operation.waitFor();
-  assert.equal(await operation.getAttribute("aria-pressed"), "true");
+  assert.equal(await operation.isChecked(), true);
   assert.equal(await newConversation.isDisabled(), true);
   assert.equal(new URL(page.url()).searchParams.has("conversation"), false);
   assert.equal(await page.getByRole("textbox", { name: "Message", exact: true }).inputValue(), "");
@@ -334,7 +345,7 @@ await test("Agents: first-message creation failure preserves the draft and retry
   t.after(() => context.close());
   const page = await context.newPage();
   await page.goto(`${baseURL}/en/agents?operation=employees`);
-  await page.getByRole("button", { name: "Employees", exact: true, pressed: true }).waitFor();
+  await page.getByRole("radio", { name: "Employees", exact: true, checked: true }).waitFor();
   await page.getByLabel("Simulate failure", { exact: true }).check();
   const message = page.getByRole("textbox", { name: "Message", exact: true });
   await message.fill("An employee task");
@@ -372,7 +383,7 @@ await test("Agents: history always lists all plugins and opens each chat in its 
   await page.getByText(/The sample record is/).waitFor();
   const blogsURL = page.url();
   await page.getByRole("button", { name: "New conversation", exact: true }).click();
-  await page.getByRole("button", { name: "Employees", exact: true }).click();
+  await page.getByRole("radio", { name: "Employees", exact: true }).click();
   await page.getByRole("textbox", { name: "Message", exact: true }).fill("list employee records");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.getByText(/The sample record is/).waitFor();
@@ -590,7 +601,7 @@ await test("Agents: administrator model settings save, reload and drive the demo
     })
     .waitFor();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByRole("button", { name: "Blogs", exact: true }).click();
+  await page.getByRole("radio", { name: "Blogs", exact: true }).click();
   await page.getByRole("textbox", { name: "Message", exact: true }).fill("list");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.getByText(/Demo model: demo-anthropic\. The sample record/).waitFor();
@@ -642,7 +653,7 @@ await test("Agents: wheel scrolling at either edge stays in the conversation", a
   t.after(() => context.close());
   const page = await context.newPage();
   await page.goto(`${baseURL}/en/agents`);
-  await page.getByRole("button", { name: "Blogs", exact: true }).click();
+  await page.getByRole("radio", { name: "Blogs", exact: true }).click();
   await page
     .getByRole("textbox", { name: "Message", exact: true })
     .fill("list\n" + "Sample line\n".repeat(80));

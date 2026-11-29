@@ -2,6 +2,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
 import { Toast } from "@base-ui/react/toast";
+import { Questionnaire } from "@shadcn/react/questionnaire";
 import {
   DownloadIcon,
   EyeIcon,
@@ -106,6 +107,7 @@ export interface AgentsPageProps {
 }
 export function AgentsPage(props: AgentsPageProps) {
   const [focusAfterDelete, setFocusAfterDelete] = useState(false);
+  const [focusOperation, setFocusOperation] = useState<string | null>(null);
   const [identity, setIdentity] = useState({
     client: props.client,
     settings: props.settings,
@@ -131,6 +133,8 @@ export function AgentsPage(props: AgentsPageProps) {
         setOperations={setOperations}
         history={history}
         setHistory={setHistory}
+        focusOperation={focusOperation}
+        setFocusOperation={setFocusOperation}
         focusAfterDelete={focusAfterDelete}
         setFocusAfterDelete={setFocusAfterDelete}
       />
@@ -791,6 +795,8 @@ function AgentsContent({
   setOperations,
   history,
   setHistory,
+  focusOperation,
+  setFocusOperation,
   focusAfterDelete,
   setFocusAfterDelete,
 }: AgentsPageProps & {
@@ -800,6 +806,8 @@ function AgentsContent({
   setOperations: Dispatch<SetStateAction<AgentOperation[]>>;
   history: AgentConversationSummary[];
   setHistory: Dispatch<SetStateAction<AgentConversationSummary[]>>;
+  focusOperation: string | null;
+  setFocusOperation: Dispatch<SetStateAction<string | null>>;
   focusAfterDelete: boolean;
   setFocusAfterDelete: Dispatch<SetStateAction<boolean>>;
 }) {
@@ -834,6 +842,7 @@ function AgentsContent({
   const [deleting, setDeleting] = useState<AgentConversationSummary | null>(null);
   const deleteTrigger = useRef<HTMLButtonElement | null>(null);
   const composer = useRef<HTMLTextAreaElement | null>(null);
+  const selectedOperationInput = useRef<HTMLInputElement>(null);
   const [crop, setCrop] = useState<File | null>(null);
   const [attachmentOption, setAttachmentOption] = useState("0");
   const [failedFile, setFailedFile] = useState<File | null>(null);
@@ -870,6 +879,16 @@ function AgentsContent({
       [key]: { ...(current[key] ?? { text: "", attachments: [] }), requestId: undefined, ...value },
     }));
   useLoadingActivity(loading);
+  // A URL selection remounts the chat, so restore focus for keyboard navigation.
+  useLayoutEffect(() => {
+    const input = selectedOperationInput.current;
+    if (input && focusOperation === operationId) {
+      setFocusOperation(null);
+      if (input.ownerDocument.activeElement === input.ownerDocument.body) {
+        input.focus({ preventScroll: true });
+      }
+    }
+  }, [loading, operationId, focusOperation, setFocusOperation]);
   useEffect(() => {
     if (!loading && !conversationId && focusAfterDelete) {
       composer.current?.focus();
@@ -1205,54 +1224,72 @@ function AgentsContent({
             {loading ? (
               <output className="block text-sm text-muted-foreground">{labels.loading}</output>
             ) : !started ? (
-              <div className="space-y-4">
-                <h2 className="text-2xl font-semibold">{labels.emptyChat}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {operations.length ? labels.chooseFirst : labels.noOperations}
-                </p>
-                {!!operations.length && (
-                  <ul
-                    aria-label={labels.operation}
-                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-                  >
-                    {operations.map((op, index) => (
-                      <li key={op.id} className="min-w-0">
-                        <Button
-                          variant="plain"
-                          aria-labelledby={`${uid}-operation-${index}-title`}
-                          aria-describedby={`${uid}-operation-${index}-description`}
-                          className={cn(
-                            "flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border bg-card p-4 text-start text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50",
-                            op.id === operationId
-                              ? "border-primary"
-                              : "border-border hover:border-primary/50",
-                          )}
-                          aria-pressed={op.id === operationId}
-                          disabled={blocked}
-                          onClick={() => {
-                            if (op.id !== operationId)
+              operations.length ? (
+                <Questionnaire.Root
+                  defaultItem="operation"
+                  onSubmit={(event) => event.preventDefault()}
+                >
+                  <Questionnaire.Item name="operation" className="min-w-0 space-y-4">
+                    <Questionnaire.Title className="text-2xl font-semibold">
+                      <h2>{labels.emptyChat}</h2>
+                    </Questionnaire.Title>
+                    <Questionnaire.Description
+                      id={`${uid}-operation-help`}
+                      className="text-sm text-muted-foreground"
+                    >
+                      {labels.chooseFirst}
+                    </Questionnaire.Description>
+                    <Questionnaire.Choices className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                      {operations.map((op, index) => {
+                        const titleId = `${uid}-operation-${index}-title`;
+                        const descriptionId = `${uid}-operation-${index}-description`;
+                        return (
+                          <Questionnaire.Choice
+                            key={op.id}
+                            value={op.id}
+                            checked={op.id === operationId}
+                            disabled={blocked}
+                            className="group relative flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3 text-start text-card-foreground transition-colors hover:border-primary/50 hover:bg-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring data-checked:border-primary data-checked:bg-primary/10 data-checked:hover:bg-primary/15 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:border-border data-disabled:hover:bg-card data-checked:data-disabled:hover:border-primary data-checked:data-disabled:hover:bg-primary/10"
+                            onChange={(event) => {
+                              if (event.currentTarget.matches(":focus-visible")) {
+                                setFocusOperation(op.id);
+                              }
                               onSelectionChange({ operationId: op.id, conversationId: null });
-                          }}
-                        >
-                          <span
-                            id={`${uid}-operation-${index}-title`}
-                            className="flex items-center gap-2 font-semibold"
+                            }}
                           >
-                            <OperationIcon id={op.id} />
-                            {op.label}
-                          </span>
-                          <span
-                            id={`${uid}-operation-${index}-description`}
-                            className="text-sm leading-6 text-muted-foreground"
-                          >
-                            {op.description}
-                          </span>
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+                            <Questionnaire.ChoiceInput
+                              aria-labelledby={titleId}
+                              aria-describedby={descriptionId}
+                              className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                              ref={op.id === operationId ? selectedOperationInput : undefined}
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-muted-foreground group-data-checked:border-primary"
+                            >
+                              <span className="hidden size-2 rounded-full bg-primary group-data-checked:block" />
+                            </span>
+                            <Questionnaire.ChoiceLabel className="flex min-w-0 flex-col gap-1 text-sm leading-snug">
+                              <span id={titleId} className="flex items-center gap-2 font-medium">
+                                <OperationIcon id={op.id} />
+                                {op.label}
+                              </span>
+                              <span id={descriptionId} className="text-muted-foreground">
+                                {op.description}
+                              </span>
+                            </Questionnaire.ChoiceLabel>
+                          </Questionnaire.Choice>
+                        );
+                      })}
+                    </Questionnaire.Choices>
+                  </Questionnaire.Item>
+                </Questionnaire.Root>
+              ) : (
+                <div className="space-y-4">
+                  <h2 className="text-2xl font-semibold">{labels.emptyChat}</h2>
+                  <p className="text-sm text-muted-foreground">{labels.noOperations}</p>
+                </div>
+              )
             ) : null}
             {conversation?.messages.map((entry) => (
               <Fragment key={entry.id}>
