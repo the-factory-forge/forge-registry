@@ -21,11 +21,12 @@ import {
   Fragment,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type Dispatch,
-  type SetStateAction,
   type MouseEventHandler,
+  type SetStateAction,
 } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
@@ -137,7 +138,6 @@ function OperationIcon({ id }: { id: string }) {
     : pluginIcons.agents;
   return <Icon className="size-4 shrink-0" aria-hidden="true" />;
 }
-async function listHistory(client: AgentsClient, operations: AgentOperation[]) {
 export function AgentConversationRow({
   title,
   operationId,
@@ -201,6 +201,7 @@ export function AgentConversationRow({
     </div>
   );
 }
+async function listHistory(client: AgentsClient, operations: AgentOperation[]) {
   return (await Promise.all(operations.map((operation) => client.list(operation.id))))
     .flat()
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.id.localeCompare(a.id));
@@ -830,6 +831,7 @@ function AgentsContent({
   const pending = useRef(false);
   const picker = useRef<HTMLInputElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
+  const followTranscript = useRef(true);
   const key = conversationId ?? operationId ?? "";
   const draft: AgentDrafts[string] = drafts[key] ?? { text: "", attachments: [] };
   const operation = operations.find((operation) => operation.id === operationId);
@@ -884,11 +886,10 @@ function AgentsContent({
       abort();
     };
   }, [client, operationId, conversationId, revision, refreshVersion, setOperations, setHistory]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = transcript.current;
-    if (element && element.scrollHeight - element.scrollTop - element.clientHeight < 160)
-      element.scrollTop = element.scrollHeight;
-  }, [stream, conversation?.messages.length]);
+    if (element && followTranscript.current) element.scrollTop = element.scrollHeight;
+  }, [busy, conversation, historyOpen, stream]);
   const current = (request: number) => request === generation.current;
   async function refreshChat(request: number) {
     if (!conversationId) return;
@@ -940,6 +941,7 @@ function AgentsContent({
       return;
     }
     await run(async (request) => {
+      followTranscript.current = true;
       const abort = new AbortController();
       controller.current = abort;
       setStreaming(true);
@@ -1026,20 +1028,15 @@ function AgentsContent({
       aria-label={labels.title}
     >
       <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-border pb-4 [@media(max-height:600px)]:pb-2">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold">{labels.title}</h1>
-            {active && (settings || connectionSettings) && (
-              <ModelSettings
-                client={settings}
-                labels={labels}
-                connectionSettings={connectionSettings}
-              />
-            )}
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground [@media(max-height:600px)]:hidden">
-            {labels.privateConversations} · {operation?.label ?? labels.allOperations}
-          </p>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold">{labels.title}</h1>
+          {active && (settings || connectionSettings) && (
+            <ModelSettings
+              client={settings}
+              labels={labels}
+              connectionSettings={connectionSettings}
+            />
+          )}
         </div>
         <Button
           variant={historyOpen ? "primary" : "outline"}
@@ -1167,6 +1164,9 @@ function AgentsContent({
           <div
             ref={transcript}
             role="log"
+            onScroll={({ currentTarget: log }) => {
+              followTranscript.current = log.scrollHeight - log.scrollTop - log.clientHeight < 160;
+            }}
             aria-label={labels.message}
             aria-live="polite"
             aria-relevant="additions"
@@ -1533,9 +1533,6 @@ function AgentsContent({
                 )}
               </div>
             </div>
-            <p className="hidden text-center text-xs text-muted-foreground md:block">
-              {labels.keyboardHelp}
-            </p>
           </form>
         </div>
       </div>

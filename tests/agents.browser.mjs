@@ -30,7 +30,7 @@ await test("Agents: operation selection, individual approvals, saved history and
   assert.equal(new URL(page.url()).searchParams.get("operation"), "review");
   await page.goBack();
   await blogs.waitFor();
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize({ width: 1440, height: 740 });
   await blogs.click();
   await page.getByRole("textbox", { name: "Message", exact: true }).waitFor();
   assert.equal(new URL(page.url()).searchParams.get("operation"), "blogs");
@@ -51,7 +51,16 @@ await test("Agents: operation selection, individual approvals, saved history and
   assert.equal(await page.getByRole("combobox", { name: "Operation", exact: true }).count(), 0);
   assert.equal(await page.getByText("Updated article", { exact: true }).count(), 3);
   assert.equal(await page.getByRole("link", { name: "Open record", exact: true }).count(), 0);
-  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  const approve = page.getByRole("button", { name: "Approve", exact: true });
+  assert.ok(
+    await approve.evaluate((button) => {
+      const bounds = button.getBoundingClientRect();
+      const transcript = button.closest('[role="log"]').getBoundingClientRect();
+      return bounds.top >= transcript.top && bounds.bottom <= transcript.bottom;
+    }),
+    "the new approval is fully visible without scrolling",
+  );
+  await approve.click();
   await page.getByText("Completed", { exact: true }).waitFor();
   const history = page.getByRole("navigation", { name: "Conversations", exact: true });
   assert.equal(
