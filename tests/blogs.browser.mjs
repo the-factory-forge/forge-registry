@@ -183,6 +183,7 @@ await suite("Blogs browser", async () => {
     const page = await preview(t, "/fr/blogs");
     const nav = page.getByRole("navigation", { name: "Preview navigation" });
     assert.equal(await nav.getByRole("heading").count(), 0);
+    assert.equal(await page.getByText("Adjust this example.", { exact: true }).count(), 0);
     const admin = nav.getByRole("region", { name: "Admin", exact: true });
     const link = admin.getByRole("link", { name: "Categories", exact: true });
     for (const mode of ["Read-only", "Administrator"]) {

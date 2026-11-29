@@ -26,7 +26,7 @@ import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import { createReservationsMock } from "@/showroom/reservations-mock";
 import { ShowroomLink as Link, useShowroomParams } from "@/showroom/routing";
-import { previewDataNotice, ShowroomPreview } from "@/showroom/showroom-preview";
+import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 const french: ReservationLabels = {
   accommodation: "Hébergement",
@@ -212,7 +212,6 @@ export function ReservationsPreviewProvider({ children }: { children: ReactNode 
         />
       )}
       <ShowroomPreview
-        notice={previewDataNotice}
         navigation={
           <PreviewNavigationSections
             publicLinks={<Link href={`/${locale}/reservations`}>Booking</Link>}

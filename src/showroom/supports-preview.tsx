@@ -15,7 +15,7 @@ import { pluginIcons } from "@/components/utils/plugin-icons";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { ShowroomLink, useShowroomParams } from "@/showroom/routing";
-import { ShowroomPreview, previewDataNotice } from "@/showroom/showroom-preview";
+import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { createSupportsMock } from "@/showroom/supports-mock";
 
 export function SupportsPreview() {
@@ -101,7 +101,6 @@ export function SupportsPreview() {
       />
       <ShowroomPreview
         width="full"
-        notice={previewDataNotice}
         controls={
           <>
             <label className="flex items-center gap-2 text-sm">

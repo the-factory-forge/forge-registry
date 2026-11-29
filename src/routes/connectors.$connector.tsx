@@ -10,7 +10,7 @@ import { createCustomersBexioMock } from "@/showroom/customers-bexio-mock";
 import { createDriveMock } from "@/showroom/drive-mock";
 import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
-import { previewDataNotice, ShowroomPreview } from "@/showroom/showroom-preview";
+import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { SupportsGithubPreview } from "@/showroom/supports-github-preview";
 
 const connectors = {
@@ -114,7 +114,6 @@ function ConnectorExample({ connector }: { connector: keyof typeof connectors })
   );
   return (
     <ShowroomPreview
-      notice={previewDataNotice}
       controls={
         <div className="space-y-4">
           <label className="flex items-center gap-2">

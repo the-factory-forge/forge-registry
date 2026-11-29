@@ -60,7 +60,7 @@ import {
   useShowroomParams,
   useShowroomEditorGuard,
 } from "@/showroom/routing";
-import { previewDataNotice, ShowroomPreview } from "@/showroom/showroom-preview";
+import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 const editable = { upload: true, createFolder: true, rename: true, delete: true, download: true };
 const baseLocale = "en";
@@ -655,7 +655,6 @@ export function MenusPreviewProvider({ children }: { children: ReactNode }) {
         />
       )}
       <ShowroomPreview
-        notice={previewDataNotice}
         navigation={
           <PreviewNavigationSections
             publicLinks={

@@ -15,7 +15,7 @@ import {
   type SupportActivity,
 } from "@/components/plugins/supports";
 import { ShowroomLink } from "@/showroom/routing";
-import { ShowroomPreview, previewDataNotice } from "@/showroom/showroom-preview";
+import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { createSupportsMock } from "@/showroom/supports-mock";
 
 function createDemo() {
@@ -185,7 +185,6 @@ export function SupportsGithubPreview() {
   };
   return (
     <ShowroomPreview
-      notice={previewDataNotice}
       controls={
         <div className="space-y-4">
           <p>

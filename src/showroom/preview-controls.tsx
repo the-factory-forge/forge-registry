@@ -69,8 +69,7 @@ export function PreviewControls({
           <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
         </IconButton>
       </div>
-      <div id="factory-showroom-controls" hidden={!open}>
-        <p className="mt-1 mb-6 leading-relaxed text-muted-foreground">Adjust this example.</p>
+      <div id="factory-showroom-controls" hidden={!open} className="mt-4">
         {navigation && (
           <nav
             aria-label="Preview navigation"

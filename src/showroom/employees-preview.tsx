@@ -24,7 +24,7 @@ import { matchesTableSearch } from "@/components/table-search";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { useShowroomTableSort, useShowroomTablePage } from "@/showroom/routing";
-import { previewDataNotice, ShowroomPreview } from "@/showroom/showroom-preview";
+import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 export function EmployeesPreview() {
   const selectId = `factory-showroom-employees-${useId()}`;
@@ -240,7 +240,6 @@ export function EmployeesPreview() {
         context={{ plugin: "employees", search, offset }}
       />
       <ShowroomPreview
-        notice={previewDataNotice}
         controls={
           <>
             <label htmlFor={`${selectId}-role`} className="flex items-center gap-2 text-sm">

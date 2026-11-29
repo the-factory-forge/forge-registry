@@ -33,7 +33,7 @@ import {
   useShowroomTablePage,
   useShowroomTableSort,
 } from "@/showroom/routing";
-import { previewDataNotice, ShowroomPreview } from "@/showroom/showroom-preview";
+import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 const productLocales = [
   { code: "en", name: "English" },
@@ -363,7 +363,6 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
   };
   return (
     <ShowroomPreview
-      notice={previewDataNotice}
       navigation={<ProductsPreviewNavigation />}
       controls={
         <div className="grid gap-4">

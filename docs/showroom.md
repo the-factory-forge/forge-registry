@@ -263,8 +263,8 @@ preserves the current URL/hash, including the intranet demo's navigation.
 
 Use `ShowroomIntro` for a demo's own title and short instructions. Pages that
 already provide a heading retain it without an extra showroom heading. Supply
-`notice` for demo limitations below the controls; in-memory examples share
-`previewDataNotice`. Auth and newsletter explain their simulated submissions.
+`notice` for demo-specific limitations below the controls. Auth and newsletter
+explain their simulated submissions.
 Use **Simulate action failures** for repeatable mutation failures and retain
 specific labels for one-time upload, loading, or sign-out failures.
 

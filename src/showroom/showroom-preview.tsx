@@ -7,8 +7,6 @@ import { PreviewControls } from "@/showroom/preview-controls";
 
 const subscribeReady = () => () => {};
 
-export const previewDataNotice = "This example uses sample data. Changes reset when you reload.";
-
 export function ShowroomIntro({ title, children }: { title: string; children: ReactNode }) {
   return (
     <header className="mb-6 max-w-2xl">

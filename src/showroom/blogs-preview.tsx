@@ -54,7 +54,7 @@ import {
   useShowroomParams,
   useShowroomEditorGuard,
 } from "@/showroom/routing";
-import { previewDataNotice, ShowroomPreview } from "@/showroom/showroom-preview";
+import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 const previewClassName =
   "showroom-page [&_img[src^='https://assets.the-corner.swiss/images/']]:object-contain [&_img[src^='https://assets.the-corner.swiss/images/']]:mix-blend-multiply dark:[&_img[src^='https://assets.the-corner.swiss/images/']]:mix-blend-screen dark:[&_img[src^='https://assets.the-corner.swiss/images/']]:invert";
@@ -150,7 +150,6 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
         />
       )}
       <ShowroomPreview
-        notice={previewDataNotice}
         navigation={
           <PreviewNavigationSections
             publicLinks={<Link href={`/${locale}/blogs`}>Cards</Link>}

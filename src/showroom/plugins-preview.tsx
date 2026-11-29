@@ -27,7 +27,7 @@ import { createDriveMock } from "@/showroom/drive-mock";
 import { sampleOffers } from "@/showroom/offers-samples";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { ShowroomLink as Link, useShowroomParams } from "@/showroom/routing";
-import { previewDataNotice, ShowroomPreview } from "@/showroom/showroom-preview";
+import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 const initialCustomers: Customer[] = [
   {
@@ -218,7 +218,6 @@ export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
         onChange={() => state.setAgentRevision((value) => value + 1)}
       />
       <ShowroomPreview
-        notice={previewDataNotice}
         navigation={
           <>
             <Link href={`/${locale}/customers`} className="underline">
