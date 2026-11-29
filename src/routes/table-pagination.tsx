@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { createFileRoute } from "@tanstack/react-router";
-import { PencilIcon } from "lucide-react";
+import { PencilIcon, RefreshCwIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { z } from "zod";
 
@@ -314,9 +314,20 @@ function TablePaginationExample() {
           <div className="min-h-12 pt-2 text-sm">
             {state === "loading" && <output>Loading posts…</output>}
             {state === "error" && (
-              <p role="alert" className="text-destructive">
-                Could not load posts. Select Ready to retry.
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p role="alert" className="text-destructive">
+                  Could not load posts.
+                </p>
+                <IconButton
+                  label="Reload posts"
+                  onClick={() => {
+                    setState("ready");
+                    returnFocus.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  <RefreshCwIcon aria-hidden="true" />
+                </IconButton>
+              </div>
             )}
           </div>
           <TablePagination

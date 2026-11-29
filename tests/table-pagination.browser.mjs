@@ -174,13 +174,14 @@ void test("combined table demo supports discovery, search, pagination and stable
         assert.ok(Math.abs(after[index].right - after[index].edge) <= 1);
       }
       if (width === 320) assert.ok(await scroll.evaluate((element) => element.scrollLeft > 0));
+      const tableState = page.getByLabel("Table state", { exact: true });
+      const reload = posts.getByRole("button", { name: "Reload posts" });
       for (const state of ["loading", "error"]) {
-        await page.getByLabel("Table state", { exact: true }).selectOption(state);
+        await tableState.selectOption(state);
         await posts
-          .getByText(
-            state === "loading" ? "Loading posts…" : "Could not load posts. Select Ready to retry.",
-            { exact: true },
-          )
+          .getByText(state === "loading" ? "Loading posts…" : "Could not load posts.", {
+            exact: true,
+          })
           .waitFor();
         assert.deepEqual(await geometry(), ready);
         assert.equal(await next.isDisabled(), true);
@@ -193,7 +194,21 @@ void test("combined table demo supports discovery, search, pagination and stable
           true,
         );
       }
-      await page.getByLabel("Table state", { exact: true }).selectOption("empty");
+      const errorURL = page.url();
+      await reload.focus();
+      await page.keyboard.press("Enter");
+      await reload.waitFor({ state: "hidden" });
+      assert.equal(await tableState.inputValue(), "ready");
+      assert.equal(await posts.getByRole("alert").count(), 0);
+      assert.equal(await next.isEnabled(), true);
+      assert.equal(page.url(), errorURL);
+      assert.equal(
+        await posts
+          .getByRole("heading", { name: "Blog posts" })
+          .evaluate((heading) => heading === document.activeElement),
+        true,
+      );
+      await tableState.selectOption("empty");
       assert.match(await nav.innerText(), /0 posts[\s\S]*1\/1/);
       assert.equal(await next.isDisabled(), true);
       assert.equal(await previous.isDisabled(), true);
