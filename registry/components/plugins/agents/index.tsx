@@ -1231,10 +1231,10 @@ function AgentsContent({
                           aria-labelledby={`${uid}-operation-${index}-title`}
                           aria-describedby={`${uid}-operation-${index}-description`}
                           className={cn(
-                            "flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border p-4 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50",
+                            "flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border bg-card p-4 text-start text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50",
                             op.id === operationId
-                              ? "border-primary bg-primary/10 text-foreground"
-                              : "border-border bg-card text-card-foreground hover:border-primary/50 hover:bg-muted",
+                              ? "border-primary"
+                              : "border-border hover:border-primary/50",
                           )}
                           aria-pressed={op.id === operationId}
                           disabled={blocked}
