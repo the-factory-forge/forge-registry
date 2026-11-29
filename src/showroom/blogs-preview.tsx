@@ -470,6 +470,24 @@ export function BlogsAdminPreview() {
             ? { thumbnail: { width: 1200, height: 675 }, banner: { width: 1200, height: 675 } }
             : false
         }
+        attachmentLabels={
+          routeLocale === "fr"
+            ? {
+                library: "Choisir dans la bibliothèque",
+                uploadNew: "Importer une image",
+                root: "Bibliothèque",
+                search: "Rechercher",
+                empty: "Aucune image trouvée.",
+                loading: "Chargement…",
+                failure: "Impossible de charger les images.",
+                retry: "Réessayer",
+                previous: "Précédent",
+                next: "Suivant",
+                close: "Fermer",
+                failed: "Impossible de joindre l’image.",
+              }
+            : undefined
+        }
         imageCropLabels={blogsPreviewCropLabels[isLocale(routeLocale) ? routeLocale : "en"]}
         article={article ?? null}
         categories={state.mock.categories()}

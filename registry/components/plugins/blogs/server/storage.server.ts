@@ -18,6 +18,8 @@ import {
   inArray,
   isNotNull,
   lt,
+  like,
+  or,
   ne,
 } from "drizzle-orm";
 import { z } from "zod";
@@ -791,6 +793,16 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
       records.push(record);
     }
     for (const record of records) {
+      const entryId = linkedId(record);
+      if (entryId) {
+        try {
+          await readLinked(tx, entryId);
+        } catch (error) {
+          if (!(error instanceof BlogsError && error.code === "NOT_FOUND")) throw error;
+          missing.push(record.id);
+        }
+        continue;
+      }
       assertBlog(s3 && bucket, "STORAGE_NOT_CONFIGURED");
       try {
         const head = await s3.send(
@@ -993,6 +1005,94 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
       await put(tx, reserved, input.bytes, input.contentType);
       return asset(await object(tx, reserved.id, input.id));
     });
+  }
+  // Object keys for uploaded bytes always begin with the validated site/blogs prefix.
+  // Library references occupy a separate namespace and never become S3 operations.
+  function linkedId(record: ObjectRow) {
+    return record.key.startsWith("linked:") ? record.key.split(":")[1] : undefined;
+  }
+  async function readLinked(tx: BlogsTransaction, entryId: string, actor?: { context: Context }) {
+    assertBlog(options.linkedImages, "STORAGE_NOT_CONFIGURED");
+    const file = await options.linkedImages.read(tx, entryId, maxImage, actor);
+    assertBlog(
+      file.bytes.length > 0 &&
+        file.bytes.length <= maxImage &&
+        imageType(file.bytes) === file.contentType,
+    );
+    return file;
+  }
+  async function attachImage(
+    context: Context,
+    input: { id: string; entryId: string; requestId: string },
+  ) {
+    input = parseBlogInput(
+      z.object({ id: blogIdSchema, entryId: blogIdSchema, requestId: blogIdSchema }),
+      input,
+    );
+    input = { ...input, id: input.id.toLowerCase(), entryId: input.entryId.toLowerCase() };
+    return write(context, "edit", input.id, input, "attach-image", async (tx) => {
+      await metadata(tx, input.id);
+      const file = await readLinked(tx, input.entryId, { context });
+      const key = `linked:${input.entryId}:${input.id}`;
+      const [existing] = await tx.select().from(objects).where(eq(objects.key, key));
+      if (existing) return asset(existing);
+      const [row] = await tx
+        .insert(objects)
+        .values({
+          id: randomUUID(),
+          articleId: input.id,
+          key,
+          kind: "image",
+          state: "ready",
+          name: file.name,
+          contentType: file.contentType,
+          size: file.bytes.length,
+        })
+        .returning();
+      return asset(row);
+    });
+  }
+  // Called inside the provider's deletion transaction. The Blogs lock also covers draft saves.
+  async function releaseLinkedImages(tx: BlogsTransaction, entryIds: string[]) {
+    if (!entryIds.length) return true;
+    await lock(tx);
+    for (let offset = 0; offset < entryIds.length; offset += 100) {
+      const keys = entryIds.slice(offset, offset + 100).map((id) => {
+        validId(id);
+        return like(objects.key, `linked:${id}:%`);
+      });
+      const linked = await tx
+        .select()
+        .from(objects)
+        .where(or(...keys));
+      for (const row of linked) if (await isRetained(tx, row)) return false;
+      if (linked.length)
+        await tx.delete(objects).where(
+          inArray(
+            objects.id,
+            linked.map((row) => row.id),
+          ),
+        );
+    }
+    return true;
+  }
+  async function isRetained(tx: BlogsTransaction, candidate: ObjectRow) {
+    const [row] = await tx
+      .select({ document: articles.document })
+      .from(articles)
+      .where(eq(articles.id, candidate.articleId));
+    if (row && references(row.document).has(candidate.id)) return true;
+    const retained = await tx
+      .select({ id: historyTable.id })
+      .from(historyTable)
+      .where(
+        and(
+          eq(historyTable.articleId, candidate.articleId),
+          arrayContains(historyTable.assetIds, [candidate.id]),
+        ),
+      )
+      .limit(1);
+    return retained.length > 0;
   }
   async function list(context: Context, input: BlogQuery) {
     input = parseBlogInput(blogInputs.query, input);
@@ -1263,6 +1363,17 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
           assertBlog(context !== undefined, "NOT_FOUND");
           await access(context, "read", record.articleId);
         }
+        const entryId = linkedId(record);
+        if (entryId) {
+          const { bytes, contentType } = await readLinked(tx, entryId);
+          return {
+            bytes,
+            contentType,
+            cacheControl: "no-store",
+            contentDisposition: "inline",
+            nosniff: true,
+          };
+        }
         assertBlog(s3 && bucket, "STORAGE_NOT_CONFIGURED");
         const result = await s3.send(
           new GetObjectCommand({ Bucket: bucket, Key: scopedKey(record.key) }),
@@ -1292,16 +1403,20 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
   /** Trusted server scheduler only. A 24-hour grace period lets authors attach new uploads. */
   async function maintenance(limit = 100) {
     limit = parseBlogInput(z.number().int().min(1).max(1000), limit);
-    assertBlog(s3 && bucket, "STORAGE_NOT_CONFIGURED");
+    assertBlog((s3 && bucket) || options.linkedImages, "STORAGE_NOT_CONFIGURED");
     return guard(() =>
       db.transaction(async (tx) => {
         await lock(tx);
-        await verifyBucket();
+        if (s3 && bucket) await verifyBucket();
         const candidates = await tx
           .select()
           .from(objects)
           .where(
-            and(eq(objects.kind, "image"), lt(objects.createdAt, new Date(Date.now() - 86400000))),
+            and(
+              eq(objects.kind, "image"),
+              !s3 || !bucket ? like(objects.key, "linked:%") : undefined,
+              lt(objects.createdAt, new Date(Date.now() - 86400000)),
+            ),
           )
           .orderBy(objects.checkedAt, objects.id)
           .limit(limit);
@@ -1312,22 +1427,13 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
             .update(objects)
             .set({ checkedAt: new Date() })
             .where(eq(objects.id, candidate.id));
-          const [row] = await tx
-            .select({ document: articles.document })
-            .from(articles)
-            .where(eq(articles.id, candidate.articleId));
-          if (row && references(row.document).has(candidate.id)) continue;
-          const retained = await tx
-            .select({ id: historyTable.id })
-            .from(historyTable)
-            .where(
-              and(
-                eq(historyTable.articleId, candidate.articleId),
-                arrayContains(historyTable.assetIds, [candidate.id]),
-              ),
-            )
-            .limit(1);
-          if (retained.length) continue;
+          if (await isRetained(tx, candidate)) continue;
+          if (linkedId(candidate)) {
+            await tx.delete(objects).where(eq(objects.id, candidate.id));
+            removed++;
+            continue;
+          }
+          assertBlog(s3 && bucket, "STORAGE_NOT_CONFIGURED");
           try {
             await s3.send(
               new DeleteObjectCommand({ Bucket: bucket, Key: scopedKey(candidate.key) }),
@@ -1356,6 +1462,8 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
     backfillHistory,
     publicCategories: () => guard(() => allCategories(db)),
     readImage,
+    attachImage,
+    releaseLinkedImages,
     maintenance,
   };
 }

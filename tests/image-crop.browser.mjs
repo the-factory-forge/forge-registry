@@ -97,7 +97,7 @@ void test("confirmation gates export, keyboard crop matches WebP pixels, cancel 
     [1200, 675, "image/webp", "WEBP"],
   );
   assert.ok(output.pixel[1] > 240 && output.pixel[0] < 15 && output.pixel[2] < 15);
-  assert.match(await page.getByRole("status").last().textContent(), /landscape.webp/);
+  assert.match(await page.getByRole("status").last().textContent(), /landscape.*\.webp/);
   const previous = await image.getAttribute("src");
   await input.focus();
   await input.setInputFiles(file);
@@ -201,9 +201,11 @@ void test("Blog thumbnail and banner uploads crop by default, preserve canceled 
     await page.getByLabel("Crop new blog images (1200 × 675)", { exact: true }).isChecked(),
     true,
   );
-  const field = page.getByLabel("Thumbnail", { exact: true });
+  const field = page
+    .locator("fieldset")
+    .filter({ has: page.locator(":scope > legend", { hasText: "Thumbnail" }) });
   const input = page.getByLabel("Upload image — Thumbnail", { exact: true });
-  const previous = await field.inputValue();
+  const previous = await field.locator("img").getAttribute("src");
   await page.evaluate(() => {
     // oxlint-disable-next-line typescript/unbound-method -- Called with an explicit canvas receiver.
     const original = HTMLCanvasElement.prototype.toBlob;
@@ -215,27 +217,35 @@ void test("Blog thumbnail and banner uploads crop by default, preserve canceled 
   });
   await input.setInputFiles(file);
   await page.getByRole("dialog", { name: "Crop image" }).waitFor();
-  assert.equal(await field.inputValue(), previous);
+  assert.equal(await field.locator("img").getAttribute("src"), previous);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  assert.equal(await field.inputValue(), previous);
+  assert.equal(await field.locator("img").getAttribute("src"), previous);
   await page.getByRole("button", { name: "Fail next upload", exact: true }).click();
   await input.setInputFiles(file);
   await page.getByRole("button", { name: "Use image" }).click();
   await page.getByRole("dialog", { name: "Crop image" }).getByRole("alert").waitFor();
-  assert.equal(await field.inputValue(), previous);
+  assert.equal(await field.locator("img").getAttribute("src"), previous);
   await page.getByRole("button", { name: "Use image" }).click();
   await page.getByRole("dialog", { name: "Crop image" }).waitFor({ state: "hidden" });
-  assert.notEqual(await field.inputValue(), previous);
-  assert.match(await field.locator("option:checked").textContent(), /landscape.webp/);
+  assert.notEqual(await field.locator("img").getAttribute("src"), previous);
+  assert.match(
+    await field.locator("[data-slot=attachment-title]").textContent(),
+    /landscape.*\.webp/,
+  );
   assert.equal(await page.evaluate(() => window.cropExports), 1);
-  const banner = page.getByLabel("Banner", { exact: true });
-  const previousBanner = await banner.inputValue();
+  const banner = page
+    .locator("fieldset")
+    .filter({ has: page.locator(":scope > legend", { hasText: "Banner" }) });
+  const previousBanner = await banner.locator("img").getAttribute("src");
   await page.getByLabel("Upload image — Banner", { exact: true }).setInputFiles(file);
   await page.getByRole("dialog", { name: "Crop image" }).waitFor();
-  assert.equal(await banner.inputValue(), previousBanner);
+  assert.equal(await banner.locator("img").getAttribute("src"), previousBanner);
   await page.getByRole("button", { name: "Use image" }).click();
   await page.getByRole("dialog", { name: "Crop image" }).waitFor({ state: "hidden" });
-  assert.notEqual(await banner.inputValue(), previousBanner);
-  assert.match(await banner.locator("option:checked").textContent(), /landscape.webp/);
+  assert.notEqual(await banner.locator("img").getAttribute("src"), previousBanner);
+  assert.match(
+    await banner.locator("[data-slot=attachment-title]").textContent(),
+    /landscape.*\.webp/,
+  );
   assert.equal(await page.evaluate(() => window.cropExports), 2);
 });

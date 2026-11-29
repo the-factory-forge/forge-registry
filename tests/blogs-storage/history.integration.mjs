@@ -112,8 +112,158 @@ await test("localized history uses transactional PostgreSQL and private image re
 
   try {
     await root`create schema ${root(schema)}`;
-    await initializeStorage(pool, ["blogs"]);
+    await initializeStorage(pool, ["blogs", "drive"]);
     await s3.send(new CreateBucketCommand({ Bucket: bucket }));
+
+    await t.test(
+      "Drive library opens in blogs, finds other authorized images and protects every retained cover",
+      async () => {
+        const { createDriveStorage } =
+          await import("../../registry/components/plugins/drive/server/index.ts");
+        const { createBlogsDriveLibrary } =
+          await import("../../registry/components/connectors/blogs-drive/server/index.ts");
+        const { ensureBlogsDriveHome, createBlogsDriveMedia } =
+          await import("../../registry/components/connectors/blogs-drive/index.ts");
+        const site = { type: "workspace", id: "site" },
+          privateScope = { type: "project", id: "private" };
+        const spaces = [site, privateScope].map((scope) => ({
+          scope,
+          name: scope.id,
+          capabilities: {
+            upload: true,
+            download: true,
+            rename: true,
+            delete: true,
+            createFolder: true,
+          },
+        }));
+        const resolveScope = async (actor, scope) =>
+          spaces.find(
+            (s) =>
+              s.scope.type === scope.type &&
+              s.scope.id === scope.id &&
+              (actor === "admin" || scope.id === "site"),
+          ) ?? null;
+        const drive = createDriveStorage({
+          db,
+          s3,
+          bucket,
+          keyPrefix: "history-test/drive/",
+          trash: {},
+          resolveScope,
+          listScopes: async () => ({ items: spaces }),
+          canDelete: (_ctx, _scope, ids, tx) => linked.releaseLinkedImages(tx, ids),
+        });
+        const provider = createBlogsDriveLibrary({ db, drive, resolveScope, maxBytes: 100000 });
+        const linked = createBlogsStorage({ ...options, linkedImages: provider.linkedImages });
+        const adminDrive = drive.client("admin");
+        const [home, otherHome] = await Promise.all([
+          ensureBlogsDriveHome(adminDrive, site),
+          ensureBlogsDriveHome(adminDrive, site),
+        ]);
+        assert.deepEqual(home, otherHome);
+        const article = await create("Drive covers"),
+          adminBlogs = linked.client("admin");
+        const inputFile = new File([image], "cover.png", { type: "image/png" });
+        let failLink = true;
+        const covers = createBlogsDriveMedia({
+          client: adminDrive,
+          home,
+          maxBytes: 100000,
+          searchImages: (q) => provider.searchImages("admin", q),
+          attach: (q) => {
+            if (failLink) {
+              failLink = false;
+              return Promise.reject(new Error("Lost connection"));
+            }
+            return linked.attachImage("admin", q);
+          },
+          transfer: async (ticket, file) => {
+            const result = await fetch(ticket.url, {
+              method: "PUT",
+              headers: ticket.headers,
+              body: file,
+            });
+            assert.equal(result.ok, true);
+          },
+        });
+        const upload = { id: article.id, file: inputFile, ...request() };
+        await assert.rejects(covers.upload(upload), /Lost connection/);
+        const attached = await covers.upload({ ...upload, ...request() });
+        assert.equal((await covers.upload(upload)).id, attached.id);
+        const location = await adminDrive.listEntries({ scope: site, parentId: home.folderId });
+        assert.equal(location.items.length, 1);
+        const privateFile = await adminDrive.prepareUpload({
+          scope: privateScope,
+          parentId: null,
+          ...request(),
+          name: "private-cover.png",
+          size: image.length,
+          contentType: "image/png",
+        });
+        assert.equal(
+          (
+            await fetch(privateFile.url, {
+              method: "PUT",
+              headers: privateFile.headers,
+              body: image,
+            })
+          ).ok,
+          true,
+        );
+        await adminDrive.completeUpload({ scope: privateScope, uploadId: privateFile.id });
+        assert.equal((await provider.searchImages("alice", { search: "cover" })).items.length, 1);
+        assert.equal((await provider.searchImages("admin", { search: "cover" })).items.length, 2);
+        await rejected(
+          linked.attachImage("alice", {
+            id: article.id,
+            entryId: privateFile.entryId,
+            ...request(),
+          }),
+          "FORBIDDEN",
+        );
+        await rejected(linked.readImage(attached.id), "NOT_FOUND");
+        assert.deepEqual(Buffer.from((await linked.readImage(attached.id, "admin")).bytes), image);
+        let draft = await save(adminBlogs, article, "Drive cover", {
+          shared: { ...article.shared, thumbnailId: attached.id },
+        });
+        const folderDelete = async (action) => {
+          const selection = { scope: site, entryId: home.folderId };
+          const { token } = await adminDrive.previewDelete(selection);
+          return adminDrive[action]({ ...selection, token });
+        };
+        await rejected(folderDelete("trashEntry"), "CONFLICT");
+        draft = await publish(adminBlogs, draft);
+        assert.deepEqual(Buffer.from((await linked.readImage(attached.id)).bytes), image);
+        draft = await save(adminBlogs, draft, "Detached cover", {
+          shared: { ...draft.shared, thumbnailId: null },
+        });
+        draft = await publish(adminBlogs, draft);
+        await rejected(linked.readImage(attached.id), "NOT_FOUND");
+        await rejected(folderDelete("deleteEntry"), "CONFLICT");
+        await adminBlogs.delete({ id: draft.id, version: draft.version, ...request() });
+        await folderDelete("trashEntry");
+        await rejected(linked.readImage(attached.id, "admin"), "NOT_FOUND");
+        const competing = await create("Concurrent cover");
+        const chosen = await linked.attachImage("admin", {
+          id: competing.id,
+          entryId: privateFile.entryId.toUpperCase(),
+          ...request(),
+        });
+        const selection = { scope: privateScope, entryId: privateFile.entryId };
+        const { token } = await adminDrive.previewDelete(selection);
+        const [saved, trashed] = await Promise.allSettled([
+          save(adminBlogs, competing, "Racing cover", {
+            shared: { ...competing.shared, thumbnailId: chosen.id },
+          }),
+          adminDrive.trashEntry({ ...selection, token }),
+        ]);
+        assert.notEqual(saved.status, trashed.status);
+        if (saved.status === "fulfilled")
+          assert.deepEqual(Buffer.from((await linked.readImage(chosen.id, "admin")).bytes), image);
+        else await rejected(linked.readImage(chosen.id, "admin"), "NOT_FOUND");
+      },
+    );
 
     await t.test("saves persist complete snapshots and suppress unchanged inputs", async () => {
       let article = await create("Persistence");

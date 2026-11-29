@@ -17,6 +17,15 @@ export type BlogsPermission =
   | "manageCategories";
 export interface BlogsStorageOptions<Context> {
   db: BlogsDatabase;
+  /** Optional library files are read after Blogs authorizes the article or its current publication. */
+  linkedImages?: {
+    read(
+      tx: BlogsTransaction,
+      entryId: string,
+      maxBytes: number,
+      actor?: { context: Context },
+    ): Promise<{ name: string; bytes: Uint8Array; contentType: string }>;
+  };
   s3?: S3Client;
   bucket?: string;
   /** Required <SITE_NAME>/blogs/ prefix; never a bucket-root default. */

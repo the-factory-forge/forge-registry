@@ -124,6 +124,16 @@ export function createDriveMock(initialEntries: MockEntry[] = []) {
   };
   return {
     transfer,
+    readyImages(scopes: DriveScope[]) {
+      const allowed = new Set(scopes.map(scopeKey));
+      return entries.filter(
+        (e) =>
+          allowed.has(scopeKey(e.scope)) &&
+          e.kind === "file" &&
+          e.state === "ready" &&
+          ["image/jpeg", "image/png", "image/webp"].includes(e.contentType),
+      );
+    },
     entry(scope: DriveScope, id: string) {
       const value =
         owned(scope).find((row) => row.id === id) ??

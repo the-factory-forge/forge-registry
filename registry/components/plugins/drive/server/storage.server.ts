@@ -153,6 +153,13 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
     if (permission && !space.capabilities[permission]) throw new DriveError("FORBIDDEN");
     return space;
   }
+  async function findSpaceId(tx: QueryDb, scope: DriveScope) {
+    const [space] = await tx
+      .select({ id: spaces.id })
+      .from(spaces)
+      .where(and(eq(spaces.entityType, scope.type), eq(spaces.entityId, scope.id)));
+    return space?.id;
+  }
   async function locked<T>(
     scope: DriveScope,
     create: boolean,
@@ -167,11 +174,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
             .insert(spaces)
             .values({ id: randomUUID(), entityType: scope.type, entityId: scope.id })
             .onConflictDoNothing();
-        const [space] = await tx
-          .select({ id: spaces.id })
-          .from(spaces)
-          .where(and(eq(spaces.entityType, scope.type), eq(spaces.entityId, scope.id)));
-        return action(tx, space?.id);
+        return action(tx, await findSpaceId(tx, scope));
       });
     } catch (error) {
       storageError(error);
@@ -948,11 +951,16 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
     client,
     verifyBucket,
     /** Trusted server callers must authorize the reference before invoking this method. */
-    async readTrustedFile(scope: DriveScope, entryId: string, maxBytes: number) {
+    async readTrustedFile(
+      scope: DriveScope,
+      entryId: string,
+      maxBytes: number,
+      referenceTx?: QueryDb,
+    ) {
       scope = parseDriveInput(driveScopeSchema, scope);
       entryId = parseDriveInput(driveIdSchema, entryId);
       maxBytes = parseDriveInput(z.number().int().min(1).max(maxFileBytes), maxBytes);
-      const file = await locked(scope, false, async (tx, spaceId) => {
+      const resolveFile = async (tx: QueryDb, spaceId: string | undefined) => {
         const row = await entry(tx, spaceId, entryId);
         if (row.kind !== "file" || row.state !== "ready" || !row.storageId)
           throw new DriveError("NOT_FOUND");
@@ -961,7 +969,12 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
           key: key(spaceId!, row.storageId, row.storageName),
           contentType: row.contentType,
         };
-      });
+      };
+      // A caller holding its reference guard lock must reuse that transaction.
+      // Opening another Drive transaction here would invert the two lock orders.
+      const file = referenceTx
+        ? await resolveFile(referenceTx, await findSpaceId(referenceTx, scope))
+        : await locked(scope, false, resolveFile);
       try {
         const object = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: file.key }));
         if (object.ContentLength && object.ContentLength > maxBytes)

@@ -1,3 +1,4 @@
+import { createBlogsDriveMedia } from "@/components/connectors/blogs-drive/index";
 import type {
   BlogArticle,
   BlogAsset,
@@ -32,6 +33,8 @@ import {
   slugify,
 } from "@/components/plugins/blogs/utils";
 import { resolvePublicIdentifier } from "@/components/utils/public-identifier";
+
+import { createDriveMock } from "./drive-mock.ts";
 
 export const blogLocales = [
   { code: "en", name: "English" },
@@ -184,6 +187,32 @@ function seed() {
 }
 export function createBlogsMock() {
   const initial = seed();
+  const site = { type: "workspace", id: "media" },
+    other = { type: "project", id: "portal" };
+  const home = { scope: site, spaceName: "Media", folderId: key(800) };
+  const drive = createDriveMock([
+    {
+      id: home.folderId,
+      name: "blogs",
+      scope: site,
+      kind: "folder",
+      parentId: null,
+      size: 0,
+      contentType: "",
+      state: "ready",
+      updatedAt: "2026-09-16T09:00:00Z",
+    },
+    ...initial.assets.map((asset, index) => ({
+      ...asset,
+      id: key(810 + index),
+      scope: index === 2 ? other : site,
+      parentId: index === 2 ? null : home.folderId,
+      kind: "file" as const,
+      state: "ready" as const,
+      updatedAt: "2026-09-16T09:00:00Z",
+      url: `https://assets.the-corner.swiss/images/${asset.name}`,
+    })),
+  ]);
   const versions = new Map<string, BlogHistoryVersion[]>();
   let seededVersion = 500;
   for (const article of initial.articles) {
@@ -405,7 +434,51 @@ export function createBlogsMock() {
       assertBlog(!config.readOnly && !config.fail, config.readOnly ? "FORBIDDEN" : "STORAGE");
       get(id);
     }
+    const capabilities = {
+      download: true,
+      upload: !config.readOnly,
+      createFolder: !config.readOnly,
+      delete: false,
+      rename: false,
+    };
+    const spaces = [
+      { scope: site, name: "Media", capabilities },
+      { scope: other, name: "Projects", capabilities },
+    ];
+    const driveClient = drive.client(spaces, config.fail, "ready");
+    const images = () => drive.readyImages(spaces.map((s) => s.scope));
     return {
+      covers: createBlogsDriveMedia({
+        client: driveClient,
+        home,
+        maxBytes: MAX_IMAGE_BYTES,
+        transfer: drive.transfer,
+        searchImages: async ({ search }) => ({
+          items: images()
+            .filter((e) => e.name.toLowerCase().includes(search.toLowerCase()))
+            .map(({ id, name }) => ({ id, name })),
+        }),
+        attach: (input) =>
+          mutate("upload", input, () => {
+            if (failUpload) {
+              failUpload = false;
+              config.consumeUploadFailure();
+              throw Object.assign(new Error("STORAGE"), { code: "STORAGE" });
+            }
+            const entry = images().find((e) => e.id === input.entryId);
+            assertBlog(entry, "NOT_FOUND");
+            const asset = {
+              id: crypto.randomUUID(),
+              postId: input.id,
+              name: entry.name,
+              size: entry.size,
+              contentType: entry.contentType,
+            };
+            assets = [...assets, asset];
+            urls.set(asset.id, drive.fileUrl(entry.scope, entry.id));
+            return asset;
+          }),
+      }),
       history: {
         list: async (input) => {
           readHistory(input.id);
@@ -810,6 +883,7 @@ export function createBlogsMock() {
       }),
     all: () => structuredClone(articles),
     dispose: () => {
+      drive.dispose();
       for (const url of urls.values()) if (url.startsWith("blob:")) URL.revokeObjectURL(url);
     },
   };

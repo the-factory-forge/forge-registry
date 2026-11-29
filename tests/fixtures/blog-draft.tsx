@@ -77,6 +77,10 @@ function controlled<T>(kind: Kind, input: unknown, read: () => Promise<T>) {
 }
 const client: BlogsClient = {
   ...adapter,
+  covers: adapter.covers && {
+    ...adapter.covers,
+    attach: (input) => controlled("upload", input, () => adapter.covers!.attach(input)),
+  },
   get: (id) => controlled("article", id, () => adapter.get(id)),
   save: (input) => controlled("save", input, () => adapter.save(input)),
   publish: (input) => controlled("publish", input, () => adapter.publish(input)),

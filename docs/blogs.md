@@ -329,9 +329,15 @@ unnecessary because transfers use the host endpoint.
 
 ## Crop new thumbnail and banner uploads
 
-Both previews use `@forge/photo-picker` with a **Photo** upload button in the
-lower-right corner. The asset selectors and alternative text fields remain available.
-Override `labels.photo` to translate the button.
+Both cover fields use `@forge/attachments`. **Photo** opens **Choose from library**
+and, for editors with upload permission, **Upload new**. The attachment shows
+its filename and upload status. Removing a cover detaches it from this language.
+Alternative text stays editable. Without a connector, the library lists this
+article’s existing images. Translate the picker with `attachmentLabels`.
+
+With [Blogs and Drive](./blogs-drive.md), the library starts in the site's
+`blogs` folder. Its breadcrumb opens parent folders and the Drive directory,
+where search finds images across accessible spaces. New files go into `blogs`.
 
 `BlogEditPage` crops thumbnail and banner images by default at 1200×900 and
 1600×900 respectively. Override `imageDimensions`, for example

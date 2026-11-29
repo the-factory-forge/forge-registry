@@ -340,6 +340,24 @@ void test("client replacement preserves inputs and an old failure cannot unlock 
   assert.equal(await title(page).inputValue(), "Keep this unsaved draft");
 });
 
+void test("a late library selection cannot replace the cover after the blog client changes", async (t) => {
+  const page = await fixture(t, true);
+  const field = page.getByRole("group", { name: "Thumbnail", exact: true });
+  const original = await field.locator("[data-slot=attachment-title]").textContent();
+  await page.evaluate(() => window.draftTest.hold("upload", true));
+  await field.getByRole("button", { name: "Photo — Thumbnail", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Choose from library", exact: true }).click();
+  const library = page.getByRole("dialog", { name: "Choose from library" });
+  await library.getByRole("button", { name: /coffee-mug/ }).click();
+  await calls(page, "upload", 1);
+  await field.locator('[data-state="uploading"]').waitFor();
+  await page.evaluate(() => window.draftTest.replaceClient());
+  await resolve(page, "upload", 0);
+  await flush(page);
+  assert.equal(await field.locator("[data-slot=attachment-title]").textContent(), original);
+  assert.equal(await field.locator('[data-state="error"],[data-state="uploading"]').count(), 0);
+});
+
 for (const operation of ["publish", "unpublish", "upload", "delete"]) {
   void test(`obsolete ${operation} cannot accept results or produce feedback`, async (t) => {
     const page = await fixture(t, true);

@@ -28,6 +28,13 @@ import {
 } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
+import {
+  Attachment,
+  Attachments,
+  attachmentLabels,
+  type AttachmentEntry,
+  type AttachmentLabels,
+} from "@/components/attachments";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import {
@@ -48,7 +55,6 @@ import {
 import { Link } from "@/components/link";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
-import { PhotoPicker } from "@/components/photo-picker";
 import {
   BlogHistoryPanel,
   BlogHistoryReader,
@@ -107,6 +113,7 @@ export interface BlogEditPageProps extends BlogsAppearanceProps {
   imageDimensions?: Partial<Record<"thumbnail" | "banner", ImageCropSize>> | false;
   authors?: BlogEditor[];
   imageCropLabels?: Partial<ImageCropLabels>;
+  attachmentLabels?: Partial<AttachmentLabels>;
   client: BlogsClient;
   article: BlogArticle;
   categories: BlogCategory[];
@@ -427,6 +434,7 @@ function EditorForm({
   },
   authors = [],
   imageCropLabels,
+  attachmentLabels: attachmentOverrides,
 }: BlogEditPageProps & {
   backLink: ReactNode;
   locale: string;
@@ -498,9 +506,25 @@ function EditorForm({
     target: "thumbnailId" | "bannerId";
     dimensions: ImageCropSize;
   } | null>(null);
+  type CoverTarget = "thumbnailId" | "bannerId";
+  const [attempt, setAttempt] = useState<{
+    target: CoverTarget;
+    source: File | AttachmentEntry;
+    state: "uploading" | "error";
+  } | null>(null);
+  const mediaLabels = {
+    ...attachmentLabels,
+    noImage: labels.noImage,
+    photo: labels.photo ?? blogsLabels.photo,
+    remove: labels.removeImage,
+    uploaded: labels.uploaded,
+    uploading: labels.uploading,
+    ...attachmentOverrides,
+  };
   const [previousClient, setPreviousClient] = useState(client);
   if (previousClient !== client) {
     setPreviousClient(client);
+    setAttempt(null);
     setCrop(null);
     setValidation("");
   }
@@ -593,13 +617,22 @@ function EditorForm({
       return false;
     }
 
-    const result = await draft.upload(file, target, (result) => {
+    if (target !== "inline") return attachCover(file, target);
+    return !!(await draft.upload(file, target, (asset) => {
+      setAssets((previous) => [...previous.filter((a) => a.id !== asset.id), asset]);
+      insert(`![](./assets/${asset.id})`);
+    }));
+  }
+  async function attachCover(source: File | AttachmentEntry, target: CoverTarget) {
+    if (pending || readOnly || (source instanceof File && !capabilities.upload)) return false;
+    setAttempt({ target, source, state: "uploading" });
+    const asset = await draft.upload(source, target, (result) => {
       setAssets((previous) => [...previous.filter((a) => a.id !== result.id), result]);
-      if (target === "inline") insert(`![](${`./assets/${result.id}`})`);
-      else sharedField(target, result.id);
+      sharedField(target, result.id);
       setCrop(null);
     });
-    return !!result;
+    if (draft.isCurrent()) setAttempt(asset ? null : { target, source, state: "error" });
+    return !!asset;
   }
   function selectImage(file: File, target: "thumbnailId" | "bannerId") {
     if (pending || readOnly || !capabilities.upload) return;
@@ -621,43 +654,58 @@ function EditorForm({
         className="aspect-video max-h-48 w-full rounded-2xl object-cover"
       />
     ) : null;
-    const photo = labels.photo ?? blogsLabels.photo;
+    const current = assets.find((asset) => asset.id === imageId);
+    const active = attempt?.target === target ? attempt : null;
     return (
-      <div className="space-y-3">
-        <label htmlFor={`${id}-${target}`} className="text-sm font-medium">
-          {label}
-        </label>
-        <NativeSelect
-          id={`${id}-${target}`}
-          className={inputClass}
-          value={shared[target] ?? ""}
-          onChange={(e) => sharedField(target, e.target.value || null)}
-        >
-          <option value="">{labels.noImage}</option>
-          {assets.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </NativeSelect>
-        {capabilities.upload ? (
-          <PhotoPicker
-            layout="overlay"
-            buttonLabel={photo}
-            buttonAriaLabel={`${photo} — ${label}`}
-            inputLabel={`${labels.upload} — ${label}`}
-            onSelect={(file) => selectImage(file, target)}
-            preview={
-              preview ?? (
-                <div className="flex aspect-video max-h-48 w-full items-center justify-center rounded-2xl bg-muted p-4 text-sm text-muted-foreground">
-                  {labels.noImage}
-                </div>
-              )
+      <div className="min-w-0 space-y-3">
+        <Attachments
+          label={label}
+          labels={mediaLabels}
+          readOnly={readOnly}
+          disabled={pending}
+          media={preview}
+          name={active?.source.name ?? current?.name ?? (imageId ? label : undefined)}
+          state={active?.state ?? (imageId ? "done" : "idle")}
+          description={
+            active
+              ? active.state === "uploading"
+                ? labels.uploading
+                : mediaLabels.failed
+              : current
+                ? labels.uploaded
+                : undefined
+          }
+          inputLabel={`${labels.upload} — ${label}`}
+          library={
+            client.covers?.library ?? {
+              initialPath: [],
+              list: async ({ search }) => ({
+                items: assets.filter((a) =>
+                  a.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
+                ),
+              }),
             }
-          />
-        ) : (
-          preview
-        )}
+          }
+          onPick={(item) => {
+            if (client.covers) void attachCover(item, target);
+            else {
+              setAttempt(null);
+              sharedField(target, item.id);
+            }
+          }}
+          onFile={capabilities.upload ? (file) => selectImage(file, target) : undefined}
+          onRemove={
+            imageId
+              ? () => {
+                  setAttempt(null);
+                  sharedField(target, null);
+                }
+              : undefined
+          }
+          onRetry={
+            active?.state === "error" ? () => void attachCover(active.source, target) : undefined
+          }
+        />
         <label className="block space-y-2 text-sm">
           <span>{labels.alt}</span>
           <input
@@ -942,7 +990,21 @@ function EditorForm({
                 {...crop.dimensions}
                 maxFileBytes={maxImageBytes}
                 labels={imageCropLabels}
-                onCancel={() => setCrop(null)}
+                feedback={
+                  attempt?.target === crop.target && (
+                    <Attachment
+                      name={attempt.source.name}
+                      state={attempt.state}
+                      description={
+                        attempt.state === "error" ? mediaLabels.failed : labels.uploading
+                      }
+                    />
+                  )
+                }
+                onCancel={() => {
+                  setCrop(null);
+                  setAttempt(null);
+                }}
                 onConfirm={async (file) => {
                   if (!(await upload(file, crop.target))) throw new Error("Upload failed");
                 }}
@@ -1696,14 +1758,23 @@ function useBlogDraft({
       setDirty(true);
     },
     upload: (
-      file: File,
+      file: File | AttachmentEntry,
       target: "thumbnailId" | "bannerId" | "inline",
       onUploaded: (asset: BlogAsset) => void,
     ) => {
       return action.run(
-        JSON.stringify(["upload", file.name, file.size, file.lastModified, target]),
-        (requestId) => client.upload({ id: base.id, file, requestId }),
-        labels.uploaded,
+        JSON.stringify(
+          file instanceof File
+            ? ["upload", file.name, file.size, file.lastModified, target]
+            : ["library", file.id, target],
+        ),
+        (requestId) => {
+          if (!(file instanceof File))
+            return client.covers!.attach({ id: base.id, entryId: file.id, requestId });
+          const media = target === "inline" ? client : (client.covers ?? client);
+          return media.upload({ id: base.id, file, requestId });
+        },
+        file instanceof File ? labels.uploaded : undefined,
         onUploaded,
       );
     },

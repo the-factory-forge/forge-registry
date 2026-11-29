@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 
+import type { AttachmentLibrary } from "@/components/attachments";
 import type { ImageProps } from "@/components/image";
 import type { LinkProps } from "@/components/link";
 import type { BlogsLabels } from "@/components/plugins/blogs/labels";
@@ -205,7 +206,14 @@ export interface BlogCategoryInput extends BlogMutation {
   translations: BlogCategory["translations"];
 }
 /** The host supplies authenticated transport. Actor identities never come from these inputs. */
+export interface BlogCoverMedia {
+  library: AttachmentLibrary;
+  attach(input: { id: string; entryId: string; requestId: string }): Promise<BlogAsset>;
+  upload(input: { id: string; file: File; requestId: string }): Promise<BlogAsset>;
+}
+
 export interface BlogsClient {
+  covers?: BlogCoverMedia;
   /** Optional so existing host transports keep their current editor. */
   history?: BlogsHistoryClient;
   list(query: BlogQuery): Promise<BlogPage<BlogListItem>>;

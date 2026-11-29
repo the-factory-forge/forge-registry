@@ -1572,7 +1572,7 @@
         "@forge/icon-tooltip",
         "@forge/editor-form",
         "@forge/image-crop",
-        "@forge/photo-picker",
+        "@forge/attachments",
         "@forge/table-selection",
         "@forge/content-sidebar-layout",
         "@forge/loading-indicator",
@@ -2367,6 +2367,21 @@
       "dependencies": ["react-email@6.11.3"]
     },
     {
+      "name": "attachments",
+      "type": "registry:ui",
+      "title": "Attachments",
+      "description": "Single image attachment with upload states and a browsable library.",
+      "dependencies": ["@base-ui/react", "lucide-react"],
+      "registryDependencies": ["@forge/buttons", "@forge/dropdown-menu"],
+      "files": [
+        {
+          "path": "registry/components/attachments.tsx",
+          "type": "registry:ui",
+          "target": "@components/attachments.tsx"
+        }
+      ]
+    },
+    {
       "name": "photo-picker",
       "type": "registry:ui",
       "title": "Photo picker",
@@ -2560,6 +2575,36 @@
           "path": "registry/components/connectors/customers-bexio/server/provisioning.server.ts",
           "type": "registry:file",
           "target": "@components/connectors/customers-bexio/server/provisioning.server.ts"
+        }
+      ]
+    },
+    {
+      "name": "blogs-drive",
+      "type": "registry:block",
+      "title": "Blogs and Drive",
+      "description": "Attach blog covers from Drive and upload new covers into the blogs folder.",
+      "dependencies": [],
+      "registryDependencies": ["@forge/blogs", "@forge/drive"],
+      "files": [
+        {
+          "path": "registry/components/connectors/blogs-drive/index.ts",
+          "type": "registry:block",
+          "target": "@components/connectors/blogs-drive/index.ts"
+        }
+      ]
+    },
+    {
+      "name": "blogs-drive-server",
+      "type": "registry:block",
+      "title": "Blogs and Drive storage",
+      "description": "Authorized library search and private Drive-backed blog covers.",
+      "dependencies": ["drizzle-orm", "zod"],
+      "registryDependencies": ["@forge/blogs-storage", "@forge/drive-storage"],
+      "files": [
+        {
+          "path": "registry/components/connectors/blogs-drive/server/index.ts",
+          "type": "registry:block",
+          "target": "@components/connectors/blogs-drive/server/index.ts"
         }
       ]
     },

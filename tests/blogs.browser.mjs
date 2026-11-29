@@ -756,7 +756,7 @@ await suite("Blogs browser", async () => {
       await page.setViewportSize({ width, height: 900 });
       for (const [button, alt] of previews) {
         const imageBox = await button
-          .locator("..")
+          .locator("xpath=ancestor::*[@data-slot='attachment']")
           .getByRole("img", { name: alt, exact: true })
           .boundingBox();
         const buttonBox = await button.boundingBox();
@@ -775,9 +775,24 @@ await suite("Blogs browser", async () => {
           "base64",
         ),
       };
+    await thumbnailPhoto.click();
+    await page.getByRole("menuitem", { name: "Choose from library" }).click();
+    const library = page.getByRole("dialog", { name: "Choose from library" });
+    await library.getByText("blogs", { exact: true }).waitFor();
+    await library.getByRole("button", { name: "Media", exact: true }).click();
+    await library.getByRole("button", { name: "blogs", exact: true }).click();
+    await library.getByRole("button", { name: "Drive", exact: true }).click();
+    await library.getByRole("searchbox").fill("plant-rounded");
+    await library.getByRole("button", { name: /plant-rounded/ }).click();
+    await page
+      .getByRole("group", { name: "Thumbnail", exact: true })
+      .locator('[data-state="done"]')
+      .getByText(/plant-rounded/)
+      .waitFor();
+    await bannerPhoto.press("Enter");
     const [chooser] = await Promise.all([
       page.waitForEvent("filechooser"),
-      bannerPhoto.press("Enter"),
+      page.getByRole("menuitem", { name: "Upload new" }).click(),
     ]);
     assert.equal(await chooser.element().getAttribute("aria-label"), "Upload image — Banner");
     await chooser.setFiles(file);
@@ -788,9 +803,15 @@ await suite("Blogs browser", async () => {
     await page.getByRole("button", { name: "Fail next upload", exact: true }).click();
     await upload.setInputFiles(file);
     await page.getByRole("alert").filter({ hasText: "Storage is unavailable" }).waitFor();
-    await upload.setInputFiles(file);
+    await page
+      .getByRole("group", { name: "Thumbnail", exact: true })
+      .getByRole("button", { name: "Retry" })
+      .click();
     await actionToast(page, "Image uploaded.");
-    assert.match(await page.getByLabel("Thumbnail", { exact: true }).inputValue(), /^[\da-f-]+$/);
+    await page
+      .getByRole("group", { name: "Thumbnail", exact: true })
+      .getByText("upload.png", { exact: true })
+      .waitFor();
     const text = page.getByRole("textbox", { name: "Markdown", exact: true });
     await text.fill("A new paragraph");
     await text.focus();

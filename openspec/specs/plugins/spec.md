@@ -1741,15 +1741,21 @@ omission under the recovery contract.
 
 ### Requirement: Blog editor photo selection
 
-The thumbnail and banner fields SHALL retain large previews and offer image
-uploads through a Photo button at the bottom right of each preview when uploads
-are allowed. Existing asset selection and alternative text editing SHALL remain
-available independently of uploading.
+The thumbnail and banner fields SHALL offer library selection and permitted new
+uploads through a single Photo action. The attachment SHALL show the current
+image, filename, upload state and recoverable failure. Alternative text remains
+editable per language. Removing a cover clears its article reference.
 
-#### Scenario: Selecting a new thumbnail or banner
+#### Scenario: Selecting a source
 
-- **WHEN** an editor activates Photo for a thumbnail or banner
-- **THEN** the file picker opens for that field and the existing crop and upload rules apply
+- **WHEN** an editor chooses an existing image, the editor SHALL associate it without cropping.
+- **WHEN** an editor uploads a new cover, the configured crop precedes upload and a failed replacement preserves the previous selection.
+
+#### Scenario: Selecting from Drive
+
+- **WHEN** the host installs Blogs–Drive, the picker opens in the configured media space’s `blogs` folder and new covers are uploaded there.
+- **THEN** the editor can navigate to parent folders and the Drive directory and search images in every space they may download from.
+- **AND** published covers resolve through the Blogs publication check. Trashing or deleting a file or its parent folder is blocked while a draft, current publication or retained history entry references it.
 
 ### Requirement: Optional blog image storage
 

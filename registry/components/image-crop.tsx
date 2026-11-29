@@ -1,7 +1,7 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Button, buttonStyles } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
@@ -39,6 +39,7 @@ export interface ImageCropDialogProps extends ImageCropSize {
   file: File | null;
   onConfirm: (file: File) => void | Promise<void>;
   onCancel: () => void;
+  feedback?: ReactNode;
   labels?: Partial<ImageCropLabels>;
   maxFileBytes?: number;
   className?: string;
@@ -56,6 +57,7 @@ function CropSession({
   height,
   onConfirm,
   onCancel,
+  feedback,
   labels: overrides,
   maxFileBytes = 10 * 1024 * 1024,
   className,
@@ -352,6 +354,7 @@ function CropSession({
                 </output>
               )}
             </div>
+            {feedback}
             <div
               data-dialog-footer
               className="sticky bottom-0 z-10 -mx-5 flex flex-wrap justify-end gap-2 bg-card px-5 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-card/80 sm:-mx-6 sm:px-6"
