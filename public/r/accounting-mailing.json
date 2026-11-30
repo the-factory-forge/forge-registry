@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "accounting-mailing",
+  "title": "Accounting–Mailing",
+  "description": "Send an issued offer or invoice PDF to its current customer.",
+  "dependencies": [],
+  "registryDependencies": [
+    "@forge/accounting",
+    "@forge/mailing"
+  ],
+  "files": [
+    {
+      "path": "registry/components/connectors/accounting-mailing/server.ts",
+      "content": "import {\n  formatInvoiceNumber,\n  type IssuedInvoice,\n} from \"@/components/plugins/accounting/invoices/model\";\nimport { formatOfferNumber, type IssuedOffer } from \"@/components/plugins/accounting/offers/model\";\nimport { renderEmail, type MailingBrand } from \"@/components/plugins/mailing\";\nimport type { OutgoingEmail } from \"@/components/plugins/mailing/resend.server\";\ntype DocumentMailOptions<T> = {\n  brand: MailingBrand;\n  deliver: (email: OutgoingEmail) => Promise<void>;\n  copy?: (offer: T) => { subject: string; message: string };\n};\nfunction documentMailer<T extends IssuedOffer | IssuedInvoice>(\n  kind: \"offer\" | \"invoice\",\n  formatNumber: (n: number) => string,\n  options: DocumentMailOptions<T>,\n) {\n  return async (offer: T, pdf: Uint8Array) => {\n    const { subject, message } = options.copy?.(offer) ?? {\n      subject: offer.content.title,\n      message: `Your ${kind} is attached as a PDF.`,\n    };\n    const body = await renderEmail({\n      brand: options.brand,\n      locale: offer.locale,\n      heading: subject,\n      preview: message,\n      paragraphs: [message],\n      details: [{ label: \"Number\", value: formatNumber(offer.number) }],\n    });\n    await options.deliver({\n      id: kind + \"/\" + offer.token,\n      to: offer.recipient.email,\n      subject,\n      ...body,\n      attachments: [{ filename: kind + \"-\" + offer.number + \".pdf\", content: pdf }],\n    });\n  };\n}\n\nexport function createOfferMailer(options: DocumentMailOptions<IssuedOffer>) {\n  return documentMailer(\"offer\", formatOfferNumber, options);\n}\nexport function createInvoiceMailer(options: DocumentMailOptions<IssuedInvoice>) {\n  return documentMailer(\"invoice\", formatInvoiceNumber, options);\n}\n",
+      "type": "registry:lib",
+      "target": "@components/connectors/accounting-mailing/server.ts"
+    }
+  ],
+  "type": "registry:block"
+}

@@ -10,7 +10,7 @@ import {
   type CustomerFormValues,
 } from "@/components/plugins/customers";
 import { CUSTOMER_SORT_FIELDS, customerStatuses } from "@/components/plugins/customers/types";
-import { OffersDirectory } from "@/showroom/offers-preview";
+import { AccountingPreviewDirectory } from "@/showroom/accounting-preview";
 import { usePluginsPreview } from "@/showroom/plugins-preview";
 import { CustomerProjectsPreview } from "@/showroom/projects-preview";
 import {
@@ -37,9 +37,9 @@ export function CustomersPreview() {
   const onDelete = state.showActions
     ? async (id: string) => {
         await beforeAction();
-        if (state.offers.some((o) => o.customerId === id)) {
-          state.setNotice("This customer has offers.");
-          throw new Error("Customer owns offers");
+        if ([...state.offers, ...state.invoices].some((o) => o.customerId === id)) {
+          state.setNotice("This customer has accounting documents.");
+          throw new Error("Customer owns accounting documents");
         }
         if (state.projects.some((project) => project.ownerId === id)) {
           state.setNotice(
@@ -84,8 +84,11 @@ export function CustomersPreview() {
     const customer = customers.find((entry) => entry.id === customerId);
     if (
       !customer ||
-      (tab && tab !== "projects" && tab !== "offers") ||
-      (params.segments?.length ?? 0) > 2
+      (tab && tab !== "projects" && tab !== "accounting") ||
+      (params.segments.length > 2 &&
+        (tab !== "accounting" ||
+          params.segments.length !== 3 ||
+          !["offers", "invoices"].includes(params.segments[2])))
     )
       return (
         <PageBreadcrumb
@@ -101,8 +104,8 @@ export function CustomersPreview() {
     const detailAppearance = {
       className: "showroom-page",
       section:
-        tab === "offers"
-          ? ("offers" as const)
+        tab === "accounting"
+          ? ("accounting" as const)
           : tab === "projects"
             ? ("projects" as const)
             : ("about" as const),
@@ -110,7 +113,7 @@ export function CustomersPreview() {
       sectionHrefs: {
         about: `${base}/${customerId}`,
         projects: `${base}/${customerId}/projects`,
-        offers: `${base}/${customerId}/offers`,
+        accounting: `${base}/${customerId}/accounting`,
       },
       linkComponent: Link,
     };
@@ -128,7 +131,12 @@ export function CustomersPreview() {
             current.map((entry) => (entry.id === customerId ? { ...entry, ...values } : entry)),
           );
         }}
-        offersContent={<OffersDirectory customerId={customerId} />}
+        accountingContent={
+          <AccountingPreviewDirectory
+            customerId={customerId}
+            section={params.segments[2] === "invoices" ? "invoices" : "offers"}
+          />
+        }
         projectsContent={
           state.showProjects ? (
             <CustomerProjectsPreview customerId={customerId} />

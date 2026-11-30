@@ -9,8 +9,8 @@ there is no runtime loader or universal synchronization protocol.
 | Item                                         | Connects                                 | Example                                                                  | Guide                            |
 | -------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------ | -------------------------------- |
 | `customers-bexio`                            | Customers and the Bexio contact API      | [Showcase](https://registry.the-corner.swiss/connectors/customers-bexio) | [Setup](./customers-bexio.md)    |
-| `offers-products`                            | Offers and Products                      | [Showcase](/connectors/offers-products)                                  | [Setup](./offers.md)             |
-| `offers-mailing`                             | Offers and Mailing                       | [Showcase](/connectors/offers-mailing)                                   | [Setup](./offers.md)             |
+| `accounting-products`                        | Accounting and Products                  | [Showcase](/connectors/accounting-products)                              | [Setup](./accounting.md)         |
+| `accounting-mailing`                         | Accounting and Mailing                   | [Showcase](/connectors/accounting-mailing)                               | [Setup](./accounting.md)         |
 | `blogs-drive` / `blogs-drive-server`         | Blogs and Forge Drive                    | Blog editor cover fields                                                 | [Setup](./blogs-drive.md)        |
 | `projects-drive`                             | Projects and Forge Drive                 | [Showcase](https://registry.the-corner.swiss/connectors/projects-drive)  | [Setup](./projects-drive.md)     |
 | `supports-github` / `supports-github-server` | Supports and private GitHub issues       | [Showcase](https://registry.the-corner.swiss/connectors/supports-github) | [Setup](./supports-github.md)    |

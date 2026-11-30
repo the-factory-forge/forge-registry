@@ -57,7 +57,16 @@ function intranetGroups(locale: string): IntranetNavGroup[] {
           href: `/${locale}/projects`,
           icon: <pluginIcons.projects />,
         },
-        { id: "offers", label: "Offers", href: `/${locale}/offers`, icon: <pluginIcons.offers /> },
+        {
+          id: "accounting",
+          label: "Accounting",
+          href: `/${locale}/accounting`,
+          icon: <pluginIcons.accounting />,
+          items: [
+            { id: "offers", label: "Offers", href: `/${locale}/accounting/offers` },
+            { id: "invoices", label: "Invoices", href: `/${locale}/accounting/invoices` },
+          ],
+        },
         {
           id: "reservations",
           label: "Reservations",

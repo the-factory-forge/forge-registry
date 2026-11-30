@@ -5,7 +5,7 @@ import {
   type Offer,
   type OfferRecipient,
   type OfferSender,
-} from "@/components/plugins/offers/model";
+} from "@/components/plugins/accounting/offers/model";
 export const showroomOfferSender: OfferSender = {
   issuer: "The Corner Factory SA",
   issuerAddress: "Rue de Saint-Guérin 6\n1950 Sion",

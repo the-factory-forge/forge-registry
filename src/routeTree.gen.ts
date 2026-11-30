@@ -50,9 +50,9 @@ import { Route as LocaleLegalDocumentRouteImport } from './routes/$locale.legal.
 import { Route as ProductsLocaleProductsRouteImport } from './routes/_products.$locale.products'
 import { Route as BlogsLocaleBlogsSplatRouteImport } from './routes/_blogs.$locale.blogs.$'
 import { Route as MenusLocaleMenusSplatRouteImport } from './routes/_menus.$locale.menus.$'
+import { Route as PluginsLocaleAccountingSplatRouteImport } from './routes/_plugins.$locale.accounting.$'
 import { Route as PluginsLocaleCustomersSplatRouteImport } from './routes/_plugins.$locale.customers.$'
 import { Route as PluginsLocaleDriveSplatRouteImport } from './routes/_plugins.$locale.drive.$'
-import { Route as PluginsLocaleOffersSplatRouteImport } from './routes/_plugins.$locale.offers.$'
 import { Route as PluginsLocaleProjectsSplatRouteImport } from './routes/_plugins.$locale.projects.$'
 import { Route as ProductsLocaleProductsIdentifierRouteImport } from './routes/_products.$locale.products_.$identifier'
 import { Route as ReservationsLocaleReservationsSplatRouteImport } from './routes/_reservations.$locale.reservations.$'
@@ -261,6 +261,12 @@ const MenusLocaleMenusSplatRoute = MenusLocaleMenusSplatRouteImport.update({
   path: '/$locale/menus/$',
   getParentRoute: () => MenusRoute,
 } as any)
+const PluginsLocaleAccountingSplatRoute =
+  PluginsLocaleAccountingSplatRouteImport.update({
+    id: '/$locale/accounting/$',
+    path: '/$locale/accounting/$',
+    getParentRoute: () => PluginsRoute,
+  } as any)
 const PluginsLocaleCustomersSplatRoute =
   PluginsLocaleCustomersSplatRouteImport.update({
     id: '/$locale/customers/$',
@@ -272,12 +278,6 @@ const PluginsLocaleDriveSplatRoute = PluginsLocaleDriveSplatRouteImport.update({
   path: '/$locale/drive/$',
   getParentRoute: () => PluginsRoute,
 } as any)
-const PluginsLocaleOffersSplatRoute =
-  PluginsLocaleOffersSplatRouteImport.update({
-    id: '/$locale/offers/$',
-    path: '/$locale/offers/$',
-    getParentRoute: () => PluginsRoute,
-  } as any)
 const PluginsLocaleProjectsSplatRoute =
   PluginsLocaleProjectsSplatRouteImport.update({
     id: '/$locale/projects/$',
@@ -363,9 +363,9 @@ export interface FileRoutesByFullPath {
   '/$locale/products': typeof ProductsLocaleProductsRoute
   '/$locale/blogs/$': typeof BlogsLocaleBlogsSplatRoute
   '/$locale/menus/$': typeof MenusLocaleMenusSplatRoute
+  '/$locale/accounting/$': typeof PluginsLocaleAccountingSplatRoute
   '/$locale/customers/$': typeof PluginsLocaleCustomersSplatRoute
   '/$locale/drive/$': typeof PluginsLocaleDriveSplatRoute
-  '/$locale/offers/$': typeof PluginsLocaleOffersSplatRoute
   '/$locale/projects/$': typeof PluginsLocaleProjectsSplatRoute
   '/$locale/products/$identifier': typeof ProductsLocaleProductsIdentifierRoute
   '/$locale/reservations/$': typeof ReservationsLocaleReservationsSplatRoute
@@ -411,9 +411,9 @@ export interface FileRoutesByTo {
   '/$locale/products': typeof ProductsLocaleProductsRoute
   '/$locale/blogs/$': typeof BlogsLocaleBlogsSplatRoute
   '/$locale/menus/$': typeof MenusLocaleMenusSplatRoute
+  '/$locale/accounting/$': typeof PluginsLocaleAccountingSplatRoute
   '/$locale/customers/$': typeof PluginsLocaleCustomersSplatRoute
   '/$locale/drive/$': typeof PluginsLocaleDriveSplatRoute
-  '/$locale/offers/$': typeof PluginsLocaleOffersSplatRoute
   '/$locale/projects/$': typeof PluginsLocaleProjectsSplatRoute
   '/$locale/products/$identifier': typeof ProductsLocaleProductsIdentifierRoute
   '/$locale/reservations/$': typeof ReservationsLocaleReservationsSplatRoute
@@ -466,9 +466,9 @@ export interface FileRoutesById {
   '/_products/$locale/products': typeof ProductsLocaleProductsRoute
   '/_blogs/$locale/blogs/$': typeof BlogsLocaleBlogsSplatRoute
   '/_menus/$locale/menus/$': typeof MenusLocaleMenusSplatRoute
+  '/_plugins/$locale/accounting/$': typeof PluginsLocaleAccountingSplatRoute
   '/_plugins/$locale/customers/$': typeof PluginsLocaleCustomersSplatRoute
   '/_plugins/$locale/drive/$': typeof PluginsLocaleDriveSplatRoute
-  '/_plugins/$locale/offers/$': typeof PluginsLocaleOffersSplatRoute
   '/_plugins/$locale/projects/$': typeof PluginsLocaleProjectsSplatRoute
   '/_products/$locale/products_/$identifier': typeof ProductsLocaleProductsIdentifierRoute
   '/_reservations/$locale/reservations/$': typeof ReservationsLocaleReservationsSplatRoute
@@ -516,9 +516,9 @@ export interface FileRouteTypes {
     | '/$locale/products'
     | '/$locale/blogs/$'
     | '/$locale/menus/$'
+    | '/$locale/accounting/$'
     | '/$locale/customers/$'
     | '/$locale/drive/$'
-    | '/$locale/offers/$'
     | '/$locale/projects/$'
     | '/$locale/products/$identifier'
     | '/$locale/reservations/$'
@@ -564,9 +564,9 @@ export interface FileRouteTypes {
     | '/$locale/products'
     | '/$locale/blogs/$'
     | '/$locale/menus/$'
+    | '/$locale/accounting/$'
     | '/$locale/customers/$'
     | '/$locale/drive/$'
-    | '/$locale/offers/$'
     | '/$locale/projects/$'
     | '/$locale/products/$identifier'
     | '/$locale/reservations/$'
@@ -618,9 +618,9 @@ export interface FileRouteTypes {
     | '/_products/$locale/products'
     | '/_blogs/$locale/blogs/$'
     | '/_menus/$locale/menus/$'
+    | '/_plugins/$locale/accounting/$'
     | '/_plugins/$locale/customers/$'
     | '/_plugins/$locale/drive/$'
-    | '/_plugins/$locale/offers/$'
     | '/_plugins/$locale/projects/$'
     | '/_products/$locale/products_/$identifier'
     | '/_reservations/$locale/reservations/$'
@@ -961,6 +961,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MenusLocaleMenusSplatRouteImport
       parentRoute: typeof MenusRoute
     }
+    '/_plugins/$locale/accounting/$': {
+      id: '/_plugins/$locale/accounting/$'
+      path: '/$locale/accounting/$'
+      fullPath: '/$locale/accounting/$'
+      preLoaderRoute: typeof PluginsLocaleAccountingSplatRouteImport
+      parentRoute: typeof PluginsRoute
+    }
     '/_plugins/$locale/customers/$': {
       id: '/_plugins/$locale/customers/$'
       path: '/$locale/customers/$'
@@ -973,13 +980,6 @@ declare module '@tanstack/react-router' {
       path: '/$locale/drive/$'
       fullPath: '/$locale/drive/$'
       preLoaderRoute: typeof PluginsLocaleDriveSplatRouteImport
-      parentRoute: typeof PluginsRoute
-    }
-    '/_plugins/$locale/offers/$': {
-      id: '/_plugins/$locale/offers/$'
-      path: '/$locale/offers/$'
-      fullPath: '/$locale/offers/$'
-      preLoaderRoute: typeof PluginsLocaleOffersSplatRouteImport
       parentRoute: typeof PluginsRoute
     }
     '/_plugins/$locale/projects/$': {
@@ -1066,16 +1066,16 @@ const MenusRouteChildren: MenusRouteChildren = {
 const MenusRouteWithChildren = MenusRoute._addFileChildren(MenusRouteChildren)
 
 interface PluginsRouteChildren {
+  PluginsLocaleAccountingSplatRoute: typeof PluginsLocaleAccountingSplatRoute
   PluginsLocaleCustomersSplatRoute: typeof PluginsLocaleCustomersSplatRoute
   PluginsLocaleDriveSplatRoute: typeof PluginsLocaleDriveSplatRoute
-  PluginsLocaleOffersSplatRoute: typeof PluginsLocaleOffersSplatRoute
   PluginsLocaleProjectsSplatRoute: typeof PluginsLocaleProjectsSplatRoute
 }
 
 const PluginsRouteChildren: PluginsRouteChildren = {
+  PluginsLocaleAccountingSplatRoute: PluginsLocaleAccountingSplatRoute,
   PluginsLocaleCustomersSplatRoute: PluginsLocaleCustomersSplatRoute,
   PluginsLocaleDriveSplatRoute: PluginsLocaleDriveSplatRoute,
-  PluginsLocaleOffersSplatRoute: PluginsLocaleOffersSplatRoute,
   PluginsLocaleProjectsSplatRoute: PluginsLocaleProjectsSplatRoute,
 }
 

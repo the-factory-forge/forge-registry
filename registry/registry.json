@@ -1245,10 +1245,10 @@
       ]
     },
     {
-      "name": "offers",
+      "name": "accounting",
       "type": "registry:block",
-      "title": "Offers",
-      "description": "Customer offers, priced lines, issuance and staff decisions.",
+      "title": "Accounting",
+      "description": "Customer offers, invoices, payments and shared document pricing.",
       "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7"],
       "registryDependencies": [
         "@forge/table-status-filter",
@@ -1271,119 +1271,179 @@
       ],
       "files": [
         {
-          "path": "registry/components/plugins/offers/index.ts",
-          "type": "registry:lib",
-          "target": "@components/plugins/offers/index.ts"
-        },
-        {
-          "path": "registry/components/plugins/offers/model.ts",
-          "type": "registry:lib",
-          "target": "@components/plugins/offers/model.ts"
-        },
-        {
-          "path": "registry/components/plugins/offers/labels.ts",
-          "type": "registry:lib",
-          "target": "@components/plugins/offers/labels.ts"
-        },
-        {
-          "path": "registry/components/plugins/offers/editor.tsx",
+          "path": "registry/components/plugins/accounting/directory.tsx",
           "type": "registry:component",
-          "target": "@components/plugins/offers/editor.tsx"
+          "target": "@components/plugins/accounting/directory.tsx"
         },
         {
-          "path": "registry/components/plugins/offers/detail.tsx",
+          "path": "registry/components/plugins/accounting/editor.tsx",
           "type": "registry:component",
-          "target": "@components/plugins/offers/detail.tsx"
+          "target": "@components/plugins/accounting/editor.tsx"
         },
         {
-          "path": "registry/components/plugins/offers/inline-field.tsx",
+          "path": "registry/components/plugins/accounting/index.tsx",
           "type": "registry:component",
-          "target": "@components/plugins/offers/inline-field.tsx"
+          "target": "@components/plugins/accounting/index.tsx"
         },
         {
-          "path": "registry/components/plugins/offers/line-draft.ts",
+          "path": "registry/components/plugins/accounting/inline-field.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/accounting/inline-field.tsx"
+        },
+        {
+          "path": "registry/components/plugins/accounting/invoices/detail.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/accounting/invoices/detail.tsx"
+        },
+        {
+          "path": "registry/components/plugins/accounting/invoices/editor.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/accounting/invoices/editor.tsx"
+        },
+        {
+          "path": "registry/components/plugins/accounting/invoices/labels.ts",
           "type": "registry:lib",
-          "target": "@components/plugins/offers/line-draft.ts"
+          "target": "@components/plugins/accounting/invoices/labels.ts"
         },
         {
-          "path": "registry/components/plugins/offers/list.tsx",
+          "path": "registry/components/plugins/accounting/invoices/list.tsx",
           "type": "registry:component",
-          "target": "@components/plugins/offers/list.tsx"
+          "target": "@components/plugins/accounting/invoices/list.tsx"
+        },
+        {
+          "path": "registry/components/plugins/accounting/invoices/model.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/invoices/model.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/invoices/payments.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/accounting/invoices/payments.tsx"
+        },
+        {
+          "path": "registry/components/plugins/accounting/line-draft.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/line-draft.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/offers/detail.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/accounting/offers/detail.tsx"
+        },
+        {
+          "path": "registry/components/plugins/accounting/offers/index.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/offers/index.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/offers/labels.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/offers/labels.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/offers/list.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/accounting/offers/list.tsx"
+        },
+        {
+          "path": "registry/components/plugins/accounting/offers/model.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/offers/model.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/pricing.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/pricing.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/sidebar-actions.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/accounting/sidebar-actions.tsx"
         }
       ]
     },
     {
-      "name": "offers-pdf",
+      "name": "accounting-pdf",
       "type": "registry:block",
-      "title": "Offer PDF",
-      "description": "A printable A4 document from a frozen issued offer.",
+      "title": "Accounting PDFs",
+      "description": "Printable A4 offers and invoices with matching totals.",
       "dependencies": ["@react-pdf/renderer@4.9.2"],
-      "registryDependencies": ["@forge/offers"],
+      "registryDependencies": ["@forge/accounting"],
       "files": [
         {
-          "path": "registry/components/plugins/offers/pdf/document.tsx",
+          "path": "registry/components/plugins/accounting/pdf/document.tsx",
           "type": "registry:component",
-          "target": "@components/plugins/offers/pdf/document.tsx"
+          "target": "@components/plugins/accounting/pdf/document.tsx"
         },
         {
-          "path": "registry/components/plugins/offers/pdf/render.server.tsx",
+          "path": "registry/components/plugins/accounting/pdf/render.server.tsx",
           "type": "registry:component",
-          "target": "@components/plugins/offers/pdf/render.server.tsx"
+          "target": "@components/plugins/accounting/pdf/render.server.tsx"
         }
       ]
     },
     {
-      "name": "offers-storage",
+      "name": "accounting-storage",
       "type": "registry:block",
-      "title": "Offers storage",
-      "description": "PostgreSQL drafts, frozen documents and customer-scoped operations.",
+      "title": "Accounting storage",
+      "description": "PostgreSQL offers, invoices, payments and on-demand document delivery.",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
-      "registryDependencies": ["@forge/offers", "@forge/customers-storage", "@forge/database"],
+      "registryDependencies": ["@forge/accounting", "@forge/customers-storage", "@forge/database"],
       "files": [
         {
-          "path": "registry/components/plugins/offers/server/schema.ts",
+          "path": "registry/components/plugins/accounting/server/index.ts",
           "type": "registry:lib",
-          "target": "@components/plugins/offers/server/schema.ts"
+          "target": "@components/plugins/accounting/server/index.ts"
         },
         {
-          "path": "registry/components/plugins/offers/server/service.server.ts",
+          "path": "registry/components/plugins/accounting/server/invoices.server.ts",
           "type": "registry:lib",
-          "target": "@components/plugins/offers/server/service.server.ts"
+          "target": "@components/plugins/accounting/server/invoices.server.ts"
         },
         {
-          "path": "registry/components/plugins/offers/server/index.ts",
+          "path": "registry/components/plugins/accounting/server/recipient.ts",
           "type": "registry:lib",
-          "target": "@components/plugins/offers/server/index.ts"
+          "target": "@components/plugins/accounting/server/recipient.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/server/schema.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/server/schema.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/server/service.server.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/server/service.server.ts"
         }
       ]
     },
     {
-      "name": "offers-products",
+      "name": "accounting-products",
       "type": "registry:block",
-      "title": "Offers–Products",
-      "description": "Copy catalog descriptions and prices into offer lines.",
+      "title": "Accounting–Products",
+      "description": "Copy catalog descriptions and prices into offers and invoices.",
       "dependencies": [],
-      "registryDependencies": ["@forge/offers", "@forge/products", "@forge/buttons"],
+      "registryDependencies": ["@forge/accounting", "@forge/products", "@forge/buttons"],
       "files": [
         {
-          "path": "registry/components/connectors/offers-products/index.tsx",
+          "path": "registry/components/connectors/accounting-products/index.tsx",
           "type": "registry:component",
-          "target": "@components/connectors/offers-products/index.tsx"
+          "target": "@components/connectors/accounting-products/index.tsx"
         }
       ]
     },
     {
-      "name": "offers-mailing",
+      "name": "accounting-mailing",
       "type": "registry:block",
-      "title": "Offers–Mailing",
-      "description": "Send an issued PDF to its frozen recipient through Forge Mailing.",
+      "title": "Accounting–Mailing",
+      "description": "Send an issued offer or invoice PDF to its current customer.",
       "dependencies": [],
-      "registryDependencies": ["@forge/offers", "@forge/mailing"],
+      "registryDependencies": ["@forge/accounting", "@forge/mailing"],
       "files": [
         {
-          "path": "registry/components/connectors/offers-mailing/server.ts",
+          "path": "registry/components/connectors/accounting-mailing/server.ts",
           "type": "registry:lib",
-          "target": "@components/connectors/offers-mailing/server.ts"
+          "target": "@components/connectors/accounting-mailing/server.ts"
         }
       ]
     },

@@ -13,11 +13,11 @@ await test("Catalog copies, exact line rounding, multi-page A4 PDFs and email at
   });
   t.after(() => vite.close());
   const load = (file) => vite.ssrLoadModule("/registry/components/" + file);
-  const { emptyLine, emptyOffer, issueOffer, offerTotals, lineAmounts, recipientAddressLines } =
-    await load("plugins/offers/model.ts");
-  const { productLine } = await load("connectors/offers-products/index.tsx");
-  const { renderOfferPdf } = await load("plugins/offers/pdf/render.server.tsx");
-  const { createOfferMailer } = await load("connectors/offers-mailing/server.ts");
+  const { emptyLine, emptyOffer, issueOffer, documentTotals, lineAmounts, recipientAddressLines } =
+    await load("plugins/accounting/offers/model.ts");
+  const { productLine } = await load("connectors/accounting-products/index.tsx");
+  const { renderOfferPdf } = await load("plugins/accounting/pdf/render.server.tsx");
+  const { createOfferMailer } = await load("connectors/accounting-mailing/server.ts");
   const { sendResendEmail } = await load("plugins/mailing/resend.server.ts");
   const product = { id: "x", name: "Sample", description: "Bound notebook", priceMinor: 149000 };
   const first = { ...productLine(product), taxBps: 810 };
@@ -30,9 +30,10 @@ await test("Catalog copies, exact line rounding, multi-page A4 PDFs and email at
     { ...emptyLine(), description: "Hosting", quantityMilli: 12000, priceMinor: 3900, taxBps: 810 },
     { ...emptyLine(), description: "Included", priceMinor: 1500, taxBps: 810, discountBps: 10000 },
   ];
-  assert.deepEqual(offerTotals(lines), {
+  assert.deepEqual(documentTotals(lines, "CHF"), {
     net: 195800,
     gross: 211660,
+    adjustment: 0,
     taxes: [{ rate: 810, amount: 15860 }],
   });
   assert.deepEqual(

@@ -8,7 +8,7 @@ await test("Offers share the customer directory, preserve URL filters and issue 
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await page.goto(base + "/en/offers");
+  await page.goto(base + "/en/accounting/offers");
   const table = page.getByRole("table", { name: "Offers", exact: true });
   await table.getByText("#of-1", { exact: true }).waitFor();
   await table.getByText("#of-2", { exact: true }).waitFor();
@@ -42,7 +42,7 @@ await test("Offers share the customer directory, preserve URL filters and issue 
     await table.locator("thead th:last-child").evaluate((el) => getComputedStyle(el).position),
     "sticky",
   );
-  await page.goto(base + "/en/customers/acme/offers");
+  await page.goto(base + "/en/customers/acme/accounting/offers");
   assert.equal(await table.getByRole("columnheader", { name: "Customer", exact: true }).count(), 0);
   await page.getByRole("link", { name: "Create", exact: true }).click();
   assert.equal(
@@ -81,7 +81,7 @@ await test("Offers share the customer directory, preserve URL filters and issue 
   const pdfHeading = actions.getByRole("heading", { name: "PDF", exact: true });
   assert.equal(await pdfHeading.count(), 0);
   await actions.getByRole("button", { name: "Issue", exact: true }).click();
-  await actions.getByRole("link", { name: "Preview", exact: true }).waitFor();
+  await actions.getByRole("button", { name: "Preview", exact: true }).waitFor();
   const sendPdf = actions.getByRole("button", { name: "Send", exact: true });
   const sentBadge = sendPdf.locator("..").getByText("Sent", { exact: true });
   assert.equal(await page.getByText("Unsent", { exact: true }).count(), 0);
@@ -146,7 +146,7 @@ await test("Contenteditable offer fields keep column widths stable across viewpo
 
   for (const width of [1600, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(base + "/en/offers/studio");
+    await page.goto(base + "/en/accounting/offers/studio");
     const table = page.getByRole("table", { name: "Line items" });
     const columnWidths = () =>
       table
@@ -206,11 +206,13 @@ await test("Offer actions sit beside the document and support keyboard decisions
   });
   const pdfImageGate = Promise.withResolvers();
   t.after(() => pdfImageGate.resolve());
+  let requests = 0;
   await page.route("**/showroom/offers/sender-logo.png", async (route) => {
+    requests++;
     await pdfImageGate.promise;
     await route.continue();
   });
-  await page.goto(base + "/en/offers/studio", { waitUntil: "domcontentloaded" });
+  await page.goto(base + "/en/accounting/offers/studio", { waitUntil: "domcontentloaded" });
   const offerDocument = page.getByRole("region", { name: "Studio website", exact: true });
   await offerDocument.getByRole("heading", { name: "Studio website", exact: true }).waitFor();
   assert.equal(await offerDocument.getByRole("textbox").count(), 0);
@@ -231,10 +233,17 @@ await test("Offer actions sit beside the document and support keyboard decisions
   assert.equal(await lineItems.getByRole("columnheader").last().textContent(), "Actions");
   const actions = page.getByRole("complementary", { name: "Actions", exact: true });
   const pdfHeading = actions.getByRole("heading", { name: "PDF", exact: true });
-  const preview = actions.getByRole("link", { name: "Preview", exact: true });
-  const downloadLink = actions.getByRole("link", { name: "Download", exact: true });
+  const preview = actions.getByRole("button", { name: "Preview", exact: true });
+  const downloadButton = actions.getByRole("button", { name: "Download", exact: true });
   const loading = actions.getByRole("status").filter({ hasText: "Preparing PDF…" });
   const sendWhilePreparing = actions.getByRole("button", { name: "Send", exact: true });
+  assert.equal(requests, 0);
+  assert.equal(await loading.count(), 0);
+  const [popup] = await Promise.all([page.waitForEvent("popup"), preview.click()]);
+  // Chromium may display the PDF or download it, according to its viewer settings.
+  const previewRequest = popup.waitForRequest(
+    (request) => request.isNavigationRequest() && request.url().startsWith("blob:"),
+  );
   try {
     await loading.waitFor({ state: "attached" });
     const spinner = loading.locator("svg");
@@ -256,9 +265,13 @@ await test("Offer actions sit beside the document and support keyboard decisions
   await preview.waitFor();
   await loading.waitFor({ state: "detached" });
   assert.ok(await sendWhilePreparing.isEnabled());
-  assert.equal(await preview.getAttribute("target"), "_blank");
-  assert.equal(await preview.getAttribute("href"), await downloadLink.getAttribute("href"));
-  const [download] = await Promise.all([page.waitForEvent("download"), downloadLink.click()]);
+  const previewUrl = (await previewRequest).url();
+  assert.equal(
+    await page.evaluate(async (url) => (await (await fetch(url)).blob()).type, previewUrl),
+    "application/pdf",
+  );
+  await popup.close();
+  const [download] = await Promise.all([page.waitForEvent("download"), downloadButton.click()]);
   assert.equal(download.suggestedFilename(), "offer-1.pdf");
   const bytes = await readFile(await download.path());
   assert.equal(bytes.subarray(0, 5).toString(), "%PDF-");
@@ -343,7 +356,7 @@ await test("Offer actions sit beside the document and support keyboard decisions
   await confirmation.waitFor({ state: "hidden" });
   await deleteOffer.click();
   await confirmation.getByRole("button", { name: "Delete", exact: true }).click();
-  await page.waitForURL(/\/en\/offers$/);
+  await page.waitForURL(/\/en\/accounting\/offers$/);
   assert.equal(await page.getByRole("link", { name: "#of-1", exact: true }).count(), 0);
 });
 
@@ -351,7 +364,7 @@ await test("Offer lines can be reordered by pointer and keyboard and removed fro
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
-  await page.goto(base + "/en/offers/studio");
+  await page.goto(base + "/en/accounting/offers/studio");
   const table = page.getByRole("table", { name: "Line items", exact: true });
   const rows = table.locator("tbody tr");
   const descriptions = () => rows.locator("td:nth-child(2)").allTextContents();

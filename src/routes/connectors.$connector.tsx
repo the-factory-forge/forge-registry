@@ -1,4 +1,4 @@
-import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
@@ -8,12 +8,24 @@ import { CustomerDetailPage } from "@/components/plugins/customers";
 import { ProjectDetailPage, type Project } from "@/components/plugins/projects";
 import { createCustomersBexioMock } from "@/showroom/customers-bexio-mock";
 import { createDriveMock } from "@/showroom/drive-mock";
+import { OffersPreview } from "@/showroom/offers-preview";
+import { PluginsPreviewProvider } from "@/showroom/plugins-preview";
 import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { SupportsGithubPreview } from "@/showroom/supports-github-preview";
 
 const connectors = {
+  "accounting-products": {
+    title: "Accounting–Products",
+    description: "Add catalog products to priced offers and invoices.",
+    adapters: [],
+  },
+  "accounting-mailing": {
+    title: "Accounting–Mailing",
+    description: "Send the current customer document with its issued PDF attached.",
+    adapters: [],
+  },
   "supports-github": {
     title: "Supports–GitHub",
     description: "Synchronize staff support discussions with private GitHub issues.",
@@ -45,8 +57,6 @@ const connectors = {
 };
 export const Route = createFileRoute("/connectors/$connector")({
   beforeLoad: ({ params }) => {
-    if (params.connector === "offers-products") throw redirect({ href: "/en/offers/studio/edit" });
-    if (params.connector === "offers-mailing") throw redirect({ href: "/en/offers/studio" });
     if (!Object.hasOwn(connectors, params.connector)) throw notFound();
   },
   validateSearch: z.object({
@@ -66,6 +76,12 @@ export const Route = createFileRoute("/connectors/$connector")({
 });
 function ConnectorRoute() {
   const { connector } = Route.useParams();
+  if (connector === "accounting-products" || connector === "accounting-mailing")
+    return (
+      <PluginsPreviewProvider>
+        <OffersPreview example={connector === "accounting-products" ? "products" : "mailing"} />
+      </PluginsPreviewProvider>
+    );
   if (connector === "supports-github") return <SupportsGithubPreview />;
   return <ConnectorExample key={connector} connector={connector as keyof typeof connectors} />;
 }

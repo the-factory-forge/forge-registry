@@ -1,10 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
-import { RotateCcwIcon } from "lucide-react";
-import { useEffect, useState, type ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { z } from "zod";
 
-import { Button } from "@/components/buttons";
-import { OfferProductPicker } from "@/components/connectors/offers-products";
+import { AccountingProductPicker } from "@/components/connectors/accounting-products";
 import {
   OfferEditor,
   OfferDetail,
@@ -16,8 +14,7 @@ import {
   offerSortFields,
   offerDefaultSort,
   type Offer,
-  type IssuedOffer,
-} from "@/components/plugins/offers";
+} from "@/components/plugins/accounting/offers";
 import { catalogProduct } from "@/components/plugins/products/model";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import { showroomOfferSender } from "@/showroom/offers-samples";
@@ -38,7 +35,7 @@ export function OffersDirectory({ customerId }: { customerId?: string }) {
   const { page, search, setPage, setSearch } = useShowroomTablePage("offers");
   const order = useShowroomTableSort("offers", offerSortFields);
   const status = z.enum(offerStatuses).optional().catch(undefined).parse(query.status);
-  const base = "/" + locale + "/offers";
+  const base = "/" + locale + "/accounting/offers";
   const q = search.trim().toLowerCase();
   const rows = state.offers
     .filter((r) => !customerId || r.customerId === customerId)
@@ -95,52 +92,17 @@ export function OffersDirectory({ customerId }: { customerId?: string }) {
     />
   );
 }
-function useIssuedPdf(issued: IssuedOffer | null) {
-  const [result, setResult] = useState<{ token: string; url?: string; error?: boolean }>();
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!issued) return;
-    let active = true;
-    let url: string | undefined;
-    async function prepare(value: IssuedOffer) {
-      const [{ pdf }, { OfferDocument }] = await Promise.all([
-        import("@react-pdf/renderer"),
-        import("@/components/plugins/offers/pdf/document"),
-      ]);
-      const blob = await pdf(
-        <OfferDocument offer={value} logo="/showroom/offers/sender-logo.png" />,
-      ).toBlob();
-      if (active) {
-        url = URL.createObjectURL(blob);
-        setResult({ token: value.token, url });
-      }
-    }
-    void prepare(issued).catch(() => {
-      if (active) setResult({ token: issued.token, error: true });
-    });
-    return () => {
-      active = false;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [issued, attempt]);
-  return {
-    result: result?.token === issued?.token ? result : undefined,
-    retry: () => {
-      setResult(undefined);
-      setAttempt((v) => v + 1);
-    },
-  };
-}
-export function OffersPreview() {
+export function OffersPreview({ example }: { example?: "products" | "mailing" } = {}) {
   const state = usePluginsPreview();
   const { locale, segments } = useShowroomParams();
   const { query } = useShowroomQuery();
   const navigate = useNavigate();
-  const [id, tab] = segments;
+  const [, id, tab] = example
+    ? ["offers", "studio", example === "products" ? "edit" : undefined]
+    : segments;
   const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
   const original = state.offers.find((o) => o.id === id);
-  const { result, retry } = useIssuedPdf(original?.issued ?? null);
-  const base = "/" + locale + "/offers";
+  const base = "/" + locale + "/accounting/offers";
   const to = (path: string) => navigate({ href: path });
   if (!id)
     return (
@@ -151,7 +113,7 @@ export function OffersPreview() {
   if (
     (id !== "new" && !original) ||
     (tab && tab !== "edit") ||
-    segments.length > 2 ||
+    segments.length > 3 ||
     (id === "new" && tab)
   )
     return <p>Offer not found.</p>;
@@ -167,7 +129,7 @@ export function OffersPreview() {
   const renderProductPicker: NonNullable<
     ComponentProps<typeof OfferEditor>["renderProductPicker"]
   > = (add) => (
-    <OfferProductPicker
+    <AccountingProductPicker
       products={getProductsPreviewStore().rows.map((product) => catalogProduct(product, locale))}
       onAdd={add}
     />
@@ -189,7 +151,7 @@ export function OffersPreview() {
               original
                 ? base + "/" + id
                 : owner
-                  ? "/" + locale + "/customers/" + owner + "/offers"
+                  ? "/" + locale + "/customers/" + owner + "/accounting/offers"
                   : base
             }
             getCustomerHref={(c) => "/" + locale + "/customers/" + c}
@@ -221,9 +183,30 @@ export function OffersPreview() {
       </div>
     );
   const offer = original!;
+  async function generatePdf() {
+    const issued = offer.issued;
+    if (!issued || !customer) throw new Error("NOT_ISSUED");
+    const { offerPdf } = await import("@/showroom/accounting-pdf");
+    return offerPdf(issued, customer);
+  }
   return (
     <div className="showroom-page showroom-page-with-sidebar">
       <OfferDetail
+        invoiceActionLabel={
+          state.invoices.some((i) => i.sourceOfferId === offer.id)
+            ? "Open invoice"
+            : "Create invoice"
+        }
+        onInvoice={
+          state.showActions &&
+          (offer.status === "accepted" || state.invoices.some((i) => i.sourceOfferId === offer.id))
+            ? async () => {
+                await state.beforeAction();
+                const invoice = state.convertOffer(offer.id, today);
+                await to("/" + locale + "/accounting/invoices/" + invoice.id);
+              }
+            : undefined
+        }
         sender={showroomOfferSender}
         offer={offer}
         customer={customer!}
@@ -245,16 +228,7 @@ export function OffersPreview() {
             : undefined
         }
         renderProductPicker={renderProductPicker}
-        pdfHref={result?.url}
-        pdfLoading={!!offer.issued && !result}
-        pdfFallback={
-          result?.error ? (
-            <Button variant="secondary" onClick={retry}>
-              <RotateCcwIcon aria-hidden="true" />
-              Retry PDF
-            </Button>
-          ) : undefined
-        }
+        onGeneratePdf={generatePdf}
         linkComponent={ShowroomLink}
         onIssue={
           state.showActions
@@ -281,15 +255,14 @@ export function OffersPreview() {
         onSend={
           state.showActions
             ? async (token) => {
-                if (!result?.url) throw new Error("PDF_UNAVAILABLE");
+                if (offer.issued?.token !== token) throw new Error("CONFLICT");
+                await generatePdf();
                 await change(offer.version, (o) => {
                   if (o.issued?.token !== token) throw new Error("CONFLICT");
                   return { ...o, sentAt: new Date().toISOString() };
                 });
                 state.setNotice(
-                  "Simulated email to " +
-                    offer.issued!.recipient.email +
-                    " with the issued PDF attached.",
+                  "Simulated email to " + customer!.email + " with the issued PDF attached.",
                 );
               }
             : undefined

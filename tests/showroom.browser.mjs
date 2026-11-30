@@ -25,7 +25,7 @@ await suite("Showroom browser", async () => {
       const navigation = page.getByRole("navigation", { name: "Side navigation", exact: true });
       const expectedGroups = {
         Workspace: ["Overview", "Documents", "Drive 3 unreviewed changes"],
-        Business: ["Customers", "Projects", "Offers", "Reservations"],
+        Business: ["Customers", "Projects", "Accounting", "Reservations"],
         Website: ["Blogs", "Menus", "Products"],
         Administration: ["Employees", "Auth", "Mailing"],
       };

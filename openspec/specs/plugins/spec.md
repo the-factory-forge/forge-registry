@@ -79,7 +79,7 @@ the saved display order and restrict manual moves to that order.
 
 ### Requirement: Record table status filters
 
-The Supports, Offers, Products, Blogs, Employees, Customers, Projects and Agent
+The Supports, Accounting, Products, Blogs, Employees, Customers, Projects and Agent
 keys tables SHALL expose a funnel menu that selects a single status or restores
 all records. The Reservations toolbar SHALL use the same control for its status
 filter across calendar views. Menu item tables SHALL expose independent
@@ -1097,7 +1097,50 @@ the optimistic mutation isolation requirement.
 - **THEN** the customer's Projects section renders that content
 - **AND** the host owns fetching, authorization, persistence and navigation
 
-### Requirement: Offers plugin
+### Requirement: Accounting plugin
+
+`@forge/accounting` SHALL install Offers and Invoices together. Both directories SHALL be reachable under Accounting in the intranet and customer detail, and use the same customer-scoped views. Products and Mailing connectors, storage and PDF generation SHALL be optional companions.
+
+#### Scenario: Rounding commercial documents
+
+- **WHEN** a new offer or invoice in CHF has discounted net and tax summed across its lines
+- **THEN** the document SHALL round its final gross to the nearest CHF 0.05 and show any signed adjustment between tax and gross in the editor, detail and PDF
+- **AND** directory totals and settlement SHALL use that final gross, other currencies SHALL retain their minor-unit precision, and previously issued offers SHALL preserve the original amount in each generated PDF until reissued
+
+#### Scenario: Generating a customer PDF on demand
+
+- **WHEN** staff preview, download or send an issued offer or invoice
+- **THEN** each action SHALL read the current customer name and address and render a fresh PDF using the issued commercial terms, sender and rounding rules
+- **AND** Send SHALL use the email from that same customer read and record delivery only after transport acceptance
+- **AND** viewing, issuing, editing or settling a document SHALL perform no PDF generation
+
+#### Scenario: Converting an accepted offer
+
+- **WHEN** staff create an invoice directly or from an accepted offer
+- **THEN** creation SHALL allocate a permanent INV reference, use the host's local date and default the editable due date to 30 calendar days later
+- **AND** conversion SHALL copy the accepted terms and currency and return one linked invoice across retries and concurrent requests. Later document edits SHALL be independent.
+
+#### Scenario: Switching invoice detail sections
+
+- **WHEN** staff open an invoice detail
+- **THEN** Line items SHALL be the default section and Payments SHALL become available after issuance
+- **AND** selecting Payments SHALL show the payment ledger in place of line details while retaining the invoice header, financial summary and Actions sidebar
+
+#### Scenario: Collecting and correcting an invoice
+
+- **WHEN** staff record, edit or remove a dated payment on an issued invoice
+- **THEN** the service SHALL authorize and version-check the operation and recalculate the outstanding balance and the Open, Partially paid or Paid status
+- **AND** it SHALL reject overpayment and invoice edits below the amount received, and the overdue filter SHALL include positive outstanding balances after the due date
+- **AND** the Settled action SHALL record one payment dated today for the remaining balance of an issued invoice when the actor can add payments
+
+#### Scenario: Correcting, sending or deleting an issued invoice
+
+- **WHEN** staff save an edit to an issued invoice
+- **THEN** the service SHALL preserve the number and payments, record the revised commercial terms and clear its delivery receipt. Staff SHALL explicitly send the new revision.
+- **AND** a rendering or delivery failure SHALL leave the revision and receipt intact, and retries SHALL use the current revision's delivery token
+- **AND** authorized deletion after confirmation SHALL remove only the selected document and its dependent PDF or payments, release a deleted invoice's offer for future conversion, and preserve an invoice when its offer is deleted
+
+### Requirement: Offers workflow in Accounting
 
 Staff SHALL create, price and issue an offer for a Customers profile. The directory and customer section SHALL reuse one table with controlled search, status, paging and sort. The server SHALL enforce customer ownership, access and write versions.
 
@@ -1108,7 +1151,7 @@ Offer references SHALL display as `#of-N`, where `N` is the assigned number. The
 - **WHEN** staff open an offer detail screen
 - **THEN** the sender and recipient address blocks are visible only when printing the detail or viewing the issued PDF
 - **AND** the editor, printed detail and PDF address the recipient by company name, falling back to the contact name, followed by postal address lines only
-- **AND** issue captures both addresses and places the sender on the left, the recipient lower on the right and the host’s supplied logo above the sender on the first PDF page
+- **AND** the PDF places the issued sender on the left, the current recipient lower on the right and the host’s supplied logo above the sender on the first page
 
 #### Scenario: Offer actions
 
@@ -1137,12 +1180,12 @@ Offer references SHALL display as `#of-N`, where `N` is the assigned number. The
 - **WHEN** staff open the issued copy and the host provides PDF or delivery controls
 - **THEN** the detail places those controls in a PDF section within the same sidebar card as any other offer actions
 - **AND** while the host prepares the PDF, Preview, Download and any available Send control stay visible and disabled, with a spinner to the right of the PDF heading
-- **AND** when ready, Preview opens the issued PDF, Download saves that same file and Send uses authorized delivery when available
+- **AND** when ready, Preview opens the issued PDF, Download generates and saves a fresh PDF and Send uses authorized delivery when available
 
 #### Scenario: Issue and revise
 
 - **WHEN** staff issue a saved draft with priced lines
-- **THEN** the offer becomes pending with its current customer details and one frozen A4 PDF
+- **THEN** the offer becomes pending with a new issued revision
 - **AND** subsequent edits retain the offer number and preserve the issued copy until reissue
 - **AND** staff can accept or decline a pending offer, while reissue restores pending and clears its sent indicator
 
@@ -1150,7 +1193,7 @@ Offer references SHALL display as `#of-N`, where `N` is the assigned number. The
 
 - **WHEN** staff add a product, save the offer and later change the catalog price
 - **THEN** the offer keeps the copied terms and its per-line discounted net and rounded tax
-- **AND** authorized delivery sends the issued PDF to the captured recipient and records success only after transport acceptance
+- **AND** authorized delivery generates an attachment from the issued terms and current customer profile and sends it to that customer’s current email and records success only after transport acceptance
 - **AND** failed delivery remains retryable for that issuance
 - **AND** the offer detail shows a Sent badge beside Send in the PDF section only after delivery is recorded
 

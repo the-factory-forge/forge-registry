@@ -5,7 +5,7 @@ import type { CustomersLabels } from "@/components/plugins/customers/labels";
 import type { TableStatusFilterProps } from "@/components/table-status-filter";
 import type { TableSort, TableSortProps } from "@/components/utils/table-sort-state";
 
-export type CustomerSection = "about" | "projects" | "offers" | "sync";
+export type CustomerSection = "about" | "projects" | "accounting" | "sync";
 
 export interface CustomerFormValues {
   name: string;
@@ -74,15 +74,15 @@ export interface CustomerDetailPageProps extends CustomersAppearanceProps {
   customer: Customer;
   section?: CustomerSection;
   backHref: string;
-  sectionHrefs: Record<Exclude<CustomerSection, "sync" | "offers">, string> & {
+  sectionHrefs: Record<Exclude<CustomerSection, "sync" | "accounting">, string> & {
     sync?: string;
-    offers?: string;
+    accounting?: string;
   };
   onSave: (values: CustomerFormValues) => Promise<void>;
   onDelete?: (customerId: string) => Promise<void>;
   onSetVerified?: (customerId: string, verified: boolean) => Promise<void>;
   emailChangeDescription?: string;
-  offersContent?: ReactNode;
+  accountingContent?: ReactNode;
   projectsContent?: ReactNode;
   syncContent?: ReactNode;
 }

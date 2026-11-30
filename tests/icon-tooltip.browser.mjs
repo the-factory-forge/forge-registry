@@ -164,7 +164,7 @@ void test("Offers shows the Actions hint only when collapsed and keeps numbered 
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.goto(baseURL + "/en/offers/studio");
+  await page.goto(baseURL + "/en/accounting/offers/studio");
   const actions = page.getByRole("button", { name: "Actions", exact: true });
   assert.equal(await actions.getAttribute("aria-expanded"), "true");
   assert.equal(await actions.getAttribute("data-base-ui-tooltip-trigger"), null);

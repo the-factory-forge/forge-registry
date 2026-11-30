@@ -167,7 +167,7 @@ void test("sidebar choices survive re-entry and remain scoped to their plugin", 
   const actions = page.getByRole("button", { name: "Actions", exact: true });
   const history = page.getByRole("button", { name: "History", exact: true });
   const article = base + "/en/admin/blogs/b1000000-0000-4000-8000-000000000001";
-  const offer = base + "/en/offers/studio";
+  const offer = base + "/en/accounting/offers/studio";
   const expectOpen = (toggle, open) =>
     toggle.and(page.locator(`[aria-expanded="${open}"]`)).waitFor();
 

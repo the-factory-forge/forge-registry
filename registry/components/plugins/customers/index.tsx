@@ -474,7 +474,7 @@ function CustomerDetailPageContent(
         )}
       </header>
       <nav aria-label={labels.sections} className="flex overflow-x-auto border-b border-border">
-        {(["about", "projects", "offers", "sync"] as const).map((tab: CustomerSection) => {
+        {(["about", "projects", "accounting", "sync"] as const).map((tab: CustomerSection) => {
           const href = sectionHrefs[tab];
           if (!href) return null;
           return (
@@ -531,8 +531,8 @@ function CustomerDetailPageContent(
       ) : ready ? (
         section === "projects" ? (
           ready.projectsContent
-        ) : section === "offers" ? (
-          ready.offersContent
+        ) : section === "accounting" ? (
+          ready.accountingContent
         ) : (
           ready.syncContent
         )

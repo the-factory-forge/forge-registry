@@ -12,6 +12,13 @@ import {
 } from "react";
 
 import { Button } from "@/components/buttons";
+import {
+  newInvoiceInput,
+  invoiceInputSchema,
+  type Invoice,
+  type InvoiceInput,
+} from "@/components/plugins/accounting/invoices/model";
+import type { Offer, OfferInput } from "@/components/plugins/accounting/offers/model";
 import type { Customer } from "@/components/plugins/customers";
 import {
   DriveError,
@@ -19,12 +26,11 @@ import {
   type DriveBrowserView,
   type DriveSpace,
 } from "@/components/plugins/drive";
-import type { Offer, OfferInput } from "@/components/plugins/offers/model";
 import type { Project } from "@/components/plugins/projects";
 import { directoryAgentOperations } from "@/showroom/directory-agent-operations";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { createDriveMock } from "@/showroom/drive-mock";
-import { sampleOffers } from "@/showroom/offers-samples";
+import { sampleOffers, showroomOfferSender } from "@/showroom/offers-samples";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { ShowroomLink as Link, useShowroomParams } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
@@ -53,6 +59,92 @@ function usePreviewState() {
   const [offers, setOffers] = useState(() => sampleOffers(initialCustomers));
   const currentOffers = useRef(offers);
   const nextOfferNumber = useRef(Math.max(0, ...offers.map((o) => o.number)) + 1);
+  const [invoices, setInvoices] = useState<Invoice[]>(() => {
+    const content = {
+      ...newInvoiceInput("2026-11-11"),
+      title: "Website delivery",
+      lines: [
+        {
+          description: "Website delivery",
+          unit: "project",
+          quantityMilli: 1000,
+          priceMinor: 69000,
+          discountBps: 0,
+          taxBps: 810,
+        },
+      ],
+    };
+    return [
+      {
+        id: "delivery",
+        number: 1,
+        customerId: "acme",
+        currency: "CHF",
+        version: 1,
+        sourceOfferId: null,
+        content,
+        issued: {
+          ...showroomOfferSender,
+          content,
+          number: 1,
+          currency: "CHF",
+          locale: "en-CH",
+          issuedAt: "2026-11-11T10:00:00Z",
+          token: "delivery-issued",
+          recipient: initialCustomers[0],
+        },
+        payments: [{ id: "deposit", amountMinor: 20000, date: "2026-11-12" }],
+        sentAt: null,
+      },
+    ];
+  });
+  const currentInvoices = useRef(invoices);
+  const nextInvoiceNumber = useRef(2);
+  function replaceInvoices(next: Invoice[]) {
+    currentInvoices.current = next;
+    setInvoices(next);
+  }
+  function addInvoice(
+    customerId: string,
+    content: InvoiceInput,
+    currency = "CHF",
+    sourceOfferId: string | null = null,
+  ) {
+    const record: Invoice = {
+      id: crypto.randomUUID(),
+      number: nextInvoiceNumber.current++,
+      currency,
+      customerId,
+      sourceOfferId,
+      content: invoiceInputSchema.parse(content),
+      payments: [],
+      issued: null,
+      version: 1,
+      sentAt: null,
+    };
+    replaceInvoices([...currentInvoices.current, record]);
+    return record;
+  }
+  function convertOffer(id: string, today: string) {
+    const offer = currentOffers.current.find((o) => o.id === id);
+    if (!offer) throw new Error("NOT_FOUND");
+    return (
+      currentInvoices.current.find((i) => i.sourceOfferId === id) ??
+      addInvoice(offer.customerId, newInvoiceInput(today, offer), offer.currency, id)
+    );
+  }
+  function updateInvoice(
+    id: string,
+    version: number,
+    change: (invoice: Invoice) => Invoice | null,
+  ) {
+    const invoice = currentInvoices.current.find((i) => i.id === id);
+    if (!invoice || invoice.version !== version) throw new Error("CONFLICT");
+    const next = change(invoice);
+    replaceInvoices(
+      currentInvoices.current.flatMap((i) => (i.id === id ? (next ? [next] : []) : [i])),
+    );
+  }
   function replaceOffers(next: Offer[]) {
     currentOffers.current = next;
     setOffers(next);
@@ -61,6 +153,12 @@ function usePreviewState() {
     const current = currentOffers.current.find((o) => o.id === id);
     if (!current || current.version !== version) throw new Error("CONFLICT");
     const next = change(current);
+    if (!next)
+      replaceInvoices(
+        currentInvoices.current.map((i) =>
+          i.sourceOfferId === id ? { ...i, sourceOfferId: null } : i,
+        ),
+      );
     replaceOffers(currentOffers.current.flatMap((o) => (o.id === id ? (next ? [next] : []) : [o])));
   }
   function addOffer(id: string, customerId: string, draft: OfferInput) {
@@ -148,6 +246,10 @@ function usePreviewState() {
     if (failActions) throw new Error("Simulated host failure");
   }
   return {
+    invoices,
+    addInvoice,
+    convertOffer,
+    updateInvoice,
     offers,
     addOffer,
     updateOffer,
@@ -204,7 +306,7 @@ export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
   const path = useLocation({ select: (location) => location.pathname });
   const plugin = path.split("/")[2];
   const state = usePreviewState();
-  const { locale } = useShowroomParams();
+  const { locale, segments } = useShowroomParams();
   return (
     <PreviewContext.Provider value={state}>
       <PluginWebMcp
@@ -223,9 +325,27 @@ export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
             <Link href={`/${locale}/customers`} className="underline">
               Customer directory
             </Link>
-            <Link href={`/${locale}/offers`} className="underline">
-              Offers directory
-            </Link>
+            <div>
+              <h3 id="factory-preview-accounting-heading" className="font-semibold">
+                Accounting
+              </h3>
+              <ul
+                aria-labelledby="factory-preview-accounting-heading"
+                className="mt-2 grid gap-2 ps-4"
+              >
+                <li>
+                  <Link
+                    href={`/${locale}/accounting/offers`}
+                    aria-current={plugin === "accounting" && !segments.length ? "page" : undefined}
+                  >
+                    Offers
+                  </Link>
+                </li>
+                <li>
+                  <Link href={`/${locale}/accounting/invoices`}>Invoices</Link>
+                </li>
+              </ul>
+            </div>
             <Link href={`/${locale}/projects`} className="underline">
               Project directory
             </Link>

@@ -84,7 +84,7 @@ export function directoryAgentOperations(
         customer(id);
         if (
           state.projects.some((row) => row.ownerId === id) ||
-          state.offers.some((row) => row.customerId === id)
+          [...state.offers, ...state.invoices].some((row) => row.customerId === id)
         )
           throw new AgentsError("FORBIDDEN");
         state.setCustomers((rows) => rows.filter((row) => row.id !== id));

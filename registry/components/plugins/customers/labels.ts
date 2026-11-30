@@ -23,7 +23,7 @@ export const customerLabels = {
   sections: "Customer sections",
   about: "About",
   projects: "Projects",
-  offers: "Offers",
+  accounting: "Accounting",
   sync: "Sync",
   verification: (name: string) => `Email verification for ${name}`,
   verified: "Verified",
@@ -67,11 +67,11 @@ export const customerLabels = {
 
 export type CustomersLabels = Omit<
   typeof customerLabels,
-  "filterByStatus" | "allStatuses" | "close" | "offers"
+  "filterByStatus" | "allStatuses" | "close" | "accounting"
 > & {
   filterByStatus?: string;
   allStatuses?: string;
 
   close?: string;
-  offers?: string;
+  accounting?: string;
 };

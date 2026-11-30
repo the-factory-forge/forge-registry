@@ -10,9 +10,12 @@ import postgres from "postgres";
 import { createCustomersSchema } from "../../registry/components/plugins/customers/server/schema.ts";
 import { user } from "./auth.schema.fixture.ts";
 import { generatedMigration } from "./migrations.mjs";
-const { createOffersSchema, createOffersService } =
-  await import("../../registry/components/plugins/offers/server/index.ts");
-import { emptyOffer, emptyLine } from "../../registry/components/plugins/offers/model.ts";
+const { createOffersSchema, createOffersService, backfillOfferDraftTotals } =
+  await import("../../registry/components/plugins/accounting/server/index.ts");
+import {
+  emptyOffer,
+  emptyLine,
+} from "../../registry/components/plugins/accounting/offers/model.ts";
 await test("Offers retain issued terms, restrict customer access and make delivery retryable", async (t) => {
   const ns = "offers_" + randomUUID().replaceAll("-", "");
   const url = "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
@@ -34,6 +37,7 @@ await test("Offers retain issued terms, restrict customer access and make delive
     await db.insert(customers).values({ id, city: "Old address" });
   }
   const sent = [];
+  let renders = 0;
   let reject = true;
   const service = createOffersService({
     db,
@@ -45,10 +49,13 @@ await test("Offers retain issued terms, restrict customer access and make delive
     issuer: "Studio",
     issuerAddress: "8 Market Street\n1200 Geneva",
     authorize: async (ctx, action, owner) => ctx === "all" || action === "list" || ctx === owner,
-    renderPdf: async (i) => Buffer.from(i.recipient.city + " " + i.content.title),
+    renderPdf: async (i) => {
+      renders++;
+      return Buffer.from(i.recipient.city + " " + i.content.title);
+    },
     sendEmail: async (i, pdf) => {
       if (reject) throw Error("delivery failed");
-      sent.push([i.token, pdf.toString()]);
+      sent.push([i.token, i.recipient.email, pdf.toString()]);
     },
   });
   const staff = service.client("all"),
@@ -60,6 +67,9 @@ await test("Offers retain issued terms, restrict customer access and make delive
   };
   const a = await staff.create("a", input),
     b = await staff.create("b", input);
+  await db.update(schema.offers).set({ gross: 12 }).where(eq(schema.offers.id, a.id));
+  await db.transaction((tx) => backfillOfferDraftTotals(tx, schema));
+  assert.equal((await staff.get(a.id)).gross, 10);
   assert.notEqual(a.number, b.number);
   for (const search of [String(a.number), `#${a.number}`, `#of-${a.number}`]) {
     assert.deepEqual(
@@ -85,18 +95,28 @@ await test("Offers retain issued terms, restrict customer access and make delive
   const edited = await staff.save(a.id, decided.version, { ...input, title: "Revised" });
   assert.equal(edited.status, "accepted");
   assert.equal(edited.issued.content.title, "Draft");
-  assert.equal((await staff.document(a.id)).bytes.toString(), "Issue address Draft");
+  await assert.rejects(limited.document(a.id), /FORBIDDEN/);
+  await assert.rejects(staff.document(b.id), /NOT_ISSUED/);
+  assert.equal(renders, 0);
+  await db
+    .insert(schema.documents)
+    .values({ offerId: a.id, pdf: Buffer.from("archived").toString("base64") });
+  assert.equal((await staff.document(a.id)).bytes.toString(), "New address Draft");
+  await db.update(customers).set({ city: "Delivery address" }).where(eq(customers.id, "a"));
+  await db.update(user).set({ email: "orders@example.test" }).where(eq(user.id, "a"));
   await assert.rejects(staff.send(a.id, issued.issued.token), /delivery failed/);
   assert.equal((await staff.get(a.id)).sentAt, null);
   reject = false;
   await Promise.all([staff.send(a.id, issued.issued.token), staff.send(a.id, issued.issued.token)]);
-  assert.equal(sent.length, 1);
+  assert.deepEqual(sent, [[issued.issued.token, "orders@example.test", "Delivery address Draft"]]);
+  assert.equal(renders, 3);
   assert.ok((await staff.get(a.id)).sentAt);
   const renewed = await staff.issue(a.id, edited.version);
   assert.equal(renewed.number, a.number);
   assert.equal(renewed.status, "pending");
   assert.equal(renewed.sentAt, null);
-  assert.equal(renewed.issued.recipient.city, "New address");
-  assert.equal((await staff.document(a.id)).bytes.toString(), "New address Revised");
+  assert.equal(renewed.issued.recipient.city, "Delivery address");
+  assert.equal(renders, 3);
+  assert.equal((await staff.document(a.id)).bytes.toString(), "Delivery address Revised");
   await assert.rejects(staff.send(a.id, issued.issued.token), /CONFLICT/);
 });
