@@ -1249,7 +1249,7 @@
       "type": "registry:block",
       "title": "Offers",
       "description": "Customer offers, priced lines, issuance and staff decisions.",
-      "dependencies": ["lucide-react", "zod@4.6.7"],
+      "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7"],
       "registryDependencies": [
         "@forge/table-status-filter",
         "@forge/data-table",
@@ -1363,7 +1363,7 @@
       "title": "Offers–Products",
       "description": "Copy catalog descriptions and prices into offer lines.",
       "dependencies": [],
-      "registryDependencies": ["@forge/offers", "@forge/products", "@forge/native-select"],
+      "registryDependencies": ["@forge/offers", "@forge/products", "@forge/buttons"],
       "files": [
         {
           "path": "registry/components/connectors/offers-products/index.tsx",

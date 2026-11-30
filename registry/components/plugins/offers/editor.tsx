@@ -1,5 +1,7 @@
 "use client";
-import { ArrowUpIcon, ArrowDownIcon, Trash2Icon, PlusIcon } from "lucide-react";
+import { Dialog } from "@base-ui/react/dialog";
+import { Popover } from "@base-ui/react/popover";
+import { ArrowUpIcon, ArrowDownIcon, Trash2Icon, PlusIcon, XIcon } from "lucide-react";
 import { useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
@@ -203,14 +205,132 @@ export function OfferLinePosition({
   );
 }
 
+type OfferLineLabels = OfferLabels & Partial<Pick<typeof offerEditorLabels, "cancel">>;
+
+function OfferLineAdd({
+  labels,
+  disabled,
+  onAddLine,
+  productPicker,
+  focusNewLine,
+}: {
+  labels: OfferLineLabels;
+  disabled?: boolean;
+  onAddLine: (line?: OfferLine) => void;
+  productPicker?: OfferEditorProps["renderProductPicker"];
+  focusNewLine: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [showProducts, setShowProducts] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const skipReturnFocus = useRef(false);
+  const plus = <PlusIcon aria-hidden="true" />;
+  if (!productPicker) {
+    return (
+      <IconButton label={labels.add} disabled={disabled} onClick={() => onAddLine()}>
+        {plus}
+      </IconButton>
+    );
+  }
+
+  return (
+    <>
+      <Popover.Root
+        open={open && !disabled}
+        onOpenChange={(next) => {
+          if (next) skipReturnFocus.current = false;
+          setOpen(next);
+        }}
+      >
+        <Popover.Trigger
+          ref={trigger}
+          render={
+            <IconButton
+              label={labels.add}
+              className="aria-expanded:bg-primary aria-expanded:text-primary-foreground"
+            />
+          }
+          disabled={disabled}
+        >
+          {plus}
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner align="end" sideOffset={4} className="z-50">
+            <Popover.Popup
+              aria-label={labels.add}
+              className="grid max-w-[min(20rem,calc(100vw-2rem))] min-w-32 rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg print:hidden"
+              finalFocus={() => !skipReturnFocus.current}
+            >
+              <Button
+                variant="secondary"
+                className="justify-start hover:bg-accent hover:text-accent-foreground"
+                onClick={() => {
+                  skipReturnFocus.current = focusNewLine;
+                  setOpen(false);
+                  onAddLine();
+                }}
+              >
+                {labels.entry ?? offerLabels.entry}
+              </Button>
+              <Button
+                variant="secondary"
+                className="justify-start hover:bg-accent hover:text-accent-foreground"
+                onClick={() => {
+                  skipReturnFocus.current = true;
+                  setOpen(false);
+                  setShowProducts(true);
+                }}
+              >
+                {labels.product ?? offerLabels.product}
+              </Button>
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+      <Dialog.Root open={showProducts} onOpenChange={setShowProducts}>
+        <Dialog.Portal>
+          <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30 print:hidden" />
+          <Dialog.Popup
+            finalFocus={trigger}
+            className="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xl print:hidden"
+          >
+            <Dialog.Title className="flex min-h-10 items-center pe-12 text-lg font-semibold md:min-h-8">
+              {labels.selectProduct}
+            </Dialog.Title>
+            <fieldset disabled={disabled} className="min-w-0">
+              {productPicker((line) => {
+                if (disabled) return;
+                setShowProducts(false);
+                onAddLine(line);
+              })}
+            </fieldset>
+            <Dialog.Close
+              render={
+                <IconButton
+                  variant="secondary"
+                  label={labels.cancel ?? offerEditorLabels.cancel}
+                  className="absolute end-5 top-5"
+                />
+              }
+            >
+              <XIcon aria-hidden="true" />
+            </Dialog.Close>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </>
+  );
+}
+
 export function OfferLineTable<T extends { key: string }>(
   props: {
-    labels: OfferLabels;
+    labels: OfferLineLabels;
     totals?: ReturnType<typeof offerTotals>;
     money: (amount: number) => string;
     lineActions?: boolean;
     inlineEditing?: boolean;
-    onAddLine?: () => void;
+    onAddLine?: (line?: OfferLine) => void;
+    productPicker?: OfferEditorProps["renderProductPicker"];
     addLineDisabled?: boolean;
   } & (
     | { rows: readonly T[]; children: (line: T, index: number) => ReactNode }
@@ -224,6 +344,7 @@ export function OfferLineTable<T extends { key: string }>(
     lineActions = false,
     inlineEditing = false,
     onAddLine,
+    productPicker,
     addLineDisabled,
   } = props;
   return (
@@ -290,9 +411,13 @@ export function OfferLineTable<T extends { key: string }>(
               >
                 <span className="sr-only">{l.actions}</span>
                 {onAddLine && (
-                  <IconButton label={l.add} disabled={addLineDisabled} onClick={onAddLine}>
-                    <PlusIcon aria-hidden="true" />
-                  </IconButton>
+                  <OfferLineAdd
+                    labels={l}
+                    disabled={addLineDisabled}
+                    onAddLine={onAddLine}
+                    productPicker={productPicker}
+                    focusNewLine={inlineEditing}
+                  />
                 )}
               </th>
             ),
@@ -412,9 +537,9 @@ export function OfferEditor({
     { field: "discountBps", label: l.discount, step: 0.01, min: 0, max: 100 },
     { field: "taxBps", label: l.tax, step: 0.01, min: 0, max: 100 },
   ] as const;
-  function add(line: OfferLine) {
+  function add(line = emptyLine()) {
     const next = editLine(line, digits, crypto.randomUUID());
-    setLines((old) => [...old, next]);
+    setLines((old) => (old.length < 200 ? [...old, next] : old));
   }
   function change(key: string, field: string, value: string) {
     setLines((old) => old.map((line) => (line.key === key ? { ...line, [field]: value } : line)));
@@ -502,8 +627,9 @@ export function OfferEditor({
               labels={l}
               money={money}
               lineActions
-              onAddLine={() => add(emptyLine())}
-              addLineDisabled={lines.length >= 200}
+              onAddLine={add}
+              productPicker={renderProductPicker}
+              addLineDisabled={pending || lines.length >= 200}
               totals={validAmounts.every(Boolean) ? offerTotals(parsed) : undefined}
             >
               {(line, i) => (
@@ -580,7 +706,6 @@ export function OfferEditor({
                 </tr>
               )}
             </OfferLineTable>
-            {lines.length < 200 && renderProductPicker?.(add)}
           </section>
           {(["terms", "notes"] as const).map((f) => (
             <label key={f} className="block text-sm font-medium">

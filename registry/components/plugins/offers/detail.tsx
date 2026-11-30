@@ -497,7 +497,8 @@ function OfferDetailContent({
             totals={totals}
             lineActions={canEdit}
             inlineEditing={canEdit}
-            onAddLine={canEdit ? () => add(emptyLine(), true) : undefined}
+            onAddLine={canEdit ? (line) => add(line ?? emptyLine(), !line) : undefined}
+            productPicker={renderProductPicker}
             addLineDisabled={!editable || values.lines.length >= 200}
           >
             {(line, i) => (
@@ -556,16 +557,6 @@ function OfferDetailContent({
               </tr>
             )}
           </OfferLineTable>
-          {canEdit && renderProductPicker && values.lines.length < 200 && (
-            <details className="text-sm print:hidden">
-              <summary className="w-fit cursor-pointer rounded-sm focus-visible:ring-2 focus-visible:ring-ring">
-                {l.selectProduct}
-              </summary>
-              <fieldset disabled={!editable} className="mt-2">
-                {renderProductPicker(add)}
-              </fieldset>
-            </details>
-          )}
           {(values.terms || canEdit) && (
             <section className={cn("text-sm", !values.terms && "print:hidden")}>
               {values.terms && <h2 className="font-semibold">{l.terms}</h2>}

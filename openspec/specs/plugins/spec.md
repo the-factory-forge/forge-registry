@@ -1126,6 +1126,8 @@ Offer references SHALL display as `#of-N`, where `N` is the assigned number. The
 - **THEN** its title, dates, line fields, notes and terms keep their document presentation until activated for editing
 - **AND** hover and keyboard focus reveal the edit and calendar icons and the line remove control, with controls also reachable by touch
 - **AND** staff can add a line from the plus button beyond Net, remove lines or reorder them by dragging the position number or pressing Up/Down on the focused number
+- **AND** the creation and detail line tables offer Entry and Product from the plus button when a product picker is connected, and add a blank line directly otherwise
+- **AND** Product opens a modal listing catalog products as direct choices with truncated descriptions when space is limited, where selecting one adds a line and closes the modal, and dismissing the modal leaves the draft intact
 - **AND** row hover or keyboard focus reveals separate Up and Down buttons that move the line one position, with the same buttons available on touch devices
 - **AND** local changes update the calculated amounts and reveal Cancel and Save draft. Cancel discards those changes and saving checks the version captured at the first change
 - **AND** the Actions card omits the Edit link and requires confirmation for authorized offer deletion

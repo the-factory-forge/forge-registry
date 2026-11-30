@@ -36,6 +36,8 @@ export const offerLabels = {
   discount: "Discount (%)",
   tax: "Tax (%)",
   add: "Add line",
+  entry: "Entry",
+  product: "Product",
   remove: "Remove line",
   up: "Move line up",
   down: "Move line down",
@@ -68,9 +70,11 @@ export const offerLabels = {
 };
 export type OfferLabels = Omit<
   typeof offerLabels,
-  "position" | "preparingPdf" | "filterByStatus"
+  "position" | "preparingPdf" | "entry" | "product" | "filterByStatus"
 > & {
-  filterByStatus?: string;
   position?: string;
+  filterByStatus?: string;
+  entry?: string;
+  product?: string;
   preparingPdf?: string;
 };

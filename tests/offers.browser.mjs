@@ -57,9 +57,25 @@ await test("Offers share the customer directory, preserve URL filters and issue 
       (await page.getByRole("combobox", { name: "Customer", exact: true }).boundingBox()).y,
   );
   await page.getByLabel("Title", { exact: true }).fill("Sample order");
-  await page
-    .getByRole("combobox", { name: "Add product" })
-    .selectOption({ label: "Linen notebook" });
+  const addLine = page.getByRole("button", { name: "Add line", exact: true });
+  await addLine.press("Enter");
+  await page.getByRole("button", { name: "Product", exact: true }).press("Enter");
+  const productDialog = page.getByRole("dialog", { name: "Add product", exact: true });
+  const notebook = productDialog.getByRole("button", { name: /^Linen notebook\b/ });
+  await notebook.and(page.locator(":focus")).waitFor();
+  await productDialog.getByRole("button", { name: /^Maple ruler\b/ }).waitFor();
+  const description = notebook.getByText("A clothbound notebook with unlined pages.", {
+    exact: true,
+  });
+  assert.ok(
+    await description.evaluate(
+      (element) =>
+        getComputedStyle(element).textOverflow === "ellipsis" &&
+        element.scrollWidth > element.clientWidth,
+    ),
+  );
+  await notebook.press("Enter");
+  await productDialog.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "Save draft" }).click();
   const actions = page.getByRole("complementary", { name: "Actions", exact: true });
   const pdfHeading = actions.getByRole("heading", { name: "PDF", exact: true });
@@ -156,6 +172,7 @@ await test("Contenteditable offer fields keep column widths stable across viewpo
     assert.deepEqual(await columnWidths(), before);
 
     await table.getByRole("button", { name: "Add line", exact: true }).click();
+    await page.getByRole("button", { name: "Entry", exact: true }).click();
     const description = table.getByRole("textbox", { name: "Description 4", exact: true });
     assert.equal(await description.getAttribute("contenteditable"), "plaintext-only");
     assert.equal(await description.getAttribute("aria-multiline"), "true");
@@ -362,7 +379,41 @@ await test("Offer lines can be reordered by pointer and keyboard and removed fro
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await date.waitFor();
   assert.equal(await page.getByRole("button", { name: "Save draft", exact: true }).count(), 0);
-  await table.getByRole("button", { name: "Add line", exact: true }).click();
+  const addLine = table.getByRole("button", { name: "Add line", exact: true });
+  const productDialog = page.getByRole("dialog", { name: "Add product", exact: true });
+  const notebook = productDialog.getByRole("button", { name: /^Linen notebook\b/ });
+  assert.equal(await notebook.count(), 0);
+  await addLine.press("Enter");
+  await page.getByRole("button", { name: "Entry", exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  await addLine.and(page.locator(":focus")).waitFor();
+
+  await addLine.click();
+  await page.getByRole("button", { name: "Product", exact: true }).click();
+  await productDialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await productDialog.waitFor({ state: "hidden" });
+  await addLine.and(page.locator(":focus")).waitFor();
+  assert.equal(await rows.count(), 3);
+
+  await addLine.press("Enter");
+  await page.getByRole("button", { name: "Product", exact: true }).press("Enter");
+  await notebook.and(page.locator(":focus")).waitFor();
+  await page.keyboard.press("Escape");
+  await productDialog.waitFor({ state: "hidden" });
+  await addLine.and(page.locator(":focus")).waitFor();
+
+  await addLine.click();
+  await page.getByRole("button", { name: "Product", exact: true }).click();
+  await notebook.click();
+  await rows
+    .last()
+    .getByRole("button", { name: /Description 4: Linen notebook/ })
+    .waitFor();
+  await productDialog.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
+  await addLine.click();
+  await page.getByRole("button", { name: "Entry", exact: true }).click();
   const description = rows.last().getByRole("textbox", { name: "Description 4", exact: true });
   assert.ok(await description.evaluate((input) => input === document.activeElement));
   await description.fill("Temporary line");
