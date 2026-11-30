@@ -56,6 +56,8 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
     actions: "Actions",
     draft: "Brouillon",
     published: "Publié",
+    filterByStatus: "Filtrer par statut",
+    allStatuses: "Tous les statuts",
     publicationStatus: "État de publication",
     changed: "Modifications non publiées",
     missing: "Non traduit",

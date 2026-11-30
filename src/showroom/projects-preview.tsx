@@ -15,25 +15,32 @@ import {
   type ProjectStatus,
 } from "@/components/plugins/projects";
 import { PROJECT_SORT_FIELDS } from "@/components/plugins/projects/types";
+import { projectStatuses } from "@/components/plugins/projects/utils";
 import { EmbeddedDrivePreview } from "@/showroom/drive-preview";
 import { previewAssignees, usePluginsPreview } from "@/showroom/plugins-preview";
-import { useShowroomTableSort } from "@/showroom/routing";
+import {
+  useShowroomTablePage,
+  useShowroomTableSort,
+  useShowroomTableStatus,
+} from "@/showroom/routing";
 import { ShowroomLink as Link, useShowroomParams } from "@/showroom/routing";
 
 const embeddedProjectFields = PROJECT_SORT_FIELDS.filter((field) => field !== "owner");
 function useProjectList(customerId?: string) {
+  const statusFilter = useShowroomTableStatus("projects", projectStatuses);
   const order = useShowroomTableSort(
     "projects",
     customerId ? embeddedProjectFields : PROJECT_SORT_FIELDS,
   );
   const state = usePluginsPreview();
   const { locale } = useShowroomParams();
-  const [search, setSearch] = useState("");
+  const { search, setSearch } = useShowroomTablePage("projects");
   const query = search.trim().toLowerCase();
   const base = `/${locale}/projects`;
   const context = customerId ? `?customerId=${encodeURIComponent(customerId)}` : "";
   return {
     ...order,
+    ...statusFilter,
     projects: state.projects.filter((project) =>
       [
         project.name,

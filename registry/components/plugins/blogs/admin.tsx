@@ -24,6 +24,8 @@ import { useHistoryPublication } from "@/components/plugins/blogs/history";
 import { blogsLabels } from "@/components/plugins/blogs/labels";
 import {
   BLOG_SORT_FIELDS,
+  blogStatuses,
+  type BlogStatus,
   blogDefaultSort,
   type BlogSortField,
 } from "@/components/plugins/blogs/types";
@@ -65,6 +67,11 @@ import {
   useTableSelection,
 } from "@/components/table-selection";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
+import {
+  TableStatusFilter,
+  useTableStatusFilter,
+  type TableStatusFilterProps,
+} from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import {
@@ -83,7 +90,8 @@ export {
   type BlogEditPageLoadingProps,
 } from "@/components/plugins/blogs/editor";
 
-export interface BlogsPageProps extends BlogsAppearanceProps, TableSortProps<BlogSortField> {
+export interface BlogsPageProps
+  extends BlogsAppearanceProps, TableSortProps<BlogSortField>, TableStatusFilterProps<BlogStatus> {
   data: BlogPage<BlogListItem>;
   search: string;
   onSearchChange: (value: string) => void;
@@ -125,8 +133,15 @@ function BlogsPageContent({
   linkComponent: BlogLink = Link,
   formatDate = (iso) => new Date(iso).toISOString().slice(0, 10),
   className,
+  statusFilter: controlledStatus,
+  onStatusFilterChange,
   ...sortProps
 }: BlogsPageProps) {
+  const statusFilter = useTableStatusFilter({
+    statusFilter: controlledStatus,
+    onStatusFilterChange,
+  });
+  const { status } = statusFilter;
   useLoadingActivity(!!loading);
   const tableId = `factory-blog-table-${useId()}`;
   const labels = { ...blogsLabels, ...overrides };
@@ -187,14 +202,19 @@ function BlogsPageContent({
   const articleCapabilities = (post: BlogListItem) =>
     capabilitiesForArticle?.(post) ?? capabilities;
   const showDelete = !!onDelete && (capabilities.delete || !!capabilitiesForArticle);
+  const matchingItems = status
+    ? data.items.filter((post) =>
+        post.translations.some((translation) => translation.status === status),
+      )
+    : data.items;
   const orderedItems =
-    complete && !sortProps.onSortChange ? sortBlogItems(data.items, order.value) : data.items;
+    complete && !sortProps.onSortChange ? sortBlogItems(matchingItems, order.value) : matchingItems;
   const selectable = showDelete
-    ? data.items.filter((post) => articleCapabilities(post).delete)
+    ? matchingItems.filter((post) => articleCapabilities(post).delete)
     : [];
   const selection = useTableSelection(
     selectable,
-    JSON.stringify([search, suppliedData.page, order.value]),
+    JSON.stringify([search, status, suppliedData.page, order.value]),
   );
   const selectionDisabled =
     loading ||
@@ -259,6 +279,16 @@ function BlogsPageContent({
               onValueChange={onSearchChange}
               label={labels.search}
               clearLabel={labels.clearSearch}
+            />
+            <TableStatusFilter
+              {...statusFilter}
+              label={labels.filterByStatus}
+              allLabel={labels.allStatuses}
+              options={blogStatuses.map((value) => ({
+                value,
+                label: labels[value],
+                className: blogStatusClass[value],
+              }))}
             />
             {capabilities.manageCategories && (
               <BlogLink href={categoriesHref} className={outlineButtonClass}>
@@ -329,7 +359,7 @@ function BlogsPageContent({
             ]}
             caption={
               loading &&
-              data.items.length > 0 && (
+              matchingItems.length > 0 && (
                 <caption className="sr-only">
                   <output>{labels.loading}</output>
                 </caption>
@@ -338,7 +368,7 @@ function BlogsPageContent({
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             beforeRows={
-              ((error && !loading) || data.items.length === 0) && (
+              ((error && !loading) || matchingItems.length === 0) && (
                 <tr>
                   <td colSpan={7 + (showDelete ? 1 : 0)} className={cn(tableCellClass, "py-8")}>
                     <div className="flex flex-wrap items-center gap-2">
@@ -364,7 +394,8 @@ function BlogsPageContent({
               return (
                 <tr
                   hidden={
-                    selection.isDeleting(post.id) || !data.items.some((row) => row.id === post.id)
+                    selection.isDeleting(post.id) ||
+                    !matchingItems.some((row) => row.id === post.id)
                   }
                   className={tableRowClass}
                 >
@@ -481,6 +512,7 @@ function BlogsPageContent({
         </div>
         <Pagination
           {...data}
+          total={complete && status ? matchingItems.length : data.total}
           onPageChange={onPageChange}
           labels={labels}
           disabled={selectionDisabled}

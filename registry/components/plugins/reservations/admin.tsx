@@ -49,6 +49,7 @@ import {
   Field,
   DatePicker,
   Status,
+  reservationStatusClass,
   formatDateTime,
   ErrorNotice,
   Modal,
@@ -57,6 +58,7 @@ import {
 } from "@/components/plugins/reservations/ui";
 import { ReservationYearView } from "@/components/plugins/reservations/year";
 import { TablePagination } from "@/components/table-pagination";
+import { TableStatusFilter } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
 
@@ -289,6 +291,21 @@ export function ReservationsCalendar({
           <IconButton label={labels.refresh} onClick={refresh}>
             <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
           </IconButton>
+          {config.value && (
+            <TableStatusFilter
+              status={status}
+              onChange={(status) => changeFilters({ ...filters, status })}
+              label={labels.filterByStatus}
+              allLabel={labels.allStatuses}
+              options={(["pending", "confirmed", "rejected", "cancelled"] as const).map(
+                (value) => ({
+                  value,
+                  label: labels[value],
+                  className: reservationStatusClass[value],
+                }),
+              )}
+            />
+          )}
           {settingsHref && (
             <HostLink className={buttonClass} href={settingsHref}>
               <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
@@ -312,7 +329,7 @@ export function ReservationsCalendar({
       <ErrorNotice error={config.error ?? data.error ?? action.error} labels={labels} />
       {config.value && (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field label={labels.resource}>
               <NativeSelect
                 className={fieldClass}
@@ -341,25 +358,6 @@ export function ReservationsCalendar({
                 {config.value.services.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-            <Field label={labels.status}>
-              <NativeSelect
-                className={fieldClass}
-                value={status ?? ""}
-                onChange={(e) =>
-                  changeFilters({
-                    ...filters,
-                    status: e.target.value ? (e.target.value as ReservationStatus) : undefined,
-                  })
-                }
-              >
-                <option value="">{labels.all}</option>
-                {(["pending", "confirmed", "rejected", "cancelled"] as const).map((s) => (
-                  <option key={s} value={s}>
-                    {labels[s]}
                   </option>
                 ))}
               </NativeSelect>

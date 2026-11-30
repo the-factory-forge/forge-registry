@@ -22,8 +22,11 @@ export const securityLabels = {
   loadingKeys: "Loading keys…",
   keysError: "Could not load your keys. Please try again.",
   retry: "Try again",
+  noMatchingKeys: "No keys match this status.",
   noKeys: "No agent keys yet. Create a key when you connect an integration.",
   name: "Name",
+  filterByStatus: "Filter by status",
+  allStatuses: "All statuses",
   status: "Status",
   created: "Created",
   lastUsed: "Last used",
@@ -84,4 +87,12 @@ export const securityLabels = {
   signingOut: "Signing out…",
   revokeError: "Could not sign out this session. Refresh and try again.",
 };
-export type SecurityLabels = Omit<typeof securityLabels, "close"> & { close?: string };
+export type SecurityLabels = Omit<
+  typeof securityLabels,
+  "filterByStatus" | "allStatuses" | "noMatchingKeys" | "close"
+> & {
+  filterByStatus?: string;
+  allStatuses?: string;
+  noMatchingKeys?: string;
+  close?: string;
+};

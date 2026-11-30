@@ -124,6 +124,9 @@ export interface BlogArticle {
   createdAt: string;
   updatedAt: string;
 }
+export const blogStatuses = ["draft", "published", "changed"] as const;
+export type BlogStatus = (typeof blogStatuses)[number];
+
 export interface BlogListItem {
   id: string;
   author?: BlogEditor;
@@ -131,7 +134,7 @@ export interface BlogListItem {
   categoryNames?: string[];
   editor: BlogEditor;
   updatedAt: string;
-  translations: { locale: string; slug: string; status: "draft" | "published" | "changed" }[];
+  translations: { locale: string; slug: string; status: BlogStatus }[];
 }
 export interface BlogPost extends BlogPublication {
   id: string;
@@ -162,12 +165,13 @@ export type BlogSortField = (typeof BLOG_SORT_FIELDS)[number];
 export const blogDefaultSort = { field: "updatedAt", direction: "desc" } as const;
 export interface BlogQuery {
   sort?: TableSort<BlogSortField>;
+  status?: BlogStatus;
   search?: string;
   page?: number;
   pageSize?: number;
   locale: string;
 }
-export interface BlogPublicQuery extends Omit<BlogQuery, "sort"> {
+export interface BlogPublicQuery extends Omit<BlogQuery, "sort" | "status"> {
   categoryId?: string;
 }
 export interface BlogPublicPage extends BlogPage<Omit<BlogPost, "markdown">> {

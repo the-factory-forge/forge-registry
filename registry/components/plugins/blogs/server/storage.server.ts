@@ -81,6 +81,7 @@ import type {
 } from "@/components/plugins/blogs/types";
 import {
   articleListItem,
+  blogTranslationStatus,
   sortBlogItems,
   assertBlog,
   BlogsError,
@@ -1122,7 +1123,14 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
         .orderBy(desc(articles.updatedAt), articles.id);
       const allowed: BlogArticle[] = [];
       for (const { document } of records)
-        if (await options.authorize(context, "read", document.id)) allowed.push(document);
+        if (
+          (!input.status ||
+            Object.keys(document.translations).some(
+              (locale) => blogTranslationStatus(document, locale) === input.status,
+            )) &&
+          (await options.authorize(context, "read", document.id))
+        )
+          allowed.push(document);
       const categories = await allCategories(db);
       const pageStart = (page - 1) * pageSize;
       let items: BlogListItem[];

@@ -49,6 +49,8 @@ export const productsLabels = {
   value: "Value",
   addCharacteristic: "Add characteristic",
   removeCharacteristic: "Remove characteristic",
+  filterByStatus: "Filter by status",
+  allStatuses: "All statuses",
   status: "Status",
   publicationStatus: "Publication status",
   published: "Published",

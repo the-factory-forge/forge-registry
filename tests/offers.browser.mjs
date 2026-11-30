@@ -22,13 +22,17 @@ await test("Offers share the customer directory, preserve URL filters and issue 
   await table.getByRole("button", { name: "Number" }).focus();
   await page.keyboard.press("Enter");
   await page.waitForURL(/offersSort=/);
-  const filter = page.getByRole("combobox", { name: "Status", exact: true });
-  await filter.selectOption("pending");
+  const filter = page.getByRole("button", { name: /^Filter by status/ });
+  const chooseStatus = async (name) => {
+    await filter.click();
+    await page.getByRole("menuitemradio", { name, exact: true }).click();
+  };
+  await chooseStatus("Pending");
   await page.waitForURL(/status=pending/);
   await page.reload();
-  assert.equal(await filter.inputValue(), "pending");
+  await page.getByRole("button", { name: "Filter by status: Pending", exact: true }).waitFor();
   assert.equal(await table.getByText("Printed materials").count(), 0);
-  await filter.selectOption("draft");
+  await chooseStatus("Draft");
   await page.waitForURL(/status=draft/);
   await page.goBack();
   await table.getByText("Studio website").waitFor();

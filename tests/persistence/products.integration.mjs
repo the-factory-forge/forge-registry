@@ -159,6 +159,17 @@ await test("Products PostgreSQL publishing lifecycle, bounded public reads, comp
     saved.id,
   );
   assert.equal((await staff.get(privateRow.id)).published, false);
+  const privatePage = await staff.list({
+    status: "private",
+    search: "product",
+    pageSize: 1,
+  });
+  assert.deepEqual(
+    privatePage.items.map((row) => row.id),
+    [privateRow.id],
+  );
+  assert.equal(privatePage.nextCursor, null);
+  await rejects(staff.list({ status: "unknown" }), "INVALID");
   const catalogSearch = await service.publicList({
     search: "  BRIco  ",
     locale: "fr",

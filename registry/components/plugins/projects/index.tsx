@@ -26,8 +26,13 @@ import type {
   ProjectsListProps,
   ProjectsPageProps,
 } from "@/components/plugins/projects/types";
-import { ProjectAvatar, ProjectStatusBadge } from "@/components/plugins/projects/ui";
+import {
+  ProjectAvatar,
+  ProjectStatusBadge,
+  projectStatusClass,
+} from "@/components/plugins/projects/ui";
 import { projectFormValues } from "@/components/plugins/projects/utils";
+import { projectStatuses } from "@/components/plugins/projects/utils";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { TableSearch } from "@/components/table-search";
 import {
@@ -36,6 +41,7 @@ import {
   useTableSelection,
 } from "@/components/table-selection";
 import { TableSortHeader, useTableSort } from "@/components/table-sort";
+import { TableStatusFilter, useTableStatusFilter } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import {
@@ -83,8 +89,15 @@ function ProjectsListContent({
   labels: overrides,
   linkComponent: ProjectLink = Link,
   className,
+  statusFilter: controlledStatus,
+  onStatusFilterChange,
   ...sortProps
 }: ProjectsListProps) {
+  const statusFilter = useTableStatusFilter({
+    statusFilter: controlledStatus,
+    onStatusFilterChange,
+  });
+  const { status } = statusFilter;
   useLoadingActivity(!!loading);
   const labels = useMemo(() => ({ ...projectLabels, ...overrides }), [overrides]);
   const description = customerId === undefined ? labels.description : labels.customerDescription;
@@ -104,14 +117,16 @@ function ProjectsListContent({
   const root = useRef<HTMLElement>(null);
   const visibleProjects = useMemo(
     () =>
-      customerId === undefined
-        ? projects
-        : projects.filter((project) => project.ownerId === customerId),
-    [projects, customerId],
+      projects.filter(
+        (project) =>
+          (customerId === undefined || project.ownerId === customerId) &&
+          (!status || project.status === status),
+      ),
+    [projects, customerId, status],
   );
   const deletion = useRecordDeletion({
     items: visibleProjects,
-    scope: JSON.stringify([customerId, search]),
+    scope: JSON.stringify([customerId, search, status]),
     getName: (project) => project.name,
     onDelete,
     label: labels.deleteProject,
@@ -120,7 +135,7 @@ function ProjectsListContent({
     returnFocus: root,
   });
   const selectable = onDelete ? deletion.items : [];
-  const selection = useTableSelection(selectable, `${customerId ?? ""}:${search ?? ""}`);
+  const selection = useTableSelection(selectable, JSON.stringify([customerId, search, status]));
   const selectionDisabled =
     loading || !!loadError || optimistic.pending || deletion.pending || selection.pending;
   const owners = useMemo(
@@ -177,6 +192,16 @@ function ProjectsListContent({
             label={labels.search}
             placeholder={labels.searchPlaceholder}
             clearLabel={labels.clearSearch}
+          />
+          <TableStatusFilter
+            {...statusFilter}
+            label={labels.filterByStatus}
+            allLabel={labels.allStatuses}
+            options={projectStatuses.map((value) => ({
+              value,
+              label: labels[value],
+              className: projectStatusClass[value],
+            }))}
           />
           {createHref && (
             <ProjectLink href={createHref} className={primaryButtonClass}>

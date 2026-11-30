@@ -123,6 +123,8 @@ const french: ReservationLabels = {
   saved: "Enregistré.",
   saving: "Enregistrement…",
   all: "Tous",
+  filterByStatus: "Filtrer par statut",
+  allStatuses: "Tous les statuts",
   status: "Statut",
   createAction: "Créer",
   newBooking: "Nouvelle réservation",

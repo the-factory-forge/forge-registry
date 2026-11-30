@@ -16,6 +16,8 @@ export const projectLabels = {
   details: "Details",
   drive: "Drive",
   name: "Name",
+  filterByStatus: "Filter by status",
+  allStatuses: "All statuses",
   status: "Status",
   changeStatus: (name: string) => `Change status of ${name}`,
   projectDescription: "Description",
@@ -50,4 +52,11 @@ export const projectLabels = {
   deleted: "Project deleted.",
 };
 
-export type ProjectsLabels = Omit<typeof projectLabels, "close"> & { close?: string };
+export type ProjectsLabels = Omit<
+  typeof projectLabels,
+  "filterByStatus" | "allStatuses" | "close"
+> & {
+  filterByStatus?: string;
+  allStatuses?: string;
+  close?: string;
+};

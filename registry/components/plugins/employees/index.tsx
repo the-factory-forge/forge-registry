@@ -16,6 +16,7 @@ import { EmployeeCreateDialog } from "@/components/plugins/employees/employee-cr
 import { EmployeeDeleteDialog } from "@/components/plugins/employees/employee-delete-dialog";
 import {
   EMPLOYEE_SORT_FIELDS,
+  type EmployeeStatus,
   employeeDefaultSort,
   sortEmployees,
   type EmployeeSort,
@@ -44,6 +45,11 @@ import {
   TableSelectionCheckbox,
   useTableSelection,
 } from "@/components/table-selection";
+import {
+  TableStatusFilter,
+  useTableStatusFilter,
+  type TableStatusFilterProps,
+} from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import {
   tableActionHeaderClass,
@@ -65,7 +71,10 @@ export type {
 } from "@/components/plugins/employees/schema";
 export type { EmployeeLabels } from "@/components/plugins/employees/labels";
 export interface EmployeesPageProps
-  extends EmployeeActionCallbacks, TableSortProps<EmployeeSort["field"]> {
+  extends
+    EmployeeActionCallbacks,
+    TableSortProps<EmployeeSort["field"]>,
+    TableStatusFilterProps<EmployeeStatus> {
   employees: readonly Employee[];
   /** For server pagination, filter the full directory before supplying this page. */
   search?: string;
@@ -103,8 +112,15 @@ function EmployeesPageContent({
   onSendVerification,
   labels: overrides,
   className,
+  statusFilter: controlledStatus,
+  onStatusFilterChange,
   ...sortProps
 }: EmployeesPageProps) {
+  const statusFilter = useTableStatusFilter({
+    statusFilter: controlledStatus,
+    onStatusFilterChange,
+  });
+  const { status } = statusFilter;
   useLoadingActivity(loading);
   const [localSearch, setLocalSearch] = useState("");
   const search = controlledSearch ?? localSearch;
@@ -122,13 +138,19 @@ function EmployeesPageContent({
         }
       : undefined,
   );
-  const scope = JSON.stringify([currentUserId, currentUserRole, offset, search, order.value]);
+  const scope = JSON.stringify([
+    currentUserId,
+    currentUserRole,
+    offset,
+    search,
+    status,
+    order.value,
+  ]);
   const optimistic = useOptimisticAction(suppliedEmployees, scope);
   const employees = optimistic.value;
-  const visibleTotal = Math.max(0, total + employees.length - suppliedEmployees.length);
   const labels = { ...employeeLabels, ...overrides };
   // ponytail: fallback searches supplied rows; use onSearchChange for server pagination.
-  const filteredEmployees = onSearchChange
+  const searchedEmployees = onSearchChange
     ? employees
     : employees.filter((employee) =>
         matchesTableSearch(
@@ -140,6 +162,13 @@ function EmployeesPageContent({
           employee.emailVerified ? labels.verified : labels.unverified,
         ),
       );
+  const filteredEmployees = status
+    ? searchedEmployees.filter((employee) => Boolean(employee.banned) === (status === "disabled"))
+    : searchedEmployees;
+  const visibleTotal =
+    complete && status
+      ? filteredEmployees.length
+      : Math.max(0, total + employees.length - suppliedEmployees.length);
   const orderedEmployees =
     complete && !sortProps.onSortChange
       ? sortEmployees(filteredEmployees, order.value)
@@ -169,6 +198,23 @@ function EmployeesPageContent({
               if (onSearchChange && offset) onOffsetChange(0);
               onSearchChange?.(value);
             }}
+          />
+          <TableStatusFilter
+            {...statusFilter}
+            label={labels.filterByStatus}
+            allLabel={labels.allStatuses}
+            options={[
+              {
+                value: "active",
+                label: labels.active,
+                className: "bg-status-success text-status-success-foreground",
+              },
+              {
+                value: "disabled",
+                label: labels.disabled,
+                className: "bg-status-canceled text-status-canceled-foreground",
+              },
+            ]}
           />
           <EmployeeCreateDialog
             currentUserRole={currentUserRole}
@@ -274,7 +320,11 @@ function EmployeesPageContent({
                       </p>
                     ) : (
                       <output className="text-muted-foreground">
-                        {loading ? labels.loading : search.trim() ? labels.noMatches : labels.empty}
+                        {loading
+                          ? labels.loading
+                          : search.trim() || status
+                            ? labels.noMatches
+                            : labels.empty}
                       </output>
                     )}
                   </td>

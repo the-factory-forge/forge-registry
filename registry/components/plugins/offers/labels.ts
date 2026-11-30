@@ -12,6 +12,7 @@ export const offerLabels = {
   title: "Title",
   number: "Number",
   status: "Status",
+  filterByStatus: "Filter by status",
   all: "All statuses",
   draft: "Draft",
   pending: "Pending",
@@ -65,7 +66,11 @@ export const offerLabels = {
   sender: "Sender",
   recipientHeading: "To",
 };
-export type OfferLabels = Omit<typeof offerLabels, "position" | "preparingPdf"> & {
+export type OfferLabels = Omit<
+  typeof offerLabels,
+  "position" | "preparingPdf" | "filterByStatus"
+> & {
+  filterByStatus?: string;
   position?: string;
   preparingPdf?: string;
 };

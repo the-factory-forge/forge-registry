@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { projectStatusSchema, projectInputSchema } from "@/components/plugins/projects/inputs";
 import type { ProjectsSchema } from "@/components/plugins/projects/server/schema";
+import type { ProjectStatus } from "@/components/plugins/projects/types";
 import {
   containsPattern,
   directoryQuerySchema,
@@ -12,6 +13,7 @@ import {
   type PluginDatabase,
 } from "@/components/utils/database";
 
+const projectQuery = directoryQuerySchema.extend({ status: projectStatusSchema.optional() });
 const idSchema = z.string().min(1).max(250);
 export { projectStatusSchema, projectInputSchema } from "@/components/plugins/projects/inputs";
 export type ProjectsAction = "read" | "create" | "edit" | "delete";
@@ -84,10 +86,10 @@ export function createProjectsService<Context>({
       });
     }
     return {
-      list: (ownerId: string, input: DirectoryQuery = {}) =>
+      list: (ownerId: string, input: DirectoryQuery & { status?: ProjectStatus } = {}) =>
         guard(async () => {
           await permit(context, "read", ownerId);
-          const { search, pageSize, cursor } = directoryQuerySchema.parse(input);
+          const { search, pageSize, cursor, status } = projectQuery.parse(input);
           const pattern = containsPattern(search);
           const rows = await db
             .select()
@@ -95,6 +97,7 @@ export function createProjectsService<Context>({
             .where(
               and(
                 eq(projects.ownerId, ownerId),
+                status ? eq(projects.status, status) : undefined,
                 or(ilike(projects.name, pattern), ilike(projects.description, pattern)),
               ),
             )

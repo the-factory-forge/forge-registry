@@ -14,11 +14,16 @@ export const createEmployeeSchema = z.object({
 export const EMPLOYEE_SORT_FIELDS = ["name", "email", "role", "status", "website"] as const;
 export type EmployeeSort = TableSort<(typeof EMPLOYEE_SORT_FIELDS)[number]>;
 export const employeeDefaultSort = { field: "name", direction: "asc" } as const;
+export const employeeStatuses = ["active", "disabled"] as const;
+export type EmployeeStatus = (typeof employeeStatuses)[number];
 export const listEmployeesSchema = z.object({
   sort: z
     .object({ field: z.enum(EMPLOYEE_SORT_FIELDS), direction: z.enum(["asc", "desc"]) })
     .optional(),
   offset: z.number().int().nonnegative().default(0),
+});
+export const employeeDirectoryQuery = listEmployeesSchema.extend({
+  status: z.enum(employeeStatuses).optional(),
 });
 
 export const setEmployeeBanSchema = z.object({

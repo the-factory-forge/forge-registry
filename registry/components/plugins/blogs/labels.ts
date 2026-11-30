@@ -40,6 +40,8 @@ export const blogsLabels = {
   actions: "Actions",
   draft: "Draft",
   published: "Published",
+  filterByStatus: "Filter by status",
+  allStatuses: "All statuses",
   publicationStatus: "Publication status",
   changed: "Unpublished changes",
   missing: "Not translated",
@@ -184,8 +186,17 @@ export const blogsLabels = {
 };
 export type BlogsLabels = Omit<
   typeof blogsLabels,
-  "clearCategory" | "close" | "createAction" | "loadingStatus" | "photo"
+  | "filterByStatus"
+  | "allStatuses"
+  | "clearCategory"
+  | "close"
+  | "createAction"
+  | "loadingStatus"
+  | "photo"
 > & {
+  filterByStatus?: string;
+  allStatuses?: string;
+
   loadingStatus?: string;
   photo?: string;
   clearCategory?: string;

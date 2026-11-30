@@ -14,6 +14,7 @@ import { AgentsError } from "@/components/plugins/agents/types";
 import { EmployeesPage, type Employee } from "@/components/plugins/employees";
 import {
   EMPLOYEE_SORT_FIELDS,
+  employeeStatuses,
   sortEmployees,
   EMPLOYEE_PAGE_SIZE,
   createEmployeeSchema,
@@ -23,7 +24,11 @@ import {
 import { matchesTableSearch } from "@/components/table-search";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
-import { useShowroomTableSort, useShowroomTablePage } from "@/showroom/routing";
+import {
+  useShowroomTableSort,
+  useShowroomTablePage,
+  useShowroomTableStatus,
+} from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 export function EmployeesPreview() {
@@ -58,11 +63,15 @@ export function EmployeesPreview() {
   const [fail, setFail] = useState(false);
   const [failDelivery, setFailDelivery] = useState(false);
   const [role, setRole] = useState("admin");
+  const statusFilter = useShowroomTableStatus("employees", employeeStatuses);
   const order = useShowroomTableSort("employees", EMPLOYEE_SORT_FIELDS);
   const { page, setPage, search, setSearch } = useShowroomTablePage("employees");
   const offset = (page - 1) * EMPLOYEE_PAGE_SIZE;
-  const filteredEmployees = employees.filter((employee) =>
-    matchesTableSearch(search, employee.name, employee.email, employee.role),
+  const filteredEmployees = employees.filter(
+    (employee) =>
+      (!statusFilter.statusFilter ||
+        Boolean(employee.banned) === (statusFilter.statusFilter === "disabled")) &&
+      matchesTableSearch(search, employee.name, employee.email, employee.role),
   );
   async function beforeAction() {
     await new Promise((resolve) => setTimeout(resolve, 400));
@@ -296,6 +305,7 @@ export function EmployeesPreview() {
         )}
         <EmployeesPage
           {...order}
+          {...statusFilter}
           onUploadPhoto={onUploadPhoto}
           deletion={deletion}
           employees={

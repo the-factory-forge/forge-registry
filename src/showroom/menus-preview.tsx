@@ -54,7 +54,11 @@ import { useShowroomDriveOrder } from "@/showroom/drive-preview";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
-import { useShowroomTableSort } from "@/showroom/routing";
+import {
+  useShowroomTablePage,
+  useShowroomTableSort,
+  useShowroomTableStatus,
+} from "@/showroom/routing";
 import {
   ShowroomLink as Link,
   useShowroomParams,
@@ -842,6 +846,12 @@ function FlatPublicPreview() {
 
 export function MenuAdminPreview() {
   const driveOrder = useShowroomDriveOrder();
+  const visibility = useShowroomTableStatus("menuVisibility", ["visible", "hidden"] as const);
+  const availability = useShowroomTableStatus("menuAvailability", [
+    "available",
+    "sold-out",
+  ] as const);
+  const { search, setSearch } = useShowroomTablePage("menuItems");
   const order = useShowroomTableSort("menuItems", MENU_SORT_FIELDS);
   const mock = useMock();
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
@@ -1174,6 +1184,27 @@ export function MenuAdminPreview() {
   return (
     <MenuItemsPage
       {...order}
+      search={search}
+      onSearchChange={setSearch}
+      visibilityFilter={visibility.statusFilter}
+      onVisibilityFilterChange={visibility.onStatusFilterChange}
+      availabilityFilter={availability.statusFilter}
+      onAvailabilityFilterChange={availability.onStatusFilterChange}
+      labels={
+        locale === "fr"
+          ? {
+              filterByVisibility: "Filtrer par visibilité",
+              allVisibilities: "Toutes les visibilités",
+              hidden: "Masqué",
+              filterByAvailability: "Filtrer par disponibilité",
+              allAvailabilities: "Toutes les disponibilités",
+              available: "Disponible",
+              visible: "Visible sur le menu",
+              unavailable: "Épuisé",
+            }
+          : undefined
+      }
+
       client={listClient}
       baseLocale={baseLocale}
       newHref={`${base}/new`}

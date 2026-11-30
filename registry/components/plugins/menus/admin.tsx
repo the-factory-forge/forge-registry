@@ -40,6 +40,7 @@ import {
   useTableSelection,
 } from "@/components/table-selection";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
+import { TableStatusFilter, useTableStatusFilter } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import {
@@ -62,6 +63,12 @@ export const MENU_SORT_FIELDS = ["name", "category", "visible", "unavailable", "
 type MenuSortField = (typeof MENU_SORT_FIELDS)[number];
 export const menuDefaultSort = { field: "position", direction: "asc" } as const;
 export interface MenuItemsPageProps extends TableSortProps<MenuSortField> {
+  search?: string;
+  onSearchChange?: (search: string) => void;
+  visibilityFilter?: "visible" | "hidden";
+  onVisibilityFilterChange?: (value: "visible" | "hidden" | undefined) => void;
+  availabilityFilter?: "available" | "sold-out";
+  onAvailabilityFilterChange?: (value: "available" | "sold-out" | undefined) => void;
   /** Keep stable while editing; replacing the client starts a fresh item list. */
   client: MenusClient;
   baseLocale: string;
@@ -84,10 +91,26 @@ function MenuItemsPageContent({
   linkComponent: HostLink = Link,
   labels: overrides,
   className,
+  search: controlledSearch,
+  onSearchChange,
+  visibilityFilter,
+  onVisibilityFilterChange,
+  availabilityFilter,
+  onAvailabilityFilterChange,
   ...sortProps
 }: MenuItemsPageProps) {
   const labels = { ...menusLabels, ...overrides };
-  const [search, setSearch] = useState("");
+  const [localSearch, setLocalSearch] = useState("");
+  const search = controlledSearch ?? localSearch;
+  const visibility = useTableStatusFilter({
+    statusFilter: visibilityFilter,
+    onStatusFilterChange: onVisibilityFilterChange,
+  });
+  const availability = useTableStatusFilter({
+    statusFilter: availabilityFilter,
+    onStatusFilterChange: onAvailabilityFilterChange,
+  });
+  const filtering = !!search.trim() || !!visibility.status || !!availability.status;
   const order = useTableSort<MenuSortField>(sortProps, menuDefaultSort, undefined, {
     owner: "menus",
     key: "items",
@@ -180,14 +203,17 @@ function MenuItemsPageContent({
     id === null ? labels.unassignedCategory : categoryNames.get(id);
   const draggedItem = data?.items.find((item) => item.id === dragPreview?.id);
   const matches =
-    data?.items.filter((item) =>
-      matchesTableSearch(
-        search,
-        item.translations[baseLocale]?.name,
-        categoryName(item.categoryId),
-        item.visible ? labels.yes : labels.no,
-        item.soldOut ? labels.yes : labels.no,
-      ),
+    data?.items.filter(
+      (item) =>
+        (!visibility.status || item.visible === (visibility.status === "visible")) &&
+        (!availability.status || item.soldOut === (availability.status === "sold-out")) &&
+        matchesTableSearch(
+          search,
+          item.translations[baseLocale]?.name,
+          categoryName(item.categoryId),
+          item.visible ? labels.yes : labels.no,
+          item.soldOut ? labels.yes : labels.no,
+        ),
     ) ?? [];
   const positions = new Map(data?.items.map((item, index) => [item.id, index + 1]));
   const filteredItems = sortTableRows(
@@ -211,9 +237,12 @@ function MenuItemsPageContent({
     baseLocale,
   );
   const selectable = filteredItems;
-  const selection = useTableSelection(selectable, JSON.stringify([items.scope, search]));
+  const selection = useTableSelection(
+    selectable,
+    JSON.stringify([items.scope, search, visibility.status, availability.status]),
+  );
   const selectionDisabled = loading || error || reordering || items.pending || selection.pending;
-  const reorderDisabled = selectionDisabled || !!search.trim() || !manualOrder;
+  const reorderDisabled = selectionDisabled || filtering || !manualOrder;
   return (
     <section className={cn(page, className)}>
       <div className={tablePanelClass}>
@@ -222,9 +251,43 @@ function MenuItemsPageContent({
           <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
             <TableSearch
               value={search}
-              onValueChange={setSearch}
+              onValueChange={onSearchChange ?? setLocalSearch}
               label={labels.search}
               clearLabel={labels.clearSearch}
+            />
+            <TableStatusFilter
+              {...visibility}
+              label={labels.filterByVisibility ?? "Filter by visibility"}
+              allLabel={labels.allVisibilities ?? "All visibility states"}
+              options={[
+                {
+                  value: "visible",
+                  label: labels.visible,
+                  className: "bg-status-success text-status-success-foreground",
+                },
+                {
+                  value: "hidden",
+                  label: labels.hidden ?? "Hidden",
+                  className: "bg-status-not-started text-status-not-started-foreground",
+                },
+              ]}
+            />
+            <TableStatusFilter
+              {...availability}
+              label={labels.filterByAvailability ?? "Filter by availability"}
+              allLabel={labels.allAvailabilities ?? "All availability states"}
+              options={[
+                {
+                  value: "available",
+                  label: labels.available ?? "Available",
+                  className: "bg-status-success text-status-success-foreground",
+                },
+                {
+                  value: "sold-out",
+                  label: labels.unavailable,
+                  className: "bg-status-pending text-status-pending-foreground",
+                },
+              ]}
             />
             <HostLink href={taxonomyHref} className={outlineButton}>
               <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
@@ -244,7 +307,7 @@ function MenuItemsPageContent({
         </header>
         {client.reorder && (
           <p id={reorderHelpId} className="mt-3 text-sm text-muted-foreground">
-            {search.trim()
+            {filtering
               ? labels.reorderSearchHelp
               : manualOrder
                 ? labels.reorderHelp
@@ -326,7 +389,7 @@ function MenuItemsPageContent({
                         <output className="text-muted-foreground">
                           {loading
                             ? labels.loading
-                            : search.trim()
+                            : filtering
                               ? labels.noMatches
                               : labels.emptyItems}
                         </output>

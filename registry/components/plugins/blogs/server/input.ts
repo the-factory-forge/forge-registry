@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { blogStatuses } from "@/components/plugins/blogs/types";
 import { BLOG_SORT_FIELDS } from "@/components/plugins/blogs/types";
 import { BlogsError } from "@/components/plugins/blogs/utils";
 import { publicIdPattern, publicSlugPattern } from "@/components/utils/public-identifier";
@@ -30,6 +31,7 @@ const query = z.object({
 });
 export const blogInputs = {
   query: query.extend({
+    status: z.enum(blogStatuses).optional(),
     sort: z
       .object({ field: z.enum(BLOG_SORT_FIELDS), direction: z.enum(["asc", "desc"]) })
       .optional(),

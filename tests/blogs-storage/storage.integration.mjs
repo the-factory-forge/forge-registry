@@ -315,6 +315,18 @@ await test("private blog persistence, publication boundaries, retries, and recov
     "CONFLICT",
   );
   article = await client.publish(input(article));
+  const publishedPage = await client.list({ locale: "en", status: "published", pageSize: 1 });
+  assert.deepEqual(
+    publishedPage.items.map((row) => row.id),
+    [article.id],
+  );
+  assert.equal(publishedPage.total, 1);
+  const draftPage = await client.list({ locale: "en", status: "draft", pageSize: 1 });
+  assert.deepEqual(
+    draftPage.items.map((row) => row.id),
+    [second.id],
+  );
+  await rejected(client.list({ locale: "en", status: "unknown" }), "INVALID");
   const published = await storage.getPublished("en", "first-post");
   assert.equal(published.title, "Published title");
   assert.equal(published.markdown, draft.content.markdown);

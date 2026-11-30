@@ -6,7 +6,6 @@ import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
 import { useLoadingActivity } from "@/components/loading-indicator";
-import { NativeSelect } from "@/components/native-select";
 import { StatusBadge } from "@/components/plugins/customers/ui";
 import { offerLabels, type OfferLabels } from "@/components/plugins/offers/labels";
 import {
@@ -21,6 +20,7 @@ import {
 import { TablePagination, type TablePaginationProps } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
+import { TableStatusFilter } from "@/components/table-status-filter";
 import { primaryClass, iconButtonClass } from "@/components/utils/table-controls";
 import {
   tableActionCellClass,
@@ -31,19 +31,20 @@ import {
   tableRowClass,
   tableHeaderClass,
 } from "@/components/utils/table-styles";
+const offerStatusClass = {
+  draft: "bg-muted text-muted-foreground",
+  pending: "bg-status-pending text-status-pending-foreground",
+  accepted: "bg-status-success text-status-success-foreground",
+  declined: "bg-status-canceled text-status-canceled-foreground",
+};
+
 export function OfferBadge({ status, labels }: { status: OfferStatus; labels: OfferLabels }) {
-  const tones = {
-    draft: "bg-muted text-muted-foreground",
-    pending: "bg-status-pending text-status-pending-foreground",
-    accepted: "bg-status-success text-status-success-foreground",
-    declined: "bg-status-canceled text-status-canceled-foreground",
-  };
   return (
     <StatusBadge
       value={status}
       options={offerStatuses.map((value) => ({ value, label: labels[value] }))}
       label={labels.status}
-      className={tones[status]}
+      className={offerStatusClass[status]}
       successMessage=""
       errorMessage=""
     />
@@ -92,23 +93,17 @@ export function OffersList(props: OffersListProps) {
         <h2 className="text-2xl font-semibold">{l.offers}</h2>
         <div className="flex flex-wrap items-center gap-2">
           <TableSearch value={props.search} onValueChange={props.onSearchChange} label={l.search} />
-          <div>
-            <NativeSelect
-              className="h-10 rounded-lg border border-input bg-background px-2 text-sm"
-              aria-label={l.status}
-              value={props.status ?? ""}
-              onChange={(e) =>
-                props.onStatusChange(offerStatuses.find((s) => s === e.target.value))
-              }
-            >
-              <option value="">{l.all}</option>
-              {offerStatuses.map((s) => (
-                <option key={s} value={s}>
-                  {l[s]}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
+          <TableStatusFilter
+            status={props.status}
+            onChange={props.onStatusChange}
+            label={l.filterByStatus}
+            allLabel={l.all}
+            options={offerStatuses.map((value) => ({
+              value,
+              label: l[value],
+              className: offerStatusClass[value],
+            }))}
+          />
           {props.createHref && (
             <A href={props.createHref} className={primaryClass}>
               <PlusIcon />

@@ -1,4 +1,4 @@
-import { eq, ilike, or } from "drizzle-orm";
+import { and, eq, ilike, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { customerInputSchema } from "@/components/plugins/customers/inputs";
@@ -6,7 +6,11 @@ import type {
   CustomerUserTable,
   CustomersSchema,
 } from "@/components/plugins/customers/server/schema";
-import type { Customer } from "@/components/plugins/customers/types";
+import {
+  customerStatuses,
+  type Customer,
+  type CustomerStatus,
+} from "@/components/plugins/customers/types";
 import {
   containsPattern,
   directoryQuerySchema,
@@ -16,6 +20,7 @@ import {
   type PluginDatabase,
 } from "@/components/utils/database";
 
+const customerQuery = directoryQuerySchema.extend({ status: z.enum(customerStatuses).optional() });
 const idSchema = z.string().min(1).max(250);
 export { customerInputSchema } from "@/components/plugins/customers/inputs";
 export type CustomersAction = "read" | "create" | "edit" | "delete" | "verify" | "invite";
@@ -120,20 +125,23 @@ export function createCustomersService<Context>(options: CustomersServiceOptions
   }
   function client(context: Context) {
     return {
-      list: (input: DirectoryQuery = {}) =>
+      list: (input: DirectoryQuery & { status?: CustomerStatus } = {}) =>
         guard(async () => {
           await permit(context, "read");
-          const { search, pageSize, cursor } = directoryQuerySchema.parse(input);
+          const { search, pageSize, cursor, status } = customerQuery.parse(input);
           const pattern = containsPattern(search);
           const rows = await db
             .select(selection)
             .from(customers)
             .innerJoin(users, eq(users.id, customers.id))
             .where(
-              or(
-                ilike(users.name, pattern),
-                ilike(users.email, pattern),
-                ilike(customers.companyName, pattern),
+              and(
+                or(
+                  ilike(users.name, pattern),
+                  ilike(users.email, pattern),
+                  ilike(customers.companyName, pattern),
+                ),
+                status ? eq(users.emailVerified, status === "verified") : undefined,
               ),
             )
             .orderBy(users.name, users.id)

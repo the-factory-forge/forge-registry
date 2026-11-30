@@ -91,6 +91,8 @@ export const reservationLabels = {
   saved: "Saved.",
   saving: "Saving…",
   all: "All",
+  filterByStatus: "Filter by status",
+  allStatuses: "All statuses",
   status: "Status",
   createAction: "Create",
   newBooking: "New reservation",
@@ -144,8 +146,11 @@ export const reservationLabels = {
 };
 export type ReservationLabels = Omit<
   typeof reservationLabels,
-  "createAction" | "closure" | "hoursInterval"
+  "filterByStatus" | "allStatuses" | "createAction" | "closure" | "hoursInterval"
 > & {
+  filterByStatus?: string;
+  allStatuses?: string;
+
   createAction?: string;
   closure?: string;
   hoursInterval?: string;

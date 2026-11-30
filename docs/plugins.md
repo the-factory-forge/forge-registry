@@ -275,6 +275,23 @@ and `forge:intranet-sidebar:desktop:navigation` applies across intranet routes.
 Content sidebar panels remember both explicit choices, including a choice matching the initial default. For other view preferences, save a value only when the user chooses a non-default. Returning those preferences to the default removes their key. These choices are shared by visits in the same browser profile
 and origin. URL filters, record edits and modal workflows retain their existing owners.
 
+## Table status filters
+
+The toolbar funnel selects one status or clears it with **All statuses**. The
+menu uses the same labels and colors as the table. Selection and bulk actions
+apply to the matching rows. A blog post matches when any of its translations has
+the chosen status. Menu items have independent visibility and availability filters.
+Clear both filters and search before reordering to keep the complete item order visible.
+
+Bind `statusFilter` and `onStatusFilterChange` to validated route state for
+Products, Blogs, Employees, Customers, Projects and Agent keys. Menu items expose
+`visibilityFilter` and `availabilityFilter` with their respective change callbacks.
+Supports, Offers and Reservations retain their existing filter props.
+Omit the default parameter, preserve other route state, and reset the current page
+or cursor on a new selection. For paginated hosts, pass the selected value as
+`status` to the list service so it filters before pagination. Without a host
+callback, the affected tables filter the rows they receive.
+
 ## Table sorting
 
 Use `DataTable` from `@forge/data-table` for plugin directories. Pass the current

@@ -33,6 +33,13 @@ export function ProjectAvatar({
   );
 }
 
+export const projectStatusClass = {
+  production: "bg-status-success text-status-success-foreground",
+  "under-construction": "bg-status-pending text-status-pending-foreground",
+  prospect: "bg-status-info text-status-info-foreground",
+  requested: "bg-status-not-started text-status-not-started-foreground",
+} satisfies Record<ProjectStatus, string>;
+
 export function ProjectStatusBadge({
   status,
   name,
@@ -51,15 +58,7 @@ export function ProjectStatusBadge({
       value={status}
       label={labels.changeStatus(name)}
       options={projectStatuses.map((value) => ({ value, label: labels[value] }))}
-      className={
-        status === "production"
-          ? "bg-status-success text-status-success-foreground"
-          : status === "under-construction"
-            ? "bg-status-pending text-status-pending-foreground"
-            : status === "prospect"
-              ? "bg-status-info text-status-info-foreground"
-              : "bg-status-not-started text-status-not-started-foreground"
-      }
+      className={projectStatusClass[status]}
       onChange={onChange}
       disabled={disabled}
       errorMessage={labels.actionError}

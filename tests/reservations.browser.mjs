@@ -5,6 +5,11 @@ import { actionToast } from "./action-toast-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
 import { openPreviewControls, switchPreviewLanguage } from "./showroom-helpers.mjs";
 
+async function chooseStatus(page, name) {
+  await page.getByRole("button", { name: /^Filter by status/ }).click();
+  await page.getByRole("menuitemradio", { name, exact: true }).click();
+}
+
 await suite("Reservations browser", async () => {
   const baseURL = process.env.TEST_BASE_URL ?? "http://localhost:3215";
   let browser;
@@ -97,7 +102,7 @@ await suite("Reservations browser", async () => {
     await list.getByText(/Guest 01 ·/).waitFor();
     await page.goForward();
     await list.getByText(/Guest 25 ·/).waitFor();
-    await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("pending");
+    await chooseStatus(page, "Awaiting approval");
     await page.waitForURL(
       (url) =>
         url.searchParams.get("status") === "pending" && !url.searchParams.has("reservationPage"),
@@ -313,7 +318,6 @@ await suite("Reservations browser", async () => {
     );
     const resource = page.getByRole("combobox", { name: "Practitioner or resource", exact: true });
     const service = page.getByRole("combobox", { name: "Service", exact: true });
-    const status = page.getByRole("combobox", { name: "Status", exact: true });
     const resourceId = "10000000-0000-4000-8000-000000000001";
     const serviceId = "20000000-0000-4000-8000-000000000001";
     const selected = page.getByText(/Jamie Taylor ·/).first();
@@ -322,15 +326,17 @@ await suite("Reservations browser", async () => {
     await page.waitForURL((url) => url.searchParams.get("resourceId") === resourceId);
     await service.selectOption(serviceId);
     await page.waitForURL((url) => url.searchParams.get("serviceId") === serviceId);
-    await status.selectOption("pending");
+    await chooseStatus(page, "Awaiting approval");
     await page.waitForURL((url) => url.searchParams.get("status") === "pending");
     await selected.waitFor({ state: "hidden" });
-    await status.selectOption("confirmed");
+    await chooseStatus(page, "Confirmed");
     await page.waitForURL((url) => url.searchParams.get("status") === "confirmed");
     await selected.waitFor();
     await page.goBack();
     await page.waitForURL((url) => url.searchParams.get("status") === "pending");
-    assert.equal(await status.inputValue(), "pending");
+    await page
+      .getByRole("button", { name: "Filter by status: Awaiting approval", exact: true })
+      .waitFor();
     await selected.waitFor({ state: "hidden" });
     await page.goForward();
     await page.waitForURL((url) => url.searchParams.get("status") === "confirmed");
@@ -339,19 +345,20 @@ await suite("Reservations browser", async () => {
     await selected.waitFor();
     assert.equal(await resource.inputValue(), resourceId);
     assert.equal(await service.inputValue(), serviceId);
-    assert.equal(await status.inputValue(), "confirmed");
+    await page.getByRole("button", { name: "Filter by status: Confirmed", exact: true }).waitFor();
     for (const [control, key] of [
       [resource, "resourceId"],
       [service, "serviceId"],
-      [status, "status"],
     ]) {
       await control.selectOption("");
       await page.waitForURL((url) => !url.searchParams.has(key));
     }
+    await chooseStatus(page, "All statuses");
+    await page.waitForURL((url) => !url.searchParams.has("status"));
     assert.equal(new URL(page.url()).search, "?category=Plugin&ref=calendar");
     assert.equal(new URL(page.url()).hash, "#factory-preview");
     await page.goto(baseURL + "/en/admin/reservations?status=confirmed");
-    await status.selectOption("");
+    await chooseStatus(page, "All statuses");
     await page.waitForURL((url) => url.search === "");
   });
 
@@ -364,10 +371,11 @@ await suite("Reservations browser", async () => {
       .getByText(/Jamie Taylor ·/)
       .first()
       .waitFor();
-    for (const name of ["Practitioner or resource", "Service", "Status"]) {
+    for (const name of ["Practitioner or resource", "Service"]) {
       assert.equal(await page.getByRole("combobox", { name, exact: true }).inputValue(), "");
     }
-    await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("confirmed");
+    await page.getByRole("button", { name: "Filter by status", exact: true }).waitFor();
+    await chooseStatus(page, "Confirmed");
     await page.waitForURL((url) => url.search === "?status=confirmed");
   });
 
@@ -781,10 +789,9 @@ await suite("Reservations browser", async () => {
     await page.waitForURL((url) => url.pathname === "/en/admin/reservations");
     const event = page.getByText(/Staff Guest ·/).first();
     await event.waitFor();
-    const status = page.getByRole("combobox", { name: "Status", exact: true });
-    await status.selectOption("confirmed");
+    await chooseStatus(page, "Confirmed");
     await event.waitFor({ state: "hidden" });
-    await status.selectOption("pending");
+    await chooseStatus(page, "Awaiting approval");
     await event.click();
     await dialog.getByRole("button", { name: "Reschedule", exact: true }).click();
     await dialog.getByRole("button", { name: /^(?:13:00|01:00.*PM)$/ }).click();
@@ -795,7 +802,7 @@ await suite("Reservations browser", async () => {
     await dialog.getByRole("button", { name: "Reject", exact: true }).click();
     await dialog.waitFor({ state: "hidden" });
     await event.waitFor({ state: "hidden" });
-    await status.selectOption("rejected");
+    await chooseStatus(page, "Rejected");
     await event.waitFor();
   });
 
@@ -823,11 +830,10 @@ await suite("Reservations browser", async () => {
     assert.match(await booked.getAttribute("aria-label"), /Reservations: 0$/);
     await resource.selectOption("");
     await table.waitFor();
-    const status = page.getByRole("combobox", { name: "Status", exact: true });
-    await status.selectOption("pending");
+    await chooseStatus(page, "Awaiting approval");
     await table.waitFor();
     assert.match(await booked.getAttribute("aria-label"), /Reservations: 0$/);
-    await status.selectOption("");
+    await chooseStatus(page, "All statuses");
     await table.waitFor();
     await booked.focus();
     // The booked day can be the first day of the rolling year.

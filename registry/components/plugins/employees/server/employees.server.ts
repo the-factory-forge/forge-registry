@@ -2,10 +2,12 @@ import {
   createEmployeeSchema,
   employeeIdSchema,
   EMPLOYEE_PAGE_SIZE,
+  employeeDefaultSort,
+  type EmployeeStatus,
   isEmployeeAdmin,
   sortEmployees,
   type EmployeeSort,
-  listEmployeesSchema,
+  employeeDirectoryQuery,
   setEmployeeBanSchema,
   updateEmployeeSchema,
   type Employee,
@@ -83,7 +85,7 @@ export function createEmployeeService({
     if (directory && (!(await directory.contains(actorId)) || !(await directory.contains(id))))
       throw new Error("Employee access required.");
   }
-  async function listEmployees(offset: number, sort?: EmployeeSort) {
+  async function listEmployees(offset: number, sort?: EmployeeSort, status?: EmployeeStatus) {
     await requireEmployee();
     const list = (start: number, limit: number) =>
       directory
@@ -92,9 +94,10 @@ export function createEmployeeService({
             headers,
             query: { limit, offset: start, sortBy: "name", sortDirection: "asc" },
           });
-    if (!sort) return list(offset, EMPLOYEE_PAGE_SIZE);
-    if (directory?.listSorted) return directory.listSorted(offset, EMPLOYEE_PAGE_SIZE, sort);
-    if (!directory && (sort.field === "name" || sort.field === "email"))
+    if (!status && !sort) return list(offset, EMPLOYEE_PAGE_SIZE);
+    if (!status && sort && directory?.listSorted)
+      return directory.listSorted(offset, EMPLOYEE_PAGE_SIZE, sort);
+    if (!status && !directory && (sort?.field === "name" || sort?.field === "email"))
       return api.listUsers({
         headers,
         query: {
@@ -104,22 +107,28 @@ export function createEmployeeService({
           sortDirection: sort.direction,
         },
       });
-    // Legacy directories and host-computed columns need the full authorized result.
+    // Filtering and host-computed columns use the full authorized directory.
     const rows: Employee[] = [];
     let batch;
     do {
       batch = await list(rows.length, EMPLOYEE_PAGE_SIZE);
       rows.push(...batch.users);
     } while (batch.users.length && rows.length < batch.total);
+    const matching = status
+      ? rows.filter((row) => Boolean(row.banned) === (status === "disabled"))
+      : rows;
     return {
-      users: sortEmployees(rows, sort).slice(offset, offset + EMPLOYEE_PAGE_SIZE),
-      total: rows.length,
+      users: sortEmployees(matching, sort ?? employeeDefaultSort).slice(
+        offset,
+        offset + EMPLOYEE_PAGE_SIZE,
+      ),
+      total: matching.length,
     };
   }
   return {
     list(input: unknown) {
-      const { offset, sort } = listEmployeesSchema.parse(input);
-      return listEmployees(offset, sort);
+      const { offset, sort, status } = employeeDirectoryQuery.parse(input);
+      return listEmployees(offset, sort, status);
     },
     async create(input: unknown, invitationURL: string) {
       const data = createEmployeeSchema.parse(input);

@@ -13,6 +13,7 @@ import {
   type ProductCategoriesClient,
   type ProductInput,
   productSortFields,
+  productStatuses,
   type CatalogProduct,
   type ProductPage,
   type ProductPageQuery,
@@ -48,6 +49,7 @@ function handleWriteError(error: unknown): never {
 
 const pageQuery = directoryQuerySchema.pick({ cursor: true, pageSize: true });
 const staffQuery = directoryQuerySchema.extend({
+  status: z.enum(productStatuses).optional(),
   sort: z
     .object({ field: z.enum(productSortFields), direction: z.enum(["asc", "desc"]) })
     .default(defaultProductSort),
@@ -287,7 +289,7 @@ export function createProductsService<Context>({ db, authorize }: ProductsServic
       return {
         async list(query = {}) {
           await requireAccess(context, "read");
-          const { search, cursor, pageSize, sort } = parse(staffQuery, query);
+          const { search, cursor, pageSize, sort, status } = parse(staffQuery, query);
           const column = sort.field === "name" ? products.sortName : products[sort.field];
           const order = [
             ...(sort.field === "priceMinor" ? [asc(isNull(products.priceMinor))] : []),
@@ -297,7 +299,12 @@ export function createProductsService<Context>({ db, authorize }: ProductsServic
           const ids = db
             .select({ id: products.id })
             .from(products)
-            .where(search ? ilike(products.name, containsPattern(search)) : undefined)
+            .where(
+              and(
+                search ? ilike(products.name, containsPattern(search)) : undefined,
+                status ? eq(products.published, status === "published") : undefined,
+              ),
+            )
             .orderBy(...order)
             .offset(cursor)
             .limit(pageSize + 1);

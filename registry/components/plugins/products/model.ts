@@ -162,6 +162,8 @@ export function validateProductCategory(
 }
 
 export const productSortFields = ["name", "priceMinor", "published"] as const;
+export const productStatuses = ["published", "private"] as const;
+export type ProductStatus = (typeof productStatuses)[number];
 export type ProductSort = TableSort<(typeof productSortFields)[number]>;
 export const defaultProductSort: ProductSort = { field: "name", direction: "asc" };
 export const productCatalogSearchLimit = 250;
@@ -197,7 +199,7 @@ export interface ProductPage<T> {
 }
 export interface ProductsClient {
   list(
-    query?: ProductPageQuery & { search?: string; sort?: ProductSort },
+    query?: ProductPageQuery & { search?: string; sort?: ProductSort; status?: ProductStatus },
   ): Promise<ProductPage<Product>>;
   get(id: string): Promise<Product>;
   create(input: ProductInput): Promise<Product>;

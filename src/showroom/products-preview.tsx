@@ -16,6 +16,7 @@ import {
   defaultProductSort,
   productInputSchema,
   productSortFields,
+  productStatuses,
   type Product,
   type ProductsClient,
 } from "@/components/plugins/products";
@@ -30,6 +31,7 @@ import {
   ShowroomLink,
   useShowroomParams,
   useShowroomQuery,
+  useShowroomTableStatus,
   useShowroomTablePage,
   useShowroomTableSort,
 } from "@/showroom/routing";
@@ -296,6 +298,7 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
   const { locale, segments } = useShowroomParams();
   const navigate = useNavigate();
   const { query, update } = useShowroomQuery();
+  const statusFilter = useShowroomTableStatus("products", productStatuses);
   const sorting = useShowroomTableSort("products", productSortFields);
   const { page, setPage, search, setSearch } = useShowroomTablePage(staff ? "products" : "catalog");
   const [view, setView] = useState("ready");
@@ -321,7 +324,9 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
       ? []
       : products.filter((p) =>
           staff
-            ? p.name.toLocaleLowerCase(locale).includes(searchText)
+            ? (!statusFilter.statusFilter ||
+                p.published === (statusFilter.statusFilter === "published")) &&
+              p.name.toLocaleLowerCase(locale).includes(searchText)
             : p.published &&
               (!categoryId || p.categoryIds?.includes(categoryId)) &&
               (!searchText ||
@@ -414,6 +419,7 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
           className="showroom-page"
           {...list}
           {...sorting}
+          {...statusFilter}
           search={search}
           onSearchChange={setSearch}
           linkComponent={ShowroomLink}

@@ -77,6 +77,33 @@ the saved display order and restrict manual moves to that order.
 - **THEN** the queue returns to the first page with every matching ticket ordered by author before pagination
 - **AND** returning from a discussion restores that page and order
 
+### Requirement: Record table status filters
+
+The Supports, Offers, Products, Blogs, Employees, Customers, Projects and Agent
+keys tables SHALL expose a funnel menu that selects a single status or restores
+all records. The Reservations toolbar SHALL use the same control for its status
+filter across calendar views. Menu item tables SHALL expose independent
+visibility and availability filters. The selected option SHALL be indicated in
+the menu and on the trigger, with translated labels and semantic status colors.
+
+#### Scenario: Combining filters on a paginated directory
+
+- **WHEN** staff select a status on a later page with search or sorting active
+- **THEN** the host SHALL return the first page of matching records, applying the
+  status before pagination and preserving the other filters and ordering
+- **AND** reload and Back/Forward SHALL restore the selection and its results
+
+#### Scenario: Filtering a multilingual post
+
+- **WHEN** staff select a publication status in Blogs
+- **THEN** a post SHALL match if any translation has that status, and the post
+  SHALL appear once with all of its translation statuses
+
+#### Scenario: Selecting records after filtering
+
+- **WHEN** staff change a status filter and select all rows
+- **THEN** bulk actions SHALL apply only to eligible rows in the filtered view
+
 ### Requirement: Products plugin
 
 Products SHALL supply a staff directory, a shared create/edit form, a public catalog and individual published product pages. Hosts SHALL supply a currency, interface translations, routes, authorization and data. The optional Products storage companion SHALL provide a Drizzle schema and version-checked operations.

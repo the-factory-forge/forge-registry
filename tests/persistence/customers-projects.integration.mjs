@@ -339,6 +339,7 @@ await test("composed migrations, Better Auth customers, employee membership and 
           name: `Paging ${id}`,
           email: `${id}@example.test`,
           role: "user",
+          emailVerified: id.endsWith("122"),
         })),
       );
       await db.insert(schema.customers).values(ids.map((id) => ({ id })));
@@ -364,6 +365,12 @@ await test("composed migrations, Better Auth customers, employee membership and 
       );
       assert.equal(third.nextCursor, undefined);
       assert.equal(checked, 123);
+      const verified = await paged.list({ search: "Paging", status: "verified", pageSize: 1 });
+      assert.deepEqual(
+        verified.items.map((row) => row.id),
+        [ids.at(-1)],
+      );
+      assert.equal(verified.nextCursor, undefined);
       for (const query of [
         { pageSize: 0 },
         { pageSize: 101 },
@@ -382,6 +389,7 @@ await test("composed migrations, Better Auth customers, employee membership and 
           id: `project-${id}`,
           ownerId,
           name: `Paging ${String(index).padStart(3, "0")}`,
+          status: index === ids.length - 1 ? "production" : "requested",
         })),
       );
       checked = 0;
@@ -407,6 +415,12 @@ await test("composed migrations, Better Auth customers, employee membership and 
         ids.slice(1).map((id) => `project-${id}`),
       );
       assert.equal(last.nextCursor, undefined);
+      const production = await projectPages.list(ownerId, { status: "production", pageSize: 1 });
+      assert.deepEqual(
+        production.items.map((row) => row.id),
+        [`project-${ids.at(-1)}`],
+      );
+      assert.equal(production.nextCursor, undefined);
       await rejected(projectPages.list(ids[1]), "FORBIDDEN");
       await rejected(projectPages.list(ownerId, { pageSize: 101 }), "INVALID");
       await rejected(projectPages.list(ownerId, { cursor: "bad" }), "INVALID");

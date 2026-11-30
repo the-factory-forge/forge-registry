@@ -173,6 +173,13 @@ export function Modal({
   );
 }
 
+export const reservationStatusClass = {
+  pending: "bg-status-pending text-status-pending-foreground",
+  confirmed: "bg-status-success text-status-success-foreground",
+  rejected: "bg-status-canceled text-status-canceled-foreground",
+  cancelled: "bg-status-canceled text-status-canceled-foreground",
+};
+
 export function Status({
   status,
   labels,
@@ -180,17 +187,11 @@ export function Status({
   status: Reservation["status"];
   labels: ReservationLabels;
 }) {
-  const colors = {
-    pending: "bg-status-pending text-status-pending-foreground",
-    confirmed: "bg-status-success text-status-success-foreground",
-    rejected: "bg-status-canceled text-status-canceled-foreground",
-    cancelled: "bg-status-canceled text-status-canceled-foreground",
-  };
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
-        colors[status],
+        reservationStatusClass[status],
       )}
     >
       {labels[status]}

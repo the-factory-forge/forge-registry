@@ -181,6 +181,13 @@ export function hasUnpublishedChanges(article: BlogArticle, locale: string) {
 export function draftShared(article: BlogArticle, locale: string): BlogShared {
   return article.translations[locale]?.shared ?? article.shared;
 }
+export function blogTranslationStatus(
+  article: BlogArticle,
+  locale: string,
+): BlogListItem["translations"][number]["status"] {
+  if (!article.translations[locale]?.published) return "draft";
+  return hasUnpublishedChanges(article, locale) ? "changed" : "published";
+}
 export function articleListItem(
   article: BlogArticle,
   locale: string,
@@ -207,11 +214,7 @@ export function articleListItem(
     translations: Object.entries(article.translations).map(([code, t]) => ({
       locale: code,
       slug: t.draft.slug,
-      status: !t.published
-        ? "draft"
-        : hasUnpublishedChanges(article, code)
-          ? "changed"
-          : "published",
+      status: blogTranslationStatus(article, code),
     })),
   };
 }

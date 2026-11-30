@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 
 import type { LinkProps } from "@/components/link";
 import type { CustomersLabels } from "@/components/plugins/customers/labels";
+import type { TableStatusFilterProps } from "@/components/table-status-filter";
 import type { TableSort, TableSortProps } from "@/components/utils/table-sort-state";
 
 export type CustomerSection = "about" | "projects" | "offers" | "sync";
@@ -36,6 +37,9 @@ export interface CustomersAppearanceProps {
   linkComponent?: ComponentType<LinkProps>;
 }
 
+export const customerStatuses = ["verified", "unverified"] as const;
+export type CustomerStatus = (typeof customerStatuses)[number];
+
 export const CUSTOMER_SORT_FIELDS = ["name", "email", "status", "sync"] as const;
 export type CustomerSortField = (typeof CUSTOMER_SORT_FIELDS)[number];
 export const customerDefaultSort = {
@@ -44,7 +48,10 @@ export const customerDefaultSort = {
 } as const satisfies TableSort<CustomerSortField>;
 
 export interface CustomersPageProps
-  extends TableSortProps<CustomerSortField>, CustomersAppearanceProps {
+  extends
+    TableSortProps<CustomerSortField>,
+    CustomersAppearanceProps,
+    TableStatusFilterProps<CustomerStatus> {
   customers: readonly Customer[];
   search: string;
   onSearchChange: (search: string) => void;

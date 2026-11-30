@@ -307,6 +307,26 @@
       ]
     },
     {
+      "name": "table-status-filter",
+      "type": "registry:ui",
+      "title": "Table status filter",
+      "description": "A funnel menu that filters records by one status and shows the active choice.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "@forge/buttons",
+        "@forge/dropdown-menu",
+        "@forge/icon-tooltip",
+        "@forge/cn"
+      ],
+      "files": [
+        {
+          "path": "registry/components/table-status-filter.tsx",
+          "type": "registry:component",
+          "target": "@components/table-status-filter.tsx"
+        }
+      ]
+    },
+    {
       "name": "table-sort",
       "type": "registry:ui",
       "title": "Table sorting",
@@ -1204,6 +1224,7 @@
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
       "registryDependencies": [
+        "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/back-link",
         "@forge/cn",
@@ -1230,6 +1251,7 @@
       "description": "Customer offers, priced lines, issuance and staff decisions.",
       "dependencies": ["lucide-react", "zod@4.6.7"],
       "registryDependencies": [
+        "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/customers",
         "@forge/content-sidebar-layout",
@@ -1404,6 +1426,7 @@
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
       "registryDependencies": [
+        "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/back-link",
         "@forge/customers",
@@ -1589,6 +1612,7 @@
       "description": "Multilingual Markdown articles, localized version history, category-aware administration and public pages.",
       "dependencies": ["@tanstack/markdown@0.0.16", "@base-ui/react", "lucide-react", "diff@9.0.0"],
       "registryDependencies": [
+        "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/category-manager",
         "@forge/category-sidebar",
@@ -1744,6 +1768,7 @@
       "description": "Public product catalog with category filters and staff tools for managing products and their two-level categories.",
       "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7"],
       "registryDependencies": [
+        "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/category-manager",
         "@forge/category-sidebar",
@@ -1846,6 +1871,7 @@
         "@tanstack/react-table@9.3.1"
       ],
       "registryDependencies": [
+        "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/destructive-action",
         "@forge/back-link",
@@ -2097,6 +2123,7 @@
         }
       ],
       "registryDependencies": [
+        "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/destructive-action",
         "@forge/back-link",
@@ -2172,6 +2199,7 @@
         }
       ],
       "registryDependencies": [
+        "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/destructive-action",
         "@forge/status-toggle",
@@ -2264,6 +2292,7 @@
         "@tanstack/react-table@9.3.1"
       ],
       "registryDependencies": [
+        "@forge/table-status-filter",
         "@forge/destructive-action",
         "@forge/back-link",
         "@forge/table-pagination",
@@ -3008,6 +3037,7 @@
         }
       ],
       "registryDependencies": [
+        "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/back-link",
         "@forge/cn",

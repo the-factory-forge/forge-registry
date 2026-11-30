@@ -19,6 +19,7 @@ import {
   defaultProductSort,
   productPriceFormat,
   productSortFields,
+  type ProductStatus,
   formatProductPrice,
   type CatalogProduct,
   type Product,
@@ -32,6 +33,11 @@ import { RecordDeleteButton, useRecordDeletion } from "@/components/record-delet
 import { StatusToggle } from "@/components/status-toggle";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
+import {
+  TableStatusFilter,
+  useTableStatusFilter,
+  type TableStatusFilterProps,
+} from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import {
   iconButtonClass,
@@ -306,7 +312,10 @@ export function ProductCatalog({
 }
 
 export interface ProductDirectoryProps
-  extends ProductListProps, TableSortProps<ProductSort["field"]> {
+  extends
+    ProductListProps,
+    TableSortProps<ProductSort["field"]>,
+    TableStatusFilterProps<ProductStatus> {
   products: readonly Product[];
   onSortChange: NonNullable<TableSortProps<ProductSort["field"]>["onSortChange"]>;
   search?: string;
@@ -455,9 +464,16 @@ function ProductDirectoryContent({
   linkComponent: HostLink = Link,
   search = "",
   onSearchChange,
+  statusFilter: controlledStatus,
+  onStatusFilterChange,
   ...sortProps
 }: ProductDirectoryProps) {
   const labels = { ...productsLabels, ...overrides };
+  const statusFilter = useTableStatusFilter({
+    statusFilter: controlledStatus,
+    onStatusFilterChange,
+  });
+  const { status } = statusFilter;
   const headers = useTableSort(sortProps, defaultProductSort, undefined, {
     owner: "products",
     key: "directory",
@@ -467,7 +483,10 @@ function ProductDirectoryContent({
   useLoadingActivity(Boolean(loading));
   const root = useRef<HTMLElement>(null);
   const deletion = useRecordDeletion({
-    items: products,
+    items: status
+      ? products.filter((product) => product.published === (status === "published"))
+      : products,
+    scope: status,
     getName: (product) => product.name,
     onDelete:
       onDelete &&
@@ -504,6 +523,23 @@ function ProductDirectoryContent({
                 clearLabel={labels.clearSearch}
               />
             )}
+            <TableStatusFilter
+              {...statusFilter}
+              label={labels.filterByStatus}
+              allLabel={labels.allStatuses}
+              options={[
+                {
+                  value: "published",
+                  label: labels.published,
+                  className: "bg-status-success text-status-success-foreground",
+                },
+                {
+                  value: "private",
+                  label: labels.private,
+                  className: "bg-status-not-started text-status-not-started-foreground",
+                },
+              ]}
+            />
             {categoriesHref && (
               <HostLink href={categoriesHref} className={outlineButtonClass}>
                 <SettingsIcon aria-hidden="true" className="size-4 shrink-0" />
@@ -573,7 +609,7 @@ function ProductDirectoryContent({
                       <ListState {...{ loading, error, onRetry, labels }} />
                     ) : (
                       <p className="text-muted-foreground">
-                        {search.trim() ? labels.searchEmpty : labels.empty}
+                        {search.trim() || status ? labels.searchEmpty : labels.empty}
                       </p>
                     )}
                   </td>

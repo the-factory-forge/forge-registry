@@ -36,7 +36,7 @@ import {
   type BlogEditorView,
 } from "@/components/plugins/blogs";
 import { blogHistoryPreferenceKey } from "@/components/plugins/blogs/editor";
-import { BLOG_SORT_FIELDS } from "@/components/plugins/blogs/types";
+import { BLOG_SORT_FIELDS, blogStatuses } from "@/components/plugins/blogs/types";
 import { articleListItem, sortBlogItems } from "@/components/plugins/blogs/utils";
 import { publicRecordPath } from "@/components/utils/public-identifier";
 import { readViewPreference } from "@/components/utils/view-preference";
@@ -47,8 +47,11 @@ import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
-import { useShowroomTableSort } from "@/showroom/routing";
-import { useShowroomTablePage } from "@/showroom/routing";
+import {
+  useShowroomTablePage,
+  useShowroomTableSort,
+  useShowroomTableStatus,
+} from "@/showroom/routing";
 import {
   ShowroomLink as Link,
   useShowroomParams,
@@ -390,6 +393,7 @@ export function BlogsAdminPreview() {
     (currentArticle.id !== lastArticle?.id || currentArticle.version !== lastArticle.version)
   )
     setLastArticle(currentArticle);
+  const statusFilter = useShowroomTableStatus("blog", blogStatuses);
   const order = useShowroomTableSort("blog", BLOG_SORT_FIELDS);
   const { search, setSearch, page, setPage } = useShowroomTablePage("blog");
   const root = `/${routeLocale}/admin/blogs`,
@@ -515,10 +519,18 @@ export function BlogsAdminPreview() {
               t.draft.title.toLowerCase().includes(search.toLowerCase()),
             ),
           )
-          .map((a) => articleListItem(a, locale, state.mock.categories()));
+          .map((a) => articleListItem(a, locale, state.mock.categories()))
+          .filter(
+            (post) =>
+              !statusFilter.statusFilter ||
+              post.translations.some(
+                (translation) => translation.status === statusFilter.statusFilter,
+              ),
+          );
   return (
     <BlogsPage
       {...order}
+      {...statusFilter}
       {...common}
       capabilitiesForArticle={(post) => blogCapabilities(state.actor, post.author?.id)}
       data={{

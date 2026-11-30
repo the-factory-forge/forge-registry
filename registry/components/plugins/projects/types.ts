@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { LinkProps } from "@/components/link";
 import type { Customer } from "@/components/plugins/customers";
 import type { ProjectsLabels } from "@/components/plugins/projects/labels";
+import type { TableStatusFilterProps } from "@/components/table-status-filter";
 import type { TableSort, TableSortProps } from "@/components/utils/table-sort-state";
 
 export type ProjectStatus = "requested" | "prospect" | "under-construction" | "production";
@@ -45,7 +46,10 @@ export const projectDefaultSort = {
 } as const satisfies TableSort<ProjectSortField>;
 
 export interface ProjectsListProps
-  extends TableSortProps<ProjectSortField>, ProjectsAppearanceProps {
+  extends
+    TableSortProps<ProjectSortField>,
+    ProjectsAppearanceProps,
+    TableStatusFilterProps<ProjectStatus> {
   projects: readonly Project[];
   customers: readonly Customer[];
   assignees?: readonly ProjectAssignee[];

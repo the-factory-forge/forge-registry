@@ -1,7 +1,6 @@
 "use client";
 
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
 
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import {
@@ -10,23 +9,28 @@ import {
   CustomerNewPage,
   type CustomerFormValues,
 } from "@/components/plugins/customers";
-import { CUSTOMER_SORT_FIELDS } from "@/components/plugins/customers/types";
+import { CUSTOMER_SORT_FIELDS, customerStatuses } from "@/components/plugins/customers/types";
 import { OffersDirectory } from "@/showroom/offers-preview";
 import { usePluginsPreview } from "@/showroom/plugins-preview";
 import { CustomerProjectsPreview } from "@/showroom/projects-preview";
-import { useShowroomTableSort } from "@/showroom/routing";
+import {
+  useShowroomTablePage,
+  useShowroomTableSort,
+  useShowroomTableStatus,
+} from "@/showroom/routing";
 import { ShowroomLink as Link, useShowroomParams } from "@/showroom/routing";
 
 const customerFields = CUSTOMER_SORT_FIELDS.filter((field) => field !== "sync");
 export function CustomersPreview() {
   const state = usePluginsPreview();
+  const statusFilter = useShowroomTableStatus("customers", customerStatuses);
   const order = useShowroomTableSort(
     "customers",
     state.showIntegration ? CUSTOMER_SORT_FIELDS : customerFields,
   );
   const params = useShowroomParams();
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
+  const { search, setSearch } = useShowroomTablePage("customers");
   const base = `/${params.locale}/customers`;
   const [customerId, tab] = params.segments ?? [];
   const { customers, setCustomers, beforeAction } = state;
@@ -140,6 +144,7 @@ export function CustomersPreview() {
   return (
     <CustomersPage
       {...order}
+      {...statusFilter}
       className="showroom-page"
       customers={customers.filter((customer) =>
         [customer.name, customer.companyName, customer.email].some((value) =>

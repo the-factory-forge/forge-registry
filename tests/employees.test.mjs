@@ -305,6 +305,7 @@ await test("derived employee fields sort the authorized directory before taking 
     id: String(i).padStart(2, "0"),
     name: String(i),
     websitePublished: i > 24,
+    banned: i > 24 ? true : null,
   }));
   const { service } = fixture({
     directory: {
@@ -326,5 +327,13 @@ await test("derived employee fields sort the authorized directory before taking 
     last.users.map((user) => user.id),
     ["23", "24"],
   );
+  const disabled = await service.list({ status: "disabled", sort });
+  assert.deepEqual(
+    disabled.users.map((user) => user.id),
+    ["25", "26"],
+  );
+  assert.equal(disabled.total, 2);
+  assert.equal((await service.list({ status: "active" })).total, 25);
+  assert.throws(() => service.list({ status: "unknown" }));
   assert.throws(() => service.list({ sort: { field: "unknown", direction: "desc" } }));
 });

@@ -40,6 +40,7 @@ import {
   useTableSelection,
 } from "@/components/table-selection";
 import { TableSortHeader, useTableSort } from "@/components/table-sort";
+import { TableStatusFilter, useTableStatusFilter } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import {
@@ -84,8 +85,15 @@ function CustomersPageContent({
   className,
   labels: overrides,
   linkComponent: CustomerLink = Link,
+  statusFilter: controlledStatus,
+  onStatusFilterChange,
   ...sortProps
 }: CustomersPageProps) {
+  const statusFilter = useTableStatusFilter({
+    statusFilter: controlledStatus,
+    onStatusFilterChange,
+  });
+  const { status } = statusFilter;
   useLoadingActivity(loading);
   const labels = { ...customerLabels, ...overrides };
   const order = useTableSort<CustomerSortField>(
@@ -97,8 +105,10 @@ function CustomersPageContent({
   const optimistic = useOptimisticAction(suppliedCustomers);
   const root = useRef<HTMLElement>(null);
   const deletion = useRecordDeletion({
-    items: optimistic.value,
-    scope: search,
+    items: status
+      ? optimistic.value.filter((customer) => customer.emailVerified === (status === "verified"))
+      : optimistic.value,
+    scope: JSON.stringify([search, status]),
     getName: customerDisplayName,
     onDelete,
     label: labels.deleteCustomer,
@@ -136,7 +146,7 @@ function CustomersPageContent({
     ],
   );
   const selectable = onDelete ? customers : [];
-  const selection = useTableSelection(selectable, search ?? "");
+  const selection = useTableSelection(selectable, JSON.stringify([search, status]));
   const selectionDisabled =
     loading || !!loadError || optimistic.pending || deletion.pending || selection.pending;
   const error = loadError || (optimistic.error ? labels.actionError : undefined);
@@ -164,6 +174,23 @@ function CustomersPageContent({
               clearLabel={labels.clearSearch}
             />
             {toolbar}
+            <TableStatusFilter
+              {...statusFilter}
+              label={labels.filterByStatus}
+              allLabel={labels.allStatuses}
+              options={[
+                {
+                  value: "verified",
+                  label: labels.verified,
+                  className: "bg-status-success text-status-success-foreground",
+                },
+                {
+                  value: "unverified",
+                  label: labels.unverified,
+                  className: "bg-status-pending text-status-pending-foreground",
+                },
+              ]}
+            />
             <CustomerLink href={createHref} className={primaryButtonClass}>
               <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
               {labels.create}

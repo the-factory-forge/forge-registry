@@ -15,6 +15,8 @@ export const employeeLabels = {
   adding: "Sending…",
   roleAdmin: "Admin",
   roleUser: "User",
+  filterByStatus: "Filter by status",
+  allStatuses: "All statuses",
   status: "Status",
   website: "Website",
   websiteVisible: "Visible on website",
@@ -70,4 +72,11 @@ export const employeeLabels = {
   chooseReplacement: "Choose a replacement",
   reloadRelatedData: "Reload related data",
 };
-export type EmployeeLabels = Omit<typeof employeeLabels, "addTitle"> & { addTitle?: string };
+export type EmployeeLabels = Omit<
+  typeof employeeLabels,
+  "filterByStatus" | "allStatuses" | "addTitle"
+> & {
+  filterByStatus?: string;
+  allStatuses?: string;
+  addTitle?: string;
+};

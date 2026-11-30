@@ -79,6 +79,12 @@ export interface MenusLabels extends TableSelectionLabels {
   reorderHelp?: string;
   reorderSearchHelp?: string;
   reorderSortHelp?: string;
+  filterByVisibility?: string;
+  allVisibilities?: string;
+  hidden?: string;
+  filterByAvailability?: string;
+  allAvailabilities?: string;
+  available?: string;
   visible: string;
   unavailable: string;
   photo: string;
@@ -184,7 +190,7 @@ export const menusLabels = {
   position: "Display order",
   reorder: "Reorder item",
   reorderHelp: "Drag a handle to reorder items, or focus it and use the Up and Down arrow keys.",
-  reorderSearchHelp: "Clear the search to reorder items.",
+  reorderSearchHelp: "Clear the filters to reorder items.",
   reorderSortHelp: "Select Display order ascending to move items.",
   visible: "Visible on menu",
   unavailable: "Sold out",

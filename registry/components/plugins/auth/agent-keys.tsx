@@ -17,6 +17,11 @@ import {
 } from "@/components/plugins/auth/account-styles";
 import { useTableSelection, type TableDeletionOptions } from "@/components/table-selection";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
+import {
+  TableStatusFilter,
+  useTableStatusFilter,
+  type TableStatusFilterProps,
+} from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { destructiveActionClass } from "@/components/utils/destructive-action";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
@@ -34,7 +39,14 @@ export interface AgentKey {
 }
 export const AGENT_KEY_SORT_FIELDS = ["name", "status", "created", "lastUsed", "expires"] as const;
 type AgentKeySortField = (typeof AGENT_KEY_SORT_FIELDS)[number];
-export interface AgentKeysProps extends TableSortProps<AgentKeySortField> {
+export const agentKeyStatuses = ["active", "expired", "revoked"] as const;
+type AgentKeyStatus = (typeof agentKeyStatuses)[number];
+function agentKeyStatus(key: AgentKey): AgentKeyStatus {
+  return key.revoked ? "revoked" : key.expired ? "expired" : "active";
+}
+
+export interface AgentKeysProps
+  extends TableSortProps<AgentKeySortField>, TableStatusFilterProps<AgentKeyStatus> {
   keys?: AgentKey[];
   loading?: boolean;
   error?: boolean;
@@ -104,10 +116,17 @@ function AgentKeysContent({
   labels: overrides,
   locale,
   className,
+  statusFilter: controlledStatus,
+  onStatusFilterChange,
   ...sortProps
 }: AgentKeysProps) {
+  const statusFilter = useTableStatusFilter({
+    statusFilter: controlledStatus,
+    onStatusFilterChange,
+  });
+  const { status } = statusFilter;
   useLoadingActivity(loading);
-  const labels = { ...securityLabels, ...overrides };
+  const labels = useMemo(() => ({ ...securityLabels, ...overrides }), [overrides]);
   const id = `factory-agent-key-${useId()}`;
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -123,14 +142,14 @@ function AgentKeysContent({
   const sortedKeys = useMemo(
     () =>
       sortTableRows(
-        keys ?? [],
+        (keys ?? []).filter((key) => !status || agentKeyStatus(key) === status),
         order.value,
         (key, field) => {
           switch (field) {
             case "name":
               return key.name;
             case "status":
-              return key.revoked ? labels.revoked : key.expired ? labels.expired : labels.active;
+              return labels[agentKeyStatus(key)];
             case "created":
               return new Date(key.createdAt).getTime();
             case "expires":
@@ -142,9 +161,9 @@ function AgentKeysContent({
         (key) => key.id,
         locale,
       ),
-    [keys, order.value, labels.revoked, labels.expired, labels.active, locale],
+    [keys, status, order.value, labels, locale],
   );
-  const selection = useTableSelection(sortedKeys);
+  const selection = useTableSelection(sortedKeys, status);
   const selectedKeys = selection.selected;
   const { deletion } = selection;
   const deleting = deletion.items;
@@ -170,28 +189,43 @@ function AgentKeysContent({
             <p className="text-sm text-muted-foreground">{labels.keysDescription}</p>
           )}
         </div>
-        {onCreate && (
-          <Button
-            variant="primary"
-            className="md:min-h-10"
-            disabled={!keys || error || pending}
-            onClick={() => {
-              const now = Date.now();
-              const date = new Date(now + 30 * 86400000);
-              date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-              setExpiry(date.toISOString().slice(0, 16));
-              const maxDate = new Date(now + 90 * 86400000);
-              maxDate.setMinutes(maxDate.getMinutes() - maxDate.getTimezoneOffset());
-              setMaxExpiry(maxDate.toISOString().slice(0, 16));
-              setName("");
-              setFailure("");
-              setCreating(true);
-            }}
-          >
-            <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
-            {labels.createKey}
-          </Button>
-        )}
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <TableStatusFilter
+            {...statusFilter}
+            label={labels.filterByStatus}
+            allLabel={labels.allStatuses}
+            options={agentKeyStatuses.map((value) => ({
+              value,
+              label: labels[value],
+              className:
+                value === "active"
+                  ? "bg-status-success text-status-success-foreground"
+                  : "bg-status-canceled text-status-canceled-foreground",
+            }))}
+          />
+          {onCreate && (
+            <Button
+              variant="primary"
+              className="md:min-h-10"
+              disabled={!keys || error || pending}
+              onClick={() => {
+                const now = Date.now();
+                const date = new Date(now + 30 * 86400000);
+                date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+                setExpiry(date.toISOString().slice(0, 16));
+                const maxDate = new Date(now + 90 * 86400000);
+                maxDate.setMinutes(maxDate.getMinutes() - maxDate.getTimezoneOffset());
+                setMaxExpiry(maxDate.toISOString().slice(0, 16));
+                setName("");
+                setFailure("");
+                setCreating(true);
+              }}
+            >
+              <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
+              {labels.createKey}
+            </Button>
+          )}
+        </div>
       </div>
       <div className="mt-5 min-h-24 min-w-0" aria-busy={loading}>
         {error && (
@@ -205,8 +239,10 @@ function AgentKeysContent({
         )}
         {!keys ? (
           !error && <output>{labels.loadingKeys}</output>
-        ) : !keys.length ? (
-          <p className="py-6 text-muted-foreground">{labels.noKeys}</p>
+        ) : !sortedKeys.length ? (
+          <p className="py-6 text-muted-foreground">
+            {status ? labels.noMatchingKeys : labels.noKeys}
+          </p>
         ) : (
           <div className="relative overflow-x-auto">
             <DataTable
@@ -292,7 +328,7 @@ function AgentKeysContent({
                           : "bg-status-success text-status-success-foreground",
                       )}
                     >
-                      {key.revoked ? labels.revoked : key.expired ? labels.expired : labels.active}
+                      {labels[agentKeyStatus(key)]}
                     </span>
                   </td>
                   <td className="p-2 whitespace-nowrap tabular-nums">

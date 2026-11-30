@@ -70,6 +70,23 @@ export function useShowroomTableSort<Field extends string>(key: string, fields: 
   return { sort, onSortChange };
 }
 
+export function useShowroomTableStatus<Status extends string>(
+  key: string,
+  options: readonly Status[],
+) {
+  const { query, update } = useShowroomQuery();
+  const filterKey = key + "Status";
+  const statusFilter = options.find((status) => status === query[filterKey]);
+  return {
+    statusFilter,
+    onStatusFilterChange: (value: Status | undefined) =>
+      update({
+        [filterKey]: value,
+        [key + "Page"]: undefined,
+      }),
+  };
+}
+
 export function useShowroomTablePage(key: string) {
   const { query, update } = useShowroomQuery();
   const page = z.coerce

@@ -1,17 +1,8 @@
 "use client";
 import { Markdown } from "@tanstack/markdown/react";
-import { FunnelIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Button, ExpandingButtonLabel, buttonStyles } from "@/components/buttons";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/dropdown-menu";
-import { IconTooltip } from "@/components/icon-tooltip";
+import { Button, buttonStyles } from "@/components/buttons";
 import { NativeSelect } from "@/components/native-select";
 import type { SupportsLabels, supportsLabels } from "@/components/plugins/supports/labels";
 import { supportPrioritySchema, supportStatusSchema } from "@/components/plugins/supports/schema";
@@ -22,6 +13,7 @@ import type {
   SupportType,
   SupportsClient,
 } from "@/components/plugins/supports/types";
+import { TableStatusFilter, tableStatusBadgeClass } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 
 export const buttonClass = buttonStyles("outline");
@@ -84,12 +76,12 @@ export function SupportTypeBadge({ type, labels }: { type: SupportType; labels: 
   return <span className={cn(supportBadgeClass, "text-muted-foreground")}>{labels[type]}</span>;
 }
 
-export const supportStatusBadgeClass = `${supportBadgeClass} gap-1.5 before:size-1.5 before:shrink-0 before:rounded-full before:bg-current`;
+export const supportStatusBadgeClass = tableStatusBadgeClass;
 const statusColors = {
-  open: { background: "bg-status-pending", foreground: "text-status-pending-foreground" },
-  closed: { background: "bg-status-success", foreground: "text-status-success-foreground" },
-  canceled: { background: "bg-muted-foreground/15", foreground: "text-muted-foreground" },
-} satisfies Record<SupportStatus, { background: string; foreground: string }>;
+  open: "bg-status-pending text-status-pending-foreground",
+  closed: "bg-status-success text-status-success-foreground",
+  canceled: "bg-muted-foreground/15 text-muted-foreground",
+} satisfies Record<SupportStatus, string>;
 
 export function SupportStatusFilter({
   status,
@@ -100,52 +92,18 @@ export function SupportStatusFilter({
   onChange: (status: SupportStatus | undefined) => void;
   labels: typeof supportsLabels;
 }) {
-  const label = status ? `${labels.filterByStatus}: ${labels[status]}` : labels.filterByStatus;
   return (
-    <DropdownMenu>
-      <IconTooltip label={label} disabled={Boolean(status)}>
-        <DropdownMenuTrigger
-          aria-label={label}
-          className={cn(
-            buttonStyles("outline"),
-            "max-w-full gap-0 px-2.75 md:px-1.75",
-            status && statusColors[status].background,
-          )}
-        >
-          <span
-            className={cn(
-              "inline-flex min-w-0 items-center",
-              status && statusColors[status].foreground,
-            )}
-          >
-            <FunnelIcon aria-hidden="true" className={cn("shrink-0", status && "fill-current")} />
-            {supportStatusSchema.options.map((value) => (
-              <ExpandingButtonLabel key={value} expanded={value === status}>
-                {labels[value]}
-              </ExpandingButtonLabel>
-            ))}
-          </span>
-        </DropdownMenuTrigger>
-      </IconTooltip>
-      <DropdownMenuContent align="end" className="w-max rounded-xl">
-        <DropdownMenuRadioGroup
-          aria-label={labels.filterByStatus}
-          value={status ?? ""}
-          onValueChange={(value: SupportStatus | "") => onChange(value || undefined)}
-        >
-          {(["", ...supportStatusSchema.options] as const).map((value) => (
-            <DropdownMenuRadioItem
-              key={value}
-              value={value}
-              closeOnClick
-              className="min-h-10 rounded-md md:min-h-8"
-            >
-              {value ? <SupportStatusBadge status={value} labels={labels} /> : labels.allStatuses}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <TableStatusFilter
+      status={status}
+      onChange={onChange}
+      label={labels.filterByStatus}
+      allLabel={labels.allStatuses}
+      options={supportStatusSchema.options.map((value) => ({
+        value,
+        label: labels[value],
+        className: statusColors[value],
+      }))}
+    />
   );
 }
 export function SupportStatusBadge({
@@ -156,15 +114,7 @@ export function SupportStatusBadge({
   labels: SupportsLabels;
 }) {
   return (
-    <span
-      className={cn(
-        supportStatusBadgeClass,
-        statusColors[status].background,
-        statusColors[status].foreground,
-      )}
-    >
-      {labels[status]}
-    </span>
+    <span className={cn(supportStatusBadgeClass, statusColors[status])}>{labels[status]}</span>
   );
 }
 export function supportError(error: unknown, labels: SupportsLabels) {

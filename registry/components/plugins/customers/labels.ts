@@ -7,6 +7,8 @@ export const customerLabels = {
   description: "",
   customer: "Customer",
   actions: "Actions",
+  filterByStatus: "Filter by status",
+  allStatuses: "All statuses",
   status: "Status",
   search: "Search customers",
   searchPlaceholder: "Search customers…",
@@ -63,7 +65,13 @@ export const customerLabels = {
   deleted: "Customer deleted.",
 };
 
-export type CustomersLabels = Omit<typeof customerLabels, "close" | "offers"> & {
+export type CustomersLabels = Omit<
+  typeof customerLabels,
+  "filterByStatus" | "allStatuses" | "close" | "offers"
+> & {
+  filterByStatus?: string;
+  allStatuses?: string;
+
   close?: string;
   offers?: string;
 };
