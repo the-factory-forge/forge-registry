@@ -1606,6 +1606,15 @@ await suite("Drive browser", async () => {
         const nav = page.getByRole("navigation", { name: "Folder navigation" });
         const title = nav.getByRole("button", { name: "Rename: Customer portal", exact: true });
         await title.waitFor();
+        const back = nav.getByRole("link", { name: "Drive", exact: true });
+        const backSize = await back.evaluate((element) => getComputedStyle(element).fontSize);
+        assert.deepEqual(
+          await title.evaluate((element) => {
+            const { fontSize, fontWeight } = getComputedStyle(element);
+            return { fontSize, fontWeight };
+          }),
+          { fontSize: backSize, fontWeight: "700" },
+        );
         await page.locator('[aria-busy="false"] table').waitFor();
         const before = await page.getByRole("table").boundingBox();
         await title.click();

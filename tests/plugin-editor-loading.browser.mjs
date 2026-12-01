@@ -66,6 +66,14 @@ for (const { route, back, field, heading, message, setting = "Directory state" }
         "Ready",
       ]);
       await title.waitFor();
+      const backSize = await backLink.evaluate((element) => getComputedStyle(element).fontSize);
+      assert.deepEqual(
+        await title.evaluate((element) => {
+          const { fontSize, fontWeight } = getComputedStyle(element);
+          return { fontSize, fontWeight };
+        }),
+        { fontSize: backSize, fontWeight: "700" },
+      );
       const beforeLoad = await input.evaluate(
         (element) => element.getBoundingClientRect().top + window.scrollY,
       );

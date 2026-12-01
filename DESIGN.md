@@ -310,7 +310,11 @@ A decorative plus can accompany **Create**. Include the object when it distingui
 choices, such as **New folder** beside **Upload files**. Name the destination beside
 a gear or return arrow. On plugin subpages, place the return link immediately to
 the left of the current page heading with a muted, decorative slash between them.
-Allow long titles to wrap and keep the destination keyboard-accessible. Keep form headings and destructive confirmations specific.
+Use the back link’s text size for the current title and distinguish it with bold
+weight. Drive folder breadcrumbs use the same scale and weight for the current
+folder, including its rename button. Allow long titles to wrap and keep the
+destination keyboard-accessible. Keep form headings and destructive confirmations
+specific.
 Include the visible label in the control’s translated accessible name.
 
 ## Do's and Don'ts

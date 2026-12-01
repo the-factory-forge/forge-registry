@@ -312,7 +312,7 @@ export function DriveTitle({
   }
   return (
     <h2
-      className="relative min-w-0 font-medium"
+      className="relative min-w-0 text-sm font-bold"
       aria-current="page"
       aria-label={name}
       aria-busy={pending}
@@ -324,7 +324,7 @@ export function DriveTitle({
           disabled={disabled}
           aria-label={`${labels.rename}: ${name}`}
           className={cn(
-            "max-w-full justify-start px-0 text-left text-base wrap-anywhere",
+            "max-w-full justify-start px-0 text-left font-bold wrap-anywhere",
             editing && "invisible",
           )}
           onClick={() => {
@@ -345,7 +345,7 @@ export function DriveTitle({
           aria-describedby={error ? errorId : undefined}
           value={draft}
           readOnly={disabled || pending || !onRename}
-          className={cn(inputClass, "absolute inset-0 h-full px-0 font-medium md:text-base")}
+          className={cn(inputClass, "absolute inset-0 h-full px-0 font-bold")}
           onChange={(event) => {
             setDraft(event.target.value);
             setError(undefined);

@@ -849,7 +849,7 @@ function EditorForm({
               backLink={backLink}
               className="grow basis-full @min-[40rem]/sidebar-detail:basis-72"
             >
-              <h1 className="font-serif text-3xl font-semibold wrap-anywhere">
+              <h1 className="font-serif text-sm font-bold wrap-anywhere">
                 {content.title || labels.newPost}
               </h1>
             </PageBreadcrumb>

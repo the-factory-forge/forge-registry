@@ -686,7 +686,7 @@ function Browser({
       {(backHref || parentId || onRenameSpace) && (
         <div className="flex min-h-10 items-start justify-between gap-3 md:min-h-8">
           <nav aria-label={labels.breadcrumbs} className="min-w-0">
-            <ol className="flex flex-wrap items-center gap-2 text-base">
+            <ol className="flex flex-wrap items-center gap-2 text-sm">
               {backHref && (
                 <li className="flex min-w-0 items-center gap-2">
                   <BackLink linkComponent={HostLink} href={backHref}>
@@ -725,7 +725,7 @@ function Browser({
                         href={getFolderHref(crumb.id)}
                         className={cn(
                           buttonClass,
-                          "min-w-0 text-left text-base wrap-anywhere text-muted-foreground",
+                          "min-w-0 text-left wrap-anywhere text-muted-foreground",
                         )}
                       >
                         {crumb.name}
