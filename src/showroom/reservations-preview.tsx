@@ -44,7 +44,7 @@ const french: ReservationLabels = {
   nights: "Nuits",
   blockedDates: "Dates bloquées",
   blockedFrom: "Bloqué du",
-  blockedThrough: "Bloqué jusqu’au (inclus)",
+  blockedThrough: "Bloqué jusqu’au",
   closure: "Fermeture",
   addClosure: "Ajouter une fermeture",
   closuresHelp:
@@ -57,6 +57,7 @@ const french: ReservationLabels = {
   manage: "Gérer la réservation",
   calendar: "Réservations",
   settings: "Paramètres des réservations",
+  settingsAction: "Paramètres",
   service: "Prestation",
   resource: "Praticien ou ressource",
   anyResource: "Sans préférence",
@@ -165,8 +166,7 @@ const french: ReservationLabels = {
   end: "Fin",
   hoursHelp:
     "Séparez les plages pour les pauses. Une exception remplace tous les horaires de cette date. Laissez-la vide pour fermer la journée.",
-  policyHelp:
-    "Les changements s'appliquent aux nouvelles réservations. Les réservations existantes conservent leurs règles.",
+  policyHelp: "Les changements s’appliquent uniquement aux nouvelles réservations.",
   weekday1: "Lundi",
   weekday2: "Mardi",
   weekday3: "Mercredi",

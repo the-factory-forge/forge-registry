@@ -15,7 +15,7 @@ export const reservationLabels = {
   nights: "Nights",
   blockedDates: "Blocked dates",
   blockedFrom: "Blocked from",
-  blockedThrough: "Blocked through (inclusive)",
+  blockedThrough: "Blocked through",
   closure: "Closure",
   addClosure: "Add closure",
   closuresHelp:
@@ -27,6 +27,7 @@ export const reservationLabels = {
   manage: "Manage reservation",
   calendar: "Reservations",
   settings: "Reservation settings",
+  settingsAction: "Settings",
   service: "Service",
   resource: "Practitioner or resource",
   anyResource: "Any available",
@@ -133,7 +134,7 @@ export const reservationLabels = {
   end: "End",
   hoursHelp:
     "Use separate intervals for breaks. A date override replaces all weekly hours for that date. Leave it empty to close the date.",
-  policyHelp: "Changes apply to new bookings. Existing reservations keep their saved policies.",
+  policyHelp: "Changes apply only to new bookings.",
   weekday1: "Monday",
   weekday2: "Tuesday",
   weekday3: "Wednesday",
@@ -144,12 +145,13 @@ export const reservationLabels = {
 };
 export type ReservationLabels = Omit<
   typeof reservationLabels,
-  "filterByStatus" | "allStatuses" | "createAction" | "closure" | "hoursInterval"
+  "filterByStatus" | "allStatuses" | "createAction" | "settingsAction" | "closure" | "hoursInterval"
 > & {
   filterByStatus?: string;
   allStatuses?: string;
 
   createAction?: string;
+  settingsAction?: string;
   closure?: string;
   hoursInterval?: string;
 };
@@ -161,6 +163,8 @@ export function getReservationLabels(
   const labels = {
     ...reservationLabels,
     ...overrides,
+    settingsAction:
+      overrides?.settingsAction ?? overrides?.settings ?? reservationLabels.settingsAction,
     addClosure: overrides?.addClosure ?? overrides?.closure ?? reservationLabels.addClosure,
     addHours: overrides?.addHours ?? overrides?.hoursInterval ?? reservationLabels.addHours,
     addException: overrides?.addException ?? overrides?.date ?? reservationLabels.addException,

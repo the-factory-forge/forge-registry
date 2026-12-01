@@ -70,6 +70,23 @@ await suite("Reservations browser", async () => {
     }
   });
 
+  await test("list rows show both times and repeat the date only for overnight reservations", async (t) => {
+    for (const [locale, appointment, stay] of [
+      ["en", /Dec 3, 2026.*10:00 AM – 10:45 AM/, /Dec 3, 2026.*3:00 PM – Dec 6, 2026.*11:00 AM/],
+      ["fr", /3 déc\. 2026.*10:00 – 10:45/, /3 déc\. 2026.*15:00 – 6 déc\. 2026.*11:00/],
+    ]) {
+      const page = await preview(t, `/${locale}/admin/reservations`, {
+        timezoneId: "America/New_York",
+      });
+      await page.clock.setFixedTime(new Date("2026-12-01T12:00:00Z"));
+      await page.reload();
+      const row = page.getByRole("listitem").filter({ hasText: "Jamie Taylor" });
+      await row.getByText(appointment).waitFor();
+      await page.getByRole("combobox", { name: "Example", exact: true }).selectOption("apartment");
+      await row.getByText(stay).waitFor();
+    }
+  });
+
   await test("all-date list pagination, filters, details and URL restoration", async (t) => {
     const page = await preview(
       t,
@@ -571,7 +588,10 @@ await suite("Reservations browser", async () => {
     const page = await preview(t);
     await createBooking(page);
     await page.getByRole("link", { name: "Calendar", exact: true }).click();
-    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await page
+      .locator(".showroom-page")
+      .getByRole("link", { name: "Settings", exact: true })
+      .click();
     const archiveResource = page.getByRole("button", { name: "Archive Alex", exact: true });
     const resource = page.locator("li").filter({ hasText: "Alex" });
     const dialog = page.getByRole("dialog", { name: "Archive", exact: true });
@@ -627,7 +647,10 @@ await suite("Reservations browser", async () => {
       .getByText(/Robin Example ·/)
       .first()
       .waitFor();
-    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await page
+      .locator(".showroom-page")
+      .getByRole("link", { name: "Settings", exact: true })
+      .click();
     assert.equal(await archiveResource.isDisabled(), true);
     assert.equal(await archiveService.isDisabled(), true);
   });
@@ -653,11 +676,12 @@ await suite("Reservations browser", async () => {
   });
 
   await test("settings list archive actions work in French, dark mode and stay mode on mobile", async (t) => {
-    const page = await preview(t, "/fr/admin/reservations/settings", {
+    const page = await preview(t, "/fr/admin/reservations", {
       viewport: { width: 390, height: 844 },
     });
     await page.shell.getByRole("button", { name: "Dark mode", exact: true }).click();
     await page.getByRole("combobox", { name: "Example", exact: true }).selectOption("apartment");
+    await page.getByRole("link", { name: "Paramètres", exact: true }).click();
     const archive = page.getByRole("button", {
       name: "Archiver Apartment stay / Séjour",
       exact: true,
@@ -981,11 +1005,11 @@ await suite("Reservations browser", async () => {
     assert.equal(await addClosure.innerText(), "Closure");
     await addClosure.click();
     await page.getByLabel("Blocked from", { exact: true }).fill(addDays(1));
-    await page.getByLabel("Blocked through (inclusive)", { exact: true }).fill(addDays(2));
+    await page.getByLabel("Blocked through", { exact: true }).fill(addDays(2));
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByRole("alert").waitFor();
     await page.getByLabel("Blocked from", { exact: true }).fill(addDays(10));
-    await page.getByLabel("Blocked through (inclusive)", { exact: true }).fill(addDays(12));
+    await page.getByLabel("Blocked through", { exact: true }).fill(addDays(12));
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByText("Saved.", { exact: true }).waitFor();
   });
@@ -1151,7 +1175,10 @@ await suite("Reservations browser", async () => {
     await page.getByRole("group", { name: "Time GMT+1", exact: true }).waitFor();
 
     await page.getByRole("link", { name: "Calendar", exact: true }).click();
-    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await page
+      .locator(".showroom-page")
+      .getByRole("link", { name: "Settings", exact: true })
+      .click();
     await page
       .getByRole("heading", { name: "Resources", exact: true })
       .locator("..")

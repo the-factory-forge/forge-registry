@@ -25,6 +25,10 @@ const { deriveManagementSecret, signManagementLink, verifyManagementLink } =
 const { getReservationLabels } =
   await import("../registry/components/plugins/reservations/labels.ts");
 
+void test("calendar settings link falls back to a host's existing translation", () => {
+  assert.equal(getReservationLabels({ settings: "Einstellungen" }).settingsAction, "Einstellungen");
+});
+
 void test("resource buttons retain older translated action captions", () => {
   const labels = getReservationLabels({
     addHours: "Ajouter une plage",

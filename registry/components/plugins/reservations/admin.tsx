@@ -51,6 +51,7 @@ import {
   Status,
   reservationStatusClass,
   formatDateTime,
+  formatTime,
   ErrorNotice,
   Modal,
   ReservationSummary,
@@ -309,7 +310,7 @@ export function ReservationsCalendar({
           {settingsHref && (
             <HostLink className={buttonClass} href={settingsHref}>
               <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
-              {labels.settings}
+              {labels.settingsAction}
             </HostLink>
           )}
           {canManage &&
@@ -876,7 +877,10 @@ function ReservationRows({
                   </span>
                   <span className="block text-sm text-muted-foreground">
                     {formatDateTime(reservation.startsAt, locale, timeZone)} –{" "}
-                    {formatDateTime(reservation.endsAt, locale, timeZone)}
+                    {localDate(reservation.startsAt, timeZone) ===
+                    localDate(reservation.endsAt, timeZone)
+                      ? formatTime(reservation.endsAt, locale, timeZone)
+                      : formatDateTime(reservation.endsAt, locale, timeZone)}
                   </span>
                   {reservation.outsideHours && (
                     <span className="block text-sm">{labels.outsideHours}</span>
