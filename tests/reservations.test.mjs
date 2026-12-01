@@ -74,7 +74,7 @@ const service = {
   resourceIds: [resourceId],
 };
 const config = {
-  settings: { version: 1, timeZone: "Europe/Zurich", publicBookingEnabled: true },
+  settings: { version: 1, timeZone: "Europe/Zurich" },
   services: [service],
   resources: [resource],
 };
@@ -98,31 +98,24 @@ await test("month overview matches daily appointment rules across month and cloc
     c.services[0].noticeMinutes = 1440;
     c.services[0].horizonDays = 30;
     for (const staff of [false, true]) {
-      for (const publicBookingEnabled of [false, true]) {
-        c.settings.publicBookingEnabled = publicBookingEnabled;
-        for (const selectedResource of [
-          undefined,
-          resourceId,
-          "10000000-0000-4000-8000-000000000099",
-        ]) {
-          const query = { serviceId, resourceId: selectedResource, month };
-          const result = availableMonth(c, [booking()], query, at, { staff });
-          const dates = Object.keys(result);
-          assert.equal(dates.length, 42);
-          assert.equal(new Date(`${dates[0]}T12:00:00Z`).getUTCDay(), 1);
-          assert.equal((Date.parse(dates.at(-1)) - Date.parse(dates[0])) / 86400000, 41);
-          for (const date of dates) {
-            assert.equal(
-              result[date],
-              availableSlots(
-                c,
-                [booking()],
-                { serviceId, resourceId: selectedResource, date },
-                at,
-                { staff },
-              ).length > 0,
-            );
-          }
+      for (const selectedResource of [
+        undefined,
+        resourceId,
+        "10000000-0000-4000-8000-000000000099",
+      ]) {
+        const query = { serviceId, resourceId: selectedResource, month };
+        const result = availableMonth(c, [booking()], query, at, { staff });
+        const dates = Object.keys(result);
+        assert.equal(dates.length, 42);
+        assert.equal(new Date(`${dates[0]}T12:00:00Z`).getUTCDay(), 1);
+        assert.equal((Date.parse(dates.at(-1)) - Date.parse(dates[0])) / 86400000, 41);
+        for (const date of dates) {
+          assert.equal(
+            result[date],
+            availableSlots(c, [booking()], { serviceId, resourceId: selectedResource, date }, at, {
+              staff,
+            }).length > 0,
+          );
         }
       }
     }
@@ -211,7 +204,7 @@ await test("preparation and cleanup are additive and must fit inside working hou
   );
 });
 
-await test("notice, horizon, disabled public booking and inactive services/resources", () => {
+await test("notice, horizon and inactive services/resources", () => {
   const query = { serviceId, date: "2026-09-28" };
   assert.equal(
     availableSlots(config, [], query, "2026-09-28T07:00:00.000Z")[0].startsAt,
@@ -219,10 +212,6 @@ await test("notice, horizon, disabled public booking and inactive services/resou
   );
   assert.deepEqual(availableSlots(config, [], { serviceId, date: "2027-09-27" }, now), []);
   const c = structuredClone(config);
-  c.settings.publicBookingEnabled = false;
-  assert.deepEqual(availableSlots(c, [], query, now), []);
-  assert.ok(availableSlots(c, [], query, now, { staff: true }).length);
-  c.settings.publicBookingEnabled = true;
   c.resources[0].archived = true;
   assert.deepEqual(availableSlots(c, [], query, now), []);
 });

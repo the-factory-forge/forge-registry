@@ -99,7 +99,7 @@ export function createReservationsMock() {
     }));
     config = {
       mode: scenario === "apartment" ? "stay" : "appointment",
-      settings: { version: 1, timeZone: "Europe/Zurich", publicBookingEnabled: true },
+      settings: { version: 1, timeZone: "Europe/Zurich" },
       resources,
       services: [
         {

@@ -64,15 +64,16 @@ await test("PostgreSQL booking integrity, authorization, private links and durab
   const admin = service.adminClient("admin");
   await rejected(service.adminClient("guest").configuration(), "FORBIDDEN");
   await rejected(
-    service
-      .adminClient("staff")
-      .saveSettings({ version: 0, timeZone: "UTC", publicBookingEnabled: true }),
+    service.adminClient("staff").saveSettings({ version: 0, timeZone: "UTC" }),
     "FORBIDDEN",
   );
-  await admin.saveSettings({ version: 0, timeZone: "Europe/Zurich", publicBookingEnabled: true });
-  // Simulate a pre-mode settings document; upgrading source must not reinterpret it.
-  await pool.unsafe("UPDATE reservations_settings SET document = document - 'mode'");
-  assert.equal((await admin.configuration()).mode, "appointment");
+  await admin.saveSettings({ version: 0, timeZone: "Europe/Zurich" });
+  await pool.unsafe(
+    "UPDATE reservations_settings SET document = (document - 'mode') || jsonb_build_object('publicBookingEnabled', false)",
+  );
+  const configuration = await admin.configuration();
+  assert.equal(configuration.mode, "appointment");
+  assert.deepEqual(configuration.settings, { version: 1, timeZone: "Europe/Zurich" });
   await rejected(wrongMode.publicClient.catalog(), "MODE_MISMATCH");
   const resource = await admin.saveResource({
     id: crypto.randomUUID(),
@@ -146,18 +147,14 @@ await test("PostgreSQL booking integrity, authorization, private links and durab
       queries.length = 0;
       await rejected(service.adminClient("guest").monthAvailability(query), "FORBIDDEN");
       assert.equal(queries.length, 0);
-      const settings = (await admin.configuration()).settings;
-      const closed = await admin.saveSettings({ ...settings, publicBookingEnabled: false });
-      assert.ok(
-        Object.values(
-          await service.publicClient.monthAvailability({ ...query, staff: true }),
-        ).every((value) => value === false),
+      assert.deepEqual(
+        await service.publicClient.monthAvailability({ ...query, staff: true }),
+        month,
       );
       assert.equal(
         (await service.adminClient("staff").monthAvailability(query))["2026-09-28"],
         true,
       );
-      await admin.saveSettings({ ...closed, publicBookingEnabled: true });
     },
   );
   const concurrentInput = {
@@ -432,11 +429,7 @@ await test("PostgreSQL booking integrity, authorization, private links and durab
         },
       });
       const staff = stays.adminClient("admin");
-      await staff.saveSettings({
-        version: 0,
-        timeZone: "Europe/Zurich",
-        publicBookingEnabled: true,
-      });
+      await staff.saveSettings({ version: 0, timeZone: "Europe/Zurich" });
       assert.equal((await stays.publicClient.catalog()).mode, "stay");
       await rejected(service.publicClient.catalog(), "MODE_MISMATCH");
       await rejected(stays.adminClient("guest").configuration(), "FORBIDDEN");

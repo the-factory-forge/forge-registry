@@ -63,7 +63,6 @@ export interface ReservationResource {
 export interface ReservationSettings {
   version: number;
   timeZone: string;
-  publicBookingEnabled: boolean;
 }
 
 export interface ReservationCustomer {
@@ -225,7 +224,6 @@ export type ReservationErrorCode =
   | "FORBIDDEN"
   | "CONFLICT"
   | "CUTOFF"
-  | "CLOSED"
   | "INVALID_LINK"
   | "STORAGE";
 

@@ -1126,6 +1126,7 @@ await suite("Reservations browser", async () => {
 
   await test("business settings saves show toasts and failures stay with the form", async (t) => {
     const page = await preview(t, "/en/admin/reservations/settings");
+    assert.equal(await page.getByRole("checkbox", { name: "Allow public booking" }).count(), 0);
     const save = page.getByRole("button", { name: "Save", exact: true });
     await save.click();
     await actionToast(page, "Saved.");

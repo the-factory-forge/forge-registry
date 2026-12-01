@@ -39,7 +39,6 @@ export function message(error: unknown, labels: ReservationLabels) {
   if (code === "FORBIDDEN") return labels.forbidden;
   if (code === "CUTOFF") return labels.cutoff;
   if (code === "INVALID_LINK") return labels.invalidLink;
-  if (code === "CLOSED") return labels.unavailable;
   return labels.error;
 }
 

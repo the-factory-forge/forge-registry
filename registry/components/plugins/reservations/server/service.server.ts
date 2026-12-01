@@ -154,7 +154,7 @@ export function createReservationsService<Context>(options: ReservationsServiceO
     if (saved && saved !== mode) throw new ReservationError("MODE_MISMATCH");
     if (initialize && !row?.document.mode) {
       const document = {
-        ...(row?.document ?? { version: 0, timeZone: "UTC", publicBookingEnabled: false }),
+        ...(row?.document ?? { version: 0, timeZone: "UTC" }),
         mode,
       };
       await tx
@@ -181,7 +181,7 @@ export function createReservationsService<Context>(options: ReservationsServiceO
       mode,
       settings: parseReservationInput(
         settingsSchema,
-        settings?.document ?? { version: 0, timeZone: "UTC", publicBookingEnabled: false },
+        settings?.document ?? { version: 0, timeZone: "UTC" },
       ),
       services: services.map((r) => r.document),
       resources: resources.map((r) => r.document),

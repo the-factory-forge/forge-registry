@@ -285,16 +285,6 @@ function BusinessSettings({
             }}
           />
         </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={draft.publicBookingEnabled}
-            onChange={(e) => {
-              setDraft({ ...draft, publicBookingEnabled: e.target.checked });
-            }}
-          />
-          {labels.publicEnabled}
-        </label>
         <div className="flex justify-end">
           <Button variant="primary" type="submit" disabled={action.busy}>
             {action.busy ? labels.saving : labels.save}

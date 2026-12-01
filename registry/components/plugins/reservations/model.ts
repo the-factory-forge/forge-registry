@@ -111,7 +111,6 @@ export const resourceSchema = z.object({
 });
 export const settingsSchema = z.object({
   version: z.number().int().nonnegative(),
-  publicBookingEnabled: z.boolean(),
   timeZone: z
     .string()
     .max(100)
@@ -366,7 +365,6 @@ export function availableSlots(
   options: { staff?: boolean; reservation?: Reservation } = {},
 ): ReservationSlot[] {
   const { settings } = configuration;
-  if (!options.staff && !options.reservation && !settings.publicBookingEnabled) return [];
   const service = findService(configuration, query.serviceId);
   if (!service.active || service.archived) return [];
   const policy = options.reservation?.policy ?? service;
@@ -464,8 +462,6 @@ export function placeReservation(
   id: string,
   options: { staff?: boolean; reservation?: Reservation } = {},
 ): Reservation {
-  if (!options.staff && !options.reservation && !configuration.settings.publicBookingEnabled)
-    throw new ReservationError("CLOSED");
   const service = findService(configuration, input.serviceId);
   const policy = options.reservation?.policy ?? parseReservationInput(policySchema, service);
   const zone = configuration.settings.timeZone;

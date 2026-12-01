@@ -86,7 +86,11 @@ The existing `managementSecret` option still accepts a directly supplied key.
 Switching from a separate key to a derived key invalidates earlier links; no
 legacy-key fallback is provided. Keep the root secret stable across restarts.
 
-Bind `reservations.publicClient` to a `ReservationsPublicClient` transport.
+Bind `reservations.publicClient` to a `ReservationsPublicClient` transport if the
+site offers public booking. Hosts control public booking through their booking
+page and server handlers. Before adopting this update, sites that used the shared
+toggle to pause bookings must gate those handlers in the host. The service
+ignores the old flag in stored settings documents.
 Bind `reservations.adminClient(serverContext)` to a `ReservationsAdminClient`
 transport after resolving the host context. Never dispatch arbitrary method names
 from request parameters. Hosts decide the route URLs; no HTTP routes ship automatically.
@@ -106,7 +110,7 @@ using the existing `href` link contract; the default is the registry Link shim.
 The destination belongs to the host and must not include the private management token.
 
 Map only `ReservationError.code` to safe responses. `MODE_MISMATCH`, `INVALID`, `NOT_FOUND`,
-`FORBIDDEN`, `CONFLICT`, `CUTOFF`, `CLOSED`, `INVALID_LINK`, and `STORAGE` are the
+`FORBIDDEN`, `CONFLICT`, `CUTOFF`, `INVALID_LINK`, and `STORAGE` are the
 published error codes. Do not forward raw SQL, email-provider errors or credentials.
 Preserve the error code in the browser adapter so the UI can show its translated message.
 
@@ -175,9 +179,9 @@ including checkout day when checkout is after midnight; cleanup is not another s
 
 ## Appointment booking model
 
-One installation has one host-selected mode and one business time zone. Set it explicitly before enabling
-public booking. The unconfigured service returns UTC with public booking disabled;
-there are no default open resources. Resources have weekly hours keyed by ISO
+One installation has one host-selected mode and one business time zone. Set the
+time zone before publishing the booking page. The unconfigured service returns
+UTC and has no default open resources. Resources have weekly hours keyed by ISO
 weekday, `1` for Monday through `7` for Sunday. Separate intervals represent breaks.
 Date exceptions replace a whole day's weekly schedule. An empty exception closes
 the date; removing an exception restores weekly hours. Intervals cannot overlap.
@@ -280,7 +284,7 @@ the calendar from `onBooked` after saving. The showroom demonstrates reload and
 Back/Forward with this route. Existing hosts adopting this change must add the route
 and `newHref`; the calendar no longer opens a creation dialog. Guard the new route
 with the same staff authorization as the calendar; the server still authorizes each
-request. Staff booking remains available when public booking is disabled.
+request.
 
 `ReservationsCalendar` opens in List on desktop and mobile. Its Month view uses the
 same exported `DatePicker` used in public booking, staff creation and stay forms.

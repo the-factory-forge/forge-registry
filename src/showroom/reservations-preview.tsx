@@ -110,7 +110,6 @@ const french: ReservationLabels = {
   emptySlots: "Aucun créneau disponible à cette date.",
   emptyServices: "Aucune prestation disponible.",
   emptyCalendar: "Aucune réservation sur cette période.",
-  unavailable: "Les réservations en ligne sont actuellement fermées.",
   error: "Une erreur est survenue. Réessayez.",
   invalid: "Vérifiez les valeurs saisies.",
   conflict:
@@ -145,7 +144,6 @@ const french: ReservationLabels = {
   archived: "Archivé",
   archive: "Archiver",
   archiveConfirm: "Archiver cet élément ? Les réservations existantes restent disponibles.",
-  publicEnabled: "Autoriser les réservations en ligne",
   bufferBefore: "Temps de préparation (minutes)",
   bufferAfter: "Temps de nettoyage (minutes)",
   cancellation: "Délai d'annulation (minutes)",

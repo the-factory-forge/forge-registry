@@ -2873,7 +2873,8 @@ available. Feedback SHALL support mouse, touch, both themes and narrow screens.
 
 `@forge/reservations` SHALL provide public booking, private guest management,
 staff year/month/week/day calendars, a paginated all-date list, a dedicated staff
-creation page and settings. Appointment creation SHALL support optional month
+creation page and settings. Hosts SHALL control public booking exposure.
+Appointment creation SHALL support optional month
 availability batching for guest and staff clients, retaining daily fallback for
 existing host adapters and separate selected-day slot reads.
 

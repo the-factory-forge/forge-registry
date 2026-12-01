@@ -8,7 +8,7 @@ Define the portable appointment and stay booking contract, persistence, guest ma
 
 ### Requirement: Portable appointment plugin
 
-The registry SHALL distribute separate reservations browser UI and server companion items. Hosts SHALL own routes, translations, authorization, email delivery, credentials and migration application.
+The registry SHALL distribute separate reservations browser UI and server companion items. Hosts SHALL own routes, translations, authorization, email delivery, credentials and migration application. Hosts SHALL control exposure of the public booking page and its server handlers.
 
 #### Scenario: Installing appointments
 
@@ -398,7 +398,6 @@ Hosts SHALL supply the destination, back link, selected date and post-save navig
 - **AND** the selected date initializes the form and the calendar view, filters, list page and fragment survive navigation
 - **AND** reload and Back/Forward resolve the creation page and calendar correctly
 - **AND** Back and a successful save return to the calendar, while a failed save keeps the form and its inputs
-- **AND** staff may book appointments or stays even when public booking is disabled
 
 ### Requirement: Staff mutation completion
 

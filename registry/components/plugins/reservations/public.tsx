@@ -81,8 +81,6 @@ export function ReservationBookingPage({
           <ReservationSummary reservation={receipt} locale={locale} labels={labels} />
           <Button onClick={() => setReceipt(undefined)}>{labels.another}</Button>
         </div>
-      ) : !data.value.settings.publicBookingEnabled ? (
-        <output className="block">{labels.unavailable}</output>
       ) : !data.value.services.length ? (
         <output className="block">{labels.emptyServices}</output>
       ) : (
