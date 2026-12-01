@@ -111,6 +111,12 @@ await test("employee pages show content only to administrators", async (t) => {
       [390, "dark"],
     ]) {
       await page.setViewportSize({ width, height: 900 });
+      const statusBadge = row.getByText("Active", { exact: true });
+      const visibility = row.getByRole("button", { name: `Website: ${name}`, exact: true });
+      const badgeBox = await statusBadge.boundingBox();
+      const toggleBox = await visibility.boundingBox();
+      assert.ok(badgeBox && toggleBox);
+      assert.equal(toggleBox.height, badgeBox.height, `${status} at ${width}px`);
       const toggle = page.shell.getByRole("button", { name: "Dark mode", exact: true });
       if ((await toggle.getAttribute("aria-pressed")) !== String(theme === "dark")) {
         await toggle.click();

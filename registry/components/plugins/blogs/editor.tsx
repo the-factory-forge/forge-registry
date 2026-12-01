@@ -103,7 +103,7 @@ import {
   slugify,
 } from "@/components/plugins/blogs/utils";
 import { emptyContent } from "@/components/plugins/blogs/utils";
-import { StatusToggle } from "@/components/status-toggle";
+import { statusBadgeClass, StatusToggle } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { editorActionsClass, useEditorValidation } from "@/components/utils/editor-form";
@@ -201,12 +201,7 @@ function Editor({
                   className="my-1.5 h-6 w-64 max-w-full rounded bg-foreground/15 motion-safe:animate-pulse"
                 />
               </PageBreadcrumb>
-              <output
-                className={cn(
-                  "inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium",
-                  blogStatusClass.draft,
-                )}
-              >
+              <output className={cn(statusBadgeClass, "shrink-0", blogStatusClass.draft)}>
                 <LoaderCircleIcon aria-hidden="true" className="size-3 motion-safe:animate-spin" />
                 {props.labels?.loadingStatus ?? props.labels?.loading ?? blogsLabels.loadingStatus}
               </output>
@@ -868,7 +863,8 @@ function EditorForm({
                 ) : (
                   <span
                     className={cn(
-                      "inline-flex min-h-6 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
+                      statusBadgeClass,
+                      "before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
                       blogStatusClass[status],
                     )}
                   >

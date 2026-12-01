@@ -1323,12 +1323,11 @@ function MenuWorkspaceSection({
             pressed={menu.published}
             disabled={pending || !hydrated}
             onPressedChange={(published) => void run(() => client.saveCard({ ...menu, published }))}
-            className={cn(
-              "min-h-11 md:min-h-6",
+            className={
               menu.published
                 ? "bg-status-success text-status-success-foreground"
-                : "bg-status-not-started text-status-not-started-foreground",
-            )}
+                : "bg-status-not-started text-status-not-started-foreground"
+            }
           >
             {menu.published ? copy("Published") : copy("Unpublished")}
           </StatusToggle>

@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 
+export const statusBadgeClass =
+  "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 align-middle text-xs font-medium";
+
 export interface StatusToggleProps {
   pressed: boolean;
   label: string;
@@ -29,7 +32,8 @@ export function StatusToggle({
       disabled={disabled}
       onClick={() => onPressedChange(!pressed)}
       className={cn(
-        "inline-flex min-h-6 cursor-pointer items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50",
+        statusBadgeClass,
+        "relative transition-opacity after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:after:h-8",
         className,
       )}
     >

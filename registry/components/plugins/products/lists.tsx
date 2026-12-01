@@ -30,7 +30,7 @@ import { productsLabels, type ProductListProps } from "@/components/plugins/prod
 import { ProductGallery } from "@/components/plugins/products/product-media";
 import { PublicListingHeader } from "@/components/public-listing-header";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
-import { StatusToggle } from "@/components/status-toggle";
+import { statusBadgeClass, StatusToggle } from "@/components/status-toggle";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
 import {
@@ -405,14 +405,12 @@ function ProductRow({
             pressed={published}
             onPressedChange={(next) => void changeVisibility(next)}
             disabled={action.pending || loading}
-            className={cn("min-h-10 md:min-h-6", statusClass)}
+            className={statusClass}
           >
             {status}
           </StatusToggle>
         ) : (
-          <span className={cn("rounded-full px-2 py-1 text-xs font-medium", statusClass)}>
-            {status}
-          </span>
+          <span className={cn(statusBadgeClass, statusClass)}>{status}</span>
         )}
       </td>
       <td className={tableActionCellClass}>

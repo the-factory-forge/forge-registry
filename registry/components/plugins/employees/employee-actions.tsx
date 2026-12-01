@@ -104,11 +104,7 @@ function EmployeeActionsContent({
         label={label}
         pressed={published}
         disabled={disabled || pending}
-        className={cn(
-          "min-h-10 md:min-h-8",
-          employeeWebsiteStatusClass[published ? "visible" : "hidden"],
-          className,
-        )}
+        className={cn(employeeWebsiteStatusClass[published ? "visible" : "hidden"], className)}
         onPressedChange={(next) =>
           void run(
             "website",

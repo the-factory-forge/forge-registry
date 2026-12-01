@@ -38,6 +38,7 @@ import {
   type InvitationResult,
   type Employee,
 } from "@/components/plugins/employees/schema";
+import { statusBadgeClass } from "@/components/status-toggle";
 import { TablePagination } from "@/components/table-pagination";
 import { matchesTableSearch, TableSearch } from "@/components/table-search";
 import {
@@ -408,7 +409,8 @@ function EmployeesPageContent({
                 <td className={cn(tableCellClass, "whitespace-nowrap")}>
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
+                      statusBadgeClass,
+                      "before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
                       employee.banned
                         ? "bg-status-canceled text-status-canceled-foreground"
                         : "bg-status-success text-status-success-foreground",
