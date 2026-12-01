@@ -559,10 +559,20 @@ export function ReservationsCalendar({
           )}
           <div
             data-dialog-footer
-            className="sticky bottom-0 z-10 -mx-6 flex flex-wrap gap-2 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
+            className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-2 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
           >
             {canManage && (
               <>
+                {(selected.status === "pending" || selected.status === "confirmed") && (
+                  <Button
+                    variant="destructive"
+                    className="me-auto"
+                    disabled={action.busy || changes.pending}
+                    onClick={() => setDialog("cancelled")}
+                  >
+                    {labels.cancel}
+                  </Button>
+                )}
                 {selected.status === "pending" && (
                   <>
                     <Button
@@ -585,23 +595,6 @@ export function ReservationsCalendar({
                     </Button>
                   </>
                 )}
-                {(selected.status === "pending" || selected.status === "confirmed") && (
-                  <>
-                    <Button
-                      disabled={action.busy || changes.pending}
-                      onClick={() => setDialog("move")}
-                    >
-                      {labels.reschedule}
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      disabled={action.busy || changes.pending}
-                      onClick={() => setDialog("cancelled")}
-                    >
-                      {labels.cancel}
-                    </Button>
-                  </>
-                )}
                 {selected.emailFailed && (
                   <Button
                     disabled={action.busy || changes.pending}
@@ -621,14 +614,16 @@ export function ReservationsCalendar({
                 >
                   {labels.revokeLink}
                 </Button>
+                {(selected.status === "pending" || selected.status === "confirmed") && (
+                  <Button
+                    disabled={action.busy || changes.pending}
+                    onClick={() => setDialog("move")}
+                  >
+                    {labels.reschedule}
+                  </Button>
+                )}
               </>
             )}
-            <Button
-              disabled={action.busy || changes.pending}
-              onClick={() => setSelected(undefined)}
-            >
-              {labels.close}
-            </Button>
           </div>
         </Modal>
       )}
