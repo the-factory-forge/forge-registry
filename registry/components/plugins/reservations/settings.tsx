@@ -295,9 +295,11 @@ function BusinessSettings({
           />
           {labels.publicEnabled}
         </label>
-        <Button variant="primary" type="submit" disabled={action.busy}>
-          {action.busy ? labels.saving : labels.save}
-        </Button>
+        <div className="flex justify-end">
+          <Button variant="primary" type="submit" disabled={action.busy}>
+            {action.busy ? labels.saving : labels.save}
+          </Button>
+        </div>
       </fieldset>
     </form>
   );
