@@ -163,12 +163,12 @@ await test("Contenteditable offer fields keep column widths stable across viewpo
     await price.fill("1234567.89");
     assert.deepEqual(await columnWidths(), before);
     await price.press("Escape");
-    const priceTrigger = table.getByRole("button", { name: /^Unit price 1: CHF 1,490/ });
+    const priceTrigger = table.getByRole("button", { name: /^Unit price 1: 1,490/ });
     assert.ok(await priceTrigger.evaluate((element) => element === document.activeElement));
     await priceTrigger.press("Enter");
     await price.fill("1500.00");
     await price.press("Enter");
-    await table.getByRole("button", { name: /^Unit price 1: CHF 1,500/ }).waitFor();
+    await table.getByRole("button", { name: /^Unit price 1: 1,500/ }).waitFor();
     assert.deepEqual(await columnWidths(), before);
 
     await table.getByRole("button", { name: "Add line", exact: true }).click();

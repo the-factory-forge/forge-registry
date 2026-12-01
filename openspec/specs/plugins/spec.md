@@ -1101,6 +1101,12 @@ the optimistic mutation isolation requirement.
 
 `@forge/accounting` SHALL install Offers and Invoices together. Both directories SHALL be reachable under Accounting in the intranet and customer detail, and use the same customer-scoped views. Products and Mailing connectors, storage and PDF generation SHALL be optional companions.
 
+#### Scenario: Reading commercial line amounts
+
+- **WHEN** staff view or edit offer or invoice line items, or generate their PDF
+- **THEN** unit price and net column headers SHALL include the document currency, line amounts SHALL omit the currency, and totals SHALL retain it
+- **AND** on-screen line numbers SHALL remain visible with a visually hidden, accessible position column header
+
 #### Scenario: Rounding commercial documents
 
 - **WHEN** a new offer or invoice in CHF has discounted net and tax summed across its lines

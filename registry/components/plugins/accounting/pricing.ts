@@ -63,5 +63,13 @@ export function documentTotals(
 export function moneyFormatter(currency: string, locale: string) {
   const format = new Intl.NumberFormat(locale, { style: "currency", currency });
   const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
-  return { digits, format: (minor: number) => format.format(minor / 10 ** digits) };
+  const amount = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return {
+    digits,
+    format: (minor: number) => format.format(minor / 10 ** digits),
+    formatAmount: (minor: number) => amount.format(minor / 10 ** digits),
+  };
 }

@@ -4,6 +4,36 @@ import test from "node:test";
 import { chromium } from "./showroom-browser.mjs";
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
 
+await test("Accounting line tables put currency in headers and retain it in totals", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const width of [1600, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of [
+      "offers/studio",
+      "offers/new",
+      "invoices/delivery",
+      "invoices/delivery/edit",
+    ]) {
+      await page.goto(base + "/en/accounting/" + route);
+      const table = page.getByRole("table", { name: "Line items", exact: true });
+      await table.getByRole("columnheader", { name: "Unit price (CHF)", exact: true }).waitFor();
+      assert.equal(
+        await table.getByRole("columnheader", { name: "Net (CHF)", exact: true }).count(),
+        1,
+      );
+      const position = table
+        .getByRole("columnheader", { name: "Position", exact: true })
+        .locator("span");
+      assert.ok((await position.boundingBox()).width <= 1, "position label is visually hidden");
+      assert.doesNotMatch(await table.locator("tbody").textContent(), /CHF/);
+      assert.match(await table.locator("tfoot").textContent(), /CHF/);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+  }
+});
+
 await test("Invoice actions sit beside the document on desktop and stack on mobile", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());

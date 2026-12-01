@@ -329,6 +329,7 @@ export function AccountingLineTable<T extends { key: string }>(
     labels: AccountingLineLabels;
     totals?: ReturnType<typeof documentTotals>;
     money: (amount: number) => string;
+    currency: string;
     lineActions?: boolean;
     inlineEditing?: boolean;
     onAddLine?: (line?: AccountingLine) => void;
@@ -343,6 +344,7 @@ export function AccountingLineTable<T extends { key: string }>(
     labels: l,
     totals,
     money,
+    currency,
     lineActions = false,
     inlineEditing = false,
     onAddLine,
@@ -367,7 +369,7 @@ export function AccountingLineTable<T extends { key: string }>(
               scope="col"
               className={cn(tableHeaderClass, inlineEditing && "not-print:w-32 md:not-print:w-28")}
             >
-              {l.position ?? offerLabels.position}
+              <span className="sr-only">{l.position ?? offerLabels.position}</span>
             </th>,
           ),
           tableColumn(
@@ -397,6 +399,7 @@ export function AccountingLineTable<T extends { key: string }>(
                 )}
               >
                 {l[field]}
+                {(field === "price" || field === "net") && ` (${currency})`}
               </th>,
             ),
           ),
@@ -508,7 +511,11 @@ export function DocumentEditor({
   formatNumber: (value: number) => string;
 }) {
   const l = { ...offerLabels, ...offerEditorLabels, ...labels };
-  const { digits, format: money } = moneyFormatter(record?.currency ?? currency, locale);
+  const {
+    digits,
+    format: money,
+    formatAmount,
+  } = moneyFormatter(record?.currency ?? currency, locale);
   const [base] = useState(() => ({
     version: record?.version,
     values: defaultValues,
@@ -632,6 +639,7 @@ export function DocumentEditor({
               rows={lines}
               labels={l}
               money={money}
+              currency={record?.currency ?? currency}
               lineActions
               onAddLine={add}
               productPicker={renderProductPicker}
@@ -702,7 +710,7 @@ export function DocumentEditor({
                     </td>
                   ))}
                   <td className={cn(tableCellClass, numericColumnClass)}>
-                    {validAmounts[i] ? money(lineAmounts(parsed[i]).net) : "—"}
+                    {validAmounts[i] ? formatAmount(lineAmounts(parsed[i]).net) : "—"}
                   </td>
                   <td className={tableActionCellClass}>
                     <IconButton

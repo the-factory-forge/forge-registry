@@ -125,7 +125,7 @@ function OfferDetailContent({
   const [showIssued, setShowIssued] = useState(false);
   const reviewingDraft = !!offer.draft && (!offer.issued || !showIssued);
   const content = reviewingDraft ? offer.draft! : offer.issued!.content;
-  const { digits, format: money } = moneyFormatter(offer.currency, locale);
+  const { digits, format: money, formatAmount } = moneyFormatter(offer.currency, locale);
   const [draft, setDraft] = useState<DraftSession | null>(null);
   const [newLine, setNewLine] = useState<string>();
   const [invalid, setInvalid] = useState(false);
@@ -435,6 +435,7 @@ function OfferDetailContent({
             rows={values.lines}
             labels={l}
             money={money}
+            currency={offer.currency}
             totals={totals}
             lineActions={canEdit}
             inlineEditing={canEdit}
@@ -467,7 +468,7 @@ function OfferDetailContent({
                     [
                       "priceMinor",
                       l.price,
-                      validAmounts[i] ? money(parsed[i].priceMinor) : line.priceMinor,
+                      validAmounts[i] ? formatAmount(parsed[i].priceMinor) : line.priceMinor,
                     ],
                     ["discountBps", l.discount, line.discountBps && line.discountBps + "%"],
                     ["taxBps", l.tax, line.taxBps && line.taxBps + "%"],
@@ -478,7 +479,7 @@ function OfferDetailContent({
                   </td>
                 ))}
                 <td className={cn(tableCellClass, numericColumnClass)}>
-                  {validAmounts[i] ? money(lineAmounts(parsed[i]).net) : "—"}
+                  {validAmounts[i] ? formatAmount(lineAmounts(parsed[i]).net) : "—"}
                 </td>
                 {canEdit && (
                   <td className={cn(tableActionCellClass, "py-0 print:hidden")}>

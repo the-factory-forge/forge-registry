@@ -11,7 +11,16 @@ await test("Accounting applies one final adjustment and preserves historical iss
   });
   t.after(() => vite.close());
   const load = (file) => vite.ssrLoadModule("/registry/components/plugins/accounting/" + file);
-  const { documentTotals, emptyLine } = await load("pricing.ts");
+  const { documentTotals, emptyLine, moneyFormatter } = await load("pricing.ts");
+  for (const [currency, locale, minor, expected] of [
+    ["CHF", "en-US", 149000, "1,490.00"],
+    ["CHF", "de-DE", 149000, "1.490,00"],
+    ["JPY", "en-US", 1490, "1,490"],
+    ["KWD", "en-US", 1490, "1.490"],
+  ]) {
+    assert.equal(moneyFormatter(currency, locale).formatAmount(minor), expected);
+  }
+  assert.match(moneyFormatter("CHF", "en-US").format(149000), /CHF/);
   const { emptyOffer, issueOffer, offerRow } = await load("offers/model.ts");
   const {
     newInvoiceInput,

@@ -40,7 +40,7 @@ const style = StyleSheet.create({
     borderBottomWidth: 0.5,
     borderBottomColor: "#aaaaaa",
   },
-  cell: { width: "14%", textAlign: "right" },
+  cell: { width: "14%", paddingLeft: 5, textAlign: "right" },
   description: { width: "32%", paddingRight: 5 },
   summary: { textAlign: "right", marginTop: 5 },
   footer: { position: "absolute", bottom: 20, right: 40, fontSize: 9 },
@@ -58,7 +58,7 @@ function AccountingDocument({
 }) {
   const l = { ...offerLabels, ...overrides };
   const { recipient: r, content: c } = document;
-  const money = moneyFormatter(document.currency, document.locale).format;
+  const { format: money, formatAmount } = moneyFormatter(document.currency, document.locale);
   const decimal = new Intl.NumberFormat(document.locale, { maximumFractionDigits: 3 });
   const date = (value: string) =>
     new Intl.DateTimeFormat(document.locale, { dateStyle: "medium", timeZone: "UTC" }).format(
@@ -96,7 +96,14 @@ function AccountingDocument({
           {l.validUntil} · {date(c.validUntil)}
         </Text>
         <View style={style.row} minPresenceAhead={25}>
-          {[l.description, l.quantity, l.price, l.discount, l.tax, l.net].map((v, i) => (
+          {[
+            l.description,
+            l.quantity,
+            `${l.price} (${document.currency})`,
+            l.discount,
+            l.tax,
+            `${l.net} (${document.currency})`,
+          ].map((v, i) => (
             <Text key={v} style={i === 0 ? style.description : style.cell}>
               {v}
             </Text>
@@ -107,10 +114,10 @@ function AccountingDocument({
             <Text style={style.description}>{line.description}</Text>
             {[
               decimal.format(line.quantityMilli / 1000) + " " + line.unit,
-              money(line.priceMinor),
+              formatAmount(line.priceMinor),
               decimal.format(line.discountBps / 100) + "%",
               decimal.format(line.taxBps / 100) + "%",
-              money(lineAmounts(line).net),
+              formatAmount(lineAmounts(line).net),
             ].map((v, j) => (
               <Text key={j} style={style.cell}>
                 {v}

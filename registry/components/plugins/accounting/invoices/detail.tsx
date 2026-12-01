@@ -121,7 +121,7 @@ function InvoiceContent({
   const { issued, content } = invoice;
   const balance = invoiceBalance(invoice);
   const total = documentTotals(content.lines, invoice.currency);
-  const { format: money } = moneyFormatter(invoice.currency, locale);
+  const { format: money, formatAmount } = moneyFormatter(invoice.currency, locale);
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
   const recordSettlement = issued && onSavePayment;
   const hasActionRows = !!(editHref || recordSettlement || (!issued && onIssue));
@@ -296,7 +296,12 @@ function InvoiceContent({
           ))}
         </dl>
         <Tabs.Panel value="lines" className="min-w-0 space-y-5">
-          <AccountingLineTable labels={invoiceDocumentLabels(l)} totals={total} money={money}>
+          <AccountingLineTable
+            labels={invoiceDocumentLabels(l)}
+            totals={total}
+            money={money}
+            currency={invoice.currency}
+          >
             {content.lines.map((line, i) => (
               <tr className={tableRowClass} key={i}>
                 <td className={tableCellClass}>{i + 1}</td>
@@ -305,10 +310,10 @@ function InvoiceContent({
                 </th>
                 {[
                   decimal.format(line.quantityMilli / 1000) + " " + line.unit,
-                  money(line.priceMinor),
+                  formatAmount(line.priceMinor),
                   decimal.format(line.discountBps / 100) + "%",
                   decimal.format(line.taxBps / 100) + "%",
-                  money(lineAmounts(line).net),
+                  formatAmount(lineAmounts(line).net),
                 ].map((value, j) => (
                   <td className={tableCellClass + " text-end tabular-nums"} key={j}>
                     {value}
