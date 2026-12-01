@@ -34,6 +34,7 @@ void test("trusted authors, collaborative drafts, deleted signatures and languag
       ["admin", "Administrator"],
     ]);
     await initializeStorage(pool, ["blogs"]);
+    let restrictedId;
     const storage = createBlogsStorage({
       db: drizzle({ client: pool }),
       keyPrefix: "author-tests/blogs/",
@@ -44,6 +45,10 @@ void test("trusted authors, collaborative drafts, deleted signatures and languag
       resolveAuthor: async (_, id) =>
         accounts.has(id) ? { id, name: accounts.get(id), privateNote: "not-public" } : null,
       authorize: async (id, permission, articleId) => {
+        if (id === "article-only")
+          return permission === "read" && !!articleId && articleId === restrictedId;
+        if (id === "restricted")
+          return permission === "read" && (!articleId || articleId === restrictedId);
         const [row] = articleId
           ? await pool`select document from blogs_article where id=${articleId}`
           : [];
@@ -84,6 +89,34 @@ void test("trusted authors, collaborative drafts, deleted signatures and languag
     let article = await author.create({ ...request(), title: "Article", locale: "en" });
     article = await save(author, article);
     assert.equal(await storage.getPublished("en", article.id), null);
+    const category = await admin.saveCategory({
+      ...request(),
+      parentId: null,
+      translations: { en: { name: "Ideas", slug: "ideas" }, fr: { name: "Idées", slug: "idees" } },
+    });
+    article = await save(author, article, { ...article.shared, categoryIds: [category.id] });
+    const query = { locale: "en", pageSize: 1, search: "Article", categoryId: category.id };
+    for (const actor of [undefined, "guest", "restricted"]) {
+      const page = await storage.listPagePosts(query, actor);
+      assert.equal(page.total, 0);
+      assert.deepEqual(page.categoryCounts, {});
+      assert.equal(await storage.getPagePost("en", article.id, actor), null);
+      assert.equal(await storage.getPagePost("en", "article-en", actor), null);
+    }
+    restrictedId = article.id;
+    assert.equal((await storage.listPagePosts(query, "article-only")).total, 0);
+    assert.equal((await storage.getPagePost("en", article.id, "article-only")).publishedAt, null);
+    const page = await storage.listPagePosts(query, "restricted");
+    assert.equal(page.total, 1);
+    assert.equal(page.categoryCounts[category.id], 1);
+    assert.equal(page.items[0].publishedAt, null);
+    assert.equal("markdown" in page.items[0], false);
+    for (const identifier of [article.id, "article-en"]) {
+      const post = await storage.getPagePost("en", identifier, "restricted");
+      assert.equal(post.markdown, "A saved draft.");
+      assert.equal(post.publishedAt, null);
+      assert.equal(await storage.getPagePost("fr", identifier, "restricted"), null);
+    }
     article = await author.publish(mutation(article));
     assert.equal(await storage.getPublished("fr", article.id), null);
     article = await save(author, article, article.shared, "fr");
@@ -93,6 +126,17 @@ void test("trusted authors, collaborative drafts, deleted signatures and languag
       assert.equal(post.slug, `article-${language}`);
       assert.deepEqual(await storage.getPublished(language, post.slug), post);
     }
+    const other = await author.create({ ...request(), title: "Another article", locale: "en" });
+    const firstPage = { locale: "en", pageSize: 1 };
+    assert.equal((await storage.listPagePosts(firstPage, "restricted")).total, 1);
+    const mixed = await storage.listPagePosts(firstPage, "colleague");
+    assert.equal(mixed.total, 2);
+    assert.equal(mixed.items[0].id, article.id);
+    assert.equal(
+      (await storage.listPagePosts({ ...firstPage, page: 2 }, "colleague")).items[0].id,
+      other.id,
+    );
+    await author.delete({ ...request(), id: other.id, version: other.version });
     assert.equal((await colleague.list({ locale: "en" })).total, 1);
     article = await save(
       colleague,
@@ -103,6 +147,14 @@ void test("trusted authors, collaborative drafts, deleted signatures and languag
       },
       "en",
       "A colleague's correction.",
+    );
+    assert.deepEqual(
+      await storage.getPagePost("en", article.id, "colleague"),
+      await storage.getPublished("en", article.id),
+    );
+    assert.deepEqual(
+      await storage.listPagePosts(query, "colleague"),
+      await storage.listPublished(query),
     );
     assert.equal(article.shared.author.name, "Original author");
     assert.deepEqual(Object.keys(article.shared.author).sort(), ["id", "name"]);

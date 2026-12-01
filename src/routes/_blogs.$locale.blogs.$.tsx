@@ -11,8 +11,9 @@ export const Route = createFileRoute("/_blogs/$locale/blogs/$")({
     handler: async ({ params, context, location }) => {
       const { locale, _splat: identifier } = params;
       if (!identifier) return null;
-      const post = await context.blogsMock.getPublished(locale, identifier);
-      return requireCanonicalRecord(post, identifier, `/${locale}/blogs`, location);
+      const post = await context.blogsMock.getPagePost(locale, identifier);
+      const { id, slug } = requireCanonicalRecord(post, identifier, `/${locale}/blogs`, location);
+      return { id, slug };
     },
   },
   notFoundComponent: BlogPublicNotFound,

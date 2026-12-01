@@ -10,13 +10,13 @@ for the affected flow.
 
 - `admin.tsx` composes staff pages; `editor.tsx` owns article/category forms,
   save flow and navigation protection. `history.tsx` loads history on demand and
-  manages reviewed publication plans. `public.tsx` renders prepared publications.
+  manages reviewed publication plans. `public.tsx` renders publications and authorized draft previews.
 - `model.ts` owns draft/publication transitions and retention. Each language has
   one saved draft and up to five publications, including live. Saving replaces its
   draft without changing public content. Resuming history changes the editable
   draft. Editor Save can follow a successful draft save with publication of the
   returned revision.
-- Public URL lookup uses `@forge/public-identifier` against the requested language’s publication projection.
+- Public URL lookup uses `@forge/public-identifier` within the requested language. Page reads prefer the live publication, then check article read access before returning an unpublished draft.
 - `permissions.ts` separates the management author from the acting editor.
   Stored authorship governs publishing/deletion; publication signatures govern
   public attribution. Legacy attribution requires explicit administrator review.

@@ -10,10 +10,12 @@ import { Link } from "@/components/link";
 import { blogsLabels } from "@/components/plugins/blogs/labels";
 import type {
   BlogCategory,
+  BlogPagePost,
   BlogPost,
   BlogPublicPage,
   BlogsAppearanceProps,
 } from "@/components/plugins/blogs/types";
+import { blogStatusClass } from "@/components/plugins/blogs/ui";
 import { assetIdFromUrl, MAX_MARKDOWN_BYTES, safeAssetUrl } from "@/components/plugins/blogs/utils";
 import { PublicListingHeader } from "@/components/public-listing-header";
 import { cn } from "@/components/utils/cn";
@@ -70,14 +72,28 @@ export function BlogMarkdown({
     </div>
   );
 }
-export interface BlogIndexPageProps extends BlogsAppearanceProps {
+function DraftBadge({ label }: { label: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:rounded-full before:bg-current",
+        blogStatusClass.draft,
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+export interface BlogIndexPageProps<
+  Post extends BlogPagePost = BlogPost,
+> extends BlogsAppearanceProps {
   locale: string;
-  data: BlogPublicPage;
+  data: BlogPublicPage<Post>;
   categories: BlogCategory[];
   search?: string;
   categoryId?: string;
   actionHref: string;
-  postHref: (post: BlogPublicPage["items"][number]) => string;
+  postHref: (post: BlogPublicPage<Post>["items"][number]) => string;
   categoryHref: (id: string | null) => string;
   pageHref: (page: number) => string;
   loading?: boolean;
@@ -85,7 +101,7 @@ export interface BlogIndexPageProps extends BlogsAppearanceProps {
 }
 const defaultDate = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(iso));
-export function BlogIndexPage({
+export function BlogIndexPage<Post extends BlogPagePost>({
   locale,
   data,
   categories,
@@ -103,7 +119,7 @@ export function BlogIndexPage({
   assetUrl,
   formatDate = defaultDate,
   className,
-}: BlogIndexPageProps) {
+}: BlogIndexPageProps<Post>) {
   const labels = { ...blogsLabels, ...overrides },
     pages = Math.max(1, Math.ceil(data.total / data.pageSize));
   const clearCategoryLabel =
@@ -149,10 +165,17 @@ export function BlogIndexPage({
           ) : (
             <div className="grid gap-6 sm:grid-cols-2">
               {data.items.map((post) => (
-                <article key={post.id}>
+                <article
+                  key={post.id}
+                  className={post.publishedAt === null ? "opacity-80" : undefined}
+                >
                   <BlogLink
                     href={postHref(post)}
-                    aria-label={post.title}
+                    aria-label={
+                      post.publishedAt === null
+                        ? `${post.title || labels.newPost} (${labels.draft})`
+                        : post.title
+                    }
                     className="group/post block h-full cursor-pointer overflow-hidden rounded-3xl border border-border bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {post.shared.thumbnailId && (
@@ -173,9 +196,12 @@ export function BlogIndexPage({
                           {formatDate(post.updatedAt, locale)}
                         </time>
                       </div>
-                      <h2 className="font-serif text-xl leading-snug font-semibold">
-                        {post.title}
-                      </h2>
+                      <div className="flex items-start justify-between gap-3">
+                        <h2 className="min-w-0 font-serif text-xl leading-snug font-semibold wrap-anywhere">
+                          {post.title || labels.newPost}
+                        </h2>
+                        {post.publishedAt === null && <DraftBadge label={labels.draft} />}
+                      </div>
                       {post.summary && (
                         <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">
                           {post.summary}
@@ -216,7 +242,7 @@ export function BlogIndexPage({
   );
 }
 export interface BlogPostPageProps extends BlogsAppearanceProps {
-  post: BlogPost;
+  post: BlogPagePost;
   categories: BlogCategory[];
   backHref: string;
   categoryHref: (id: string) => string;
@@ -240,6 +266,7 @@ export function BlogPostPage({
       lang={post.locale}
       className={cn(
         "mx-auto w-full max-w-5xl space-y-8 px-4 py-10 text-foreground sm:px-6",
+        post.publishedAt === null && "opacity-80",
         className,
       )}
     >
@@ -258,26 +285,31 @@ export function BlogPostPage({
             ) : null;
           })}
         </div>
-        <PageBreadcrumb
-          backLink={
-            <BackLink linkComponent={BlogLink} href={backHref}>
-              {labels.back}
-            </BackLink>
-          }
-        >
-          <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            {post.title}
-          </h1>
-        </PageBreadcrumb>
+        <div className="flex items-start justify-between gap-3">
+          <PageBreadcrumb
+            backLink={
+              <BackLink linkComponent={BlogLink} href={backHref}>
+                {labels.back}
+              </BackLink>
+            }
+          >
+            <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+              {post.title || labels.newPost}
+            </h1>
+          </PageBreadcrumb>
+          {post.publishedAt === null && <DraftBadge label={labels.draft} />}
+        </div>
         {post.summary && (
           <p className="max-w-3xl text-lg leading-8 text-muted-foreground">{post.summary}</p>
         )}
         <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
           <span>{(post.shared.author ?? post.editor).name}</span>
-          <span>
-            {labels.publishedDate}:{" "}
-            <time dateTime={post.publishedAt}>{formatDate(post.publishedAt, post.locale)}</time>
-          </span>
+          {post.publishedAt !== null && (
+            <span>
+              {labels.publishedDate}:{" "}
+              <time dateTime={post.publishedAt}>{formatDate(post.publishedAt, post.locale)}</time>
+            </span>
+          )}
           <span>
             {labels.modified}:{" "}
             <time dateTime={post.updatedAt}>{formatDate(post.updatedAt, post.locale)}</time>

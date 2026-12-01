@@ -357,13 +357,13 @@ settings to preview uploads without known dimensions.
 ## Public pages and images
 
 Each public article card is one link covering its image, text and padding, with
-the article title as its accessible name and a visible keyboard focus outline.
+the article title and any draft status in its accessible name and a visible keyboard focus outline.
 The Read more arrow moves up and right on card hover or keyboard focus, and stays
 still when reduced motion is requested.
 
 The host owns article language navigation. The showroom places it in the Preview controls sidebar. `BlogPostPage` does not
 render language links or accept a `translations` prop; remove that prop when
-updating existing integrations and keep published locale URLs in the host navigation.
+updating existing integrations and link only translations visible to the current reader.
 
 Public search uses the shared 44px field height, rounded corners and focus treatment.
 It submits automatically 300 ms after typing stops, including when the field is
@@ -379,10 +379,26 @@ and indentation with a vertical guide. The current category uses the primary
 color at either level, including its child guide. Preserve translated labels,
 post counts, filtering and visible keyboard focus in both themes.
 
-Call `storage.listPublished({ locale, search, categoryId, page, pageSize })` and
-`storage.getPublished(locale, identifier)` in server loaders. The identifier can be the article UUID or the current published slug for that language. `publicCategories()`
-provides taxonomy labels; show only categories with published counts. Return a
-404 when `getPublished` returns `null`. Import `publicRecordRedirect` and `publicRecordPath` from `@/components/utils/public-identifier`, installed with Blogs. Build article links with `publicRecordPath(blogsPath, post)`. When `publicRecordRedirect(blogsPath, identifier, post)` returns a path, redirect there, keeping the query and fragment and replacing the browser history entry. Each translation uses its own published slug. Existing UUID-shaped slugs retain priority on an exact match. New article slugs reserve UUIDs for ID links.
+In the blog page loaders, call `storage.listPagePosts(query, context)` and
+`storage.getPagePost(locale, identifier, context)`. Pass the fresh server session
+context for signed-in readers and omit it for anonymous requests. The query
+takes `locale`, `search`, `categoryId`, `page` and `pageSize`. When a language
+has no publication, readers with Blogs read access to the article see its saved
+draft with a Draft badge at 80% opacity. A live translation always shows its
+current publication. Search, pagination and category counts use the same visible
+posts. The listing also requires list-level read permission to include drafts.
+Pass the returned data to `BlogIndexPage` and `BlogPostPage`.
+
+Use private, no-store responses for session-aware loaders, including HTML and
+redirects. Clear client-side results when the session or permissions change.
+Keep `listPublished` and `getPublished` for publication-only feeds and sitemaps.
+
+`publicCategories()` supplies taxonomy labels. Return 404 when the post lookup
+returns null. Build article links with `publicRecordPath(blogsPath, post)` from
+`@/components/utils/public-identifier`. Accept the article UUID or the visible
+translation’s slug. Redirect with `publicRecordRedirect(blogsPath, identifier, post)`,
+preserving query and fragment and replacing the browser history entry. Existing
+UUID-shaped slugs retain priority on an exact match.
 
 The host sets canonical/alternate URLs,
 Open Graph metadata, and indexing rules. Authenticated preview/admin routes need

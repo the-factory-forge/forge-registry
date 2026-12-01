@@ -63,6 +63,31 @@ await suite("Blogs browser", async () => {
       assert.equal((await page.goto(baseURL + path)).status(), 404);
     }
   });
+  await test("draft cards and articles follow the reader's access", async (t) => {
+    const page = await preview(t);
+    const title = "An idea for tomorrow";
+    const link = page.getByRole("link", { name: title + " (Draft)", exact: true });
+    const article = page.getByRole("article").filter({ hasText: title });
+    const readOnly = page.getByLabel("Read-only", { exact: true });
+    await article.getByText("Draft", { exact: true }).waitFor();
+    assert.equal(await article.evaluate((el) => getComputedStyle(el).opacity), "0.8");
+    await readOnly.check();
+    await link.waitFor({ state: "hidden" });
+    await readOnly.uncheck();
+    await link.click();
+    await page.getByRole("heading", { name: title, level: 1 }).waitFor();
+    await article.getByText("Draft", { exact: true }).waitFor();
+    assert.equal(await article.evaluate((el) => getComputedStyle(el).opacity), "0.8");
+    assert.equal(await article.getByText(/Published:/).count(), 0);
+    await readOnly.check();
+    await page
+      .getByRole("alert")
+      .filter({ hasText: /unavailable/i })
+      .waitFor();
+    assert.equal(await article.count(), 0);
+    await readOnly.uncheck();
+    await page.getByRole("heading", { name: title, level: 1 }).waitFor();
+  });
   await test("mobile category navigation remembers expansion across visits", async (t) => {
     const page = await preview(t, "/en/blogs", { viewport: { width: 390, height: 850 } });
     const section = page
@@ -650,7 +675,7 @@ await suite("Blogs browser", async () => {
   });
   await test("public listing, filtering, translated article, Markdown SSR, and responsive themes", async (t) => {
     const page = await preview(t);
-    assert.equal(await page.locator("article").count(), 3);
+    assert.equal(await page.locator("article").count(), 4);
     await page.getByRole("link", { name: "Inside the studio (1)", exact: true }).click();
     await page
       .getByRole("heading", { name: "Make room for better ideas", exact: true })

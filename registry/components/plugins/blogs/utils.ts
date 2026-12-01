@@ -6,7 +6,7 @@ import type {
   BlogCategory,
   BlogContent,
   BlogListItem,
-  BlogPost,
+  BlogPagePost,
   BlogPublicQuery,
   BlogShared,
   BlogTranslation,
@@ -246,10 +246,25 @@ export function sortBlogItems(
     locale,
   );
 }
-export function publicPosts(articles: BlogArticle[], query: BlogPublicQuery) {
-  const posts: BlogPost[] = articles.flatMap((article) => {
-    const publication = article.translations[query.locale]?.published;
-    return publication ? [{ ...publication, id: article.id, locale: query.locale }] : [];
+export function blogPagePost(
+  article: BlogArticle,
+  locale: string,
+  canReadDraft: boolean,
+): BlogPagePost | null {
+  const translation = article.translations[locale];
+  if (!translation) return null;
+  const post =
+    translation.published ??
+    (canReadDraft
+      ? { ...translation.draft, shared: draftShared(article, locale), publishedAt: null }
+      : null);
+  return post && { ...post, id: article.id, locale };
+}
+
+export function publicPosts(articles: BlogArticle[], query: BlogPublicQuery, canReadDraft = false) {
+  const posts = articles.flatMap((article) => {
+    const post = blogPagePost(article, query.locale, canReadDraft);
+    return post ? [post] : [];
   });
   const counts: Record<string, number> = {};
   for (const post of posts)
@@ -261,7 +276,10 @@ export function publicPosts(articles: BlogArticle[], query: BlogPublicQuery) {
         (!query.categoryId || p.shared.categoryIds.includes(query.categoryId)) &&
         `${p.title} ${p.summary}`.toLocaleLowerCase().includes(search),
     )
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+    .sort(
+      (a, b) =>
+        (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") || a.id.localeCompare(b.id),
+    );
   const page = query.page ?? 1,
     pageSize = query.pageSize ?? 12;
   return {

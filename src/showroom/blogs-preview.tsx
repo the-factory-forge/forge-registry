@@ -5,6 +5,7 @@ import {
   useMatch,
   useNavigate,
   useRouteContext,
+  useRouter,
   useSearch,
   useLocation,
 } from "@tanstack/react-router";
@@ -37,7 +38,7 @@ import {
 } from "@/components/plugins/blogs";
 import { blogHistoryPreferenceKey } from "@/components/plugins/blogs/editor";
 import { BLOG_SORT_FIELDS, blogStatuses } from "@/components/plugins/blogs/types";
-import { articleListItem, sortBlogItems } from "@/components/plugins/blogs/utils";
+import { articleListItem, blogPagePost, sortBlogItems } from "@/components/plugins/blogs/utils";
 import { publicRecordPath } from "@/components/utils/public-identifier";
 import { readViewPreference } from "@/components/utils/view-preference";
 import { isLocale } from "@/lib/i18n/config";
@@ -66,7 +67,6 @@ function usePreview() {
   const { blogsMock: mock } = useRouteContext({ from: "/_blogs" });
   const [editor, setEditor] = useState("jordan"),
     [admin, setAdmin] = useState(true),
-    [readOnly, setReadOnly] = useState(false),
     [fail, setFail] = useState(false),
     [simulateLoading, setSimulateLoading] = useState(false),
     [failUpload, setFailUpload] = useState(false),
@@ -75,6 +75,8 @@ function usePreview() {
     [exampleRevision, setExampleRevision] = useState(0),
     [missingImages, setMissingImages] = useState(false),
     [historyEnabled, setHistoryEnabled] = useState(true);
+  const router = useRouter();
+  const readOnly = mock.readOnly();
   const revision = useSyncExternalStore(mock.subscribe, mock.snapshot, () => 0);
   useEffect(() => () => mock.dispose(), [mock]);
   const client = useMemo(() => {
@@ -105,7 +107,10 @@ function usePreview() {
     admin,
     setAdmin,
     readOnly,
-    setReadOnly,
+    setReadOnly(value: boolean) {
+      mock.setReadOnly(value);
+      void router.invalidate({ filter: (match) => match.routeId === "/_blogs/$locale/blogs/$" });
+    },
     fail,
     setFail,
     simulateLoading,
@@ -178,7 +183,8 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
               translatedPath={
                 publicSlug
                   ? (code) => {
-                      const translation = publicPost?.translations[code]?.published;
+                      const translation =
+                        publicPost && blogPagePost(publicPost, code, !state.readOnly);
                       return publicPost && translation
                         ? publicRecordPath(`/${code}/blogs`, {
                             id: publicPost.id,
@@ -584,7 +590,7 @@ export function BlogPublicNotFound() {
 }
 
 export function BlogsPublicPreview() {
-  const post = useLoaderData({ from: "/_blogs/$locale/blogs/$" });
+  const record = useLoaderData({ from: "/_blogs/$locale/blogs/$" });
   const { locale } = useShowroomParams(),
     params = useSearch({ strict: false }),
     navigate = useNavigate(),
@@ -609,7 +615,9 @@ export function BlogsPublicPreview() {
     if (next.page && next.page > 1) query.set("page", String(next.page));
     return `${root}${query.size ? `?${query}` : ""}`;
   }
-  if (post) {
+  if (record) {
+    const post = blogPagePost(state.mock.get(record.id), locale, !state.readOnly);
+    if (!post) return <BlogPublicNotFound />;
     return (
       <BlogPostPage
         {...common}
@@ -619,7 +627,7 @@ export function BlogsPublicPreview() {
       />
     );
   }
-  const data = state.mock.listPublished({
+  const data = state.mock.listPagePosts({
     locale,
     search,
     categoryId: category,

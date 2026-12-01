@@ -1681,8 +1681,15 @@ with chronological history and detailed comparison.
 - **WHEN** a visitor opens an article UUID or a published slug in a specific language
 - **THEN** Blogs uses the public identifier resolver shared with Products and shows the current publication for that language
 - **AND** an ID link redirects to the publication’s slug, preserving the locale, query and fragment
-- **AND** an unpublished or missing translation returns 404
+- **AND** a missing translation or a draft the reader cannot access returns 404
 - **AND** existing UUID-shaped slugs keep their exact links and new article slugs reserve UUIDs
+
+#### Scenario: Reading unpublished articles on blog pages
+
+- **WHEN** a signed-in reader has Blogs read access to an unpublished article translation
+- **THEN** its saved draft appears on the blog listing and detail page at 80% opacity with a translated Draft badge
+- **AND** search, category counts, pagination and direct links include only posts visible to the reader
+- **AND** a translation with a live publication shows that snapshot even when it has newer draft edits
 
 #### Scenario: Opening an article before its data arrives
 
@@ -3062,7 +3069,7 @@ safe to repeat with writers stopped.
 
 - **WHEN** an article publication commits, fails or is retried
 - **THEN** its document, history and queryable representations agree
-- **AND** retained history images remain protected and public listings expose only publications
+- **AND** retained history images remain protected and anonymous listings expose only publications
 
 ### Requirement: Customer identity and profile transactions
 

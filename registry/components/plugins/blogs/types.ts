@@ -140,6 +140,8 @@ export interface BlogPost extends BlogPublication {
   id: string;
   locale: string;
 }
+/** A null publication date identifies a saved draft visible to this reader. */
+export type BlogPagePost = Omit<BlogPost, "publishedAt"> & { publishedAt: string | null };
 export interface BlogAsset {
   id: string;
   postId: string;
@@ -174,7 +176,9 @@ export interface BlogQuery {
 export interface BlogPublicQuery extends Omit<BlogQuery, "sort" | "status"> {
   categoryId?: string;
 }
-export interface BlogPublicPage extends BlogPage<Omit<BlogPost, "markdown">> {
+export interface BlogPublicPage<Post extends BlogPagePost = BlogPost> extends BlogPage<
+  Omit<Post, "markdown">
+> {
   categoryCounts: Record<string, number>;
 }
 export interface BlogCapabilities {

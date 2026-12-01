@@ -17,6 +17,7 @@ import {
   ilike,
   inArray,
   isNotNull,
+  notInArray,
   lt,
   like,
   or,
@@ -67,6 +68,8 @@ import type {
   BlogCategoryInput,
   BlogMutation,
   BlogPost,
+  BlogPagePost,
+  BlogPublicPage,
   BlogPostMutation,
   BlogPublishInput,
   BlogQuery,
@@ -81,6 +84,7 @@ import type {
 } from "@/components/plugins/blogs/types";
 import {
   articleListItem,
+  blogPagePost,
   blogTranslationStatus,
   sortBlogItems,
   assertBlog,
@@ -1264,17 +1268,60 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
       },
     };
   }
-  async function listPublished(input: BlogPublicQuery) {
+  function unpublishedTranslations(tx: BlogsTransaction, language: string) {
+    return and(
+      eq(translations.locale, language),
+      eq(translations.kind, "draft"),
+      notInArray(
+        translations.articleId,
+        tx
+          .select({ id: translations.articleId })
+          .from(translations)
+          .where(and(eq(translations.locale, language), eq(translations.kind, "publication"))),
+      ),
+    );
+  }
+  async function readableDrafts(tx: BlogsTransaction, language: string, context?: Context) {
+    const allowed: { id: string; categoryIds: string[] }[] = [];
+    if (context === undefined || !(await options.authorize(context, "read"))) return allowed;
+    const candidates = await tx
+      .select({ id: translations.articleId, categoryIds: translations.categoryIds })
+      .from(translations)
+      .where(unpublishedTranslations(tx, language));
+    for (const row of candidates)
+      if (await options.authorize(context, "read", row.id)) allowed.push(row);
+    return allowed;
+  }
+  function listPagePosts(input: BlogPublicQuery): Promise<BlogPublicPage>;
+  function listPagePosts(
+    input: BlogPublicQuery,
+    context: Context | undefined,
+  ): Promise<BlogPublicPage<BlogPagePost>>;
+  async function listPagePosts(
+    input: BlogPublicQuery,
+    context?: Context,
+  ): Promise<BlogPublicPage<BlogPagePost>> {
     input = parseBlogInput(blogInputs.publicQuery, input);
     const { page, pageSize, search } = query(input);
     if (input.categoryId) validId(input.categoryId);
     return guard(() =>
       db.transaction(async (tx) => {
         await lock(tx);
+        const drafts = await readableDrafts(tx, input.locale, context);
         const visible = and(
           eq(translations.locale, input.locale),
-          eq(translations.kind, "publication"),
-          isNotNull(translations.publication),
+          or(
+            and(eq(translations.kind, "publication"), isNotNull(translations.publication)),
+            drafts.length
+              ? and(
+                  eq(translations.kind, "draft"),
+                  inArray(
+                    translations.articleId,
+                    drafts.map((row) => row.id),
+                  ),
+                )
+              : undefined,
+          ),
         );
         const filtered = and(
           visible,
@@ -1285,47 +1332,71 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
         );
         const [{ total }] = await tx.select({ total: count() }).from(translations).where(filtered);
         const selected = await tx
-          .select({ id: translations.articleId, publication: translations.publication })
+          .select({
+            id: translations.articleId,
+            publication: translations.publication,
+            document: articles.document,
+          })
           .from(translations)
+          .leftJoin(
+            articles,
+            and(eq(translations.kind, "draft"), eq(articles.id, translations.articleId)),
+          )
           .where(filtered)
-          .orderBy(desc(translations.publishedAt), translations.articleId)
+          .orderBy(desc(translations.kind), desc(translations.publishedAt), translations.articleId)
           .limit(pageSize)
           .offset((page - 1) * pageSize);
-        const documents = selected.map((row) => {
-          assertBlog(row.publication, "STORAGE");
-          return { ...row, publication: row.publication };
+        const posts = selected.map(({ id, publication, document }) => {
+          if (publication) return { ...publication, id, locale: input.locale };
+          const draft = document && blogPagePost(document, input.locale, true);
+          assertBlog(draft, "STORAGE");
+          return draft;
         });
         const counts = await tx
           .select({ id: publicationCategories.categoryId, count: count() })
           .from(publicationCategories)
           .where(eq(publicationCategories.locale, input.locale))
           .groupBy(publicationCategories.categoryId);
+        const categoryCounts = Object.fromEntries(counts.map((c) => [c.id, c.count]));
+        for (const draft of drafts)
+          for (const id of draft.categoryIds) categoryCounts[id] = (categoryCounts[id] ?? 0) + 1;
         await refreshAuthorNames(
           tx,
-          documents.map((row) => row.publication.shared),
+          posts.map((post) => post.shared),
         );
-        const items = documents.map((row) => {
-          const { markdown: _markdown, ...publication } = row.publication;
-          return { ...publication, id: row.id, locale: input.locale };
-        });
+        const items = posts.map(({ markdown: _markdown, ...summary }) => summary);
         return {
           items,
           total,
           page,
           pageSize,
-          categoryCounts: Object.fromEntries(counts.map((c) => [c.id, c.count])),
+          categoryCounts,
         };
       }),
     );
   }
-  async function getPublished(l: string, identifier: string): Promise<BlogPost | null> {
+  function getPagePost(l: string, identifier: string): Promise<BlogPost | null>;
+  function getPagePost(
+    l: string,
+    identifier: string,
+    context: Context | undefined,
+  ): Promise<BlogPagePost | null>;
+  async function getPagePost(
+    l: string,
+    identifier: string,
+    context?: Context,
+  ): Promise<BlogPagePost | null> {
     l = parseBlogInput(z.string(), l);
     identifier = parseBlogInput(z.string().max(120), identifier);
     locale(l);
     return guard(() =>
       db.transaction(async (tx) => {
         await lock(tx);
-        const row = await resolvePublicIdentifier(identifier, async (field, value) => {
+        const post = await resolvePublicIdentifier(identifier, async (field, value) => {
+          const identifierMatches = eq(
+            field === "id" ? translations.articleId : translations.slug,
+            value,
+          );
           const [match] = await tx
             .select({ id: translations.articleId, publication: translations.publication })
             .from(translations)
@@ -1333,23 +1404,25 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
               and(
                 eq(translations.locale, l),
                 eq(translations.kind, "publication"),
-                eq(field === "id" ? translations.articleId : translations.slug, value),
+                identifierMatches,
               ),
             )
             .limit(1);
-          return match;
+          if (match) {
+            assertBlog(match.publication, "STORAGE");
+            return { ...match.publication, id: match.id, locale: l };
+          }
+          if (context === undefined) return null;
+          const [draft] = await tx
+            .select({ id: translations.articleId })
+            .from(translations)
+            .where(and(unpublishedTranslations(tx, l), identifierMatches))
+            .limit(1);
+          if (!draft || !(await options.authorize(context, "read", draft.id))) return null;
+          return blogPagePost(await metadata(tx, draft.id), l, true);
         });
-        if (row) {
-          assertBlog(row.publication, "STORAGE");
-          await refreshAuthorNames(tx, [row.publication.shared]);
-        }
-        return row?.publication
-          ? {
-              ...row.publication,
-              id: row.id,
-              locale: l,
-            }
-          : null;
+        if (post) await refreshAuthorNames(tx, [post.shared]);
+        return post;
       }),
     );
   }
@@ -1464,8 +1537,10 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
     client,
     preflight,
     upload,
-    listPublished,
-    getPublished,
+    listPublished: (input: BlogPublicQuery) => listPagePosts(input),
+    getPublished: (language: string, identifier: string) => getPagePost(language, identifier),
+    listPagePosts,
+    getPagePost,
     snapshotAuthorName,
     backfillHistory,
     publicCategories: () => guard(() => allCategories(db)),

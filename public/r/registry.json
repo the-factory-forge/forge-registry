@@ -1669,7 +1669,7 @@
       "name": "blogs",
       "type": "registry:block",
       "title": "Blogs",
-      "description": "Multilingual Markdown articles, localized version history, category-aware administration and public pages.",
+      "description": "Multilingual Markdown articles, localized version history, category-aware administration and blog pages with permission-aware draft previews.",
       "dependencies": ["@tanstack/markdown@0.0.16", "@base-ui/react", "lucide-react", "diff@9.0.0"],
       "registryDependencies": [
         "@forge/table-status-filter",

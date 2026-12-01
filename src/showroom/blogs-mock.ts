@@ -25,6 +25,7 @@ import { canAccessBlog } from "@/components/plugins/blogs/permissions";
 import { sortBlogItems } from "@/components/plugins/blogs/utils";
 import {
   articleListItem,
+  blogPagePost,
   assertBlog,
   emptyContent,
   imageType,
@@ -281,6 +282,7 @@ export function createBlogsMock() {
     categories = initial.categories,
     assets = initial.assets,
     revision = 0,
+    readOnly = false,
     failUpload = false;
   const urls = new Map(
     initial.assets.map((a) => [a.id, `https://assets.the-corner.swiss/images/${a.name}`]),
@@ -875,17 +877,19 @@ export function createBlogsMock() {
     categories: () => structuredClone(categories),
     assets: (id: string) => structuredClone(assets.filter((a) => a.postId === id)),
     assetUrl: (id: string) => urls.get(id) ?? "",
-    listPublished: (q: Parameters<typeof publicPosts>[1]) => publicPosts(articles, q),
-    getPublished: (locale: string, identifier: string) =>
+    readOnly: () => readOnly,
+    setReadOnly(value: boolean) {
+      readOnly = value;
+      emit();
+    },
+    listPagePosts: (q: Parameters<typeof publicPosts>[1]) => publicPosts(articles, q, !readOnly),
+    getPagePost: (locale: string, identifier: string) =>
       resolvePublicIdentifier(identifier, (field, value) => {
-        const article = articles.find((article) => {
-          const publication = article.translations[locale]?.published;
-          return publication && (field === "id" ? article.id : publication.slug) === value;
-        });
-        const publication = article?.translations[locale]?.published;
-        return article && publication
-          ? { ...structuredClone(publication), id: article.id, locale }
-          : null;
+        for (const article of articles) {
+          const post = blogPagePost(article, locale, !readOnly);
+          if (post && post[field] === value) return post;
+        }
+        return null;
       }),
     all: () => structuredClone(articles),
     dispose: () => {
