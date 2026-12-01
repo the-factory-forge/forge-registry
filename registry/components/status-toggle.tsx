@@ -33,7 +33,7 @@ export function StatusToggle({
       onClick={() => onPressedChange(!pressed)}
       className={cn(
         statusBadgeClass,
-        "relative transition-opacity after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:after:h-8",
+        "relative ps-1 transition-opacity after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:after:h-8",
         className,
       )}
     >
