@@ -1021,7 +1021,9 @@ function EditorForm({
               <fieldset disabled={pending || readOnly} className={cn(cardClass, "space-y-5")}>
                 <legend className="sr-only">{labels.shared}</legend>
                 <div>
-                  <h2 className="text-lg font-semibold">{labels.shared}</h2>
+                  <h2 id="factory-blog-post-settings" className="text-lg font-semibold">
+                    {labels.shared}
+                  </h2>
                   <p className="mt-1 text-sm text-muted-foreground">{labels.sharedHint}</p>
                 </div>
                 <label className="grid gap-2 text-sm font-medium">
@@ -1196,10 +1198,14 @@ function EditorForm({
                     aria-label={labels.preview}
                     className="min-w-0 rounded-2xl border border-border p-4"
                   >
-                    <h2 className="mb-4 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    <h2
+                      id="factory-blog-editor-preview"
+                      className="mb-4 text-xs font-medium tracking-wide text-muted-foreground uppercase"
+                    >
                       {labels.preview}
                     </h2>
                     <BlogMarkdown
+                      className="blog-draft-preview"
                       maxMarkdownBytes={maxMarkdownBytes}
                       markdown={content.markdown}
                       assetIds={assets.map((a) => a.id)}

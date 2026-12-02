@@ -15,7 +15,7 @@ import {
 } from "react";
 
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
-import { Button } from "@/components/buttons";
+import { IconButton } from "@/components/buttons";
 import { createMenusAgentOperation } from "@/components/connectors/agents-menus/server";
 import {
   MenuCardPreview,
@@ -757,25 +757,25 @@ function ComposedPublicPreview() {
         const expanded = open === menu.id;
         return (
           <section key={menu.id} className="border-t border-border">
-            <h2>
-              <Button
+            <div className="flex min-h-12 items-center justify-between gap-2 px-3">
+              <h2 className="font-serif text-lg font-semibold">{view.card.name}</h2>
+              <IconButton
                 variant="plain"
+                label={view.card.name}
                 id={`factory-public-menu-trigger-${menu.id}`}
                 aria-controls={`factory-public-menu-panel-${menu.id}`}
                 aria-expanded={expanded}
-                className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 px-3 text-left font-serif text-lg font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                 onClick={(event) => {
                   trigger.current = event.currentTarget;
                   setOpen(expanded ? undefined : menu.id);
                 }}
               >
-                {view.card.name}
                 <ChevronDownIcon
                   className={expanded ? "size-4 rotate-180" : "size-4"}
                   aria-hidden="true"
                 />
-              </Button>
-            </h2>
+              </IconButton>
+            </div>
             <div
               id={`factory-public-menu-panel-${menu.id}`}
               aria-labelledby={`factory-public-menu-trigger-${menu.id}`}
@@ -819,7 +819,7 @@ function FlatPublicPreview() {
           mock.items.find((item) => item.id === itemId)?.imageEntryId ?? "",
         )
       }
-      className="showroom-page [--menu-top-offset:var(--showroom-top-offset)] [&_img[src='/showroom/menus/burrata-with-tomatoes.png']]:object-contain [&_img[src='/showroom/menus/burrata-with-tomatoes.png']]:mix-blend-multiply dark:[&_img[src='/showroom/menus/burrata-with-tomatoes.png']]:mix-blend-screen dark:[&_img[src='/showroom/menus/burrata-with-tomatoes.png']]:invert"
+      className="showroom-page [--menu-top-offset:var(--showroom-top-offset)] [--showroom-filter-height:3.5rem] [&_img[src='/showroom/menus/burrata-with-tomatoes.png']]:object-contain [&_img[src='/showroom/menus/burrata-with-tomatoes.png']]:mix-blend-multiply dark:[&_img[src='/showroom/menus/burrata-with-tomatoes.png']]:mix-blend-screen dark:[&_img[src='/showroom/menus/burrata-with-tomatoes.png']]:invert"
       labels={
         locale === "fr"
           ? {

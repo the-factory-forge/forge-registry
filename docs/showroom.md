@@ -239,6 +239,20 @@ sample-data edits, unsaved drafts and settings without navigation or new history
 entries. Browser Back/Forward work normally. The width persists across client-side
 navigation and reloads. Returning to Big clears the saved width. Reloading resets sample data.
 
+## Section links
+
+Click a main-page H2 or focus its link and press Enter to copy the full URL.
+A toast confirms the copy. The fragment keeps the current path and query.
+Opening the link or reloading scrolls to the heading once its content loads.
+
+The preview frame reuses stable authored IDs and assigns title-based fragments
+to other headings. Headings with the same title get numbered suffixes. Main content
+inside a tab uses the same links, including the blog editor’s Post settings and
+the Account security sections. Their URLs preserve the selected tab. Dialogs,
+sidebars, preview controls and unsaved preview content keep their own interactions.
+For a demo that displays an unsaved step in the main content, apply
+`showroom-transient-content` to that region.
+
 ## Shared preview frame
 
 Every demo uses `ShowroomPreview`. Supply `controls` and `navigation` as React

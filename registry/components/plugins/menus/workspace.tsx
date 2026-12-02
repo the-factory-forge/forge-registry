@@ -236,7 +236,11 @@ function WorkspaceContent(props: MenuWorkspaceProps) {
   useEffect(() => {
     if (!initialMenuId || !loaded) return;
     const frame = requestAnimationFrame(() => {
-      document.getElementById(`factory-menu-${initialMenuId}`)?.scrollIntoView({ block: "start" });
+      // An explicit section link takes precedence over the route’s default menu.
+      if (!window.location.hash)
+        document
+          .getElementById(`factory-menu-${initialMenuId}`)
+          ?.scrollIntoView({ block: "start" });
     });
     return () => cancelAnimationFrame(frame);
   }, [initialMenuId, loaded]);

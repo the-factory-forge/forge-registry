@@ -14,6 +14,189 @@ await suite("Showroom browser", async () => {
     await browser?.close();
   });
 
+  await test("H2 links copy the section URL and restore asynchronously rendered headings", async (t) => {
+    const context = await browser.newContext({
+      permissions: ["clipboard-read", "clipboard-write"],
+      viewport: { width: 390, height: 480 },
+    });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    const path = "/en/admin/reservations/settings?view=reservationsMonth";
+    await page.goto(baseURL + path);
+    const heading = page.getByRole("heading", { name: "Resources", exact: true });
+    const link = heading.getByRole("link");
+    await link.press("Enter");
+    await page.getByText("Section link copied.", { exact: true }).waitFor();
+    const sharedUrl = await page.evaluate(() => navigator.clipboard.readText());
+    assert.equal(sharedUrl, baseURL + path + "#factory-reservations-resources");
+    assert.equal(page.url(), sharedUrl);
+
+    async function sectionVisible(tab) {
+      await tab.waitForFunction(() => {
+        const target = document.getElementById(location.hash.slice(1));
+        if (!target || window.scrollY === 0) return false;
+        const rect = target.getBoundingClientRect();
+        return (
+          rect.top >= document.querySelector("header").getBoundingClientRect().bottom &&
+          rect.bottom <= innerHeight
+        );
+      });
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.reload();
+    await sectionVisible(page);
+    const shared = await context.newPage();
+    await shared.goto(sharedUrl);
+    await sectionVisible(shared);
+    await shared.close();
+
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+    await page.getByRole("heading", { name: "Services", exact: true }).click();
+    await page
+      .getByText("Couldn’t copy the link. Copy it from the address bar.", { exact: true })
+      .waitFor();
+    assert.equal(page.url(), baseURL + path + "#factory-reservations-services");
+    await page.goBack();
+    await sectionVisible(page);
+    assert.equal(page.url(), sharedUrl);
+
+    await page.getByRole("button", { name: "Archive Alex", exact: true }).click();
+    const dialog = page
+      .getByRole("dialog")
+      .filter({ has: page.getByRole("heading", { name: "Archive" }) });
+    await dialog.waitFor();
+    assert.equal(await dialog.locator("h2 a").count(), 0);
+    assert.equal(await page.locator("aside.showroom-controls h2 a").count(), 0);
+
+    await page.goto(baseURL + "/fr/admin/reservations/settings#factory-reservations-resources");
+    await sectionVisible(page);
+    await page.getByRole("link", { name: "Ressources", exact: true }).click();
+    await page.getByText("Lien de la section copié.", { exact: true }).waitFor();
+  });
+
+  await test("main-page links reopen the selected section below sticky headers", async (t) => {
+    const context = await browser.newContext({
+      permissions: ["clipboard-read", "clipboard-write"],
+      viewport: { width: 1920, height: 720 },
+    });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    const landing = await context.newPage();
+    const editor = "/en/admin/blogs/b1000000-0000-4000-8000-000000000001";
+    for (const [path, tab, title] of [
+      [editor + "?lang=fr", "Français", "Post settings"],
+      ["/en/account?tab=security", "Security", "Sessions"],
+      ["/en/accounting/invoices/delivery?section=payments", "Payments", "Payments"],
+      ["/en/menus", null, "Starters"],
+      ["/en/admin/menus/menu/50000000-0000-4000-8000-000000000002", null, "Seasonal menu"],
+    ]) {
+      await page.goto(baseURL + path);
+      const heading = page.getByRole("heading", { name: title, exact: true });
+      await heading.waitFor();
+      const link = heading.getByRole("link");
+      await link.waitFor({ timeout: 3000 });
+      await link.press("Enter");
+      await page.getByText("Section link copied.", { exact: true }).waitFor();
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      if (title === "Post settings")
+        assert.equal(new URL(copied).hash, "#factory-blog-post-settings");
+      assert.equal(copied, page.url());
+      assert.equal(copied.split("#")[0], baseURL + path);
+      await landing.goto(copied);
+      if (tab) {
+        assert.equal(
+          await landing.getByRole("tab", { name: tab, exact: true }).getAttribute("aria-selected"),
+          "true",
+        );
+      }
+      const target = landing.getByRole("heading", { name: title, exact: true });
+      await target.waitFor();
+      await landing.waitForFunction(
+        () => {
+          const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+          if (!target) return false;
+          const rect = target.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + 5, rect.top + rect.height / 2);
+          return target.contains(hit);
+        },
+        null,
+        { timeout: 4000 },
+      );
+    }
+    await page.goto(baseURL + editor);
+    await page.getByRole("textbox", { name: "Markdown", exact: true }).fill("## Unsaved title");
+    const draftTitle = page.getByRole("heading", { name: "Unsaved title", exact: true });
+    await draftTitle.waitFor();
+    await page.getByRole("heading", { name: "Post settings" }).getByRole("link").click();
+    assert.equal(await draftTitle.getByRole("link").count(), 0);
+  });
+
+  await test("mobile blog section links land after the preview controls collapse", async (t) => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 720 } });
+    t.after(() => page.close());
+    const url =
+      baseURL + "/en/admin/blogs/b1000000-0000-4000-8000-000000000001#factory-blog-post-settings";
+    await page.goto(url);
+    for (const reload of [false, true]) {
+      if (reload) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.reload();
+      }
+      await page
+        .locator('.showroom-frame[data-controls-open="false"][data-preview-ready="true"]')
+        .waitFor();
+      await page.waitForFunction(
+        () => {
+          const heading = document.getElementById("factory-blog-post-settings");
+          const rect = heading?.getBoundingClientRect();
+          return rect && rect.top >= 56 && rect.bottom <= innerHeight;
+        },
+        null,
+        { timeout: 3000 },
+      );
+    }
+  });
+
+  await test("H2 links preserve authored fragments and directory card navigation", async (t) => {
+    const context = await browser.newContext({
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    await page.goto(baseURL + "/buttons");
+    await page.getByRole("heading", { name: "Custom controls", exact: true }).click();
+    assert.equal(new URL(page.url()).hash, "#factory-button-custom-controls");
+    await page.goto(baseURL + "/section-anchor");
+    await page.getByRole("link", { name: "Preferences", exact: true }).click();
+    await page.getByText("Section link copied.", { exact: true }).waitFor();
+    assert.equal(
+      await page.evaluate(() => navigator.clipboard.readText()),
+      baseURL + "/section-anchor#factory-preferences",
+    );
+
+    await page.goto(baseURL);
+    await page.setViewportSize({ width: 390, height: 640 });
+    const heading = page.getByRole("heading", { name: "FAQ", exact: true });
+    await heading.click();
+    await page.waitForURL(baseURL + "/#factory-section-faq");
+    await page.reload();
+    await page.waitForFunction(() => {
+      const heading = document.getElementById("factory-section-faq");
+      const filters = document.querySelector(".showroom-sticky");
+      return (
+        heading &&
+        heading.getBoundingClientRect().top >= filters.getBoundingClientRect().bottom &&
+        heading.getBoundingClientRect().bottom <= innerHeight
+      );
+    });
+    const card = page
+      .getByRole("region", { name: "Examples" })
+      .getByRole("link")
+      .filter({ has: heading });
+    await card.locator("p").first().click();
+    await page.waitForURL(baseURL + "/en/faq");
+  });
+
   await test("intranet groups all plugins and preserves Drive badge navigation", async (t) => {
     const context = await browser.newContext();
     t.after(() => context.close());

@@ -309,7 +309,7 @@ export function ReservationPublicPreview() {
       locale={locale}
       labels={labels}
       initialDate={mock.initialDate}
-      className="showroom-page"
+      className="showroom-page showroom-transient-content"
     />
   );
 }

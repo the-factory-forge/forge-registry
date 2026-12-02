@@ -281,3 +281,17 @@ content's maximum width, without changing the URL or browser history.
 - **THEN** the existing page resizes without reloading or remounting
 - **AND** sample-data edits, unsaved inputs and preview settings remain intact
 - **AND** resizing the browser preserves open dialogs and their normal modal behavior
+
+### Requirement: Shareable main-page headings
+
+Each main-page H2 SHALL support copying its section URL by pointer or keyboard.
+This includes persistent page sections inside language, security and invoice tabs.
+Dialog titles, preview controls and unsaved preview content SHALL retain their own interactions.
+
+#### Scenario: Sharing a showroom section
+
+- **WHEN** a reviewer activates a main-page H2
+- **THEN** the URL keeps its route and query, updates its fragment and is copied to the clipboard
+- **AND** a toast confirms success or directs the reviewer to the address bar if copying fails
+- **WHEN** the reviewer reloads or opens the copied URL
+- **THEN** the matching heading scrolls into view below sticky navigation, including after loading

@@ -13,6 +13,17 @@ const types: (Category | "All")[] = [
   ...[...new Set(examples.map(({ category }) => category))].sort(),
 ];
 
+function measureFilterBar(bar: HTMLDivElement | null) {
+  if (!bar) return;
+  const stage = bar.parentElement;
+  const update = () =>
+    stage?.style.setProperty("--showroom-filter-height", `${bar.offsetHeight}px`);
+  update();
+  const observer = new ResizeObserver(update);
+  observer.observe(bar);
+  return () => observer.disconnect();
+}
+
 function Home() {
   const { category, search = "" } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -46,7 +57,10 @@ function Home() {
         </p>
       </header>
 
-      <div className="showroom-sticky z-30 flex flex-wrap items-center justify-between gap-4 border-y border-border/70 bg-background py-4 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80 print:static">
+      <div
+        ref={measureFilterBar}
+        className="showroom-sticky z-30 flex flex-wrap items-center justify-between gap-4 border-y border-border/70 bg-background py-4 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80 print:static"
+      >
         <fieldset className="flex min-w-0 flex-wrap gap-2">
           <legend className="sr-only">Filter by type</legend>
           {types.map((option) => {

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { usePanelPreference, viewPreferenceKey } from "@/components/utils/view-preference";
+import { useShowroomHeadingLinks } from "@/showroom/heading-links";
 import { PreviewControls } from "@/showroom/preview-controls";
 
 const subscribeReady = () => () => {};
@@ -32,6 +33,7 @@ export function ShowroomPreview({
   notice?: ReactNode;
   width?: "standard" | "narrow" | "full";
 }) {
+  const stage = useRef<HTMLDivElement>(null);
   const initialSettingsOpen = useSyncExternalStore(
     subscribeReady,
     () => window.matchMedia("(min-width: 40rem)").matches,
@@ -51,6 +53,7 @@ export function ShowroomPreview({
     () => true,
     () => false,
   );
+  useShowroomHeadingLinks(stage, initialDefault !== null);
   // Full-page examples already supply their own main landmark.
   const Content = width === "full" ? "div" : "main";
   return (
@@ -72,6 +75,7 @@ export function ShowroomPreview({
         </PreviewControls>
       )}
       <Content
+        ref={stage}
         id="factory-showroom-preview"
         tabIndex={-1}
         aria-label="Component preview"

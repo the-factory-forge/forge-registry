@@ -177,6 +177,46 @@
   min-height: calc(100svh - var(--showroom-header-height));
 }
 
+@layer base {
+  :is(h2[data-showroom-heading], a[data-heading-link]) {
+    scroll-margin-top: calc(
+      var(--intranet-top-offset, var(--showroom-header-height)) +
+        var(--showroom-filter-height, 0px) + 1rem
+    );
+  }
+
+  h2[data-showroom-heading] {
+    position: relative;
+  }
+
+  h2[data-showroom-heading]:is(:hover, :focus-visible, :has(a:focus-visible)) {
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  a[data-heading-link] {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-sm);
+  }
+
+  a[data-heading-link][data-beside-control] {
+    position: relative;
+    display: inline-block;
+    padding-inline: 0.25em;
+  }
+
+  a[data-beside-control]::before {
+    content: "#" / "";
+  }
+
+  :is(a[data-heading-link], h2[data-showroom-heading]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
 .showroom-header-inner {
   display: flex;
   align-items: center;

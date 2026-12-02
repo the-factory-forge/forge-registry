@@ -177,7 +177,14 @@ function ReservationSettingsPageContent({
           {(["service", "resource"] as const).map((kind) => (
             <div key={kind} className={cn(panelClass, "space-y-4")}>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold">
+                <h2
+                  id={
+                    kind === "service"
+                      ? "factory-reservations-services"
+                      : "factory-reservations-resources"
+                  }
+                  className="text-xl font-semibold"
+                >
                   {kind === "service" ? labels.services : labels.resources}
                 </h2>
                 <HostLink
@@ -272,7 +279,9 @@ function BusinessSettings({
       }}
     >
       <fieldset disabled={action.busy} className="contents space-y-4">
-        <h2 className="text-xl font-semibold">{labels.business}</h2>
+        <h2 id="factory-reservations-business" className="text-xl font-semibold">
+          {labels.business}
+        </h2>
         <ErrorNotice error={action.error} labels={labels} />
         <Field label={labels.timeZone}>
           <input
@@ -672,7 +681,9 @@ function ResourceEditor({
         </div>
         {mode === "stay" ? (
           <div className={cn(panelClass, "space-y-4")}>
-            <h2 className="text-xl font-semibold">{labels.blockedDates}</h2>
+            <h2 id="factory-reservations-blocked-dates" className="text-xl font-semibold">
+              {labels.blockedDates}
+            </h2>
             <p className="text-sm text-muted-foreground">{labels.closuresHelp}</p>
             {(draft.blockedDates ?? []).map((block, index) => (
               <div key={index} className="flex flex-wrap items-end gap-2">
@@ -728,7 +739,9 @@ function ResourceEditor({
           </div>
         ) : (
           <>
-            <h2 className="text-xl font-semibold">{labels.hours}</h2>
+            <h2 id="factory-reservations-working-hours" className="text-xl font-semibold">
+              {labels.hours}
+            </h2>
             <p className="text-sm text-muted-foreground">{labels.hoursHelp}</p>
             <div className="grid gap-4 sm:grid-cols-2">
               {Array.from({ length: 7 }, (_, i) => String(i + 1)).map((day) => (
@@ -747,7 +760,9 @@ function ResourceEditor({
               ))}
             </div>
             <div className={cn(panelClass, "space-y-4")}>
-              <h2 className="text-xl font-semibold">{labels.exceptions}</h2>
+              <h2 id="factory-reservations-exceptions" className="text-xl font-semibold">
+                {labels.exceptions}
+              </h2>
               <div className="flex flex-wrap items-end gap-3">
                 <Field label={labels.date}>
                   <input
