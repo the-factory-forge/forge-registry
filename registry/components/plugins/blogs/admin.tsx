@@ -53,13 +53,10 @@ import {
   primaryClass,
   useBlogAction,
 } from "@/components/plugins/blogs/ui";
-import {
-  languageTabClass,
-  blogStatusClass,
-  publicationToggleClass,
-} from "@/components/plugins/blogs/ui";
+import { languageTabClass, blogStatusClass } from "@/components/plugins/blogs/ui";
 import { sortBlogItems } from "@/components/plugins/blogs/utils";
 import { hasUnpublishedChanges } from "@/components/plugins/blogs/utils";
+import { StatusToggle, statusBadgeClass } from "@/components/status-toggle";
 import { TableSearch } from "@/components/table-search";
 import {
   TableBulkDelete,
@@ -143,7 +140,6 @@ function BlogsPageContent({
   });
   const { status } = statusFilter;
   useLoadingActivity(!!loading);
-  const tableId = `factory-blog-table-${useId()}`;
   const labels = { ...blogsLabels, ...overrides };
   const optimistic = useOptimisticAction(suppliedData, useContext(BlogEditorClient));
   const complete = suppliedData.total <= suppliedData.items.length;
@@ -390,7 +386,6 @@ function BlogsPageContent({
           >
             {(post) => {
               const canPublish = articleCapabilities(post).publish && !!onSetPublished;
-              const StatusBadge = canPublish ? Button : "span";
               return (
                 <tr
                   hidden={
@@ -424,48 +419,41 @@ function BlogsPageContent({
                     </p>
                   </td>
                   <td className={cn(tableCellClass, "whitespace-nowrap")}>
-                    <div className="flex flex-wrap gap-2">
-                      {post.translations.map((t) => (
-                        <StatusBadge
-                          variant={canPublish ? "plain" : undefined}
-                          key={t.locale}
-                          title={labels[t.status]}
-                          type={canPublish ? "button" : undefined}
-                          aria-describedby={
-                            canPublish ? `${tableId}-${post.id}-${t.locale}` : undefined
-                          }
-                          aria-label={
-                            canPublish
-                              ? `${labels.publicationStatus}: ${t.locale.toUpperCase()}`
-                              : undefined
-                          }
-                          aria-pressed={canPublish ? t.status !== "draft" : undefined}
-                          disabled={
-                            canPublish
-                              ? loading ||
-                                optimistic.pending ||
-                                selection.pending ||
-                                toggleAction.pending ||
-                                !!loadError
-                              : undefined
-                          }
-                          onClick={
-                            canPublish
-                              ? () => togglePublication(post, t.locale, t.status === "draft")
-                              : undefined
-                          }
-                          className={cn(
-                            "inline-flex min-h-6 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
-                            blogStatusClass[t.status],
-                            canPublish && publicationToggleClass,
-                          )}
-                        >
-                          {t.locale.toUpperCase()}
-                          <span className="sr-only" id={`${tableId}-${post.id}-${t.locale}`}>
-                            {labels[t.status]}
+                    <div className={cn("flex flex-wrap gap-2", canPublish && "gap-y-6 md:gap-y-3")}>
+                      {post.translations.map(({ locale, status }) =>
+                        canPublish ? (
+                          <StatusToggle
+                            key={locale}
+                            label={`${labels.publicationStatus}: ${locale.toUpperCase()}`}
+                            description={labels[status]}
+                            pressed={status !== "draft"}
+                            disabled={
+                              loading ||
+                              optimistic.pending ||
+                              selection.pending ||
+                              toggleAction.pending ||
+                              !!loadError
+                            }
+                            onPressedChange={(pressed) => togglePublication(post, locale, pressed)}
+                            className={blogStatusClass[status]}
+                          >
+                            {locale.toUpperCase()}
+                          </StatusToggle>
+                        ) : (
+                          <span
+                            key={locale}
+                            title={labels[status]}
+                            className={cn(
+                              statusBadgeClass,
+                              "before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
+                              blogStatusClass[status],
+                            )}
+                          >
+                            {locale.toUpperCase()}
+                            <span className="sr-only">{labels[status]}</span>
                           </span>
-                        </StatusBadge>
-                      ))}
+                        ),
+                      )}
                     </div>
                   </td>
                   <td className={tableCellClass}>{(post.author ?? post.editor).name}</td>

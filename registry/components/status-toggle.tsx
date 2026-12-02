@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { Button } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
@@ -10,6 +10,7 @@ export const statusBadgeClass =
 export interface StatusToggleProps {
   pressed: boolean;
   label: string;
+  description?: string;
   children: ReactNode;
   onPressedChange: (pressed: boolean) => void;
   disabled?: boolean;
@@ -19,15 +20,19 @@ export interface StatusToggleProps {
 export function StatusToggle({
   pressed,
   label,
+  description,
   children,
   onPressedChange,
   disabled,
   className,
 }: StatusToggleProps) {
+  const descriptionId = `factory-status-toggle-${useId()}`;
   return (
     <Button
       variant="plain"
       aria-label={label}
+      aria-describedby={description ? descriptionId : undefined}
+      title={description}
       aria-pressed={pressed}
       disabled={disabled}
       onClick={() => onPressedChange(!pressed)}
@@ -47,6 +52,11 @@ export function StatusToggle({
         <span className="size-2 rounded-full bg-current" />
       </span>
       {children}
+      {description && (
+        <span id={descriptionId} className="sr-only">
+          {description}
+        </span>
+      )}
     </Button>
   );
 }

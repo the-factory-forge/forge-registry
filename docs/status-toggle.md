@@ -6,7 +6,9 @@ Install with `shadcn add @forge/status-toggle` and import `StatusToggle` from
 Use `StatusToggle` for a binary status action such as website visibility.
 Give the button a stable, translated `label` and display the current status in
 its children. Pass the current value as `pressed` and handle the next value
-in `onPressedChange`. Set `disabled` while an update is pending.
+in `onPressedChange`. Set `disabled` while an update is pending. When children
+show a short label such as a language code, pass the translated status as
+`description` for the tooltip and accessible description.
 
 ```tsx
 <StatusToggle
@@ -25,4 +27,4 @@ in `onPressedChange`. Set `disabled` while an update is pending.
 ```
 
 The [Employees showroom](https://registry.the-corner.swiss/en/employees) demonstrates the toggle in each employee row
-and its edit dialog. The [Blogs showroom](https://registry.the-corner.swiss/en/blogs) uses it in the article editor.
+and its edit dialog. The [Blogs showroom](https://registry.the-corner.swiss/en/blogs) uses it in the Languages column and article editor.
