@@ -6,9 +6,15 @@ import { useId, useState } from "react";
 import { Button } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { NativeSelect } from "@/components/native-select";
-import { employeeLabels, type EmployeeLabels } from "@/components/plugins/employees/labels";
+import { EmployeeFunctionField } from "@/components/plugins/employees/employee-function-field";
+import {
+  employeeLabels,
+  getEmployeeRoleLabel,
+  type EmployeeLabels,
+} from "@/components/plugins/employees/labels";
 import {
   createEmployeeSchema,
+  employeeRoleSchema,
   isEmployeeAdmin,
   type CreateEmployee,
   type InvitationResult,
@@ -53,7 +59,13 @@ export function EmployeeCreateDialog({
     const data = new FormData(form);
     setFailed(false);
     const accepted = await mutation.run(
-      async () => onCreate(createEmployeeSchema.parse(Object.fromEntries(data))),
+      async () =>
+        onCreate(
+          createEmployeeSchema.parse({
+            ...Object.fromEntries(data),
+            employeeFunction: data.get("employeeFunction") || undefined,
+          }),
+        ),
       (result) => {
         form.reset();
         setDeliveryFailed(!result.invitationSent);
@@ -145,14 +157,18 @@ export function EmployeeCreateDialog({
                 <NativeSelect
                   id={`${id}-role`}
                   name="role"
-                  defaultValue="user"
+                  defaultValue="employee"
                   disabled={pending}
                   className={inputClass}
                 >
-                  <option value="user">{labels.roleUser}</option>
-                  <option value="admin">{labels.roleAdmin}</option>
+                  {employeeRoleSchema.options.map((role) => (
+                    <option key={role} value={role}>
+                      {getEmployeeRoleLabel(role, labels)}
+                    </option>
+                  ))}
                 </NativeSelect>
               </div>
+              <EmployeeFunctionField id={`${id}-function`} disabled={pending} labels={labels} />
               {failed && (
                 <p role="alert" className="text-destructive">
                   {labels.createError}

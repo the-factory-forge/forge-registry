@@ -298,9 +298,13 @@ status and refresh employee data before resolving the callback. Override
 Define the `status-success` and `status-not-started` foreground/background pairs
 and their Tailwind mappings before installing the updated item.
 
-`EmployeeCreateDialog.onCreate` receives only name, email and role, and returns
-`{ invitationSent: boolean }` after persistence and cache refresh. No password is
-assigned by the administrator. A successful delivery closes the dialog. If the
+`EmployeeCreateDialog.onCreate` receives name, email, role and an optional
+`employeeFunction`. It returns
+`{ invitationSent: boolean }` after persistence and cache refresh. The role selector
+offers Unknown, Customer, Employee and Admin. Invitations default to Employee.
+Existing `user` accounts appear as Employee and keep their stored role when that
+selection is unchanged. The recipient sets their password. A successful delivery
+closes the dialog. If the
 account exists but delivery failed, the dialog explains how to resend from the
 list and prevents duplicate creation. `onUpdate` and `onDelete` resolve after persistence and
 host cache refresh. `onSendVerification` returns a `sent`, `verified`, or
@@ -337,8 +341,18 @@ const employees = createEmployeeService({
 const result = await employees.update(validatedInput);
 ```
 
-Use Better Auth's `admin` plugin, the `admin` and `user` roles, and the
-`mustChangePassword` user field. The service validates inputs and rejects
+Use Better Auth's `admin` plugin and the `mustChangePassword` user field.
+Register an optional, admin-managed `employeeFunction` user field in the host
+auth schema and expose it in employee records. The invitation and edit forms
+offer Apprentice, Junior and Senior. The server passes a provided value through
+Better Auth's admin API, uses `null` to clear it and preserves the stored value
+when an update omits it.
+
+Configure the host's role permissions and route access for `unknown`, `customer`,
+`employee` and `admin` before adopting the role selector. Map `employee` to the
+host's ordinary staff permissions, and retain `user` for existing accounts and
+integrations that still submit it. Customer-profile membership remains a
+host-owned directory rule. The service validates inputs and rejects
 missing, banned, non-admin, or onboarding actors. It delegates persistence,
 password hashing, account/session deletion, and ban/session revocation to
 Better Auth. Native Better Auth endpoints also need the host's onboarding

@@ -41,7 +41,8 @@ function fixture({ employee: overrides, failInvitation = false, ...options } = {
     },
     createUser: async (input) => {
       calls.push(["create", input]);
-      return { user: { ...employee, ...input.body } };
+      const { data, ...fields } = input.body;
+      return { user: { ...employee, ...fields, ...data } };
     },
     getUser: async (input) => {
       calls.push(["get", input]);
@@ -92,6 +93,9 @@ await test("employee operations require a fresh eligible administrator supplied 
     null,
     { id: "no-role" },
     { id: "user", role: "user" },
+    { id: "unknown", role: "unknown" },
+    { id: "customer", role: "customer" },
+    { id: "employee", role: "employee" },
     { id: "similar-role", role: "superadmin" },
     { ...admin, banned: true },
     { ...admin, mustChangePassword: true },
@@ -152,6 +156,41 @@ await test("creation strips supplied passwords and invites the new account witho
     ],
     total: 1,
   });
+});
+
+await test("all employee roles reach the provider and unsupported roles are rejected", async () => {
+  const { service, calls } = fixture();
+  const details = { name: "Alex", email: "alex@example.test" };
+  const invitationURL = "https://site.example/reset-password?invitation=true";
+  assert.equal((await service.create(details, invitationURL)).user.role, "employee");
+
+  for (const role of ["unknown", "customer", "employee", "admin"]) {
+    assert.equal((await service.create({ ...details, role }, invitationURL)).user.role, role);
+    assert.equal((await service.update({ ...details, role, id: "employee" })).role, role);
+  }
+  const callCount = calls.length;
+  await assert.rejects(service.create({ ...details, role: "superadmin" }, invitationURL));
+  await assert.rejects(service.update({ ...details, role: "superadmin", id: "employee" }));
+  assert.equal(calls.length, callCount);
+});
+
+await test("employee function is validated and persisted while omitted updates preserve it", async () => {
+  const { service, calls } = fixture({ employee: { employeeFunction: "apprentice" } });
+  const details = { name: "Alex", email: "alex@example.test", role: "employee" };
+  const invitationURL = "https://site.example/reset-password?invitation=true";
+  const created = await service.create({ ...details, employeeFunction: "junior" }, invitationURL);
+  assert.equal(created.user.employeeFunction, "junior");
+  assert.equal(calls[0][1].body.data.employeeFunction, "junior");
+  const input = { ...details, id: "employee" };
+  assert.equal((await service.update(input)).employeeFunction, "apprentice");
+  assert.equal(
+    (await service.update({ ...input, employeeFunction: "senior" })).employeeFunction,
+    "senior",
+  );
+  assert.equal((await service.update({ ...input, employeeFunction: null })).employeeFunction, null);
+  const callCount = calls.length;
+  await assert.rejects(service.update({ ...input, employeeFunction: "manager" }));
+  assert.equal(calls.length, callCount);
 });
 
 await test("editing protects the current administrator and resets verification only for a new address", async () => {

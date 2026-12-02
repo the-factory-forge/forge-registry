@@ -7,8 +7,8 @@ import {
   EmployeePhotoField,
   type EmployeePhotoFieldProps,
 } from "@/components/plugins/employees/employee-photo-field";
-import type { EmployeeLabels } from "@/components/plugins/employees/labels";
-import { isEmployeeAdmin, type Employee } from "@/components/plugins/employees/schema";
+import { getEmployeeRoleLabel, type EmployeeLabels } from "@/components/plugins/employees/labels";
+import type { Employee } from "@/components/plugins/employees/schema";
 import { LinkedinIcon } from "@/components/social-icons";
 import { cn } from "@/components/utils/cn";
 
@@ -109,9 +109,7 @@ export function EmployeeProfileSummary({
         )}
         <dl className="text-sm">
           <dt className="sr-only">{labels.role}</dt>
-          <dd className="font-medium">
-            {isEmployeeAdmin(employee.role) ? labels.roleAdmin : labels.roleUser}
-          </dd>
+          <dd className="font-medium">{getEmployeeRoleLabel(employee.role, labels)}</dd>
         </dl>
       </div>
     </header>

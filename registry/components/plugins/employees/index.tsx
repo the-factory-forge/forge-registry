@@ -30,7 +30,11 @@ export type {
   EmployeeDeletionDecisions,
   EmployeeDeleteDialogProps,
 } from "@/components/plugins/employees/employee-delete-dialog";
-import { employeeLabels, type EmployeeLabels } from "@/components/plugins/employees/labels";
+import {
+  employeeLabels,
+  getEmployeeRoleLabel,
+  type EmployeeLabels,
+} from "@/components/plugins/employees/labels";
 import {
   EMPLOYEE_PAGE_SIZE,
   isEmployeeAdmin,
@@ -161,7 +165,7 @@ function EmployeesPageContent({
           search,
           employee.name,
           employee.email,
-          isEmployeeAdmin(employee.role) ? labels.roleAdmin : labels.roleUser,
+          getEmployeeRoleLabel(employee.role, labels),
           employee.banned ? labels.disabled : labels.active,
           employee.emailVerified ? labels.verified : labels.unverified,
         ),
@@ -229,6 +233,7 @@ function EmployeesPageContent({
                 name: values.name,
                 email: values.email,
                 role: values.role,
+                employeeFunction: values.employeeFunction,
                 emailVerified: false,
               };
               return optimistic.run(
@@ -392,7 +397,7 @@ function EmployeesPageContent({
                   </div>
                 </td>
                 <td className={cn(tableCellClass, "whitespace-nowrap")}>
-                  {isEmployeeAdmin(employee.role) ? labels.roleAdmin : labels.roleUser}
+                  {getEmployeeRoleLabel(employee.role, labels)}
                 </td>
                 <td className={cn(tableCellClass, "whitespace-nowrap")}>
                   <span

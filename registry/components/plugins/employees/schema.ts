@@ -3,12 +3,16 @@ import { z } from "zod";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import type { TableSort } from "@/components/utils/table-sort-state";
 
-export const employeeRoleSchema = z.enum(["user", "admin"]);
+export const employeeRoleSchema = z.enum(["unknown", "customer", "employee", "admin"]);
+
+export const employeeFunctionSchema = z.enum(["apprentice", "junior", "senior"]);
 
 export const createEmployeeSchema = z.object({
   name: z.string().trim().min(1).max(200),
   email: z.string().trim().pipe(z.email()),
-  role: employeeRoleSchema.default("user"),
+  employeeFunction: employeeFunctionSchema.nullable().optional(),
+  // Existing hosts can still submit Better Auth’s legacy staff role.
+  role: employeeRoleSchema.or(z.literal("user")).default("employee"),
 });
 
 export const EMPLOYEE_SORT_FIELDS = ["name", "email", "role", "status", "website"] as const;
@@ -46,6 +50,7 @@ export interface Employee {
   name: string;
   email: string;
   role?: string | null;
+  employeeFunction?: string | null;
   image?: string | null;
   /** Optional professional profile supplied by the host. */
   linkedinUrl?: string | null;
@@ -61,6 +66,13 @@ export function isEmployeeAdmin(role: string | null | undefined): boolean {
   return role?.split(",").includes("admin") ?? false;
 }
 
+export function getEmployeeRole(role: Employee["role"]): EmployeeRole {
+  if (isEmployeeAdmin(role)) return "admin";
+  if (role === "user") return "employee";
+  const result = employeeRoleSchema.safeParse(role);
+  return result.success ? result.data : "unknown";
+}
+
 export function sortEmployees(rows: readonly Employee[], sort: EmployeeSort = employeeDefaultSort) {
   return sortTableRows(
     rows,
@@ -72,7 +84,7 @@ export function sortEmployees(rows: readonly Employee[], sort: EmployeeSort = em
         case "email":
           return employee.email;
         case "role":
-          return isEmployeeAdmin(employee.role) ? "admin" : "user";
+          return getEmployeeRole(employee.role);
         case "status":
           return Number(!!employee.banned);
         case "website":

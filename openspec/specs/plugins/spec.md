@@ -844,6 +844,21 @@ grant sessions or verify accounts.
 `@forge/employees` SHALL provide an admin-only directory, a short creation dialog,
 a directly addressable edit page, deletion confirmation and verification actions.
 
+#### Scenario: Assigning and displaying account roles
+
+- **WHEN** an administrator invites or edits an account
+- **THEN** the role selector SHALL offer Unknown, Customer, Employee and Admin, with Employee selected for new invitations
+- **AND** the directory and profile SHALL display the account's role, and the directory SHALL support role search and sorting
+- **AND** legacy `user` accounts SHALL appear as Employee and keep their stored role unless reassigned
+- **AND** the host SHALL define the permissions and route access associated with each role
+
+#### Scenario: Assigning an employee function
+
+- **WHEN** an administrator invites or edits an employee
+- **THEN** an optional Function selector SHALL offer Apprentice, Junior and Senior
+- **AND** the selection SHALL persist with the account and may be cleared
+- **AND** an omitted update SHALL preserve the stored function
+
 #### Scenario: Authorizing employee operations and onboarding
 
 - **WHEN** an administrator manages employee accounts
@@ -3126,7 +3141,7 @@ SHALL be delivered after commit; delivery failure SHALL leave a retryable accoun
 
 - **WHEN** an employee adapter encounters an account with a customer profile
 - **THEN** it excludes that account before employee counts and pagination and rejects it as an employee actor or mutation target
-- **AND** host route guards distinguish customer membership from employee access using the existing admin/user roles
+- **AND** host route guards distinguish customer membership from employee access even when accounts share an auth role
 
 #### Scenario: Recovering a lost invitation response
 

@@ -1,3 +1,4 @@
+import { getEmployeeRole, type Employee } from "@/components/plugins/employees/schema";
 import { tableSelectionLabels } from "@/components/utils/table-selection-labels";
 
 export const employeeLabels = {
@@ -11,10 +12,18 @@ export const employeeLabels = {
   name: "Name",
   email: "Email",
   role: "Role",
+  employeeFunction: "Function",
+  functionUnassigned: "Unassigned",
+  functionApprentice: "Apprentice",
+  functionJunior: "Junior",
+  functionSenior: "Senior",
   save: "Send invitation",
   adding: "Sending…",
+  roleUnknown: "Unknown",
+  roleCustomer: "Customer",
+  roleEmployee: "Employee",
   roleAdmin: "Admin",
-  roleUser: "User",
+  roleUser: "Employee",
   filterByStatus: "Filter by status",
   allStatuses: "All statuses",
   status: "Status",
@@ -82,6 +91,14 @@ export const employeeLabels = {
   reloadRelatedData: "Reload related data",
 };
 type OptionalEmployeeLabel =
+  | "employeeFunction"
+  | "functionUnassigned"
+  | "functionApprentice"
+  | "functionJunior"
+  | "functionSenior"
+  | "roleUnknown"
+  | "roleCustomer"
+  | "roleEmployee"
   | "filterByStatus"
   | "allStatuses"
   | "addTitle"
@@ -96,3 +113,15 @@ type OptionalEmployeeLabel =
   | "copyEmailError";
 export type EmployeeLabels = Omit<typeof employeeLabels, OptionalEmployeeLabel> &
   Partial<Pick<typeof employeeLabels, OptionalEmployeeLabel>>;
+
+export function getEmployeeRoleLabel(role: Employee["role"], labels: EmployeeLabels) {
+  if (role === "user") return labels.roleUser;
+  const key = {
+    unknown: "roleUnknown",
+    customer: "roleCustomer",
+    employee: "roleEmployee",
+    admin: "roleAdmin",
+  } as const;
+  const label = key[getEmployeeRole(role)];
+  return labels[label] ?? employeeLabels[label];
+}

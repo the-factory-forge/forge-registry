@@ -9,11 +9,18 @@ import { buttonStyles, Button } from "@/components/buttons";
 import type { LinkProps } from "@/components/link";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
+import { EmployeeFunctionField } from "@/components/plugins/employees/employee-function-field";
 import type { EmployeePhotoFieldProps } from "@/components/plugins/employees/employee-photo-field";
 import { EmployeeProfileSummary } from "@/components/plugins/employees/employee-profile-summary";
 import { EmployeeWebsiteStatus } from "@/components/plugins/employees/employee-website-status";
-import { employeeLabels, type EmployeeLabels } from "@/components/plugins/employees/labels";
 import {
+  employeeLabels,
+  getEmployeeRoleLabel,
+  type EmployeeLabels,
+} from "@/components/plugins/employees/labels";
+import {
+  employeeRoleSchema,
+  getEmployeeRole,
   isEmployeeAdmin,
   updateEmployeeSchema,
   type Employee,
@@ -163,6 +170,9 @@ function EmployeeEditor({
                           ...Object.fromEntries(data),
                           id: employee.id,
                           role: isSelf ? "admin" : data.get("role"),
+                          employeeFunction:
+                            data.get("employeeFunction") ||
+                            (employee.employeeFunction ? null : undefined),
                         }),
                       ),
                     () => {
@@ -210,14 +220,29 @@ function EmployeeEditor({
                     <NativeSelect
                       id={`${id}-role`}
                       name="role"
-                      defaultValue={isEmployeeAdmin(employee.role) ? "admin" : "user"}
+                      defaultValue={
+                        employee.role === "user" ? "user" : getEmployeeRole(employee.role)
+                      }
                       disabled={pending || isSelf}
                       className={inputClass}
                     >
-                      <option value="user">{labels.roleUser}</option>
-                      <option value="admin">{labels.roleAdmin}</option>
+                      {employeeRoleSchema.options.map((role) => {
+                        const value =
+                          role === "employee" && employee.role === "user" ? "user" : role;
+                        return (
+                          <option key={value} value={value}>
+                            {getEmployeeRoleLabel(value, labels)}
+                          </option>
+                        );
+                      })}
                     </NativeSelect>
                   </div>
+                  <EmployeeFunctionField
+                    id={`${id}-function`}
+                    value={employee.employeeFunction}
+                    disabled={pending}
+                    labels={labels}
+                  />
                 </div>
                 {save.error && (
                   <p role="alert" className="text-destructive">

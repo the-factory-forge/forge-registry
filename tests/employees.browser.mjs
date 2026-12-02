@@ -106,7 +106,7 @@ await test("employee edit URLs support direct entry, reload and directory histor
   assert.equal(await editor.getByLabel("Role", { exact: true }).isDisabled(), true);
   await page.reload();
   await editor.getByRole("heading", { name: "Alex Morgan", level: 1 }).waitFor();
-  await page.getByLabel("Preview as").selectOption("user");
+  await page.getByLabel("Preview as").selectOption("employee");
   await editor.waitFor({ state: "hidden" });
 
   await page.goto(base + "/en/employees?employeesSearch=Sam");
@@ -271,7 +271,7 @@ await test("employee pages show content only to administrators", async (t) => {
     await page.keyboard.press("Escape");
     await tooltip.waitFor({ state: "hidden" });
   }
-  for (const role of ["user", ""]) {
+  for (const role of ["unknown", "customer", "employee", ""]) {
     await page.getByLabel("Preview as").selectOption(role);
     await page.getByRole("table").waitFor({ state: "hidden" });
     assert.equal(await page.getByText("alex@example.test", { exact: true }).count(), 0);
@@ -285,6 +285,23 @@ await test("employee pages show content only to administrators", async (t) => {
   await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Taylor Jordan");
   await dialog.getByRole("textbox", { name: "Email", exact: true }).fill("taylor@example.test");
   assert.equal(await dialog.locator('input[type="password"]').count(), 0);
+  const inviteRole = dialog.getByLabel("Role", { exact: true });
+  assert.deepEqual(await inviteRole.locator("option").allTextContents(), [
+    "Unknown",
+    "Customer",
+    "Employee",
+    "Admin",
+  ]);
+  assert.equal(await inviteRole.inputValue(), "employee");
+  await inviteRole.selectOption("customer");
+  const inviteFunction = dialog.getByLabel("Function", { exact: true });
+  assert.deepEqual(await inviteFunction.locator("option").allTextContents(), [
+    "Unassigned",
+    "Apprentice",
+    "Junior",
+    "Senior",
+  ]);
+  await inviteFunction.selectOption("apprentice");
   await dialog.getByRole("button", { name: "Send invitation", exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "Invite", exact: true }).click();
@@ -293,6 +310,13 @@ await test("employee pages show content only to administrators", async (t) => {
   await page.getByRole("link", { name: "Edit Taylor Jordan", exact: true }).click();
   const edit = page.getByRole("region", { name: "Edit employee", exact: true });
   await edit.getByText("Hidden", { exact: true }).waitFor();
+  const editRole = edit.getByLabel("Role", { exact: true });
+  assert.equal(await editRole.inputValue(), "customer");
+  await edit.getByText("Customer", { exact: true }).filter({ visible: true }).waitFor();
+  await editRole.selectOption("unknown");
+  const editFunction = edit.getByLabel("Function", { exact: true });
+  assert.equal(await editFunction.inputValue(), "apprentice");
+  await editFunction.selectOption("senior");
   await edit.getByRole("textbox", { name: "Name", exact: true }).fill("Taylor Lee");
   await edit.getByRole("button", { name: "Save changes", exact: true }).click();
   await edit.waitFor({ state: "hidden" });
@@ -302,6 +326,15 @@ await test("employee pages show content only to administrators", async (t) => {
     .filter({ hasText: "Taylor Lee" })
     .getByText("Hidden", { exact: true })
     .waitFor();
+  await page
+    .getByRole("row")
+    .filter({ hasText: "Taylor Lee" })
+    .getByText("Unknown", { exact: true })
+    .waitFor();
+  await page.getByRole("link", { name: "Edit Taylor Lee", exact: true }).click();
+  await editFunction.waitFor();
+  assert.equal(await editFunction.inputValue(), "senior");
+  await edit.getByRole("link", { name: "Employees", exact: true }).click();
   await page.getByRole("button", { name: "Resend invitation to Taylor Lee", exact: true }).click();
   await actionToast(page, "Invitation sent.");
   assert.deepEqual(errors, []);

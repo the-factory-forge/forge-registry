@@ -2234,6 +2234,11 @@
           "target": "@components/plugins/employees/employee-create-dialog.tsx"
         },
         {
+          "path": "registry/components/plugins/employees/employee-function-field.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/employees/employee-function-field.tsx"
+        },
+        {
           "path": "registry/components/plugins/employees/employee-edit-page.tsx",
           "type": "registry:component",
           "target": "@components/plugins/employees/employee-edit-page.tsx"

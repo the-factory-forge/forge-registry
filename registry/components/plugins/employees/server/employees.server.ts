@@ -24,14 +24,22 @@ export interface EmployeesAuthApi {
   }): Promise<{ users: Employee[]; total: number }>;
   createUser(input: {
     headers: Headers;
-    body: CreateEmployee & { data: { mustChangePassword: boolean } };
+    body: Omit<CreateEmployee, "employeeFunction"> & {
+      data: { mustChangePassword: boolean; employeeFunction?: CreateEmployee["employeeFunction"] };
+    };
   }): Promise<{ user: Employee }>;
   getUser(input: { headers: Headers; query: { id: string } }): Promise<Employee>;
   adminUpdateUser(input: {
     headers: Headers;
     body: {
       userId: string;
-      data: { name: string; email: string; role: string; emailVerified?: boolean };
+      data: {
+        name: string;
+        email: string;
+        role: string;
+        emailVerified?: boolean;
+        employeeFunction?: UpdateEmployee["employeeFunction"];
+      };
     };
   }): Promise<Employee>;
   banUser(input: { headers: Headers; body: { userId: string } }): Promise<{ user: Employee }>;
@@ -138,12 +146,18 @@ export function createEmployeeService({
       return listEmployees(offset, sort, status);
     },
     async create(input: unknown, invitationURL: string) {
-      const data = createEmployeeSchema.parse(input);
+      const { employeeFunction, ...data } = createEmployeeSchema.parse(input);
       await requireEmployee();
       if (!verificationEnabled) throw new Error("Email delivery is not configured.");
       const { user } = await api.createUser({
         headers,
-        body: { ...data, data: { mustChangePassword: true } },
+        body: {
+          ...data,
+          data: {
+            mustChangePassword: true,
+            ...(employeeFunction !== undefined ? { employeeFunction } : {}),
+          },
+        },
       });
       try {
         await sendInvitation(user, invitationURL);
@@ -175,6 +189,9 @@ export function createEmployeeService({
             name: data.name,
             email,
             role: data.role,
+            ...(data.employeeFunction !== undefined
+              ? { employeeFunction: data.employeeFunction }
+              : {}),
             ...(email !== employee.email.toLowerCase() ? { emailVerified: false } : {}),
           },
         },

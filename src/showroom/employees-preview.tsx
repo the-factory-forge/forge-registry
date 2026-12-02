@@ -13,8 +13,10 @@ import { createEmployeesAgentOperation } from "@/components/connectors/agents-em
 import { NativeSelect } from "@/components/native-select";
 import { AgentsError } from "@/components/plugins/agents/types";
 import { EmployeeEditPage, EmployeesPage, type Employee } from "@/components/plugins/employees";
+import { employeeLabels, getEmployeeRoleLabel } from "@/components/plugins/employees/labels";
 import {
   EMPLOYEE_SORT_FIELDS,
+  employeeRoleSchema,
   employeeStatuses,
   sortEmployees,
   EMPLOYEE_PAGE_SIZE,
@@ -90,7 +92,12 @@ export function EmployeesPreview({
     (employee) =>
       (!statusFilter.statusFilter ||
         Boolean(employee.banned) === (statusFilter.statusFilter === "disabled")) &&
-      matchesTableSearch(search, employee.name, employee.email, employee.role),
+      matchesTableSearch(
+        search,
+        employee.name,
+        employee.email,
+        getEmployeeRoleLabel(employee.role, employeeLabels),
+      ),
   );
   async function beforeAction() {
     await new Promise((resolve) => setTimeout(resolve, 400));
@@ -281,8 +288,11 @@ export function EmployeesPreview({
                 value={role}
                 onChange={(event) => setRole(event.target.value)}
               >
-                <option value="admin">Administrator</option>
-                <option value="user">Employee</option>
+                {employeeRoleSchema.options.map((role) => (
+                  <option key={role} value={role}>
+                    {getEmployeeRoleLabel(role, employeeLabels)}
+                  </option>
+                ))}
                 <option value="">No role</option>
               </NativeSelect>
             </label>
