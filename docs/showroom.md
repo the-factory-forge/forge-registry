@@ -266,6 +266,9 @@ them preserves their values and leaves only the gear available to reopen them. D
 and keep the full width. A manual visibility choice survives navigation and reloads. Toggling back to the
 initial viewport default removes the preference.
 
+Each plugin or page supplies its own preview navigation. Use the showroom header
+to move between unrelated examples.
+
 Plugin previews with public and administrative destinations use
 `PreviewNavigationSections`. Screen readers identify the groups as **Public** and
 **Admin**. Only destination links appear in the navigation. Name each link after

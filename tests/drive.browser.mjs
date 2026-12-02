@@ -6,7 +6,7 @@ import { unzipSync, strFromU8 } from "fflate";
 
 import { openDriveFolderDialog, closeDriveNavigation } from "./drive-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
-import { directoryState, openPreviewControls } from "./showroom-helpers.mjs";
+import { directoryState, openPreviewControls, openShowroomPlugin } from "./showroom-helpers.mjs";
 
 await suite("Drive browser", async () => {
   const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
@@ -404,7 +404,7 @@ await suite("Drive browser", async () => {
       .waitFor();
     await directoryState(page, "Ready").click();
     await page.getByRole("link", { name: "Nested", exact: true }).waitFor();
-    await page.getByRole("link", { name: "Customer directory", exact: true }).click();
+    await openShowroomPlugin(page, "Customers");
     await row(page, "Acme Studio")
       .getByRole("link", { name: "Edit customer details", exact: true })
       .click();
@@ -1551,7 +1551,7 @@ await suite("Drive browser", async () => {
       .getByRole("link", { name: "Open linked record: Client portal", exact: true })
       .click();
     await page.getByRole("heading", { name: "Client portal", exact: true }).waitFor();
-    await page.getByRole("link", { name: "Drive directory", exact: true }).click();
+    await openShowroomPlugin(page, "Drive");
     await page.getByRole("link", { name: "Team handbook", exact: true }).click();
     await row(page, "Welcome.txt").waitFor();
     assert.equal(await nav.getByRole("button").count(), 0);

@@ -3,7 +3,7 @@ import { after, before, test, suite } from "node:test";
 
 import { actionToast } from "./action-toast-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
-import { directoryState } from "./showroom-helpers.mjs";
+import { directoryState, openShowroomPlugin } from "./showroom-helpers.mjs";
 
 await suite("Projects browser", async () => {
   const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
@@ -146,7 +146,7 @@ await suite("Projects browser", async () => {
     await page.getByText(/Host Drive content for Sam's project/).waitFor();
     await page.getByRole("link", { name: "Customer projects", exact: true }).click();
     await page.getByRole("row").filter({ hasText: "Sam's project" }).waitFor();
-    await page.getByRole("link", { name: "Project directory", exact: true }).click();
+    await openShowroomPlugin(page, "Projects");
     await page.getByRole("row").filter({ hasText: "Studio website" }).waitFor();
     assert.equal(await page.getByRole("row").count(), 4);
     // A mismatched customer context must never silently reassign or lock another owner.
@@ -163,18 +163,14 @@ await suite("Projects browser", async () => {
       .waitFor();
   });
 
-  await test("delete confirmation handles cancellation, failure, success and customer orphan prevention", async (t) => {
+  await test("delete confirmation handles cancellation, failure, success and customer dependencies", async (t) => {
     const page = await preview(t, "/en/customers/acme");
     await page.getByRole("button", { name: "Delete customer", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("dialog").getByRole("alert").waitFor();
-    await page.shell
-      .getByText("This customer has accounting documents.", {
-        exact: true,
-      })
-      .waitFor();
+    await page.getByText("This customer has accounting documents.", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
-    await page.getByRole("link", { name: "Project directory", exact: true }).click();
+    await openShowroomPlugin(page, "Projects");
     const row = page.getByRole("row").filter({ hasText: "Studio website" });
     const trigger = row.getByRole("button", { name: "Delete project", exact: true });
     await trigger.focus();

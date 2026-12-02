@@ -2,7 +2,40 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { chromium } from "./showroom-browser.mjs";
+import { openShowroomPlugin } from "./showroom-helpers.mjs";
+
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
+
+await test("The preview sidebar follows the active plugin", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const navigation = page.getByRole("navigation", { name: "Preview navigation" });
+  await page.goto(base + "/en/accounting");
+  assert.deepEqual(await navigation.getByRole("link").allTextContents(), ["Offers", "Invoices"]);
+  const driveIntegration = page.getByRole("checkbox", { name: "Drive integration", exact: true });
+  await driveIntegration.uncheck();
+
+  for (const [name, link] of [
+    ["Customers", "Customer directory"],
+    ["Projects", "Project directory"],
+    ["Drive", "Drive directory"],
+  ]) {
+    await openShowroomPlugin(page, name);
+    await navigation.getByRole("link", { name: link, exact: true }).waitFor();
+    assert.deepEqual(await navigation.getByRole("link").allTextContents(), [link]);
+    assert.equal(await driveIntegration.isChecked(), false);
+  }
+
+  await page.goBack();
+  await navigation.getByRole("link", { name: "Project directory", exact: true }).waitFor();
+  await page.goForward();
+  await navigation.getByRole("link", { name: "Drive directory", exact: true }).waitFor();
+
+  await page.goto(base + "/connectors/accounting-products");
+  await page.getByRole("complementary", { name: "Preview controls" }).waitFor();
+  assert.equal(await navigation.count(), 0);
+});
 
 await test("Accounting line tables put currency in headers and retain it in totals", async (t) => {
   const browser = await chromium.launch();

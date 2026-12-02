@@ -16,3 +16,14 @@ export function directoryState(page, name) {
     .getByRole("group", { name: "Directory state", exact: true })
     .getByRole("button", { name, exact: true });
 }
+
+export async function openShowroomPlugin(page, name) {
+  await page.getByRole("button", { name: "Search registry", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search registry examples" }).fill(name);
+  await page
+    .getByRole("dialog", { name: "Search registry" })
+    .getByRole("link", {
+      name: new RegExp(`^${name} Plugin `),
+    })
+    .click();
+}

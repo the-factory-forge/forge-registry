@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { CustomersPreview } from "@/showroom/customers-preview";
+import { PluginPreviewFrame } from "@/showroom/plugins-preview";
+import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
 
 export const Route = createFileRoute("/_plugins/$locale/customers/$")({
@@ -36,5 +38,16 @@ export const Route = createFileRoute("/_plugins/$locale/customers/$")({
       noIndex: Boolean(id) || match.status !== "success",
     });
   },
-  component: CustomersPreview,
+  component: PreviewRoute,
 });
+
+function PreviewRoute() {
+  const { locale } = Route.useParams();
+  return (
+    <PluginPreviewFrame
+      navigation={<ShowroomLink href={`/${locale}/customers`}>Customer directory</ShowroomLink>}
+    >
+      <CustomersPreview />
+    </PluginPreviewFrame>
+  );
+}

@@ -9,7 +9,7 @@ import { ProjectDetailPage, type Project } from "@/components/plugins/projects";
 import { OffersPreview } from "@/showroom/accounting/offers-preview";
 import { createCustomersBexioMock } from "@/showroom/customers-bexio-mock";
 import { createDriveMock } from "@/showroom/drive/drive-mock";
-import { PluginsPreviewProvider } from "@/showroom/plugins-preview";
+import { PluginPreviewFrame, PluginsPreviewProvider } from "@/showroom/plugins-preview";
 import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
@@ -79,7 +79,9 @@ function ConnectorRoute() {
   if (connector === "accounting-products" || connector === "accounting-mailing")
     return (
       <PluginsPreviewProvider>
-        <OffersPreview example={connector === "accounting-products" ? "products" : "mailing"} />
+        <PluginPreviewFrame>
+          <OffersPreview example={connector === "accounting-products" ? "products" : "mailing"} />
+        </PluginPreviewFrame>
       </PluginsPreviewProvider>
     );
   if (connector === "supports-github") return <SupportsGithubPreview />;

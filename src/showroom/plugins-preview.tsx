@@ -32,7 +32,7 @@ import { directoryAgentOperations } from "@/showroom/directory-agent-operations"
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { createDriveMock } from "@/showroom/drive/drive-mock";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
-import { ShowroomLink as Link, useShowroomParams } from "@/showroom/routing";
+import { useShowroomParams } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 const initialCustomers: Customer[] = [
@@ -306,7 +306,6 @@ export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
   const path = useLocation({ select: (location) => location.pathname });
   const plugin = path.split("/")[2];
   const state = usePreviewState();
-  const { locale, segments } = useShowroomParams();
   return (
     <PreviewContext.Provider value={state}>
       <PluginWebMcp
@@ -319,113 +318,90 @@ export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
         })}
         onChange={() => state.setAgentRevision((value) => value + 1)}
       />
-      <ShowroomPreview
-        navigation={
-          <>
-            <Link href={`/${locale}/customers`} className="underline">
-              Customer directory
-            </Link>
-            <div>
-              <h3 id="factory-preview-accounting-heading" className="font-semibold">
-                Accounting
-              </h3>
-              <ul
-                aria-labelledby="factory-preview-accounting-heading"
-                className="mt-2 grid gap-2 ps-4"
-              >
-                <li>
-                  <Link
-                    href={`/${locale}/accounting/offers`}
-                    aria-current={plugin === "accounting" && !segments.length ? "page" : undefined}
-                  >
-                    Offers
-                  </Link>
-                </li>
-                <li>
-                  <Link href={`/${locale}/accounting/invoices`}>Invoices</Link>
-                </li>
-              </ul>
-            </div>
-            <Link href={`/${locale}/projects`} className="underline">
-              Project directory
-            </Link>
-            <Link href={`/${locale}/drive`} className="underline">
-              Drive directory
-            </Link>
-          </>
-        }
-        controls={
-          <>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={state.showDrive}
-                onChange={(event) => state.setShowDrive(event.target.checked)}
-              />
-              Drive integration
-            </label>
-            <Button
-              variant="link"
-              className="underline"
-              onClick={() => {
-                state.driveMock.failUpload();
-                state.setNotice("The next upload will fail once; retry will succeed.");
-              }}
-            >
-              Fail next upload
-            </Button>
-            <Button
-              variant="link"
-              className="underline"
-              onClick={() => {
-                state.driveMock.failDeletion();
-                state.setNotice("The next deletion will pause; retry will finish it.");
-              }}
-            >
-              Interrupt next deletion
-            </Button>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={state.showProjects}
-                onChange={(event) => state.setShowProjects(event.target.checked)}
-              />
-              Projects integration
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={state.failActions}
-                onChange={(event) => state.setFailActions(event.target.checked)}
-              />
-              Simulate action failures
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={state.showActions}
-                onChange={(event) => state.setShowActions(event.target.checked)}
-              />
-              Account actions
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={state.showIntegration}
-                onChange={(event) => state.setShowIntegration(event.target.checked)}
-              />
-              Host integration example
-            </label>
-            <DirectoryStateControl
-              value={state.directoryState}
-              onChange={state.setDirectoryState}
-            />
-          </>
-        }
-      >
-        {state.notice && <output className="mb-4 block text-sm">{state.notice}</output>}
-        {children}
-      </ShowroomPreview>
+      {children}
     </PreviewContext.Provider>
+  );
+}
+
+export function PluginPreviewFrame({
+  children,
+  navigation,
+}: {
+  children: ReactNode;
+  navigation?: ReactNode;
+}) {
+  const state = usePluginsPreview();
+  return (
+    <ShowroomPreview
+      navigation={navigation}
+      controls={
+        <>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={state.showDrive}
+              onChange={(event) => state.setShowDrive(event.target.checked)}
+            />
+            Drive integration
+          </label>
+          <Button
+            variant="link"
+            className="underline"
+            onClick={() => {
+              state.driveMock.failUpload();
+              state.setNotice("The next upload will fail once; retry will succeed.");
+            }}
+          >
+            Fail next upload
+          </Button>
+          <Button
+            variant="link"
+            className="underline"
+            onClick={() => {
+              state.driveMock.failDeletion();
+              state.setNotice("The next deletion will pause; retry will finish it.");
+            }}
+          >
+            Interrupt next deletion
+          </Button>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={state.showProjects}
+              onChange={(event) => state.setShowProjects(event.target.checked)}
+            />
+            Projects integration
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={state.failActions}
+              onChange={(event) => state.setFailActions(event.target.checked)}
+            />
+            Simulate action failures
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={state.showActions}
+              onChange={(event) => state.setShowActions(event.target.checked)}
+            />
+            Account actions
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={state.showIntegration}
+              onChange={(event) => state.setShowIntegration(event.target.checked)}
+            />
+            Host integration example
+          </label>
+          <DirectoryStateControl value={state.directoryState} onChange={state.setDirectoryState} />
+        </>
+      }
+    >
+      {state.notice && <output className="mb-4 block text-sm">{state.notice}</output>}
+      {children}
+    </ShowroomPreview>
   );
 }

@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { DrivePreview } from "@/showroom/drive/drive-preview";
+import { PluginPreviewFrame } from "@/showroom/plugins-preview";
+import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
 
 export const Route = createFileRoute("/_plugins/$locale/drive/$")({
@@ -23,5 +25,16 @@ export const Route = createFileRoute("/_plugins/$locale/drive/$")({
       noIndex: Boolean(id) || match.status !== "success",
     });
   },
-  component: DrivePreview,
+  component: PreviewRoute,
 });
+
+function PreviewRoute() {
+  const { locale } = Route.useParams();
+  return (
+    <PluginPreviewFrame
+      navigation={<ShowroomLink href={`/${locale}/drive`}>Drive directory</ShowroomLink>}
+    >
+      <DrivePreview />
+    </PluginPreviewFrame>
+  );
+}
