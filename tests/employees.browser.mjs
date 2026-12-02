@@ -26,11 +26,11 @@ await test("an administrator can toggle website visibility directly in an employ
   await failures.uncheck();
   await toggle.press("Space");
   await actionToast(page, "Website visibility updated.");
-  await row.getByText("Visible on website", { exact: true }).waitFor();
+  await row.getByText("Visible", { exact: true }).waitFor();
   await error.waitFor({ state: "hidden" });
   await toggle.click();
   await actionToast(page, "Website visibility updated.");
-  await row.getByText("Hidden on website", { exact: true }).waitFor();
+  await row.getByText("Hidden", { exact: true }).waitFor();
   assert.equal(
     await page.getByRole("button", { name: "Website: Alex Morgan" }).getAttribute("aria-pressed"),
     "true",
@@ -63,7 +63,7 @@ await test("website visibility saves immediately, preserves account drafts and r
     await edit.getByRole("textbox", { name: "Name", exact: true }).inputValue(),
     "Unsaved name",
   );
-  await row.getByText("Visible on website", { exact: true }).waitFor();
+  await row.getByText("Visible", { exact: true }).waitFor();
   await edit.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await page.getByLabel("Simulate action failures", { exact: true }).uncheck();
@@ -75,7 +75,7 @@ await test("website visibility saves immediately, preserves account drafts and r
     await edit.getByRole("textbox", { name: "Name", exact: true }).inputValue(),
     "Unsaved name",
   );
-  await row.getByText("Hidden on website", { exact: true }).waitFor();
+  await row.getByText("Hidden", { exact: true }).waitFor();
   await edit.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await row.getByRole("button", { name: "Edit Alex Morgan", exact: true }).click();
@@ -86,7 +86,7 @@ await test("website visibility saves immediately, preserves account drafts and r
   assert.equal(await toggle.getAttribute("aria-pressed"), "false");
   await toggle.press("Enter");
   await actionToast(page, "Website visibility updated.");
-  await row.getByText("Visible on website", { exact: true }).waitFor();
+  await row.getByText("Visible", { exact: true }).waitFor();
 });
 
 await test("employee pages show content only to administrators", async (t) => {
@@ -100,8 +100,8 @@ await test("employee pages show content only to administrators", async (t) => {
   await page.locator('[data-preview-ready="true"]').waitFor();
   await page.getByRole("table").waitFor();
   for (const [name, status] of [
-    ["Alex Morgan", "Visible on website"],
-    ["Sam Rivera", "Hidden on website"],
+    ["Alex Morgan", "Visible"],
+    ["Sam Rivera", "Hidden"],
   ]) {
     const row = page.getByRole("row").filter({ hasText: name });
     await row.getByText(status, { exact: true }).waitFor();
@@ -175,7 +175,7 @@ await test("employee pages show content only to administrators", async (t) => {
   await page.getByText("taylor@example.test", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Edit Taylor Jordan", exact: true }).click();
   const edit = page.getByRole("dialog", { name: "Edit employee", exact: true });
-  await edit.getByText("Hidden on website", { exact: true }).waitFor();
+  await edit.getByText("Hidden", { exact: true }).waitFor();
   await edit.getByRole("textbox", { name: "Name", exact: true }).fill("Taylor Lee");
   await edit.getByRole("button", { name: "Save changes", exact: true }).click();
   await edit.waitFor({ state: "hidden" });
@@ -183,7 +183,7 @@ await test("employee pages show content only to administrators", async (t) => {
   await page
     .getByRole("row")
     .filter({ hasText: "Taylor Lee" })
-    .getByText("Hidden on website", { exact: true })
+    .getByText("Hidden", { exact: true })
     .waitFor();
   await page.getByRole("button", { name: "Resend invitation to Taylor Lee", exact: true }).click();
   await actionToast(page, "Invitation sent.");

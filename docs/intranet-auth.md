@@ -262,7 +262,7 @@ with the plugin. Hosts retain the existing total, offset and translated labels.
 `onOffsetChange`, `currentUserId`, `currentUserRole`, `onCreate`, and async action callbacks.
 The default page size is exported as `EMPLOYEE_PAGE_SIZE`.
 Supply `Employee.websitePublished` from the host's public-profile data: `true`
-shows a green **Visible on website** badge and `false` a gray **Hidden on website**
+shows a green **Visible** badge and `false` a gray **Hidden**
 badge in the Website column and at the top right of the edit dialog. Omitted
 values show **Not provided** in the table and no dialog badge; account access or
 email verification never implies publication. Override `website`, `websiteVisible`,
