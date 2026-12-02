@@ -43,4 +43,4 @@ Use [model tests](../../../../tests/reservations.test.mjs),
 [month calendar tests](../../../../tests/reservation-month.browser.mjs).
 Scheduling, links or notification writes need the
 [storage harness](../../../../tests/reservations-storage/storage.integration.mjs).
-Inspect `src/showroom/reservations-mock.ts` and the preview when changing contracts.
+Inspect `src/showroom/reservations/reservations-mock.ts` and the preview when changing contracts.

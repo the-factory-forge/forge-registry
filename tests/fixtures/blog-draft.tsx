@@ -9,7 +9,7 @@ import { blogsLabels } from "@/components/plugins/blogs/labels";
 import { blogCapabilities } from "@/components/plugins/blogs/permissions";
 import type { BlogsClient } from "@/components/plugins/blogs/types";
 import { articleListItem } from "@/components/plugins/blogs/utils";
-import { blogLocales, createBlogsMock } from "@/showroom/blogs-mock";
+import { blogLocales, createBlogsMock } from "@/showroom/blogs/blogs-mock";
 
 import "../../src/styles/globals.css";
 

@@ -35,7 +35,7 @@ import {
 } from "@/components/plugins/blogs/utils";
 import { resolvePublicIdentifier } from "@/components/utils/public-identifier";
 
-import { createDriveMock } from "./drive-mock.ts";
+import { createDriveMock } from "../drive/drive-mock.ts";
 
 export const blogLocales = [
   { code: "en", name: "English" },

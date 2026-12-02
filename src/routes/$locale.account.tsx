@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { AccountPreview } from "@/showroom/account-preview";
+import { AccountPreview } from "@/showroom/auth/account-preview";
 import { showroomHead } from "@/showroom/seo";
 export const Route = createFileRoute("/$locale/account")({
   validateSearch: (search: Record<string, unknown>): { tab?: string; employees?: true } => {

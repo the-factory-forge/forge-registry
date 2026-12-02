@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { BlogsPublicPreview, BlogPublicNotFound } from "@/showroom/blogs-preview";
+import { BlogsPublicPreview, BlogPublicNotFound } from "@/showroom/blogs/blogs-preview";
 import { requireCanonicalRecord } from "@/showroom/public-record";
 import { showroomHead } from "@/showroom/seo";
 

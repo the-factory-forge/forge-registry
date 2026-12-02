@@ -8,7 +8,7 @@ import type {
   ReservationMonthAvailabilityQuery,
 } from "@/components/plugins/reservations/types";
 
-import { createReservationsMock } from "../../src/showroom/reservations-mock";
+import { createReservationsMock } from "../../src/showroom/reservations/reservations-mock";
 
 import "../../src/styles/globals.css";
 

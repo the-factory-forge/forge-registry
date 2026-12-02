@@ -7,7 +7,7 @@ const { createAgentsMcpHandler } =
   await import("../registry/components/plugins/agents/server/mcp.server.ts");
 const { createBlogsAgentOperation } =
   await import("../registry/components/connectors/agents-blogs/server/index.ts");
-const { createBlogsMock } = await import("../src/showroom/blogs-mock.ts");
+const { createBlogsMock } = await import("../src/showroom/blogs/blogs-mock.ts");
 
 /** Local-only protocol fixture. Its disposable records are separate from browser demos. */
 export async function startMcpDemo({

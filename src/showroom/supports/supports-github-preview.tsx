@@ -16,7 +16,7 @@ import {
 } from "@/components/plugins/supports";
 import { ShowroomLink } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
-import { createSupportsMock } from "@/showroom/supports-mock";
+import { createSupportsMock } from "@/showroom/supports/supports-mock";
 
 function createDemo() {
   const mock = createSupportsMock();

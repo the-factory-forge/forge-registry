@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { AuthPreview } from "@/showroom/auth-preview";
+import { AuthPreview } from "@/showroom/auth/auth-preview";
 import { showroomHead } from "@/showroom/seo";
 
 export const Route = createFileRoute("/$locale/login")({

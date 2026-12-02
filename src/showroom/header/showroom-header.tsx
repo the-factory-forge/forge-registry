@@ -6,10 +6,10 @@ import { LayoutGridIcon } from "lucide-react";
 import { BackArrow, backLinkClass } from "@/components/back-link";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { cn } from "@/components/utils/cn";
-import { DeviceControl } from "@/showroom/device-preview";
+import { DeviceControl } from "@/showroom/header/device-preview";
+import { ShowroomSearch } from "@/showroom/header/showroom-search";
+import { ThemeControl } from "@/showroom/header/theme-control";
 import { ShowroomLink as Link } from "@/showroom/routing";
-import { ShowroomSearch } from "@/showroom/showroom-search";
-import { ThemeControl } from "@/showroom/theme-control";
 
 export function ShowroomHeader() {
   const location = useLocation();

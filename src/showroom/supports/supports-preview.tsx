@@ -16,7 +16,7 @@ import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { ShowroomLink, useShowroomParams } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
-import { createSupportsMock } from "@/showroom/supports-mock";
+import { createSupportsMock } from "@/showroom/supports/supports-mock";
 
 export function SupportsPreview() {
   const [mock] = useState(createSupportsMock);

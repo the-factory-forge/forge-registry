@@ -22,7 +22,7 @@ import {
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
-import { createReservationsMock } from "@/showroom/reservations-mock";
+import { createReservationsMock } from "@/showroom/reservations/reservations-mock";
 import { ShowroomLink as Link, useShowroomParams } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 

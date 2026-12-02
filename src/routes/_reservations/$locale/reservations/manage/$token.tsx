@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { ReservationManagePage } from "@/components/plugins/reservations";
-import { useReservationPreview } from "@/showroom/reservations-preview";
+import { useReservationPreview } from "@/showroom/reservations/reservations-preview";
 import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
 

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ReservationBookingPage } from "@/components/plugins/reservations";
-import { useReservationPreview } from "@/showroom/reservations-preview";
+import { useReservationPreview } from "@/showroom/reservations/reservations-preview";
 import { showroomHead } from "@/showroom/seo";
 
 export const Route = createFileRoute("/_reservations/$locale/reservations/")({

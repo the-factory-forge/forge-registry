@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { MenuAdminPreview } from "@/showroom/menus-preview";
+import { MenuAdminPreview } from "@/showroom/menus/menu-admin-preview";
 import { showroomHead } from "@/showroom/seo";
 
 export const Route = createFileRoute("/_menus/$locale/admin/menus/$")({

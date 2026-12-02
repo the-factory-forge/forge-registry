@@ -17,9 +17,9 @@ import {
 } from "@/components/plugins/accounting/offers";
 import { catalogProduct } from "@/components/plugins/products/model";
 import { sortTableRows } from "@/components/utils/table-sort-state";
-import { showroomOfferSender } from "@/showroom/offers-samples";
+import { showroomOfferSender } from "@/showroom/accounting/offers-samples";
 import { usePluginsPreview } from "@/showroom/plugins-preview";
-import { getProductsPreviewStore } from "@/showroom/products-preview";
+import { getProductsPreviewStore } from "@/showroom/products/products-store";
 import {
   ShowroomLink,
   useShowroomParams,
@@ -186,7 +186,7 @@ export function OffersPreview({ example }: { example?: "products" | "mailing" } 
   async function generatePdf() {
     const issued = offer.issued;
     if (!issued || !customer) throw new Error("NOT_ISSUED");
-    const { offerPdf } = await import("@/showroom/accounting-pdf");
+    const { offerPdf } = await import("@/showroom/accounting/accounting-pdf");
     return offerPdf(issued, customer);
   }
   return (

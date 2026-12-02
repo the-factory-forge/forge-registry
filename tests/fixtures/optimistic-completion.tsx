@@ -9,7 +9,7 @@ import { ReservationsCalendar } from "@/components/plugins/reservations/admin";
 import { ReservationSettingsPage } from "@/components/plugins/reservations/settings";
 import { useReservationLoad } from "@/components/plugins/reservations/ui";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
-import { createReservationsMock } from "@/showroom/reservations-mock";
+import { createReservationsMock } from "@/showroom/reservations/reservations-mock";
 
 import "../../src/styles/globals.css";
 

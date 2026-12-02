@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 
 import { AgentsPage, AgentsError, type AgentsSettingsClient } from "@/components/plugins/agents";
-import { createAgentsMock } from "@/showroom/agents-mock";
+import { createAgentsMock } from "@/showroom/agents/agents-mock";
 
 import "../../src/styles/globals.css";
 

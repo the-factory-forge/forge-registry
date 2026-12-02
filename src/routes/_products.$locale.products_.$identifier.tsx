@@ -3,11 +3,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { catalogProduct, productCategoryNames, ProductDetail } from "@/components/plugins/products";
 import { resolvePublicIdentifier } from "@/components/utils/public-identifier";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
+import { ProductsPreviewNavigation } from "@/showroom/products/products-preview";
 import {
-  ProductsPreviewNavigation,
   getProductsPreviewStore,
   previewProductImageUrl,
-} from "@/showroom/products-preview";
+} from "@/showroom/products/products-store";
 import { requireCanonicalRecord } from "@/showroom/public-record";
 import { ShowroomLink } from "@/showroom/routing";
 import { notFoundHead, showroomHead } from "@/showroom/seo";

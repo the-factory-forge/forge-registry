@@ -6,14 +6,14 @@ import { BexioContactLinkCard, BexioSyncAllButton } from "@/components/connector
 import { ProjectDrive, projectDriveScope } from "@/components/connectors/projects-drive";
 import { CustomerDetailPage } from "@/components/plugins/customers";
 import { ProjectDetailPage, type Project } from "@/components/plugins/projects";
+import { OffersPreview } from "@/showroom/accounting/offers-preview";
 import { createCustomersBexioMock } from "@/showroom/customers-bexio-mock";
-import { createDriveMock } from "@/showroom/drive-mock";
-import { OffersPreview } from "@/showroom/offers-preview";
+import { createDriveMock } from "@/showroom/drive/drive-mock";
 import { PluginsPreviewProvider } from "@/showroom/plugins-preview";
 import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
-import { SupportsGithubPreview } from "@/showroom/supports-github-preview";
+import { SupportsGithubPreview } from "@/showroom/supports/supports-github-preview";
 
 const connectors = {
   "accounting-products": {

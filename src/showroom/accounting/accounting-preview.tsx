@@ -1,6 +1,6 @@
 import { Accounting } from "@/components/plugins/accounting";
-import { InvoicesPreview, InvoicesDirectory } from "@/showroom/invoices-preview";
-import { OffersPreview, OffersDirectory } from "@/showroom/offers-preview";
+import { InvoicesPreview, InvoicesDirectory } from "@/showroom/accounting/invoices-preview";
+import { OffersPreview, OffersDirectory } from "@/showroom/accounting/offers-preview";
 import { ShowroomLink, useShowroomParams } from "@/showroom/routing";
 export function AccountingPreviewDirectory({
   customerId,

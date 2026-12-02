@@ -96,7 +96,7 @@ tab closure. Hosts should set the router's `enableBeforeUnload: false` to avoid
 installing an additional handler. Browsers provide their own leave-page warning
 for those native departures. The editor reports a clean state synchronously before confirmed navigation to avoid a second
 warning. See [TanStack navigation blocking](https://tanstack.com/router/latest/docs/guide/navigation-blocking)
-and `src/showroom/menus-preview.tsx` for the host adapter. Hosts without this adapter
+and `src/showroom/menus/menu-admin-preview.tsx` for the host adapter. Hosts without this adapter
 retain the portable Back and Labels link protection and native unload warnings;
 SPA history protection still needs the host router.
 

@@ -7,7 +7,7 @@ import {
   type AgentModelSettings,
   type AgentsSettingsClient,
 } from "@/components/plugins/agents/types";
-import { createDriveMock } from "@/showroom/drive-mock";
+import { createDriveMock } from "@/showroom/drive/drive-mock";
 
 const operations: AgentOperation[] = [
   "Blogs",

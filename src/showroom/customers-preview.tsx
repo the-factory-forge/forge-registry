@@ -10,7 +10,7 @@ import {
   type CustomerFormValues,
 } from "@/components/plugins/customers";
 import { CUSTOMER_SORT_FIELDS, customerStatuses } from "@/components/plugins/customers/types";
-import { AccountingPreviewDirectory } from "@/showroom/accounting-preview";
+import { AccountingPreviewDirectory } from "@/showroom/accounting/accounting-preview";
 import { usePluginsPreview } from "@/showroom/plugins-preview";
 import { CustomerProjectsPreview } from "@/showroom/projects-preview";
 import {

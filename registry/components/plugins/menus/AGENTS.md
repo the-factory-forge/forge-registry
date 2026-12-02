@@ -43,4 +43,4 @@ Use [model tests](../../../../tests/menus.test.mjs),
 relevant `tests/menu*.browser.mjs` flow, including printing when output changes.
 Persistence and image changes need the
 [Menus storage harness](../../../../tests/menus-storage/storage.integration.mjs).
-Inspect `src/showroom/menus-preview.tsx` and its matching fixtures.
+Inspect the preview adapters in `src/showroom/menus/` and their matching fixtures.

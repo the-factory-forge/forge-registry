@@ -12,13 +12,13 @@ import { ActionToastProvider } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
 import { LoadingProvider } from "@/components/loading-indicator";
 import { isLocale } from "@/lib/i18n/config";
+import { ShowroomHeader } from "@/showroom/header/showroom-header";
+import { themeScript } from "@/showroom/header/theme-control";
 import { ShowroomLink } from "@/showroom/routing";
 import { notFoundHead } from "@/showroom/seo";
-import { ShowroomHeader } from "@/showroom/showroom-header";
 import { ShowroomLoading } from "@/showroom/showroom-loading";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { SiteConsent } from "@/showroom/site-consent";
-import { themeScript } from "@/showroom/theme-control";
 
 import appCss from "@/styles/globals.css?url";
 

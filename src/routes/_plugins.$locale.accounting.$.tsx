@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { AccountingPreview } from "@/showroom/accounting-preview";
+import { AccountingPreview } from "@/showroom/accounting/accounting-preview";
 import { showroomHead } from "@/showroom/seo";
 export const Route = createFileRoute("/_plugins/$locale/accounting/$")({
   head: ({ match, params }) =>

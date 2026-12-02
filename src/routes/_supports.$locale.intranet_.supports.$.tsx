@@ -7,7 +7,7 @@ import {
 } from "@/components/plugins/supports/schema";
 import { initialSortDirection } from "@/components/utils/table-sort-state";
 import { showroomHead } from "@/showroom/seo";
-import { SupportsPreview } from "@/showroom/supports-preview";
+import { SupportsPreview } from "@/showroom/supports/supports-preview";
 
 export const Route = createFileRoute("/_supports/$locale/intranet_/supports/$")({
   validateSearch: (input: Record<string, unknown>) => {

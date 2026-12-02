@@ -27,10 +27,10 @@ import {
   type DriveSpace,
 } from "@/components/plugins/drive";
 import type { Project } from "@/components/plugins/projects";
+import { sampleOffers, showroomOfferSender } from "@/showroom/accounting/offers-samples";
 import { directoryAgentOperations } from "@/showroom/directory-agent-operations";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
-import { createDriveMock } from "@/showroom/drive-mock";
-import { sampleOffers, showroomOfferSender } from "@/showroom/offers-samples";
+import { createDriveMock } from "@/showroom/drive/drive-mock";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { ShowroomLink as Link, useShowroomParams } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";

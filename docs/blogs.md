@@ -675,7 +675,7 @@ categories before resuming the blocked transition; Cancel keeps the form and fai
 saves remain available for retry. The category form also warns on native unload
 while dirty or saving.
 
-`src/showroom/blogs-preview.tsx` uses `useShowroomEditorGuard` from
+`src/showroom/blogs/blogs-preview.tsx` uses `useShowroomEditorGuard` from
 `src/showroom/routing.tsx`, sharing the TanStack Router adapter with the Menu editor.
 It guards pathname changes and browser history transitions that change the
 article language or enter a different retained version. The editor guards its
@@ -737,7 +737,7 @@ exercises confirmed omission. All example data is in memory and resets on reload
 
 The Blogs interface uses complete English and French labels in the showroom,
 including fields, statuses, errors, confirmations and image cropping.
-These dictionaries stay in `src/showroom/blogs-labels.ts`; consumers continue to
+These dictionaries stay in `src/showroom/blogs/blogs-labels.ts`; consumers continue to
 supply their own `labels` and `imageCropLabels`. Admin routes retain the chosen
 interface language while the demo article content remains English/French. The
 showroom’s shared developer settings keep their existing English labels.

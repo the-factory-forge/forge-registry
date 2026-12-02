@@ -657,7 +657,8 @@ await test("month and year counts share local stay boundaries, leap days and mid
 });
 
 await test("all-date list pages validate input, retain all statuses and filter before paging", async () => {
-  const { createReservationsMock } = await import("../src/showroom/reservations-mock.ts");
+  const { createReservationsMock } =
+    await import("../src/showroom/reservations/reservations-mock.ts");
   const mock = createReservationsMock();
   mock.populateList();
   const first = await mock.adminClient.listPage({ page: 1 });

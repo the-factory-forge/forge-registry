@@ -16,7 +16,7 @@ import {
 } from "@/components/plugins/projects";
 import { PROJECT_SORT_FIELDS } from "@/components/plugins/projects/types";
 import { projectStatuses } from "@/components/plugins/projects/utils";
-import { EmbeddedDrivePreview } from "@/showroom/drive-preview";
+import { EmbeddedDrivePreview } from "@/showroom/drive/drive-preview";
 import { previewAssignees, usePluginsPreview } from "@/showroom/plugins-preview";
 import {
   useShowroomTablePage,

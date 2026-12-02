@@ -43,8 +43,8 @@ import { articleListItem, blogPagePost, sortBlogItems } from "@/components/plugi
 import { publicRecordPath } from "@/components/utils/public-identifier";
 import { readViewPreference } from "@/components/utils/view-preference";
 import { isLocale } from "@/lib/i18n/config";
-import { blogsPreviewCropLabels, blogsPreviewLabels } from "@/showroom/blogs-labels";
-import { blogLocales } from "@/showroom/blogs-mock";
+import { blogsPreviewCropLabels, blogsPreviewLabels } from "@/showroom/blogs/blogs-labels";
+import { blogLocales } from "@/showroom/blogs/blogs-mock";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import { PreviewNavigationSections } from "@/showroom/preview-controls";

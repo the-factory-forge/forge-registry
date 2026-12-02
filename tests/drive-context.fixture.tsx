@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 
 import { DriveBrowser } from "@/components/plugins/drive";
 import type { DriveBrowserView } from "@/components/plugins/drive/types";
-import { createDriveMock } from "@/showroom/drive-mock";
+import { createDriveMock } from "@/showroom/drive/drive-mock";
 
 const scope = { type: "project", id: "portal" };
 const client = createDriveMock().client(

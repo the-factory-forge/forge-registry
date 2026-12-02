@@ -10,7 +10,7 @@ import {
   rangeSchema,
   reservationListQuerySchema,
 } from "@/components/plugins/reservations/model";
-import { ReservationAdminPreview } from "@/showroom/reservations-preview";
+import { ReservationAdminPreview } from "@/showroom/reservations/reservations-preview";
 import { showroomHead } from "@/showroom/seo";
 export const Route = createFileRoute("/_reservations/$locale/admin/reservations/$")({
   validateSearch: (

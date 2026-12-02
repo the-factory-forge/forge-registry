@@ -51,4 +51,4 @@ Use [service tests](../../../../tests/agents.test.mjs),
 [model tests](../../../../tests/agents-models.test.mjs) and
 [MCP tests](../../../../tests/agents-mcp.test.mjs) for the affected seam.
 Durability changes need `tests/agents/` integration suites; UI changes use
-[browser tests](../../../../tests/agents.browser.mjs) and `src/showroom/agents-mock.ts`.
+[browser tests](../../../../tests/agents.browser.mjs) and `src/showroom/agents/agents-mock.ts`.

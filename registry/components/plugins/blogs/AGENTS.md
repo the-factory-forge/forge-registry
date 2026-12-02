@@ -48,4 +48,4 @@ Use [model tests](../../../../tests/blogs.test.mjs),
 [history diff tests](../../../../tests/blog-history-diff.test.mjs) and the affected
 `tests/blog*.browser.mjs` flow. Persistence/history/image changes need the relevant
 `tests/blogs-storage/` suites and [startup tests](../../../../tests/persistence/blog-startup.integration.mjs).
-Inspect `src/showroom/blogs-mock.ts` alongside model/contract changes.
+Inspect `src/showroom/blogs/blogs-mock.ts` alongside model/contract changes.

@@ -42,5 +42,5 @@ additional callers of the same contracts.
 Start with [Drive tests](../../../../tests/drive.test.mjs) and the relevant
 `tests/drive-*.browser.mjs` flow. Transfer/storage changes also need the
 [storage harness](../../../../tests/drive-storage/storage.integration.mjs);
-Menus image changes need its integration suite. `src/showroom/drive-mock.ts`
-and `src/showroom/drive-preview.tsx` model the client without proving live S3 setup.
+Menus image changes need its integration suite. `src/showroom/drive/drive-mock.ts`
+and `src/showroom/drive/drive-preview.tsx` model the client without proving live S3 setup.

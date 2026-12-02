@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { DrivePreview } from "@/showroom/drive-preview";
+import { DrivePreview } from "@/showroom/drive/drive-preview";
 import { showroomHead } from "@/showroom/seo";
 
 export const Route = createFileRoute("/_plugins/$locale/drive/$")({

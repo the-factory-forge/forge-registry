@@ -33,6 +33,6 @@ keep its state in connector tables and imported events out of the outbound hook.
 
 Run `tests/supports.test.mjs`, `tests/supports.browser.mjs` and
 `tests/supports-storage/storage.integration.mjs` for affected changes. Inspect
-`src/showroom/supports-preview.tsx` and `supports-mock.ts` when client contracts
+`src/showroom/supports/supports-preview.tsx` and `supports-mock.ts` when client contracts
 change. Storage fixtures own disposable databases and buckets; a working mock is
 not evidence of persistence or authorization.

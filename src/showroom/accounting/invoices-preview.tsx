@@ -18,9 +18,9 @@ import {
 } from "@/components/plugins/accounting";
 import { catalogProduct } from "@/components/plugins/products/model";
 import { sortTableRows } from "@/components/utils/table-sort-state";
-import { showroomOfferSender } from "@/showroom/offers-samples";
+import { showroomOfferSender } from "@/showroom/accounting/offers-samples";
 import { usePluginsPreview } from "@/showroom/plugins-preview";
-import { getProductsPreviewStore } from "@/showroom/products-preview";
+import { getProductsPreviewStore } from "@/showroom/products/products-store";
 import {
   ShowroomLink,
   useShowroomParams,
@@ -195,7 +195,7 @@ export function InvoicesPreview() {
   async function generatePdf() {
     const issued = invoice?.issued;
     if (!issued || !customer) throw new Error("NOT_ISSUED");
-    const { invoicePdf } = await import("@/showroom/accounting-pdf");
+    const { invoicePdf } = await import("@/showroom/accounting/accounting-pdf");
     return invoicePdf(issued, customer);
   }
   return (

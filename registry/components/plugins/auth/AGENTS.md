@@ -35,6 +35,6 @@ Employees or Customers content without installing or fetching either plugin.
 
 Use [auth hydration](../../../../tests/auth-hydration.browser.mjs) for credential
 submission changes and [account collaboration](../../../../tests/account-collaboration.browser.mjs)
-for tabs and email requests. Inspect `src/showroom/auth-preview.tsx` and
-`src/showroom/account-preview.tsx`; their callbacks simulate authentication.
+for tabs and email requests. Inspect `src/showroom/auth/auth-preview.tsx` and
+`src/showroom/auth/account-preview.tsx`; their callbacks simulate authentication.
 Real provider/token behavior needs host integration checks from the guide.

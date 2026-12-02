@@ -24,7 +24,7 @@ await test("the Buttons catalog previews button styles and indexes registry and 
   await main.getByRole("button", { name: "Refresh", exact: true }).click();
   assert.equal(await main.locator("output").count(), 0);
   const search = main.getByRole("searchbox");
-  for (const path of ["plugins/accounting/editor.tsx", "showroom/theme-control.tsx"]) {
+  for (const path of ["plugins/accounting/editor.tsx", "showroom/header/theme-control.tsx"]) {
     await search.fill(path);
     const file = main.locator("details").filter({ hasText: path });
     await file.locator("summary").click();
