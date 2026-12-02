@@ -74,6 +74,7 @@ import {
   tableCellClass,
   tableClass,
   tableHeaderClass,
+  tablePageClass,
   tablePanelClass,
   tableRowClass,
 } from "@/components/utils/table-styles";
@@ -108,10 +109,7 @@ export function DrivePage({
   );
   const { data, loading, error } = useDriveListing(load, revision);
   return (
-    <section
-      className={cn("space-y-6 p-4 text-foreground md:p-8", className)}
-      aria-label={labels.title}
-    >
+    <section className={cn(tablePageClass, "text-foreground", className)} aria-label={labels.title}>
       <div className={cn(tablePanelClass, "space-y-5")} aria-busy={loading}>
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>

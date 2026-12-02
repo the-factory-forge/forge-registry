@@ -3676,14 +3676,21 @@ server methods, persistence, installation and production acceptance boundaries.
 
 ### Requirement: Consistent directory frames and section navigation
 
-Full Customers and Projects pages SHALL reuse the shared table page frame.
-Their embedded lists SHALL retain the enclosing host frame. Customers, Projects
-and Accounting section links SHALL reuse section-navigation styles while keeping
-their own routing and accessible current-page state.
+Full Customers and Projects pages and the standalone Drive space directory SHALL
+reuse the shared table page frame. Their embedded lists SHALL retain the enclosing
+host frame. Scoped Drive browsers SHALL remain independent of the standalone
+directory frame. Customers, Projects and Accounting section links SHALL reuse
+section-navigation styles while keeping their own routing and accessible
+current-page state.
 
 #### Scenario: Opening full directories and narrow sections
 
-- **WHEN** a host opens full customer or project pages at the same viewport
+- **WHEN** a host opens full customer, project or Drive space directories at the same viewport
 - **THEN** their default maximum width and gutters match the shared table frame
 - **AND** long customer names wrap within two lines without stretching the directory
 - **AND** section navigation scrolls within a narrow page with visible keyboard focus
+
+#### Scenario: Embedding a scoped Drive browser
+
+- **WHEN** a host embeds `DriveBrowser` within an existing page or section
+- **THEN** the standalone Drive directory frame is not added around that browser

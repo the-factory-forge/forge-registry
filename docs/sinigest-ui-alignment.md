@@ -9,6 +9,7 @@ ahead of local Registry 0.0.2. The source website was SiniGest branch
 | Finding                                                                     | Shared correction                                                                                                      | Consumer reconciliation                                                                                    |
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Full Customers/Projects frames differed from the common table frame         | Reuse existing `tablePageClass`; leave embedded lists in their parent frame                                            | SiniGest directories already adopted the frame in the preceding lot                                        |
+| Standalone Drive space directory retained separate width and gutters        | Follow-up to `3456578`: reuse existing `tablePageClass` in `DrivePage`; preserve scoped `DriveBrowser`                 | Apply only the matching plugin delta; SiniGest's root Drive uses the host-owned `ClientDriveExplorer`      |
 | Long names could create oversized table columns                             | Clamp customer/project names and project owners to two lines, retaining accessible full names and titles               | Keep the equivalent SiniGest customer/project treatment                                                    |
 | Section styles were copied in three plugins and drifted in the host project | Extract `section-navigation` from the current Customers/Projects/Accounting treatment                                  | Reuse the same classes in SiniGest customer and project navigation                                         |
 | Buttons, badge dimensions and pagination differed in older relocated copies | Current Registry already supplies the correction; preserve that source                                                 | Adopt current employee button styles/status toggle and canonical pagination, with compatibility re-exports |
@@ -42,6 +43,16 @@ A real shadcn 4.22.1 installation of Customers, Projects, Employees, Accounting 
 PDF preview, with their full dependency closure, succeeds in a disposable consumer.
 Generated `public/r` matches source; namespace restoration is retained in the
 origin site's adoption evidence.
+
+The standalone Drive frame follow-up passes the same 237 unit tests, formatting,
+lint and type checks, plus 13 existing Drive listing Chromium scenarios. A real
+shadcn installation of Drive and its dependency closure creates 48 files in a
+disposable Vite consumer; its build and types pass. The rendered directory is
+centered at a 1280px maximum width on a 1600px viewport and fits a 390px viewport
+without page overflow. Host `className` overrides remain usable. `DriveBrowser`
+and the rest of the source file are unchanged; the SiniGest plugin delta alone
+does not change its host-owned Drive root. Terminal60's recorded Drive usage
+remains pending review, with no other consumer adoption or deployment claimed.
 
 SiniGest: eight production-built Chromium journeys pass on disposable PostgreSQL
 and S3-compatible storage, covering directory geometry at 1920/1440/768/390px,
