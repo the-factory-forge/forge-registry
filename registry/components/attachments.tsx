@@ -71,6 +71,7 @@ export type AttachmentStatus = "idle" | "uploading" | "error" | "done";
 // Image composition from shadcn/ui Base Attachment, sized for a cover field.
 export function Attachment({
   name,
+  caption,
   description,
   state,
   media,
@@ -78,6 +79,7 @@ export function Attachment({
   actions,
 }: {
   name: string;
+  caption?: ReactNode;
   description?: string;
   state: AttachmentStatus;
   media?: ReactNode;
@@ -115,7 +117,7 @@ export function Attachment({
           data-slot="attachment-title"
           className="block truncate font-medium group-data-[state=uploading]/attachment:motion-safe:animate-pulse"
         >
-          {name}
+          {caption ?? name}
         </span>
         <output
           data-slot="attachment-description"
@@ -131,6 +133,7 @@ export function Attachment({
 export interface AttachmentsProps {
   label: string;
   name?: string;
+  caption?: ReactNode;
   media?: ReactNode;
   description?: string;
   state?: AttachmentStatus;
@@ -148,6 +151,7 @@ export interface AttachmentsProps {
 export function Attachments({
   label,
   name,
+  caption,
   media,
   description,
   state = name ? "done" : "idle",
@@ -173,6 +177,7 @@ export function Attachments({
       </legend>
       <Attachment
         name={name || labels.noImage}
+        caption={caption}
         media={media}
         state={state}
         description={description}
@@ -195,6 +200,7 @@ export function Attachments({
               <DropdownMenuTrigger
                 ref={trigger}
                 render={<Button />}
+                className="focus-visible:border-muted-foreground enabled:hover:border-muted-foreground"
                 disabled={disabled}
                 aria-label={labels.photo + " — " + label}
               >

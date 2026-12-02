@@ -332,9 +332,10 @@ unnecessary because transfers use the host endpoint.
 ## Crop new thumbnail and banner uploads
 
 Both cover fields use `@forge/attachments`. **Photo** opens **Choose from library**
-and, for editors with upload permission, **Upload new**. The attachment shows
-its filename and upload status. Removing a cover detaches it from this language.
-Alternative text stays editable. Without a connector, the library lists this
+and, for editors with upload permission, **Upload new**. Click the caption beneath a cover to edit its alternative
+text for the current language. An empty caption shows the filename as a placeholder.
+The card shows upload progress and errors. Removing a cover detaches it from
+this language. Without a connector, the library lists this
 article’s existing images. Translate the picker with `attachmentLabels`.
 
 With [Blogs and Drive](./blogs-drive.md), the library starts in the site's

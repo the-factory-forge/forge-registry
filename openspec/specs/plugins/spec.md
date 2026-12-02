@@ -1856,8 +1856,9 @@ omission under the recovery contract.
 
 The thumbnail and banner fields SHALL offer library selection and permitted new
 uploads through a single Photo action. The attachment SHALL show the current
-image, filename, upload state and recoverable failure. Alternative text remains
-editable per language. Removing a cover clears its article reference.
+image, upload state and recoverable failure. Its borderless caption SHALL let
+editors change the alternative text for the current language inline. An empty
+caption SHALL show the filename as a placeholder and keep the alternative text empty. Removing a cover clears its article reference.
 
 #### Scenario: Selecting a source
 

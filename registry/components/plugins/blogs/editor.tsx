@@ -17,6 +17,7 @@ import {
   Quote,
 } from "lucide-react";
 import {
+  useCallback,
   useId,
   useEffect,
   useRef,
@@ -397,6 +398,63 @@ function BlogDetailsCard({
 
 export const blogHistoryPreferenceKey = viewPreferenceKey("blogs", "editor", "history");
 
+function CoverAltText({
+  label,
+  placeholder,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  disabled: boolean;
+  onChange: (text: string) => void;
+}) {
+  // Render the initial text on the server. Let the browser manage the caret while editing.
+  const [initialText] = useState(value);
+  const syncText = useCallback(
+    (element: HTMLSpanElement | null) => {
+      if (element && element.textContent !== value) element.textContent = value;
+    },
+    [value],
+  );
+
+  function update(element: HTMLSpanElement) {
+    const text = element.textContent ? element.innerText.replace(/[\r\n]+/g, " ") : "";
+    const next = text.length <= 1000 ? text : value;
+    if (element.textContent !== next || element.childElementCount) {
+      element.textContent = next;
+      element.ownerDocument.getSelection()?.collapse(element, element.childNodes.length);
+    }
+    onChange(next);
+  }
+
+  return (
+    <span
+      ref={syncText}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Expose the inline editable caption as a named field.
+      role="textbox"
+      aria-label={label}
+      aria-placeholder={placeholder}
+      aria-disabled={disabled}
+      tabIndex={disabled ? undefined : 0}
+      contentEditable={disabled ? false : "plaintext-only"}
+      suppressContentEditableWarning
+      className="block min-h-[1lh] wrap-anywhere whitespace-pre-wrap outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(aria-placeholder)] focus-visible:underline focus-visible:decoration-dotted focus-visible:underline-offset-4"
+      onInput={(event) => {
+        if (!(event.nativeEvent as InputEvent).isComposing) update(event.currentTarget);
+      }}
+      onCompositionEnd={(event) => update(event.currentTarget)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
+      }}
+    >
+      {initialText}
+    </span>
+  );
+}
+
 function EditorForm({
   backLink,
   client,
@@ -657,67 +715,61 @@ function EditorForm({
     ) : null;
     const current = assets.find((asset) => asset.id === imageId);
     const active = attempt?.target === target ? attempt : null;
+    const name = current?.name ?? (imageId ? label : (active?.source.name ?? mediaLabels.noImage));
     return (
-      <div className="min-w-0 space-y-3">
-        <Attachments
-          label={label}
-          labels={mediaLabels}
-          readOnly={readOnly}
-          disabled={pending}
-          media={preview}
-          name={active?.source.name ?? current?.name ?? (imageId ? label : undefined)}
-          state={active?.state ?? (imageId ? "done" : "idle")}
-          description={
-            active
-              ? active.state === "uploading"
-                ? labels.uploading
-                : mediaLabels.failed
-              : undefined
-          }
-          inputLabel={`${labels.upload} — ${label}`}
-          library={
-            client.covers?.library ?? {
-              initialPath: [],
-              list: async ({ search }) => ({
-                items: assets
-                  .filter((a) => a.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))
-                  .map((asset) => ({ ...asset, preview: safeAssetUrl(assetUrl(asset.id)) })),
-              }),
-            }
-          }
-          onPick={(item) => {
-            if (client.covers) void attachCover(item, target);
-            else {
-              setAttempt(null);
-              sharedField(target, item.id);
-            }
-          }}
-          onFile={capabilities.upload ? (file) => selectImage(file, target) : undefined}
-          onRemove={
-            imageId
-              ? () => {
-                  setAttempt(null);
-                  sharedField(target, null);
-                }
-              : undefined
-          }
-          onRetry={
-            active?.state === "error" ? () => void attachCover(active.source, target) : undefined
-          }
-        />
-        <label className="block space-y-2 text-sm">
-          <span>{labels.alt}</span>
-          <input
-            className={inputClass}
-            maxLength={1000}
-            {...fields.field(`${id}-${alt}`)}
-            aria-label={`${label} · ${labels.alt}`}
+      <Attachments
+        label={label}
+        labels={mediaLabels}
+        readOnly={readOnly}
+        disabled={pending}
+        media={preview}
+        name={name}
+        caption={
+          <CoverAltText
+            label={`${label} · ${labels.alt}`}
+            placeholder={name}
             value={content[alt]}
-            onChange={(e) => field(alt, e.target.value)}
+            disabled={pending || readOnly}
+            onChange={(text) => field(alt, text)}
           />
-          {fields.message(`${id}-${alt}`)}
-        </label>
-      </div>
+        }
+        state={active?.state ?? (imageId ? "done" : "idle")}
+        description={
+          active
+            ? `${active.source.name} · ${active.state === "uploading" ? labels.uploading : mediaLabels.failed}`
+            : undefined
+        }
+        inputLabel={`${labels.upload} — ${label}`}
+        library={
+          client.covers?.library ?? {
+            initialPath: [],
+            list: async ({ search }) => ({
+              items: assets
+                .filter((a) => a.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))
+                .map((asset) => ({ ...asset, preview: safeAssetUrl(assetUrl(asset.id)) })),
+            }),
+          }
+        }
+        onPick={(item) => {
+          if (client.covers) void attachCover(item, target);
+          else {
+            setAttempt(null);
+            sharedField(target, item.id);
+          }
+        }}
+        onFile={capabilities.upload ? (file) => selectImage(file, target) : undefined}
+        onRemove={
+          imageId
+            ? () => {
+                setAttempt(null);
+                sharedField(target, null);
+              }
+            : undefined
+        }
+        onRetry={
+          active?.state === "error" ? () => void attachCover(active.source, target) : undefined
+        }
+      />
     );
   }
   const categoryCheckbox = (category: BlogCategory) => (
@@ -1032,12 +1084,9 @@ function EditorForm({
               />
               <fieldset disabled={pending || readOnly} className={cn(cardClass, "space-y-5")}>
                 <legend className="sr-only">{labels.shared}</legend>
-                <div>
-                  <h2 id="factory-blog-post-settings" className="text-lg font-semibold">
-                    {labels.shared}
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">{labels.sharedHint}</p>
-                </div>
+                <h2 id="factory-blog-post-settings" className="text-lg font-semibold">
+                  {labels.shared}
+                </h2>
                 <label className="grid gap-2 text-sm font-medium">
                   <span>{labels.author}</span>
                   <NativeSelect

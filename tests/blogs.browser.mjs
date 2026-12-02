@@ -871,6 +871,37 @@ await suite("Blogs browser", async () => {
       0,
     );
   });
+  await test("cover captions edit alternative text inline and use filenames only as placeholders", async (t) => {
+    const page = await preview(t, `/en/admin/blogs/${existing}`);
+    const thumbnail = page.getByRole("group", { name: "Thumbnail", exact: true });
+    const caption = thumbnail.getByRole("textbox", { name: "Thumbnail · Alternative text" });
+    const banner = page.getByRole("textbox", { name: "Banner · Alternative text" });
+    const filename = "the_corner-illustration_lightbulb.webp";
+    assert.equal(await caption.textContent(), await thumbnail.locator("img").getAttribute("alt"));
+    await caption.click();
+    assert.equal(await caption.evaluate((el) => el.isContentEditable), true);
+    await caption.press("ControlOrMeta+A");
+    await caption.press("Backspace");
+    assert.equal(await caption.textContent(), "");
+    assert.equal(
+      await caption.evaluate((el) => getComputedStyle(el, "::before").content),
+      JSON.stringify(filename),
+    );
+    assert.equal(await thumbnail.locator("img").getAttribute("alt"), "");
+    await banner.fill("pencils");
+    await banner.press("ControlOrMeta+A");
+    await banner.press("ArrowLeft");
+    await banner.pressSequentially("Four ");
+    assert.equal(await banner.textContent(), "Four pencils");
+    await saved(page);
+    await page.getByRole("link", { name: "Table", exact: true }).click();
+    await page.getByRole("link", { name: "Make room for better ideas", exact: true }).click();
+    assert.equal(await caption.textContent(), "");
+    assert.equal(await caption.getAttribute("aria-placeholder"), filename);
+    assert.equal(await banner.textContent(), "Four pencils");
+    await page.getByLabel("Read-only", { exact: true }).check();
+    assert.equal(await banner.evaluate((el) => el.isContentEditable), false);
+  });
   await test("image upload failure/retry, Markdown insertion, keyboard toolbar, deletion focus and read-only", async (t) => {
     const page = await preview(t, `/en/admin/blogs/${existing}`);
     const thumbnailPhoto = page.getByRole("button", { name: "Photo — Thumbnail", exact: true });
@@ -937,8 +968,7 @@ await suite("Blogs browser", async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page
       .getByRole("group", { name: "Thumbnail", exact: true })
-      .locator('[data-state="done"]')
-      .getByText(/plant-rounded/)
+      .locator('[data-state="done"] [aria-placeholder*="plant-rounded"]')
       .waitFor();
     await bannerPhoto.press("Enter");
     const [chooser] = await Promise.all([
@@ -973,7 +1003,7 @@ await suite("Blogs browser", async () => {
     await actionToast(page, "Image uploaded.");
     await page
       .getByRole("group", { name: "Thumbnail", exact: true })
-      .getByText("upload.png", { exact: true })
+      .locator('[aria-placeholder="upload.png"]')
       .waitFor();
     assert.equal(await uploaded.count(), 0);
     const text = page.getByRole("textbox", { name: "Markdown", exact: true });

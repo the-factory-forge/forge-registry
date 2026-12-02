@@ -343,7 +343,7 @@ void test("client replacement preserves inputs and an old failure cannot unlock 
 void test("a late library selection cannot replace the cover after the blog client changes", async (t) => {
   const page = await fixture(t, true);
   const field = page.getByRole("group", { name: "Thumbnail", exact: true });
-  const original = await field.locator("[data-slot=attachment-title]").textContent();
+  const original = await field.locator("img").getAttribute("src");
   await page.evaluate(() => window.draftTest.hold("upload", true));
   await field.getByRole("button", { name: "Photo — Thumbnail", exact: true }).click();
   await page.getByRole("menuitem", { name: "Choose from library", exact: true }).click();
@@ -354,7 +354,7 @@ void test("a late library selection cannot replace the cover after the blog clie
   await page.evaluate(() => window.draftTest.replaceClient());
   await resolve(page, "upload", 0);
   await flush(page);
-  assert.equal(await field.locator("[data-slot=attachment-title]").textContent(), original);
+  assert.equal(await field.locator("img").getAttribute("src"), original);
   assert.equal(await field.locator('[data-state="error"],[data-state="uploading"]').count(), 0);
 });
 
