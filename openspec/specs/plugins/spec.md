@@ -3694,3 +3694,17 @@ current-page state.
 
 - **WHEN** a host embeds `DriveBrowser` within an existing page or section
 - **THEN** the standalone Drive directory frame is not added around that browser
+
+### Requirement: Independent PDF reading
+
+`@forge/pdf-preview` SHALL render host-authorized PDF bytes with a local worker,
+without relying on the browser's native PDF viewer. The host retains document
+authorization, downloads, validation, delivery and dialog focus management.
+
+#### Scenario: Reading a document continuously
+
+- **WHEN** a reader scrolls or uses the keyboard to read a multipage PDF
+- **THEN** all pages belong to one continuous scroll region, the page counter follows the visible page, and navigation arrows scroll to the adjacent page
+- **AND** only nearby pages retain full-size canvas buffers, while page sizes preserve the document's layout
+- **AND** zoom, translated controls, loading and recoverable error feedback remain available
+- **AND** a host can size the reader and its viewport within its existing document dialog without altering the PDF bytes

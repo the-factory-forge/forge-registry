@@ -3306,7 +3306,7 @@
       "name": "pdf-preview",
       "type": "registry:ui",
       "title": "PDF preview",
-      "description": "Local PDF page rendering, navigation and zoom without requiring a native browser PDF viewer.",
+      "description": "Local PDF reading with continuous page scrolling, navigation and zoom without requiring a native browser PDF viewer.",
       "files": [
         {
           "path": "registry/components/pdf-preview.tsx",
@@ -3315,7 +3315,7 @@
         }
       ],
       "dependencies": ["pdfjs-dist@6.5.438", "lucide-react"],
-      "registryDependencies": ["@forge/buttons", "@forge/table-pagination"]
+      "registryDependencies": ["@forge/buttons", "@forge/table-pagination", "@forge/cn"]
     }
   ]
 }

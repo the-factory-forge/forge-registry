@@ -13,6 +13,8 @@ import { createServer } from "vite-plus";
 await test("PDF reader works without a native viewer under restrictive CSP", async () => {
   const root = fileURLToPath(new URL("../", import.meta.url));
   const temporary = await mkdtemp(join(tmpdir(), "forge-pdf-preview-"));
+  const artifacts = process.env.PDF_PREVIEW_OUTPUT_DIR;
+  if (artifacts) await mkdir(artifacts, { recursive: true });
   const profile = join(temporary, "profile");
   await mkdir(join(profile, "Default"), { recursive: true });
   await writeFile(
@@ -61,20 +63,42 @@ await test("PDF reader works without a native viewer under restrictive CSP", asy
       await page.getByRole("region", { name: "Document preview", exact: true }).textContent(),
       /Invoice preview/,
     );
+    const pages = page.getByRole("region", { name: "PDF pages", exact: true });
+    assert.equal(await pages.locator("figure").count(), 2);
+    await pages.focus();
+    await page.keyboard.press("End");
+    await page.waitForFunction(() => {
+      const viewport = document.querySelector('[aria-label="PDF pages"][role="region"]');
+      return (
+        viewport.scrollTop >= viewport.scrollHeight - viewport.clientHeight - 1 &&
+        document.querySelector('nav[aria-label="PDF pages"]').textContent.includes("2/2")
+      );
+    });
+    await page.waitForFunction(
+      () => document.querySelector('[data-pdf-page="1"] canvas').width === 0,
+    );
+    await page.getByRole("button", { name: "Previous PDF page", exact: true }).click();
+    await page.waitForFunction(
+      () => document.querySelector('[aria-label="PDF pages"][role="region"]').scrollTop < 20,
+    );
     await page.getByRole("button", { name: "Next PDF page", exact: true }).click();
     await page.locator('canvas[data-rendered-page="2"]').waitFor({ state: "visible" });
+    assert(await pages.evaluate((element) => element.scrollTop > 0));
     assert.match(
       await page.getByRole("region", { name: "Document preview", exact: true }).textContent(),
       /Report second page/,
     );
     await page.getByRole("button", { name: "Zoom in", exact: true }).click();
     assert.equal(await page.getByLabel("PDF zoom", { exact: true }).textContent(), "125 %");
+    if (artifacts) await page.screenshot({ path: join(artifacts, "pdf-preview-desktop.png") });
     for (const color of ["light", "dark"]) {
       await page
         .locator("html")
         .evaluate((element, color) => element.classList.toggle("dark", color === "dark"), color);
       await page.setViewportSize({ width: 390, height: 844 });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (artifacts)
+        await page.screenshot({ path: join(artifacts, `pdf-preview-${color}-mobile.png`) });
     }
     await page.getByRole("button", { name: "Invalid document", exact: true }).click();
     await page.getByRole("alert").filter({ hasText: "Unable to display this PDF" }).waitFor();

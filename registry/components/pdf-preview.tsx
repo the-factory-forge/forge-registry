@@ -2,12 +2,14 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- PDF pages are drawn on canvas with an accessible image role. */
 
 import { MinusIcon, PlusIcon } from "lucide-react";
-import type { PDFDocumentProxy, PDFDocumentLoadingTask, RenderTask } from "pdfjs-dist";
+import type { PDFDocumentLoadingTask, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 
 import { IconButton } from "@/components/buttons";
 import { TablePagination } from "@/components/table-pagination";
+import { cn } from "@/components/utils/cn";
 
 const defaultLabels = {
   pages: "PDF pages",
@@ -26,19 +28,25 @@ export interface PdfPreviewProps {
   content: string;
   title: string;
   labels?: Partial<typeof defaultLabels>;
+  className?: string;
+  viewportClassName?: string;
 }
 
 export function PdfPreview(props: PdfPreviewProps) {
   return <PdfDocument key={props.content} {...props} />;
 }
 
-function PdfDocument({ content, title, labels: overrides }: PdfPreviewProps) {
+function PdfDocument({
+  content,
+  title,
+  labels: overrides,
+  className,
+  viewportClassName,
+}: PdfPreviewProps) {
   const labels = { ...defaultLabels, ...overrides };
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const [pages, setPages] = useState<PDFPageProxy[]>([]);
   const [pageNumber, setPageNumber] = useState(1);
-  const [renderedPage, setRenderedPage] = useState(0);
-  const [pageText, setPageText] = useState("");
   const [error, setError] = useState(false);
   const [zoom, setZoom] = useState(100);
 
@@ -54,7 +62,10 @@ function PdfDocument({ content, title, labels: overrides }: PdfPreviewProps) {
         useWasm: false,
       });
       const loaded = await loading.promise;
-      if (!cancelled) setDocument(loaded);
+      const pages = await Promise.all(
+        Array.from({ length: loaded.numPages }, (_, index) => loaded.getPage(index + 1)),
+      );
+      if (!cancelled) setPages(pages);
     })().catch(() => {
       if (!cancelled) setError(true);
     });
@@ -64,49 +75,26 @@ function PdfDocument({ content, title, labels: overrides }: PdfPreviewProps) {
     };
   }, [content]);
 
-  useEffect(() => {
-    if (!document) return;
-    let cancelled = false;
-    let rendering: RenderTask | undefined;
-    void (async () => {
-      const page = await document.getPage(pageNumber);
-      if (cancelled || !canvas.current) return;
-      const original = page.getViewport({ scale: 1 });
-      const viewport = page.getViewport({
-        scale: Math.min(1400 / original.width, 1800 / original.height),
-      });
-      canvas.current.width = Math.ceil(viewport.width);
-      canvas.current.height = Math.ceil(viewport.height);
-      rendering = page.render({ canvas: canvas.current, viewport });
-      const [, text] = await Promise.all([rendering.promise, page.getTextContent()]);
-      if (!cancelled) {
-        setPageText(text.items.flatMap((item) => ("str" in item ? [item.str] : [])).join(" "));
-        setRenderedPage(pageNumber);
-      }
-    })().catch(() => {
-      if (!cancelled) setError(true);
-    });
-    return () => {
-      cancelled = true;
-      rendering?.cancel();
-    };
-  }, [document, pageNumber]);
+  function moveToPage(number: number) {
+    const page = scroller.current?.querySelector<HTMLElement>(`[data-pdf-page="${number}"]`);
+    if (page) scroller.current?.scrollTo({ top: page.offsetTop });
+  }
 
   return (
-    <section aria-label={title} className="min-w-0 space-y-3">
-      {document && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <section aria-label={title} className={cn("min-w-0 space-y-3", className)}>
+      {pages.length > 0 && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <TablePagination
             className="mt-0"
             page={pageNumber}
-            pageCount={document.numPages}
+            pageCount={pages.length}
             label={labels.pages}
             previousLabel={labels.previousPage}
             nextLabel={labels.nextPage}
             previousDisabled={pageNumber === 1}
-            nextDisabled={pageNumber === document.numPages}
-            onPrevious={() => setPageNumber((page) => Math.max(1, page - 1))}
-            onNext={() => setPageNumber((page) => Math.min(document.numPages, page + 1))}
+            nextDisabled={pageNumber === pages.length}
+            onPrevious={() => moveToPage(Math.max(1, pageNumber - 1))}
+            onNext={() => moveToPage(Math.min(pages.length, pageNumber + 1))}
           />
           <div className="flex items-center gap-2">
             <IconButton
@@ -133,25 +121,131 @@ function PdfDocument({ content, title, labels: overrides }: PdfPreviewProps) {
         <p role="alert" className="text-sm text-destructive">
           {labels.error}
         </p>
-      ) : (
-        renderedPage !== pageNumber && (
-          <output className="block text-sm text-muted-foreground">{labels.loading}</output>
-        )
-      )}
-      <figure
-        className="max-h-[65dvh] overflow-auto rounded-md border border-border bg-muted/30 p-2"
-        aria-busy={!error && renderedPage !== pageNumber}
+      ) : pages.length === 0 ? (
+        <output className="block text-sm text-muted-foreground">{labels.loading}</output>
+      ) : null}
+      <div
+        ref={scroller}
+        role="region"
+        aria-label={labels.pages}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users scroll the document with the browser's native scroll keys.
+        tabIndex={0}
+        className={cn(
+          "relative max-h-[65dvh] space-y-4 overflow-auto rounded-md border border-border bg-muted/30 p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          viewportClassName,
+        )}
+        aria-busy={!error && pages.length === 0}
+        onScroll={(event) => {
+          const root = event.currentTarget;
+          const middle = root.scrollTop + root.clientHeight / 2;
+          const page = Array.from(root.children).find(
+            (element) => (element as HTMLElement).offsetTop + element.clientHeight > middle,
+          );
+          if (page instanceof HTMLElement) setPageNumber(Number(page.dataset.pdfPage));
+        }}
       >
-        <canvas
-          ref={canvas}
-          role="img"
-          aria-label={`${title}, ${labels.page} ${pageNumber}`}
-          data-rendered-page={renderedPage === pageNumber ? pageNumber : undefined}
-          className={renderedPage === pageNumber && !error ? "mx-auto h-auto max-w-none" : "hidden"}
-          style={{ width: `${zoom}%` }}
-        />
-        <figcaption className="sr-only">{pageText}</figcaption>
-      </figure>
+        {!error &&
+          pages.map((page, index) => (
+            <PdfPage
+              key={index}
+              page={page}
+              number={index + 1}
+              title={`${title}, ${labels.page} ${index + 1}`}
+              loadingLabel={labels.loading}
+              zoom={zoom}
+              scroller={scroller}
+              onError={setError}
+            />
+          ))}
+      </div>
     </section>
+  );
+}
+
+function PdfPage({
+  page,
+  number,
+  title,
+  loadingLabel,
+  zoom,
+  scroller,
+  onError,
+}: {
+  page: PDFPageProxy;
+  number: number;
+  title: string;
+  loadingLabel: string;
+  zoom: number;
+  scroller: RefObject<HTMLDivElement | null>;
+  onError: (error: boolean) => void;
+}) {
+  const figure = useRef<HTMLElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [rendered, setRendered] = useState(false);
+  const [text, setText] = useState("");
+  const viewport = page.getViewport({ scale: 1 });
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setVisible(entry.isIntersecting);
+        if (!entry.isIntersecting) setRendered(false);
+      },
+      { root: scroller.current, rootMargin: "100% 0px" },
+    );
+    if (figure.current) observer.observe(figure.current);
+    return () => observer.disconnect();
+  }, [scroller]);
+  useEffect(() => {
+    if (!visible || !canvas.current) return;
+    let cancelled = false;
+    let rendering: RenderTask | undefined;
+    const element = canvas.current;
+    void (async () => {
+      const original = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({
+        scale: Math.min(1400 / original.width, 1800 / original.height),
+      });
+      element.width = Math.ceil(viewport.width);
+      element.height = Math.ceil(viewport.height);
+      rendering = page.render({ canvas: element, viewport });
+      const [, content] = await Promise.all([rendering.promise, page.getTextContent()]);
+      if (!cancelled) {
+        setText(content.items.flatMap((item) => ("str" in item ? [item.str] : [])).join(" "));
+        setRendered(true);
+      }
+    })().catch(() => {
+      if (!cancelled) onError(true);
+    });
+    return () => {
+      cancelled = true;
+      rendering?.cancel();
+      element.width = 0;
+      element.height = 0;
+    };
+  }, [page, visible, onError]);
+  return (
+    <figure
+      ref={figure}
+      data-pdf-page={number}
+      className="relative mx-auto bg-background"
+      style={{ width: `${zoom}%`, aspectRatio: `${viewport.width} / ${viewport.height}` }}
+      aria-label={title}
+      aria-busy={visible && !rendered}
+    >
+      {visible && !rendered && (
+        <output className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
+          {loadingLabel}
+        </output>
+      )}
+      <canvas
+        ref={canvas}
+        role="img"
+        aria-label={title}
+        data-rendered-page={rendered && visible ? number : undefined}
+        className={rendered && visible ? "block h-auto w-full" : "hidden"}
+      />
+      <figcaption className="sr-only">{text}</figcaption>
+    </figure>
   );
 }
