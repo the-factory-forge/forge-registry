@@ -25,6 +25,9 @@ plugin checks and the separate `pnpm demo:mcp` local protocol fixture.
   example directory for composed components, page sections, layouts and plugins.
   Keep basic controls and feedback helpers out of this list; link their demos
   from documentation or parent examples.
+- Group related pages in feature folders as their routes change. For example,
+  `src/routes/_reservations/route.tsx` shares the preview provider across booking,
+  guest management and administration. Standalone demos can stay flat.
 - `src/router.tsx` creates a router per request. The Start Vite plugin generates
   `src/routeTree.gen.ts`; commit that generated file after route changes so a fresh
   checkout can typecheck before starting Vite. Do not edit it manually.

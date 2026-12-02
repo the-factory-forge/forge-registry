@@ -14,7 +14,7 @@ import { Route as BlogsRouteImport } from './routes/_blogs'
 import { Route as MenusRouteImport } from './routes/_menus'
 import { Route as PluginsRouteImport } from './routes/_plugins'
 import { Route as ProductsRouteImport } from './routes/_products'
-import { Route as ReservationsRouteImport } from './routes/_reservations'
+import { Route as ReservationsRouteRouteImport } from './routes/_reservations/route'
 import { Route as SupportsRouteImport } from './routes/_supports'
 import { Route as ActionToastRouteImport } from './routes/action-toast'
 import { Route as ButtonsRouteImport } from './routes/buttons'
@@ -55,11 +55,12 @@ import { Route as PluginsLocaleCustomersSplatRouteImport } from './routes/_plugi
 import { Route as PluginsLocaleDriveSplatRouteImport } from './routes/_plugins.$locale.drive.$'
 import { Route as PluginsLocaleProjectsSplatRouteImport } from './routes/_plugins.$locale.projects.$'
 import { Route as ProductsLocaleProductsIdentifierRouteImport } from './routes/_products.$locale.products_.$identifier'
-import { Route as ReservationsLocaleReservationsSplatRouteImport } from './routes/_reservations.$locale.reservations.$'
+import { Route as ReservationsLocaleReservationsIndexRouteImport } from './routes/_reservations/$locale/reservations/index'
 import { Route as BlogsLocaleAdminBlogsSplatRouteImport } from './routes/_blogs.$locale.admin.blogs.$'
 import { Route as MenusLocaleAdminMenusSplatRouteImport } from './routes/_menus.$locale.admin.menus.$'
 import { Route as ProductsLocaleAdminProductsSplatRouteImport } from './routes/_products.$locale.admin.products.$'
-import { Route as ReservationsLocaleAdminReservationsSplatRouteImport } from './routes/_reservations.$locale.admin.reservations.$'
+import { Route as ReservationsLocaleAdminReservationsSplatRouteImport } from './routes/_reservations/$locale/admin/reservations/$'
+import { Route as ReservationsLocaleReservationsManageTokenRouteImport } from './routes/_reservations/$locale/reservations/manage/$token'
 import { Route as SupportsLocaleIntranetSupportsSplatRouteImport } from './routes/_supports.$locale.intranet_.supports.$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -83,7 +84,7 @@ const ProductsRoute = ProductsRouteImport.update({
   id: '/_products',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReservationsRoute = ReservationsRouteImport.update({
+const ReservationsRouteRoute = ReservationsRouteRouteImport.update({
   id: '/_reservations',
   getParentRoute: () => rootRouteImport,
 } as any)
@@ -291,11 +292,11 @@ const ProductsLocaleProductsIdentifierRoute =
     path: '/$locale/products/$identifier',
     getParentRoute: () => ProductsRoute,
   } as any)
-const ReservationsLocaleReservationsSplatRoute =
-  ReservationsLocaleReservationsSplatRouteImport.update({
-    id: '/$locale/reservations/$',
-    path: '/$locale/reservations/$',
-    getParentRoute: () => ReservationsRoute,
+const ReservationsLocaleReservationsIndexRoute =
+  ReservationsLocaleReservationsIndexRouteImport.update({
+    id: '/$locale/reservations/',
+    path: '/$locale/reservations/',
+    getParentRoute: () => ReservationsRouteRoute,
   } as any)
 const BlogsLocaleAdminBlogsSplatRoute =
   BlogsLocaleAdminBlogsSplatRouteImport.update({
@@ -319,7 +320,13 @@ const ReservationsLocaleAdminReservationsSplatRoute =
   ReservationsLocaleAdminReservationsSplatRouteImport.update({
     id: '/$locale/admin/reservations/$',
     path: '/$locale/admin/reservations/$',
-    getParentRoute: () => ReservationsRoute,
+    getParentRoute: () => ReservationsRouteRoute,
+  } as any)
+const ReservationsLocaleReservationsManageTokenRoute =
+  ReservationsLocaleReservationsManageTokenRouteImport.update({
+    id: '/$locale/reservations/manage/$token',
+    path: '/$locale/reservations/manage/$token',
+    getParentRoute: () => ReservationsRouteRoute,
   } as any)
 const SupportsLocaleIntranetSupportsSplatRoute =
   SupportsLocaleIntranetSupportsSplatRouteImport.update({
@@ -369,11 +376,12 @@ export interface FileRoutesByFullPath {
   '/$locale/drive/$': typeof PluginsLocaleDriveSplatRoute
   '/$locale/projects/$': typeof PluginsLocaleProjectsSplatRoute
   '/$locale/products/$identifier': typeof ProductsLocaleProductsIdentifierRoute
-  '/$locale/reservations/$': typeof ReservationsLocaleReservationsSplatRoute
+  '/$locale/reservations/': typeof ReservationsLocaleReservationsIndexRoute
   '/$locale/admin/blogs/$': typeof BlogsLocaleAdminBlogsSplatRoute
   '/$locale/admin/menus/$': typeof MenusLocaleAdminMenusSplatRoute
   '/$locale/admin/products/$': typeof ProductsLocaleAdminProductsSplatRoute
   '/$locale/admin/reservations/$': typeof ReservationsLocaleAdminReservationsSplatRoute
+  '/$locale/reservations/manage/$token': typeof ReservationsLocaleReservationsManageTokenRoute
   '/$locale/intranet/supports/$': typeof SupportsLocaleIntranetSupportsSplatRoute
 }
 export interface FileRoutesByTo {
@@ -417,21 +425,22 @@ export interface FileRoutesByTo {
   '/$locale/drive/$': typeof PluginsLocaleDriveSplatRoute
   '/$locale/projects/$': typeof PluginsLocaleProjectsSplatRoute
   '/$locale/products/$identifier': typeof ProductsLocaleProductsIdentifierRoute
-  '/$locale/reservations/$': typeof ReservationsLocaleReservationsSplatRoute
+  '/$locale/reservations': typeof ReservationsLocaleReservationsIndexRoute
   '/$locale/admin/blogs/$': typeof BlogsLocaleAdminBlogsSplatRoute
   '/$locale/admin/menus/$': typeof MenusLocaleAdminMenusSplatRoute
   '/$locale/admin/products/$': typeof ProductsLocaleAdminProductsSplatRoute
   '/$locale/admin/reservations/$': typeof ReservationsLocaleAdminReservationsSplatRoute
+  '/$locale/reservations/manage/$token': typeof ReservationsLocaleReservationsManageTokenRoute
   '/$locale/intranet/supports/$': typeof SupportsLocaleIntranetSupportsSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_reservations': typeof ReservationsRouteRouteWithChildren
   '/_blogs': typeof BlogsRouteWithChildren
   '/_menus': typeof MenusRouteWithChildren
   '/_plugins': typeof PluginsRouteWithChildren
   '/_products': typeof ProductsRouteWithChildren
-  '/_reservations': typeof ReservationsRouteWithChildren
   '/_supports': typeof SupportsRouteWithChildren
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
@@ -472,11 +481,12 @@ export interface FileRoutesById {
   '/_plugins/$locale/drive/$': typeof PluginsLocaleDriveSplatRoute
   '/_plugins/$locale/projects/$': typeof PluginsLocaleProjectsSplatRoute
   '/_products/$locale/products_/$identifier': typeof ProductsLocaleProductsIdentifierRoute
-  '/_reservations/$locale/reservations/$': typeof ReservationsLocaleReservationsSplatRoute
+  '/_reservations/$locale/reservations/': typeof ReservationsLocaleReservationsIndexRoute
   '/_blogs/$locale/admin/blogs/$': typeof BlogsLocaleAdminBlogsSplatRoute
   '/_menus/$locale/admin/menus/$': typeof MenusLocaleAdminMenusSplatRoute
   '/_products/$locale/admin/products/$': typeof ProductsLocaleAdminProductsSplatRoute
   '/_reservations/$locale/admin/reservations/$': typeof ReservationsLocaleAdminReservationsSplatRoute
+  '/_reservations/$locale/reservations/manage/$token': typeof ReservationsLocaleReservationsManageTokenRoute
   '/_supports/$locale/intranet_/supports/$': typeof SupportsLocaleIntranetSupportsSplatRoute
 }
 export interface FileRouteTypes {
@@ -522,11 +532,12 @@ export interface FileRouteTypes {
     | '/$locale/drive/$'
     | '/$locale/projects/$'
     | '/$locale/products/$identifier'
-    | '/$locale/reservations/$'
+    | '/$locale/reservations/'
     | '/$locale/admin/blogs/$'
     | '/$locale/admin/menus/$'
     | '/$locale/admin/products/$'
     | '/$locale/admin/reservations/$'
+    | '/$locale/reservations/manage/$token'
     | '/$locale/intranet/supports/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -570,20 +581,21 @@ export interface FileRouteTypes {
     | '/$locale/drive/$'
     | '/$locale/projects/$'
     | '/$locale/products/$identifier'
-    | '/$locale/reservations/$'
+    | '/$locale/reservations'
     | '/$locale/admin/blogs/$'
     | '/$locale/admin/menus/$'
     | '/$locale/admin/products/$'
     | '/$locale/admin/reservations/$'
+    | '/$locale/reservations/manage/$token'
     | '/$locale/intranet/supports/$'
   id:
     | '__root__'
     | '/'
+    | '/_reservations'
     | '/_blogs'
     | '/_menus'
     | '/_plugins'
     | '/_products'
-    | '/_reservations'
     | '/_supports'
     | '/action-toast'
     | '/buttons'
@@ -624,21 +636,22 @@ export interface FileRouteTypes {
     | '/_plugins/$locale/drive/$'
     | '/_plugins/$locale/projects/$'
     | '/_products/$locale/products_/$identifier'
-    | '/_reservations/$locale/reservations/$'
+    | '/_reservations/$locale/reservations/'
     | '/_blogs/$locale/admin/blogs/$'
     | '/_menus/$locale/admin/menus/$'
     | '/_products/$locale/admin/products/$'
     | '/_reservations/$locale/admin/reservations/$'
+    | '/_reservations/$locale/reservations/manage/$token'
     | '/_supports/$locale/intranet_/supports/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ReservationsRouteRoute: typeof ReservationsRouteRouteWithChildren
   BlogsRoute: typeof BlogsRouteWithChildren
   MenusRoute: typeof MenusRouteWithChildren
   PluginsRoute: typeof PluginsRouteWithChildren
   ProductsRoute: typeof ProductsRouteWithChildren
-  ReservationsRoute: typeof ReservationsRouteWithChildren
   SupportsRoute: typeof SupportsRouteWithChildren
   ActionToastRoute: typeof ActionToastRoute
   ButtonsRoute: typeof ButtonsRoute
@@ -714,7 +727,7 @@ declare module '@tanstack/react-router' {
       id: '/_reservations'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof ReservationsRouteImport
+      preLoaderRoute: typeof ReservationsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_supports': {
@@ -997,12 +1010,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsLocaleProductsIdentifierRouteImport
       parentRoute: typeof ProductsRoute
     }
-    '/_reservations/$locale/reservations/$': {
-      id: '/_reservations/$locale/reservations/$'
-      path: '/$locale/reservations/$'
-      fullPath: '/$locale/reservations/$'
-      preLoaderRoute: typeof ReservationsLocaleReservationsSplatRouteImport
-      parentRoute: typeof ReservationsRoute
+    '/_reservations/$locale/reservations/': {
+      id: '/_reservations/$locale/reservations/'
+      path: '/$locale/reservations'
+      fullPath: '/$locale/reservations/'
+      preLoaderRoute: typeof ReservationsLocaleReservationsIndexRouteImport
+      parentRoute: typeof ReservationsRouteRoute
     }
     '/_blogs/$locale/admin/blogs/$': {
       id: '/_blogs/$locale/admin/blogs/$'
@@ -1030,7 +1043,14 @@ declare module '@tanstack/react-router' {
       path: '/$locale/admin/reservations/$'
       fullPath: '/$locale/admin/reservations/$'
       preLoaderRoute: typeof ReservationsLocaleAdminReservationsSplatRouteImport
-      parentRoute: typeof ReservationsRoute
+      parentRoute: typeof ReservationsRouteRoute
+    }
+    '/_reservations/$locale/reservations/manage/$token': {
+      id: '/_reservations/$locale/reservations/manage/$token'
+      path: '/$locale/reservations/manage/$token'
+      fullPath: '/$locale/reservations/manage/$token'
+      preLoaderRoute: typeof ReservationsLocaleReservationsManageTokenRouteImport
+      parentRoute: typeof ReservationsRouteRoute
     }
     '/_supports/$locale/intranet_/supports/$': {
       id: '/_supports/$locale/intranet_/supports/$'
@@ -1041,6 +1061,24 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface ReservationsRouteRouteChildren {
+  ReservationsLocaleReservationsIndexRoute: typeof ReservationsLocaleReservationsIndexRoute
+  ReservationsLocaleAdminReservationsSplatRoute: typeof ReservationsLocaleAdminReservationsSplatRoute
+  ReservationsLocaleReservationsManageTokenRoute: typeof ReservationsLocaleReservationsManageTokenRoute
+}
+
+const ReservationsRouteRouteChildren: ReservationsRouteRouteChildren = {
+  ReservationsLocaleReservationsIndexRoute:
+    ReservationsLocaleReservationsIndexRoute,
+  ReservationsLocaleAdminReservationsSplatRoute:
+    ReservationsLocaleAdminReservationsSplatRoute,
+  ReservationsLocaleReservationsManageTokenRoute:
+    ReservationsLocaleReservationsManageTokenRoute,
+}
+
+const ReservationsRouteRouteWithChildren =
+  ReservationsRouteRoute._addFileChildren(ReservationsRouteRouteChildren)
 
 interface BlogsRouteChildren {
   BlogsLocaleBlogsSplatRoute: typeof BlogsLocaleBlogsSplatRoute
@@ -1099,22 +1137,6 @@ const ProductsRouteWithChildren = ProductsRoute._addFileChildren(
   ProductsRouteChildren,
 )
 
-interface ReservationsRouteChildren {
-  ReservationsLocaleReservationsSplatRoute: typeof ReservationsLocaleReservationsSplatRoute
-  ReservationsLocaleAdminReservationsSplatRoute: typeof ReservationsLocaleAdminReservationsSplatRoute
-}
-
-const ReservationsRouteChildren: ReservationsRouteChildren = {
-  ReservationsLocaleReservationsSplatRoute:
-    ReservationsLocaleReservationsSplatRoute,
-  ReservationsLocaleAdminReservationsSplatRoute:
-    ReservationsLocaleAdminReservationsSplatRoute,
-}
-
-const ReservationsRouteWithChildren = ReservationsRoute._addFileChildren(
-  ReservationsRouteChildren,
-)
-
 interface SupportsRouteChildren {
   SupportsLocaleIntranetSupportsSplatRoute: typeof SupportsLocaleIntranetSupportsSplatRoute
 }
@@ -1130,11 +1152,11 @@ const SupportsRouteWithChildren = SupportsRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ReservationsRouteRoute: ReservationsRouteRouteWithChildren,
   BlogsRoute: BlogsRouteWithChildren,
   MenusRoute: MenusRouteWithChildren,
   PluginsRoute: PluginsRouteWithChildren,
   ProductsRoute: ProductsRouteWithChildren,
-  ReservationsRoute: ReservationsRouteWithChildren,
   SupportsRoute: SupportsRouteWithChildren,
   ActionToastRoute: ActionToastRoute,
   ButtonsRoute: ButtonsRoute,

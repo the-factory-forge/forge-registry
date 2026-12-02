@@ -54,7 +54,8 @@ export const Route = createRootRoute({
       throw redirect({ href: location.href, reloadDocument: true });
   },
   head: ({ matches }) => {
-    const missing = matches.length === 1 || matches.some((match) => isNotFound(match.error));
+    // Partial path matches can return a 404 without a thrown notFound error.
+    const missing = matches.some((match) => match._notFound || isNotFound(match.error));
     return {
       meta: [
         { charSet: "utf-8" },

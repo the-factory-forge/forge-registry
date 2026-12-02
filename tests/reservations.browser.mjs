@@ -314,6 +314,37 @@ await suite("Reservations browser", async () => {
     assert.equal(await page.getByRole("button", { name: "Reschedule", exact: true }).count(), 0);
   });
 
+  await test("public reservation routes serve the matching page and reject malformed paths during SSR", async (t) => {
+    const page = await browser.newPage({ javaScriptEnabled: false });
+    t.after(() => page.close());
+
+    async function assertDocument(path, status, title, heading) {
+      assert.equal((await page.goto(baseURL + path)).status(), status, path);
+      assert.equal(await page.title(), title + " | Forge Registry", path);
+      assert.equal(await page.locator("h1").innerText(), heading, path);
+    }
+
+    await assertDocument(
+      "/en/reservations",
+      200,
+      "Appointments and overnight bookings demo",
+      "Book an appointment",
+    );
+    await assertDocument(
+      "/fr/reservations/manage/missing",
+      200,
+      "Guest reservation management demo",
+      "Gérer la réservation",
+    );
+    for (const path of [
+      "/en/reservations/manage",
+      "/en/reservations/typo",
+      "/fr/reservations/manage/missing/extra",
+    ]) {
+      await assertDocument(path, 404, "Page not found", "Page not found");
+    }
+  });
+
   await test("private management back link works from an invalid direct link in each locale", async (t) => {
     for (const [locale, label] of [
       ["en", "Back"],

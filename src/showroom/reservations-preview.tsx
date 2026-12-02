@@ -1,5 +1,5 @@
 "use client";
-import { getRouteApi, useLocation } from "@tanstack/react-router";
+import { getRouteApi, Link as RouterLink, useLocation } from "@tanstack/react-router";
 import {
   createContext,
   useContext,
@@ -14,8 +14,6 @@ import { createReservationsAgentOperation } from "@/components/connectors/agents
 import { NativeSelect } from "@/components/native-select";
 import { AgentsError } from "@/components/plugins/agents/types";
 import {
-  ReservationBookingPage,
-  ReservationManagePage,
   ReservationNewPage,
   ReservationsCalendar,
   ReservationSettingsPage,
@@ -178,11 +176,11 @@ const french: ReservationLabels = {
 
 const Context = createContext<ReturnType<typeof createReservationsMock> | null>(null);
 const adminRoute = getRouteApi("/_reservations/$locale/admin/reservations/$");
-function useMock() {
+export function useReservationPreview(locale: string) {
   const mock = useContext(Context);
   if (!mock) throw new Error("Missing reservations preview provider");
   useSyncExternalStore(mock.subscribe, mock.snapshot, () => 0);
-  return mock;
+  return { mock, labels: locale === "fr" ? french : undefined };
 }
 
 export function ReservationsPreviewProvider({ children }: { children: ReactNode }) {
@@ -274,9 +272,12 @@ export function ReservationsPreviewProvider({ children }: { children: ReactNode 
                 Reservation emails appear here only. No email is sent.
               </p>
               {last && (
-                <Link href={`/${locale}/reservations/manage/${last.id}`}>
+                <RouterLink
+                  to="/$locale/reservations/manage/$token"
+                  params={{ locale, token: last.id }}
+                >
                   Manage latest reservation
-                </Link>
+                </RouterLink>
               )}
             </div>
           </div>
@@ -288,39 +289,12 @@ export function ReservationsPreviewProvider({ children }: { children: ReactNode 
   );
 }
 
-export function ReservationPublicPreview() {
-  const mock = useMock();
-  const { locale, segments } = useShowroomParams();
-  const labels = locale === "fr" ? french : undefined;
-  return segments[0] === "manage" && segments[1] ? (
-    <ReservationManagePage
-      key={segments[1]}
-      client={mock.managementClient(segments[1])}
-      backHref={`/${locale}/reservations`}
-      linkComponent={Link}
-      locale={locale}
-      labels={labels}
-      className="showroom-page"
-    />
-  ) : (
-    <ReservationBookingPage
-      key={`${mock.generation}-${locale}`}
-      client={mock.publicClient}
-      locale={locale}
-      labels={labels}
-      initialDate={mock.initialDate}
-      className="showroom-page showroom-transient-content"
-    />
-  );
-}
-
 export function ReservationAdminPreview() {
-  const mock = useMock();
   const { locale, segments } = useShowroomParams();
+  const { mock, labels } = useReservationPreview(locale);
   const navigate = adminRoute.useNavigate();
   const location = useLocation();
   const { resourceId, serviceId, status, view, date, reservationPage } = adminRoute.useSearch();
-  const labels = locale === "fr" ? french : undefined;
   const base = `/${locale}/admin/reservations`;
   const calendarHref = `${base}${location.searchStr}${location.hash ? `#${location.hash}` : ""}`;
   if (segments[0] === "new")
