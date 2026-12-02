@@ -138,6 +138,7 @@
       "type": "registry:lib",
       "title": "Plugin editor forms",
       "description": "Shared sticky actions and accessible field validation for standalone plugin editors.",
+      "registryDependencies": ["@forge/copy-button"],
       "files": [
         {
           "path": "registry/components/utils/editor-form.tsx",
@@ -524,6 +525,21 @@
       "registryDependencies": ["@forge/cn"]
     },
     {
+      "name": "copy-button",
+      "type": "registry:ui",
+      "title": "Copy Button",
+      "description": "Accessible copy icon with clipboard success and failure feedback.",
+      "files": [
+        {
+          "path": "registry/components/copy-button.tsx",
+          "type": "registry:component",
+          "target": "@components/copy-button.tsx"
+        }
+      ],
+      "dependencies": ["@base-ui/react", "lucide-react"],
+      "registryDependencies": ["@forge/action-toast", "@forge/cn", "@forge/buttons"]
+    },
+    {
       "name": "copy-email-button",
       "type": "registry:ui",
       "title": "Copy Email Button",
@@ -535,13 +551,7 @@
           "target": "@components/copy-email-button.tsx"
         }
       ],
-      "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": [
-        "@forge/action-toast",
-        "@forge/icon-tooltip",
-        "@forge/cn",
-        "@forge/buttons"
-      ]
+      "registryDependencies": ["@forge/copy-button"]
     },
     {
       "name": "share-button",

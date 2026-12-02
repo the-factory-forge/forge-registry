@@ -202,7 +202,7 @@ export interface ProductsClient {
     query?: ProductPageQuery & { search?: string; sort?: ProductSort; status?: ProductStatus },
   ): Promise<ProductPage<Product>>;
   get(id: string): Promise<Product>;
-  create(input: ProductInput): Promise<Product>;
+  create(input: ProductInput, createId?: string): Promise<Product>;
   save(id: string, version: number, input: ProductInput): Promise<Product>;
   setPublished(id: string, version: number, published: boolean): Promise<Product>;
   delete(id: string, version: number): Promise<void>;

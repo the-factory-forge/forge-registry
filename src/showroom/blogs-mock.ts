@@ -575,7 +575,6 @@ export function createBlogsMock() {
             config.editor,
             new Date().toISOString(),
           );
-          unique(article, input.locale);
           articles = [article, ...articles];
           return article;
         }),
@@ -689,9 +688,11 @@ export function createBlogsMock() {
       saveCategory: (input) =>
         mutate("category", input, () => {
           const existing = categories.find((c) => c.id === input.id);
-          if (input.id) assertBlog(existing?.version === input.version, "CONFLICT");
+          if (input.id) assertBlog(existing && existing.version === input.version, "CONFLICT");
+          else if (input.createId)
+            assertBlog(!categories.some((c) => c.id === input.createId), "CONFLICT");
           const value = {
-            id: input.id ?? crypto.randomUUID(),
+            id: input.id ?? input.createId ?? crypto.randomUUID(),
             version: (existing?.version ?? 0) + 1,
             parentId: input.parentId,
             translations: validateCategory(

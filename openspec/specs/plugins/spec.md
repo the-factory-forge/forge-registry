@@ -157,6 +157,13 @@ Products SHALL supply a staff directory, a shared create/edit form, a public cat
 - **AND** unpublishing removes it from the catalog and preserves its data for republication
 - **AND** staff can toggle publication with the status badge. Without the host publication callback, the badge is read-only.
 
+#### Scenario: Previewing a product URL
+
+- **WHEN** staff edit the product slug or change the editor language
+- **THEN** the hint shows the localized public URL with HTTPS and the current host
+- **AND** activating the hint opens its URL in a new tab. A separate button copies the displayed URL, appears on hover or keyboard focus, and is visible on touch devices.
+- **AND** clearing the slug shows the product ID, including the ID the new product will retain on save
+
 #### Scenario: Opening a public product
 
 - **WHEN** a visitor follows a catalog link or opens a published product by UUID or its optional unique slug
@@ -1689,11 +1696,19 @@ with chronological history and detailed comparison.
   Published, unpublished changes and draft SHALL use success, pending and
   not-started colors in both list and editor.
 
+#### Scenario: Previewing an article or category URL
+
+- **WHEN** staff edit a translation’s slug
+- **THEN** its field describes the resulting HTTPS article or category filter URL on the current host in that language
+- **AND** activating the hint opens its URL in a new tab. A separate button copies the displayed URL, appears on hover or keyboard focus, and is visible on touch devices.
+- **AND** leaving the slug empty uses the record ID, including when publishing an article or creating a category
+- **AND** existing category ID filters continue to select the same category
+
 #### Scenario: Opening a published article by ID or slug
 
 - **WHEN** a visitor opens an article UUID or a published slug in a specific language
 - **THEN** Blogs uses the public identifier resolver shared with Products and shows the current publication for that language
-- **AND** an ID link redirects to the publication’s slug, preserving the locale, query and fragment
+- **AND** an ID link redirects to the publication’s slug when present, preserving the locale, query and fragment
 - **AND** a missing translation or a draft the reader cannot access returns 404
 - **AND** existing UUID-shaped slugs keep their exact links and new article slugs reserve UUIDs
 

@@ -19,7 +19,11 @@ import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { useLoadingActivity } from "@/components/loading-indicator";
-import { BlogCategoryEditor, type BlogEditPageProps } from "@/components/plugins/blogs/editor";
+import {
+  type BlogCategoryEditorProps,
+  BlogCategoryEditor,
+  type BlogEditPageProps,
+} from "@/components/plugins/blogs/editor";
 import { useHistoryPublication } from "@/components/plugins/blogs/history";
 import { blogsLabels } from "@/components/plugins/blogs/labels";
 import {
@@ -596,6 +600,7 @@ function BlogNewPageContent({
   );
 }
 export interface BlogCategoriesPageProps extends BlogsAppearanceProps {
+  getPublicPath?: BlogCategoryEditorProps["getPublicPath"];
   blockedNavigation?: BlogEditPageProps["blockedNavigation"];
   onNavigationStateChange?: BlogEditPageProps["onNavigationStateChange"];
   client: BlogsClient;
@@ -606,6 +611,7 @@ export interface BlogCategoriesPageProps extends BlogsAppearanceProps {
   onChanged: () => void;
 }
 function BlogCategoriesPageContent({
+  getPublicPath,
   client: suppliedClient,
   categories: suppliedCategories,
   locales,
@@ -670,6 +676,7 @@ function BlogCategoriesPageContent({
       feedback={<Feedback message={optimistic.error ? labels.error : undefined} error />}
     >
       <BlogCategoryEditor
+        getPublicPath={getPublicPath}
         blockedNavigation={blockedNavigation}
         onNavigationStateChange={onNavigationStateChange}
         key={selected ?? "new"}

@@ -147,7 +147,11 @@ export function createProductsService<Context>({ db, authorize }: ProductsServic
       .from(productCategories)
       .orderBy(asc(productCategories.name), asc(productCategories.id));
 
-  async function writeProduct(input: ProductInput, current?: { id: string; version: number }) {
+  async function writeProduct(
+    input: ProductInput,
+    current?: { id: string; version: number },
+    createId?: string,
+  ) {
     const { categoryIds, ...values } = parse(productInputSchema, input);
     return db.transaction(async (tx) => {
       const selected = categoryIds?.length
@@ -164,8 +168,14 @@ export function createProductsService<Context>({ db, authorize }: ProductsServic
       const row = current
         ? await update(tx, current.id, current.version, values)
         : (
-            await tx.insert(products).values(values).returning(staffFields).catch(handleWriteError)
+            await tx
+              .insert(products)
+              .values({ ...values, id: createId })
+              .onConflictDoNothing({ target: products.id })
+              .returning(staffFields)
+              .catch(handleWriteError)
           )[0];
+      if (!row) throw new ProductsError("CONFLICT");
       if (selected === undefined)
         return current ? assignedProduct(tx, row) : { ...row, categoryIds: [] };
       if (current) await tx.delete(assignments).where(eq(assignments.productId, row.id));
@@ -320,9 +330,9 @@ export function createProductsService<Context>({ db, authorize }: ProductsServic
           if (!row) throw new ProductsError("NOT_FOUND");
           return row;
         },
-        async create(input) {
+        async create(input, createId) {
           await requireAccess(context, "create");
-          return writeProduct(input);
+          return writeProduct(input, undefined, parse(idSchema.optional(), createId));
         },
         async save(id, version, input) {
           await requireAccess(context, "edit");

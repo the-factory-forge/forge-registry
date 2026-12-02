@@ -7,7 +7,9 @@ import { ShowroomLink, useShowroomParams } from "@/showroom/routing";
 
 export function PreviewLanguageSwitcher({
   translatedPath,
+  translatedSearch,
 }: {
+  translatedSearch?: (code: Locale, search: URLSearchParams) => void;
   translatedPath?: (code: Locale) => string | undefined;
 }) {
   const location = useLocation();
@@ -25,7 +27,13 @@ export function PreviewLanguageSwitcher({
     ? translatedPath(alternate)
     : location.pathname.replace(/^\/[^/]+/, `/${alternate}`);
   if (!path) return null;
-  const href = path + location.searchStr + (location.hash ? `#${location.hash}` : "");
+  let search = location.searchStr;
+  if (translatedSearch) {
+    const query = new URLSearchParams(search);
+    translatedSearch(alternate, query);
+    search = query.size ? `?${query}` : "";
+  }
+  const href = path + search + (location.hash ? `#${location.hash}` : "");
 
   return (
     <div className="flex w-full items-center justify-between gap-2">

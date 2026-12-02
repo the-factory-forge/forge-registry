@@ -30,13 +30,16 @@ import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import {
   editorActionsClass,
   editorInvalidClass,
+  SlugInput,
   useEditorValidation,
 } from "@/components/utils/editor-form";
+import type { PublicRecordPath } from "@/components/utils/public-identifier";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 export interface ProductFormProps {
   /** Omit when creating. Pass null while loading an existing record. */
   product?: Product | null;
+  getPublicPath?: PublicRecordPath;
   currency: string;
   locale?: string;
   /** The first language owns the primary fields and is the catalog fallback. */
@@ -75,6 +78,7 @@ type Draft = Omit<ProductContent, "characteristics"> & {
 };
 function Editor({
   product,
+  getPublicPath,
   categories,
   client,
   currency,
@@ -91,6 +95,10 @@ function Editor({
   const labels = { ...productsLabels, ...overrides };
   const format = productPriceFormat(currency, locale);
   const [base, setBase] = useState(product);
+  const [createId] = useState(() =>
+    product === undefined && getPublicPath ? crypto.randomUUID() : undefined,
+  );
+  const productId = base?.id ?? createId;
   const primary = locales[0]?.code ?? "en";
   const languages = locales.length ? locales.map(({ code }) => code) : [primary];
   const [language, setLanguage] = useState(() => (languages.includes(locale) ? locale : primary));
@@ -196,7 +204,7 @@ function Editor({
       ...(locales.length > 1 && { translations }),
     };
     await action.run(
-      () => (base ? client.save(base.id, base.version, input) : client.create(input)),
+      () => (base ? client.save(base.id, base.version, input) : client.create(input, createId)),
       (saved) => {
         setBase(saved);
         notify(labels.saved);
@@ -230,7 +238,13 @@ function Editor({
         </div>
         <div className={labelClass}>
           <label htmlFor={slugId}>{labels.slug}</label>
-          <input
+          <SlugInput
+            linkLabels={labels.slugLink}
+            publicPath={
+              productId
+                ? getPublicPath?.(contentLanguage, { id: productId, slug: slug.trim() })
+                : undefined
+            }
             {...fieldProps(slugId)}
             className={inputClass}
             autoCapitalize="none"

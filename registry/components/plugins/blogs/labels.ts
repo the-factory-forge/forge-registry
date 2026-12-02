@@ -1,4 +1,5 @@
 import type { BlogHistoryHeader } from "@/components/plugins/blogs/types";
+import type { SlugLinkLabels } from "@/components/utils/editor-form";
 import { tableSelectionLabels } from "@/components/utils/table-selection-labels";
 
 export const blogsLabels = {
@@ -111,7 +112,7 @@ export const blogsLabels = {
   categoryTranslationRequired:
     "Translate this category’s name in Manage categories, or deselect it.",
   publicationHint:
-    "Publishing requires a title, slug, content, and translated names for selected categories.",
+    "Publishing requires a title, content, and translated names for selected categories.",
   CONFLICT:
     "This record changed or a slug is already in use. Your draft is preserved; reload the latest record before retrying.",
   INVALID: "Check your fields, image format, and file sizes.",
@@ -194,6 +195,7 @@ export type BlogsLabels = Omit<
   | "loadingStatus"
   | "photo"
 > & {
+  slugLink?: SlugLinkLabels;
   filterByStatus?: string;
   allStatuses?: string;
 

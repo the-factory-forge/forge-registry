@@ -35,6 +35,7 @@ import {
   BlogsPage,
   blogCapabilities,
   type BlogEditorView,
+  type BlogCategory,
 } from "@/components/plugins/blogs";
 import { blogHistoryPreferenceKey } from "@/components/plugins/blogs/editor";
 import { BLOG_SORT_FIELDS, blogStatuses } from "@/components/plugins/blogs/types";
@@ -59,6 +60,24 @@ import {
   useShowroomEditorGuard,
 } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
+
+function useBlogCategoryParam() {
+  return useLocation({
+    select: ({ search, searchStr }) => {
+      // Router links quote numeric-looking strings. Direct URLs may contain the literal slug.
+      if (typeof search.category === "string") return search.category;
+      return new URLSearchParams(searchStr).get("category") ?? undefined;
+    },
+  });
+}
+
+function findBlogCategory(categories: BlogCategory[], locale: string, identifier?: string) {
+  if (!identifier) return undefined;
+  return (
+    categories.find((c) => c.id === identifier) ??
+    categories.find((c) => c.translations[locale]?.slug === identifier)
+  );
+}
 
 const previewClassName =
   "showroom-page [&_img[src^='https://assets.the-corner.swiss/images/']]:object-contain [&_img[src^='https://assets.the-corner.swiss/images/']]:mix-blend-multiply dark:[&_img[src^='https://assets.the-corner.swiss/images/']]:mix-blend-screen dark:[&_img[src^='https://assets.the-corner.swiss/images/']]:invert";
@@ -137,6 +156,8 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
   const adminRoute = useMatch({ from: "/_blogs/$locale/admin/blogs/$", shouldThrow: false });
   const articles = state.mock.all();
   const article = articles.find((value) => value.id === segments[0]);
+  const categoryParam = useBlogCategoryParam();
+  const filter = !adminRoute && findBlogCategory(state.mock.categories(), locale, categoryParam);
   const publicSlug = adminRoute ? undefined : segments[0];
   const publicId = useMatch({ from: "/_blogs/$locale/blogs/$", shouldThrow: false })?.loaderData
     ?.id;
@@ -180,6 +201,13 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
         controls={
           <>
             <PreviewLanguageSwitcher
+              translatedSearch={
+                filter && categoryParam !== filter.id
+                  ? (code, search) => {
+                      search.set("category", filter.translations[code]?.slug || filter.id);
+                    }
+                  : undefined
+              }
               translatedPath={
                 publicSlug
                   ? (code) => {
@@ -425,6 +453,9 @@ export function BlogsAdminPreview() {
   if (segments[0] === "categories")
     return (
       <BlogCategoriesPage
+        getPublicPath={(language, { id, slug }) =>
+          `/${language}/blogs?${new URLSearchParams({ category: slug || id })}`
+        }
         onNavigationStateChange={onNavigationStateChange}
         blockedNavigation={blockedNavigation}
         {...common}
@@ -453,6 +484,7 @@ export function BlogsAdminPreview() {
       );
     const editor = (
       <BlogEditPage
+        getPublicPath={(language, record) => publicRecordPath(`/${language}/blogs`, record)}
         key={`${segments[0]}:${state.exampleRevision}`}
         onNavigationStateChange={onNavigationStateChange}
         blockedNavigation={blockedNavigation}
@@ -597,7 +629,7 @@ export function BlogsPublicPreview() {
     state = useBlogsPreview();
   const root = `/${locale}/blogs`,
     search = params.search ?? "",
-    category = params.category ?? undefined,
+    category = useBlogCategoryParam(),
     page = Math.max(1, Number(params.page) || 1);
   const common = {
     className: previewClassName,
@@ -606,12 +638,16 @@ export function BlogsPublicPreview() {
     categories: state.mock.categories(),
     labels: blogsPreviewLabels[isLocale(locale) ? locale : "en"],
   };
+  const categoryId = findBlogCategory(common.categories, locale, category)?.id ?? category;
+  function identifierFor(id: string) {
+    return common.categories.find((c) => c.id === id)?.translations[locale]?.slug || id;
+  }
   function href(next: { page?: number; category?: string | null }) {
     const query = new URLSearchParams();
     if (search) query.set("search", search);
-    if (next.category ?? category)
-      query.set("category", next.category === null ? "" : (next.category ?? category!));
-    if (next.category === null) query.delete("category");
+    const filter =
+      next.category === undefined ? category : next.category && identifierFor(next.category);
+    if (filter) query.set("category", filter);
     if (next.page && next.page > 1) query.set("page", String(next.page));
     return `${root}${query.size ? `?${query}` : ""}`;
   }
@@ -623,14 +659,14 @@ export function BlogsPublicPreview() {
         {...common}
         post={post}
         backHref={root}
-        categoryHref={(id) => `${root}?category=${id}`}
+        categoryHref={(id) => href({ category: id })}
       />
     );
   }
   const data = state.mock.listPagePosts({
     locale,
     search,
-    categoryId: category,
+    categoryId,
     page,
     pageSize: 6,
   });
@@ -643,7 +679,8 @@ export function BlogsPublicPreview() {
           const values = new FormData(form),
             query = new URLSearchParams();
           for (const [key, value] of values)
-            if (typeof value === "string" && value) query.set(key, value);
+            if (typeof value === "string" && value)
+              query.set(key, key === "category" ? identifierFor(value) : value);
           void navigate({ href: `${root}?${query}` });
         }
       }}
@@ -653,7 +690,7 @@ export function BlogsPublicPreview() {
         locale={locale}
         data={state.state === "empty" ? { ...data, items: [], total: 0 } : data}
         search={search}
-        categoryId={category}
+        categoryId={categoryId}
         actionHref={root}
         postHref={(post) => publicRecordPath(root, post)}
         categoryHref={(id) => href({ category: id })}

@@ -621,14 +621,6 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
         const id = randomUUID(),
           now = new Date().toISOString();
         const article = createArticle(id, input.title, input.locale, editor, now);
-        const draft = article.translations[input.locale].draft;
-        try {
-          await uniqueSlug(tx, id, input.locale, draft.slug);
-        } catch (error) {
-          if (!(error instanceof BlogsError) || error.code !== "CONFLICT") throw error;
-          draft.slug = `${draft.slug.slice(0, 100)}-${id.slice(0, 8)}`;
-        }
-        await uniqueSlug(tx, id, input.locale, draft.slug);
         await tx
           .insert(articles)
           .values({ id, version: 1, document: article, updatedAt: new Date(now) });
@@ -1175,15 +1167,24 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
         assertBlog(!used.length, "IN_USE");
       }
       const category: BlogCategory = {
-        id: input.id ?? randomUUID(),
+        id: input.id ?? input.createId ?? randomUUID(),
         version: (previous?.version ?? 0) + 1,
         parentId: input.parentId,
         translations: validateCategory(input, categories, options.locales),
       };
-      await tx
-        .insert(categoriesTable)
-        .values({ id: category.id, document: category })
-        .onConflictDoUpdate({ target: categoriesTable.id, set: { document: category } });
+      if (previous) {
+        await tx
+          .update(categoriesTable)
+          .set({ document: category })
+          .where(eq(categoriesTable.id, previous.id));
+      } else {
+        const inserted = await tx
+          .insert(categoriesTable)
+          .values({ id: category.id, document: category })
+          .onConflictDoNothing()
+          .returning({ id: categoriesTable.id });
+        assertBlog(inserted.length, "CONFLICT");
+      }
       return category;
     });
   }

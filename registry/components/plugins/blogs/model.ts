@@ -13,7 +13,6 @@ import {
   emptyShared,
   markdownAssetIds,
   normalizeCategories,
-  slugify,
   validId,
   validArticleSlug,
   validateContent,
@@ -29,7 +28,6 @@ export function createArticle(
   now: string,
 ): BlogArticle {
   assertBlog(typeof title === "string" && title.trim() && title.length <= 250);
-  const slug = slugify(title);
   return {
     id,
     version: 1,
@@ -43,7 +41,6 @@ export function createArticle(
         draft: {
           ...emptyContent,
           title: title.trim(),
-          slug: slug && !publicIdPattern.test(slug) ? slug : `post-${id.slice(0, 8)}`,
           revisionId: null,
           assetIds: [],
           editor,
@@ -450,6 +447,7 @@ export function validateCategory(
     assertBlog(parent && parent.parentId === null);
     assertBlog(!categories.some((c) => c.parentId === input.id));
   }
+  const previous = categories.find((c) => c.id === input.id);
   const translations: BlogCategory["translations"] = {};
   for (const [locale, label] of Object.entries(input.translations)) {
     assertBlog(
@@ -461,18 +459,21 @@ export function validateCategory(
     assertBlog(
       label.name.trim() &&
         label.name.length <= 150 &&
-        publicSlugPattern.test(label.slug) &&
+        (!label.slug ||
+          (publicSlugPattern.test(label.slug) &&
+            (!publicIdPattern.test(label.slug) ||
+              label.slug === previous?.translations[locale]?.slug))) &&
         label.slug.length <= 120,
     );
     assertBlog(
-      !categories.some((c) => c.id !== input.id && c.translations[locale]?.slug === label.slug),
+      !label.slug ||
+        !categories.some((c) => c.id !== input.id && c.translations[locale]?.slug === label.slug),
       "CONFLICT",
     );
     translations[locale] = { name: label.name.trim(), slug: label.slug };
   }
   assertBlog(Object.keys(translations).length);
   // Removing labels would break already published category links.
-  const previous = categories.find((c) => c.id === input.id);
   if (previous)
     for (const locale of Object.keys(previous.translations)) assertBlog(translations[locale]);
   return translations;

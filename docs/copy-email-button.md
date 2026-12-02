@@ -20,6 +20,8 @@ Use the existing application `ActionToastProvider` when available. The item ship
 its tooltip, toast and `cn` dependencies; it adds no router or account dependency.
 Hosts keep ownership of the displayed email, profile layout and permissions.
 
+The underlying `@forge/copy-button` accepts a string `value` and the same feedback labels. Slug fields in Blogs and Products use it to copy their public URL.
+
 The native button copies the exact `email` prop only after activation. Its tooltip
 opens on hover or keyboard focus, and the button has a visible focus ring. Success
 appears only after the clipboard write resolves. Rejected or unavailable clipboard

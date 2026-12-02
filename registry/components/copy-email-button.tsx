@@ -1,17 +1,9 @@
 "use client";
-import { Toast } from "@base-ui/react/toast";
-import { CopyIcon } from "lucide-react";
 
-import { type ActionToastData } from "@/components/action-toast";
-import { IconButton } from "@/components/buttons";
-import { cn } from "@/components/utils/cn";
+import { CopyButton, type CopyButtonProps } from "@/components/copy-button";
 
-export interface CopyEmailButtonProps {
+export interface CopyEmailButtonProps extends Omit<CopyButtonProps, "value"> {
   email: string;
-  label?: string;
-  copiedLabel?: string;
-  errorLabel?: string;
-  className?: string;
 }
 
 export function CopyEmailButton({
@@ -19,26 +11,15 @@ export function CopyEmailButton({
   label = "Copy email address",
   copiedLabel = "Email address copied",
   errorLabel = "Could not copy the email address. Select and copy it manually.",
-  className,
+  ...props
 }: CopyEmailButtonProps) {
-  const { add } = Toast.useToastManager<ActionToastData>();
-
   return (
-    <IconButton
-      variant="secondary"
-      disabled={!email}
+    <CopyButton
+      {...props}
+      value={email}
       label={label}
-      className={cn("size-10 shrink-0 p-0 text-muted-foreground md:size-8", className)}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(email);
-          add({ title: copiedLabel, type: "success" });
-        } catch {
-          add({ title: errorLabel, type: "error" });
-        }
-      }}
-    >
-      <CopyIcon className="size-4 shrink-0" aria-hidden="true" />
-    </IconButton>
+      copiedLabel={copiedLabel}
+      errorLabel={errorLabel}
+    />
   );
 }

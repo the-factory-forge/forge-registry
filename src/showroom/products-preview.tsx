@@ -36,6 +36,7 @@ import {
   useShowroomTableSort,
 } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
+import { frenchSlugLinkLabels } from "@/showroom/slug-link-labels";
 
 const productLocales = [
   { code: "en", name: "English" },
@@ -227,10 +228,12 @@ export function ProductsPreviewProvider({ children }: { children: ReactNode }) {
         productsStore.categories = productsStore.categories.filter((c) => c.id !== id);
         setCategories(productsStore.categories);
       },
-      async create(input) {
+      async create(input, createId = crypto.randomUUID()) {
+        if (productsStore.rows.some((p) => p.id === createId))
+          throw new Error("Product ID already exists");
         return commit({
           ...productInputSchema.parse(input),
-          id: crypto.randomUUID(),
+          id: createId,
           version: 1,
           published: false,
         });
@@ -402,6 +405,8 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
         />
       ) : isEditor ? (
         <ProductForm
+          labels={locale === "fr" ? { slugLink: frenchSlugLinkLabels } : undefined}
+          getPublicPath={(language, record) => publicRecordPath(`/${language}/products`, record)}
           categories={categories}
           product={record}
           currency="CHF"

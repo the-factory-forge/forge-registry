@@ -1,6 +1,7 @@
 import type { ImageCropLabels } from "@/components/image-crop";
 import { blogsLabels, type BlogsLabels } from "@/components/plugins/blogs/labels";
 import type { Locale } from "@/lib/i18n/config";
+import { frenchSlugLinkLabels } from "@/showroom/slug-link-labels";
 
 // Complete dictionaries make newly added labels a type-check error until translated.
 export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
@@ -42,6 +43,7 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
     error: "Une erreur est survenue. Veuillez réessayer.",
     title: "Titre",
     slug: "Slug",
+    slugLink: frenchSlugLinkLabels,
     summary: "Résumé",
     language: "Langue",
     languages: "Langues",
@@ -128,7 +130,7 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
     categoryTranslationRequired:
       "Traduisez le nom de cette catégorie dans Gérer les catégories, ou désélectionnez-la.",
     publicationHint:
-      "Pour publier, il faut un titre, un slug, du contenu et les noms traduits des catégories sélectionnées.",
+      "Pour publier, il faut un titre, du contenu et les noms traduits des catégories sélectionnées.",
     CONFLICT:
       "Cet article a changé ou un slug est déjà utilisé. Votre brouillon est conservé ; rechargez l’article avant de réessayer.",
     INVALID: "Vérifiez les champs, le format des images et la taille des fichiers.",

@@ -133,11 +133,11 @@ await test("private blog persistence, publication boundaries, retries, and recov
       await rejected(local.upload("jordan", uploadInput), "STORAGE_NOT_CONFIGURED");
       assert.deepEqual(await pool`select id from blogs_object`, objectsBefore);
       draft = await editor.publish(input(draft));
-      const post = await local.getPublished("en", draft.translations.en.draft.slug);
+      const post = await local.getPublished("en", draft.id);
       assert.equal(post.markdown, "Text needs only PostgreSQL");
       assert.equal((await editor.get(draft.id)).translations.en.draft.markdown, post.markdown);
       draft = await editor.unpublish(input(draft));
-      assert.equal(await local.getPublished("en", draft.translations.en.draft.slug), null);
+      assert.equal(await local.getPublished("en", draft.id), null);
       await editor.delete({ id: draft.id, version: draft.version, ...request() });
       await rejected(local.maintenance(), "STORAGE_NOT_CONFIGURED");
     }
@@ -171,11 +171,23 @@ await test("private blog persistence, publication boundaries, retries, and recov
     assert.equal(page.items[0].id, article.id);
     assert.equal((await storage.listPublished({ locale: "en" })).total, 0);
   });
+  const categoryId = randomUUID();
   const category = await client.saveCategory({
+    createId: categoryId,
     parentId: null,
     translations: { en: { name: "Ideas", slug: "ideas" }, fr: { name: "Idées", slug: "idees" } },
     ...request(),
   });
+  assert.equal(category.id, categoryId);
+  await rejected(
+    client.saveCategory({
+      createId: categoryId,
+      parentId: null,
+      translations: { en: { name: "Another", slug: "" } },
+      ...request(),
+    }),
+    "CONFLICT",
+  );
   const child = await client.saveCategory({
     parentId: category.id,
     translations: { en: { name: "Design", slug: "design" } },

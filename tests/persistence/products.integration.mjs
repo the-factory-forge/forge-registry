@@ -38,7 +38,10 @@ async function fixture(t) {
 await test("Products PostgreSQL publishing lifecycle, bounded public reads, competing writes and deletion", async (t) => {
   const { permissions, service, staff, other, rejects } = await fixture(t);
   const privateRow = await staff.create({ name: "A private product", published: true });
-  const first = await staff.create({ name: "zebra", slug: "sample-tree" });
+  const createId = randomUUID();
+  const first = await staff.create({ name: "zebra", slug: "sample-tree" }, createId);
+  assert.equal(first.id, createId);
+  await rejects(staff.create({ name: "Second product" }, createId), "CONFLICT");
   for (const key of [first.id, first.slug, randomUUID(), "missing", "../invalid"])
     await rejects(service.publicGet(key), "NOT_FOUND");
   await rejects(staff.create({ name: "Duplicate", slug: first.slug }), "SLUG_TAKEN");

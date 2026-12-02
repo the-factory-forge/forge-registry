@@ -60,6 +60,7 @@ export const blogInputs = {
   category: mutation
     .extend({
       id: id.optional(),
+      createId: id.optional(),
       version: version.optional(),
       parentId: id.nullable(),
       translations: z.record(
@@ -69,7 +70,7 @@ export const blogInputs = {
             .string()
             .max(150)
             .refine((value) => !!value.trim()),
-          slug: z.string().max(120).regex(publicSlugPattern),
+          slug: content.shape.slug,
         }),
       ),
     })

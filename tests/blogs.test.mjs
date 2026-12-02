@@ -59,7 +59,7 @@ void test("collaboration grants editing to staff and management only to author/a
 void test("article slugs reserve IDs and preserve saved and restored legacy slugs", () => {
   const id = randomUUID();
   const article = createArticle(id, id, "en", actor, now);
-  assert.equal(article.translations.en.draft.slug, `post-${id.slice(0, 8)}`);
+  assert.equal(article.translations.en.draft.slug, "");
   assert.equal(validArticleSlug(id, article.translations.en), false);
   article.translations.en.draft.slug = id;
   assert.equal(validArticleSlug(id, article.translations.en), true);

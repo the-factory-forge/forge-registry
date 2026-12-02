@@ -87,7 +87,7 @@ export function validateContent(
   assertBlog(new TextEncoder().encode(content.markdown).length <= maxBytes);
   assertBlog(content.slug === "" || publicSlugPattern.test(content.slug));
   assertBlog(content.slug.length <= 120);
-  if (publishing) assertBlog(content.title.trim() && content.slug && content.markdown.trim());
+  if (publishing) assertBlog(content.title.trim() && content.markdown.trim());
   return {
     title: content.title.trim(),
     slug: content.slug,

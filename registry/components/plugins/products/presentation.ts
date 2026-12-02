@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { buttonStyles } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
+import type { SlugLinkLabels } from "@/components/utils/editor-form";
 
 export const productsLabels = {
   products: "Products",
@@ -90,7 +91,7 @@ export const productsLabels = {
   required: "Enter a value.",
   priceError: "Enter a valid price of zero or more.",
 };
-export type ProductsLabels = Partial<typeof productsLabels>;
+export type ProductsLabels = Partial<typeof productsLabels> & { slugLink?: SlugLinkLabels };
 export interface ProductListProps {
   locale?: string;
   currency: string;

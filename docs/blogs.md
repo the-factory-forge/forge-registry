@@ -128,6 +128,8 @@ later unpublished draft. Legacy publications without an author retain their
 recorded editor attribution until explicitly migrated. The original publication date stays
 stable across updates; publishing after an unpublish starts a new publication date.
 
+The article and category editors accept `getPublicPath(locale, { id, slug })`, which returns a root-relative public path. The hint shows that path on the current HTTPS host as the slug changes. Click the URL to open it in a new tab. Hover or focus it to reveal Copy link. Touch devices show the button directly. Override `labels.slugLink` to translate these actions. New translations start with an empty slug and use the record ID until a slug is supplied. Forward the optional `createId` from the category editor when creating a category so its previewed ID is saved.
+
 Slugs use lowercase ASCII words separated by hyphens and are unique per language.
 Titles do not automatically change existing slugs. Explicit slug changes take
 effect when published; the host owns redirects. Unpublished/missing translations
@@ -140,7 +142,7 @@ Pass `BlogEditPage.categoriesHref` to show a pencil link beside Categories for
 users with `manageCategories`. It opens the host's category management page and
 uses the editor's save/discard/cancel guard when the draft has unsaved changes.
 Existing integrations can omit the prop to keep their current navigation.
-Parent filters count each article once. Category slugs
+The showroom uses `/{locale}/blogs?category={slug-or-id}`. Resolve the localized category slug or ID to a category ID before calling the public list service. Parent filters count each article once. Nonempty category slugs
 are unique per language. Publication requires names in that language for every
 selected category. Existing labels cannot be removed. Categories in use cannot
 be deleted or reparented; parents with children cannot be deleted. Reassign drafts

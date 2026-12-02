@@ -4,6 +4,10 @@ import test from "node:test";
 import { chromium } from "./showroom-browser.mjs";
 import { switchPreviewLanguage } from "./showroom-helpers.mjs";
 
+function productPageLink(scope, name) {
+  return scope.getByRole("link", { name, exact: true }).and(scope.locator('a[href^="/"]'));
+}
+
 async function assertActionSizes(stage, size) {
   const row = stage.getByRole("row").filter({ hasText: "Linen notebook" });
   const create = await stage.getByRole("link", { name: "Create", exact: true }).boundingBox();
@@ -27,7 +31,7 @@ await test("Products preview settings switch between English and French", async 
   await page.goto(base + "/en/products");
   await switchPreviewLanguage(page, "Français");
   await page.waitForURL(base + "/fr/products");
-  await page.getByRole("link", { name: "Carnet en lin" }).click();
+  await productPageLink(page, "Carnet en lin").click();
   await page.waitForURL(base + "/fr/products/linen-notebook");
   await page.getByRole("heading", { name: "Carnet en lin" }).waitFor();
 
@@ -115,6 +119,8 @@ await test("Products staff and public catalog share the publishing and deletion 
   await create.click();
   const name = stage.getByRole("textbox", { name: "Name", exact: true });
   await name.fill("Sample tray");
+  const origin = `https://${new URL(page.url()).host}`;
+  const idHint = await stage.getByText(/^https:.*\/en\/products\/[a-f0-9-]{36}$/).innerText();
   const english = stage.getByRole("tab", { name: "English", exact: true });
   const french = stage.getByRole("tab", { name: "Français", exact: true });
   await english.focus();
@@ -180,8 +186,9 @@ await test("Products staff and public catalog share the publishing and deletion 
   await open("Cards");
   const card = stage.getByRole("listitem").filter({ hasText: "Sample tray" });
   await card.getByText("Oak").waitFor();
-  const detail = card.getByRole("link", { name: "Sample tray" });
+  const detail = productPageLink(card, "Sample tray");
   const idPath = await detail.getAttribute("href");
+  assert.equal(idHint, origin + idPath);
   assert.match(idPath, /^\/en\/products\/[a-f0-9-]{36}$/);
   await detail.click();
   await stage.getByRole("heading", { name: "Sample tray", level: 1 }).waitFor();
@@ -199,6 +206,8 @@ await test("Products staff and public catalog share the publishing and deletion 
     .getByText(/slug is already in use/)
     .waitFor();
   await slug.fill("sample-tray");
+  const hint = stage.getByText(origin + "/en/products/sample-tray", { exact: true });
+  assert.equal(await slug.getAttribute("aria-describedby"), await hint.getAttribute("id"));
   await slug.press("Control+Enter");
   await row().getByRole("button", { name: "Publication status", pressed: true }).press("Space");
   await open("Cards");
@@ -332,7 +341,7 @@ await test("Published product deep links resolve IDs and slugs with or without a
     assert.doesNotMatch(await response.text(), /Pencil case/);
   }
   await page.getByRole("link", { name: "Back to products" }).click();
-  const link = page.getByRole("link", { name: "Carnet en lin" });
+  const link = productPageLink(page, "Carnet en lin");
   assert.equal(await link.getAttribute("href"), "/fr/products/" + slug);
   await link.focus();
   await page.keyboard.press("Enter");
@@ -377,7 +386,7 @@ await test("Product photos can be uploaded, removed and browsed on a phone", asy
   if ((await settings.getAttribute("aria-expanded")) === "false") await settings.click();
   await page.getByRole("link", { name: "Cards", exact: true }).click();
   await stage.getByRole("img", { name: "Closed notebook with a natural linen cover" }).waitFor();
-  await stage.getByRole("link", { name: "Linen notebook" }).click();
+  await productPageLink(stage, "Linen notebook").click();
   const slider = stage.getByRole("region", { name: "Product photos" });
   await slider.getByText("1 / 2").waitFor();
   assert.equal(await stage.locator("article > img").count(), 0);
@@ -485,7 +494,7 @@ await test("Product categories can be managed, assigned across branches and clea
     .filter({ hasText: "Stationery, Notebooks, Gifts, Gift sets" })
     .waitFor();
   await nav.getByRole("link", { name: "Cards" }).click();
-  await stage.getByRole("link", { name: "Linen notebook" }).click();
+  await productPageLink(stage, "Linen notebook").click();
   await stage.getByText("Stationery, Notebooks, Gifts, Gift sets").waitFor();
 });
 
@@ -499,8 +508,8 @@ await test("The category sidebar filters products and restores selection across 
   const navigation = page.getByRole("navigation", { name: "Categories", exact: true });
   const parent = navigation.getByRole("button", { name: "Papeterie", exact: true });
   const child = navigation.getByRole("button", { name: "Carnets", exact: true });
-  const notebook = page.getByRole("link", { name: "Carnet en lin", exact: true });
-  const ruler = page.getByRole("link", { name: "Règle en érable", exact: true });
+  const notebook = productPageLink(page, "Carnet en lin");
+  const ruler = productPageLink(page, "Règle en érable");
   const clear = page.getByRole("button", { name: "All categories", exact: true });
   await ruler.click();
   await page.waitForURL(base + "/fr/products/maple-ruler");
@@ -561,7 +570,7 @@ await test("Catalog search matches localized names, combines with categories and
   await page.goto(base + "/fr/products?ref=demo&catalogPage=3#catalog");
   const title = page.getByRole("heading", { name: "Product catalog", level: 1 });
   const search = page.getByRole("searchbox", { name: "Search products" });
-  const notebook = page.getByRole("link", { name: "Carnet en lin" });
+  const notebook = productPageLink(page, "Carnet en lin");
   const category = page.getByRole("button", { name: "Carnets", exact: true });
   assert.ok((await search.boundingBox()).x > (await title.boundingBox()).x);
   await search.fill("notebook");

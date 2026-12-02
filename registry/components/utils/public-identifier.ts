@@ -18,6 +18,9 @@ export interface PublicIdentifier {
   slug?: string | null;
 }
 
+/** The host builds the localized, root-relative destination for an editor URL hint. */
+export type PublicRecordPath = (locale: string, record: PublicIdentifier) => string;
+
 function canonicalIdentifier(record: PublicIdentifier) {
   return record.slug || record.id;
 }

@@ -63,6 +63,104 @@ await suite("Blogs browser", async () => {
       assert.equal((await page.goto(baseURL + path)).status(), 404);
     }
   });
+  await test("article and category slug hints follow the edited language and public filter", async (t) => {
+    const page = await preview(t, `/en/admin/blogs/${existing}?lang=fr`);
+    const origin = `https://${new URL(page.url()).host}`;
+    const slug = page.getByRole("textbox", { name: "Slug", exact: true });
+    await page.getByText(origin + "/fr/blogs/faire-place-idees", { exact: true }).waitFor();
+    await slug.fill("nouveau");
+    await page.getByText(origin + "/fr/blogs/nouveau", { exact: true }).waitFor();
+    await slug.fill("");
+    await page.getByText(origin + "/fr/blogs/" + existing, { exact: true }).waitFor();
+    await page.goto(baseURL + "/en/admin/blogs/categories");
+    const group = page.getByRole("group", { name: "English", exact: true });
+    const categorySlug = group.getByRole("textbox", { name: "Slug", exact: true });
+    const newUrl = await group.getByText(/^https:.*category=[a-f0-9-]{36}$/).innerText();
+    await group.getByLabel("Category name", { exact: true }).fill("New category");
+    await page.getByRole("button", { name: "Save category", exact: true }).click();
+    await actionToast(page, "Category saved.");
+    await group.getByText(newUrl, { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Ideas & practice", exact: true }).click();
+    const path = "/en/blogs?category=ideas-practice";
+    await group.getByText(origin + path, { exact: true }).waitFor();
+    await categorySlug.fill("");
+    await group.getByText(/^https:.*category=[a-f0-9-]{36}$/).waitFor();
+    await categorySlug.fill("123");
+    await page.getByRole("button", { name: "Save category", exact: true }).click();
+    await actionToast(page, "Category saved.");
+    await page.getByRole("link", { name: "Cards", exact: true }).click();
+    await page.getByRole("link", { name: "Ideas & practice (2)", exact: true }).click();
+    assert.equal(await page.locator("article").count(), 2);
+    await page.goto(baseURL + path);
+    assert.equal(await page.locator("article").count(), 2);
+    await switchPreviewLanguage(page, "Français");
+    await page.waitForURL(baseURL + "/fr/blogs?category=idees-pratique");
+    await page.reload();
+    assert.equal(await page.locator("article").count(), 1);
+    await page.goBack();
+    assert.equal(new URL(page.url()).searchParams.get("category"), "ideas-practice");
+  });
+  await test("slug hints open separately and copy the current URL by hover or keyboard", async (t) => {
+    const path = `/en/admin/blogs/${existing}`;
+    const page = await preview(t, path, { permissions: ["clipboard-read", "clipboard-write"] });
+    const origin = `https://${new URL(page.url()).host}`;
+    const slug = page.getByRole("textbox", { name: "Slug", exact: true });
+    const url = origin + "/en/blogs/make-room-for-better-ideas";
+    const link = page.getByRole("link", { name: url, exact: true });
+    const copy = page.getByRole("button", { name: "Copy link", exact: true });
+    const opacity = () => copy.evaluate((el) => getComputedStyle(el).opacity);
+    assert.equal(await opacity(), "0");
+    await link.hover();
+    assert.equal(await opacity(), "1");
+    await copy.click();
+    await page.getByText("Link copied.", { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), url);
+
+    // The suite serves HTTP locally. Intercept the HTTPS destination in the new tab.
+    await page
+      .context()
+      .route(url, (route) => route.fulfill({ contentType: "text/plain", body: "Article" }));
+    const [tab] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+    await tab.waitForURL(url);
+    assert.equal(await tab.evaluate(() => window.opener), null);
+    await tab.close();
+    assert.equal(new URL(page.url()).pathname, path);
+    await slug.fill("");
+    await page.mouse.move(0, 0);
+    await slug.press("Tab");
+    const fallback = origin + "/en/blogs/" + existing;
+    assert.equal(
+      await page
+        .getByRole("link", { name: fallback })
+        .evaluate((el) => el === document.activeElement),
+      true,
+    );
+    assert.equal(await opacity(), "1");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), fallback);
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+    await copy.click();
+    await page
+      .getByText("Could not copy the link. Select the URL and copy it manually.", { exact: true })
+      .waitFor();
+    assert.equal(await slug.inputValue(), "");
+  });
+
+  await test("touch users can copy a localized category URL without hovering", async (t) => {
+    const page = await preview(t, "/fr/admin/blogs/categories", {
+      hasTouch: true,
+      viewport: { width: 390, height: 844 },
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+    const group = page.getByRole("group", { name: "Français", exact: true });
+    const url = await group.getByRole("link").getAttribute("href");
+    const copy = group.getByRole("button", { name: "Copier le lien", exact: true });
+    assert.equal(await copy.evaluate((el) => getComputedStyle(el).opacity), "1");
+    await copy.tap();
+    await page.getByText("Lien copié.", { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), url);
+  });
   await test("draft cards and articles follow the reader's access", async (t) => {
     const page = await preview(t);
     const title = "An idea for tomorrow";
@@ -220,6 +318,10 @@ await suite("Blogs browser", async () => {
     await link.click();
     await page.waitForURL("**/fr/admin/blogs/categories");
     await page.getByRole("heading", { name: "Catégories", exact: true }).waitFor();
+    await nav
+      .locator('[aria-current="page"]')
+      .filter({ hasText: /^Table$/ })
+      .waitFor({ state: "hidden" });
     assert.deepEqual(await nav.locator('[aria-current="page"]').allTextContents(), ["Categories"]);
   });
   await test("editor category shortcut opens management only for administrators", async (t) => {

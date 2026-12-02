@@ -100,13 +100,13 @@ import {
   MAX_MARKDOWN_BYTES,
   normalizeCategories,
   safeAssetUrl,
-  slugify,
 } from "@/components/plugins/blogs/utils";
 import { emptyContent } from "@/components/plugins/blogs/utils";
 import { statusBadgeClass, StatusToggle } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
-import { editorActionsClass, useEditorValidation } from "@/components/utils/editor-form";
+import { editorActionsClass, SlugInput, useEditorValidation } from "@/components/utils/editor-form";
+import type { PublicRecordPath } from "@/components/utils/public-identifier";
 import { viewPreferenceKey } from "@/components/utils/view-preference";
 
 export interface BlogEditPageProps extends BlogsAppearanceProps {
@@ -129,6 +129,7 @@ export interface BlogEditPageProps extends BlogsAppearanceProps {
   backHref: string;
   /** Host route for category management; shown only to category managers. */
   categoriesHref?: string;
+  getPublicPath?: PublicRecordPath;
   capabilities: BlogCapabilities;
   onSaved?: (article: BlogArticle) => void;
   /** Let the host guard navigation outside this portable editor. */
@@ -344,11 +345,15 @@ function BlogDetailsCard({
     id: string;
     fields: Pick<ReturnType<typeof useEditorValidation>, "field" | "message">;
     content: BlogContent;
+    publicPath?: string;
     onChange: (key: BlogDetailsKey, value: string) => void;
   };
 }) {
+  const loadingSlugId = `factory-blog-slug-${useId()}`;
+  const slugId = editor ? `${editor.id}-slug` : loadingSlugId;
   function inputProps(key: BlogDetailsKey) {
     return {
+      disabled,
       "aria-label": labels[key],
       ...editor?.fields.field(`${editor.id}-${key}`),
       value: editor?.content[key] ?? "",
@@ -357,25 +362,25 @@ function BlogDetailsCard({
     };
   }
   return (
-    <fieldset
-      disabled={disabled}
-      className={cn(cardClass, "grid min-w-0 gap-5 @min-[32rem]/blog-editor:grid-cols-2")}
-    >
+    <fieldset className={cn(cardClass, "grid min-w-0 gap-5 @min-[32rem]/blog-editor:grid-cols-2")}>
       <label className="space-y-2 text-sm font-medium">
         <span>{labels.title}</span>
         <input maxLength={250} className={inputClass} {...inputProps("title")} />
         {editor?.fields.message(`${editor.id}-title`)}
       </label>
-      <label className="space-y-2 text-sm font-medium">
-        <span>{labels.slug}</span>
-        <input
+      <div className="min-w-0 space-y-2 text-sm font-medium">
+        <label htmlFor={slugId}>{labels.slug}</label>
+        <SlugInput
+          publicPath={editor?.publicPath}
           maxLength={120}
           className={inputClass}
           {...inputProps("slug")}
+          id={slugId}
+          linkLabels={labels.slugLink}
           pattern="[a-z0-9]+(-[a-z0-9]+)*"
         />
-        {editor?.fields.message(`${editor.id}-slug`)}
-      </label>
+        {editor?.fields.message(slugId)}
+      </div>
       <label className="space-y-2 text-sm font-medium @min-[32rem]/blog-editor:col-span-2">
         <span>{labels.summary}</span>
         <textarea
@@ -399,6 +404,7 @@ function EditorForm({
   categories,
   assets: initialAssets,
   categoriesHref,
+  getPublicPath,
   locale,
   view,
   capabilities,
@@ -531,7 +537,7 @@ function EditorForm({
     const issues: Record<string, string> = {};
     if (publishing) {
       if (!shared.author) issues[`${id}-author`] = labels.AUTHOR_REQUIRED;
-      for (const key of ["title", "slug", "markdown"] as const) {
+      for (const key of ["title", "markdown"] as const) {
         if (!content[key].trim()) issues[`${id}-${key}`] = labels.fieldRequired;
       }
       for (const category of categories) {
@@ -1016,7 +1022,13 @@ function EditorForm({
               <BlogDetailsCard
                 labels={labels}
                 disabled={pending || readOnly}
-                editor={{ id, fields, content, onChange: field }}
+                editor={{
+                  id,
+                  fields,
+                  content,
+                  onChange: field,
+                  publicPath: getPublicPath?.(locale, { id: base.id, slug: content.slug }),
+                }}
               />
               <fieldset disabled={pending || readOnly} className={cn(cardClass, "space-y-5")}>
                 <legend className="sr-only">{labels.shared}</legend>
@@ -1272,12 +1284,13 @@ function EditorForm({
 }
 
 export interface BlogCategoryEditorProps {
+  getPublicPath?: PublicRecordPath;
   category?: BlogCategory;
   categories: BlogCategory[];
   locales: BlogLocale[];
   client: BlogsClient;
   disabled: boolean;
-  labels: typeof blogsLabels;
+  labels: typeof blogsLabels & Pick<BlogsLabels, "slugLink">;
   onSaved: (category: BlogCategory, leaving: boolean) => void;
   blockedNavigation?: BlogEditPageProps["blockedNavigation"];
   onNavigationStateChange?: BlogEditPageProps["onNavigationStateChange"];
@@ -1293,6 +1306,7 @@ export function BlogCategoryEditor(props: BlogCategoryEditorProps) {
 }
 
 function BlogCategoryEditorContent({
+  getPublicPath,
   category,
   categories,
   locales,
@@ -1304,9 +1318,12 @@ function BlogCategoryEditorContent({
   blockedNavigation,
   onNavigationStateChange,
 }: BlogCategoryEditorProps) {
+  const prefix = `factory-blog-category-${useId()}`;
+  const [createId] = useState(() => (!category && getPublicPath ? crypto.randomUUID() : undefined));
   const [base, setBase] = useState(category),
     [translations, setTranslations] = useState(category?.translations ?? {}),
     [parentId, setParent] = useState(category?.parentId ?? "");
+  const categoryId = base?.id ?? createId;
   const action = useBlogAction(labels);
   const snapshot = JSON.stringify([translations, parentId]);
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
@@ -1326,6 +1343,7 @@ function BlogCategoryEditorContent({
     }
     const input = {
       id: base?.id,
+      ...(!base && createId && { createId }),
       version: base?.version,
       parentId: parentId || null,
       translations: Object.fromEntries(
@@ -1367,7 +1385,7 @@ function BlogCategoryEditorContent({
         formRef={form}
         onSubmit={(event) => void submit(event)}
         title={base ? labels.edit : labels.newCategory}
-        disabled={disabled || action.pending}
+        disabled={action.pending}
         actions={
           base &&
           !disabled && (
@@ -1390,6 +1408,7 @@ function BlogCategoryEditorContent({
           <span>{labels.parent}</span>
           <NativeSelect
             className={categoryInputClass}
+            disabled={disabled}
             value={parentId}
             onChange={(e) => setParent(e.target.value)}
           >
@@ -1409,6 +1428,7 @@ function BlogCategoryEditorContent({
               <span>{labels.categoryName}</span>
               <input
                 className={categoryInputClass}
+                disabled={disabled}
                 maxLength={150}
                 value={translations[locale.code]?.name ?? ""}
                 onChange={(e) =>
@@ -1416,19 +1436,26 @@ function BlogCategoryEditorContent({
                     ...t,
                     [locale.code]: {
                       name: e.target.value,
-                      slug:
-                        !t[locale.code]?.slug ||
-                        t[locale.code].slug === slugify(t[locale.code].name)
-                          ? slugify(e.target.value)
-                          : t[locale.code].slug,
+                      slug: t[locale.code]?.slug ?? "",
                     },
                   }))
                 }
               />
             </label>
-            <label className="space-y-2 text-sm">
-              <span>{labels.slug}</span>
-              <input
+            <div className="min-w-0 space-y-2 text-sm">
+              <label htmlFor={`${prefix}-${locale.code}-slug`}>{labels.slug}</label>
+              <SlugInput
+                id={`${prefix}-${locale.code}-slug`}
+                linkLabels={labels.slugLink}
+                disabled={disabled}
+                publicPath={
+                  categoryId
+                    ? getPublicPath?.(locale.code, {
+                        id: categoryId,
+                        slug: translations[locale.code]?.slug,
+                      })
+                    : undefined
+                }
                 className={categoryInputClass}
                 maxLength={120}
                 value={translations[locale.code]?.slug ?? ""}
@@ -1439,10 +1466,10 @@ function BlogCategoryEditorContent({
                   }))
                 }
               />
-            </label>
+            </div>
           </CategoryLanguageFields>
         ))}
-        <Button variant="primary" type="submit">
+        <Button variant="primary" type="submit" disabled={disabled}>
           {action.pending ? labels.pending : labels.saveCategory}
         </Button>
       </CategoryEditorForm>

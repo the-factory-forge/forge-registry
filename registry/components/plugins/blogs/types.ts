@@ -208,6 +208,8 @@ export interface BlogPublishInput extends BlogPostMutation {
   locale: string;
 }
 export interface BlogCategoryInput extends BlogMutation {
+  /** Optional preallocated ID for creation. Updates use id and version. */
+  createId?: string;
   id?: string;
   version?: number;
   parentId: string | null;

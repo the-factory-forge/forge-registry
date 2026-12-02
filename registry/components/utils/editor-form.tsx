@@ -1,11 +1,71 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
+
+import { CopyButton } from "@/components/copy-button";
+
+export interface SlugLinkLabels {
+  openInNewTab?: string;
+  copyLink?: string;
+  linkCopied?: string;
+  copyLinkError?: string;
+}
 
 export const editorActionsClass =
   "sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm supports-[backdrop-filter]:bg-background/80";
 export const editorInvalidClass =
   "aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive aria-invalid:focus-visible:outline-destructive";
+
+const subscribeHost = () => () => {};
+
+/** Show the host's public route as the slug changes, after hydration reveals the hostname. */
+export function SlugInput({
+  publicPath,
+  linkLabels,
+  ...input
+}: ComponentProps<"input"> & { publicPath?: string; linkLabels?: SlugLinkLabels }) {
+  const host = useSyncExternalStore(
+    subscribeHost,
+    () => window.location.host,
+    () => "",
+  );
+  const url = host && publicPath?.startsWith("/") ? `https://${host}${publicPath}` : undefined;
+  const hintId = url ? `${input.id}-url` : undefined;
+  return (
+    <>
+      <input
+        {...input}
+        aria-describedby={
+          [input["aria-describedby"], hintId].filter(Boolean).join(" ") || undefined
+        }
+      />
+      {url && (
+        <span className="group/slug-url flex w-fit max-w-full items-center gap-1 text-xs font-normal text-muted-foreground">
+          <a
+            id={hintId}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={linkLabels?.openInNewTab ?? "Opens in a new tab"}
+            className="min-w-0 rounded-sm wrap-anywhere underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {url}
+          </a>
+          <CopyButton
+            value={url}
+            label={linkLabels?.copyLink ?? "Copy link"}
+            copiedLabel={linkLabels?.linkCopied ?? "Link copied."}
+            errorLabel={
+              linkLabels?.copyLinkError ??
+              "Could not copy the link. Select the URL and copy it manually."
+            }
+            className="group-focus-within/slug-url:opacity-100 group-hover/slug-url:opacity-100 [@media(hover:hover)]:opacity-0"
+          />
+        </span>
+      )}
+    </>
+  );
+}
 
 /** Keep field feedback and focus consistent across standalone plugin editors. */
 export function useEditorValidation() {

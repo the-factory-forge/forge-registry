@@ -60,6 +60,7 @@ for (const width of [1440, 390]) {
     await save.click();
     await actionToast(page, "Draft saved.");
     await page.getByRole("checkbox", { name: "As draft", exact: true }).uncheck();
+    await slug.fill("Invalid slug");
     await publish.click();
     await focused(page, title);
     await page.screenshot({ path: `/tmp/editor-validation-${width}.png` });
@@ -68,7 +69,13 @@ for (const width of [1440, 390]) {
     assert.equal(await title.getAttribute("aria-invalid"), "false");
     await publish.click();
     await focused(page, slug);
-    await slug.fill("corrected-title");
+    await slug.fill("");
+    assert.equal(await slug.getAttribute("aria-invalid"), "false");
+    const hint = `https://${new URL(page.url()).host}/en/blogs/b1000000-0000-4000-8000-000000000004`;
+    assert.equal(
+      await slug.getAttribute("aria-describedby"),
+      await page.getByText(hint, { exact: true }).getAttribute("id"),
+    );
     await publish.click();
     await focused(page, markdown);
     await sticky(publish);

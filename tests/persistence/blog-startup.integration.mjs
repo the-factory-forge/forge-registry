@@ -61,6 +61,7 @@ await test("current schema migrations replay safely and gate blog startup", asyn
   const draft = {
     ...article.translations.en.draft,
     revisionId,
+    slug: "existing-article",
     markdown: "Existing markdown",
     assetIds: [imageId],
     summary: "Searchable words",
