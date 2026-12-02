@@ -673,7 +673,7 @@ await suite("Drive browser", async () => {
     await purge.getByRole("button", { name: "Delete permanently", exact: true }).click();
     await purge.getByRole("alert").filter({ hasText: "Deletion is incomplete" }).waitFor();
     await purge.getByRole("button", { name: "Cancel", exact: true }).click();
-    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await page.getByRole("button", { name: "Refresh listing", exact: true }).click();
     await row(page, "Documents").getByText("Deletion pending", { exact: true }).waitFor();
     assert.equal(
       await row(page, "Documents").getByRole("button", { name: "Restore", exact: true }).count(),
@@ -1127,7 +1127,7 @@ await suite("Drive browser", async () => {
           const table = page.getByRole("table");
           const feedback = table.getByRole("status").filter({ hasText: message });
           await feedback.waitFor();
-          assert.deepEqual(await table.getByRole("columnheader").allTextContents(), [
+          assert.deepEqual(await table.getByRole("columnheader").allInnerTexts(), [
             ...(path === "/en/drive/project/website" ? [""] : []),
             "Name",
             "Modified",
@@ -1309,7 +1309,7 @@ await suite("Drive browser", async () => {
     assert.equal(await pagination.locator("[aria-live]").innerText(), "1");
     const table = page.getByRole("table", { name: "Drive spaces", exact: true });
     await table.waitFor();
-    assert.deepEqual(await table.getByRole("columnheader").allTextContents(), [
+    assert.deepEqual(await table.getByRole("columnheader").allInnerTexts(), [
       "Name",
       "Modified",
       "Size",
@@ -1414,7 +1414,7 @@ await suite("Drive browser", async () => {
           await page
             .getByRole("table", { name: "Trash", exact: true })
             .getByRole("columnheader")
-            .allTextContents(),
+            .allInnerTexts(),
           ["Name", "Original location", "Deleted", "Expires", "Actions"],
         );
         await row(page, "Annual report.txt").waitFor();
