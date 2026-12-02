@@ -182,10 +182,7 @@ function EmployeeEditor({
                   );
                 }}
               >
-                <div className="grid gap-1">
-                  <h2 className="text-base font-semibold">{labels.details}</h2>
-                  <p className="text-sm text-muted-foreground">{labels.editDescription}</p>
-                </div>
+                <h2 className="text-base font-semibold">{labels.details}</h2>
                 <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                   <div className="grid gap-2">
                     <label htmlFor={`${id}-name`}>

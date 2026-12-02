@@ -240,6 +240,20 @@ await test("employee pages show content only to administrators", async (t) => {
       assert.ok(publication.y + publication.height < profile.y);
       assert.ok(Math.abs(publication.x + publication.width - (profile.x + profile.width)) < 1);
 
+      const roleField = await editor.getByLabel("Role", { exact: true }).boundingBox();
+      const functionField = await editor.getByLabel("Function", { exact: true }).boundingBox();
+      assert.ok(roleField && functionField);
+      if (width === 1440) {
+        assert.equal(functionField.y, roleField.y);
+        assert.ok(functionField.x > roleField.x + roleField.width);
+      } else {
+        assert.equal(functionField.x, roleField.x);
+        assert.ok(functionField.y > roleField.y + roleField.height);
+      }
+      assert.equal(
+        await editor.getByText(/changing their email requires verification/i).count(),
+        0,
+      );
       assert.equal(await editor.getByRole("checkbox").count(), 0);
       assert(await editor.evaluate((node) => node.scrollWidth <= node.clientWidth));
       if (process.env.TEST_CAPTURE_DIR) {
