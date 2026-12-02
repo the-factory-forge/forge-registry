@@ -107,8 +107,8 @@ export function EmployeeProfileSummary({
             </a>
           </IconTooltip>
         )}
-        <dl className="grid gap-0.5 text-sm">
-          <dt className="text-muted-foreground">{labels.role}</dt>
+        <dl className="text-sm">
+          <dt className="sr-only">{labels.role}</dt>
           <dd className="font-medium">
             {isEmployeeAdmin(employee.role) ? labels.roleAdmin : labels.roleUser}
           </dd>
