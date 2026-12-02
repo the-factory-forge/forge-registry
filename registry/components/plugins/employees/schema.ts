@@ -47,6 +47,8 @@ export interface Employee {
   email: string;
   role?: string | null;
   image?: string | null;
+  /** Optional professional profile supplied by the host. */
+  linkedinUrl?: string | null;
   emailVerified: boolean;
   banned?: boolean | null;
   mustChangePassword?: boolean | null;

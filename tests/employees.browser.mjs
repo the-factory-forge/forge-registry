@@ -45,11 +45,11 @@ await test("website visibility saves immediately, preserves account drafts and r
   await page.goto(`${process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100"}/en/employees`);
   await page.locator('[data-preview-ready="true"]').waitFor();
   const row = page.getByRole("row", { includeHidden: true }).filter({ hasText: "Alex Morgan" });
-  const edit = page.getByRole("dialog", { name: "Edit employee", exact: true });
+  const edit = page.getByRole("region", { name: "Edit employee", exact: true });
   const toggle = edit.getByRole("button", { name: "Website", exact: true });
 
   await page.getByLabel("Simulate action failures", { exact: true }).check();
-  await row.getByRole("button", { name: "Edit Alex Morgan", exact: true }).click();
+  await row.getByRole("link", { name: "Edit Alex Morgan", exact: true }).click();
   await edit.getByRole("textbox", { name: "Name", exact: true }).fill("Unsaved name");
   await toggle.press("Space");
   await edit.getByRole("button", { name: "Website", pressed: false }).waitFor();
@@ -63,11 +63,11 @@ await test("website visibility saves immediately, preserves account drafts and r
     await edit.getByRole("textbox", { name: "Name", exact: true }).inputValue(),
     "Unsaved name",
   );
+  await edit.getByRole("link", { name: "Employees", exact: true }).click();
   await row.getByText("Visible", { exact: true }).waitFor();
-  await edit.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await page.getByLabel("Simulate action failures", { exact: true }).uncheck();
-  await row.getByRole("button", { name: "Edit Alex Morgan", exact: true }).click();
+  await row.getByRole("link", { name: "Edit Alex Morgan", exact: true }).click();
   await edit.getByRole("textbox", { name: "Name", exact: true }).fill("Unsaved name");
   await toggle.click();
   await actionToast(page, "Website visibility updated.");
@@ -75,10 +75,10 @@ await test("website visibility saves immediately, preserves account drafts and r
     await edit.getByRole("textbox", { name: "Name", exact: true }).inputValue(),
     "Unsaved name",
   );
+  await edit.getByRole("link", { name: "Employees", exact: true }).click();
   await row.getByText("Hidden", { exact: true }).waitFor();
-  await edit.getByRole("button", { name: "Cancel", exact: true }).click();
 
-  await row.getByRole("button", { name: "Edit Alex Morgan", exact: true }).click();
+  await row.getByRole("link", { name: "Edit Alex Morgan", exact: true }).click();
   assert.equal(
     await edit.getByRole("textbox", { name: "Name", exact: true }).inputValue(),
     "Alex Morgan",
@@ -86,7 +86,113 @@ await test("website visibility saves immediately, preserves account drafts and r
   assert.equal(await toggle.getAttribute("aria-pressed"), "false");
   await toggle.press("Enter");
   await actionToast(page, "Website visibility updated.");
+  await edit.getByRole("link", { name: "Employees", exact: true }).click();
   await row.getByText("Visible", { exact: true }).waitFor();
+});
+
+await test("employee edit URLs support direct entry, reload and directory history", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: "en" });
+  page.setDefaultTimeout(10000);
+  const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
+  const editor = page.getByRole("region", { name: "Edit employee" });
+  await page.goto(base + "/employees/admin");
+  await page.waitForURL("**/en/employees/admin");
+  assert.equal(
+    await editor.getByRole("textbox", { name: "Name", exact: true }).inputValue(),
+    "Alex Morgan",
+  );
+  assert.equal(await editor.getByLabel("Role", { exact: true }).isDisabled(), true);
+  await page.reload();
+  await editor.getByRole("heading", { name: "Alex Morgan", level: 1 }).waitFor();
+  await page.getByLabel("Preview as").selectOption("user");
+  await editor.waitFor({ state: "hidden" });
+
+  await page.goto(base + "/en/employees?employeesSearch=Sam");
+  const link = page.getByRole("link", { name: "Edit Sam Rivera" });
+  await link.click();
+  await page.waitForURL("**/employees/user?employeesSearch=Sam");
+  await page.goBack();
+  await link.waitFor();
+  await page.goForward();
+  const name = editor.getByRole("textbox", { name: "Name", exact: true });
+  await name.fill("Updated Sam");
+  await page.getByLabel("Simulate action failures").check();
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await editor.getByRole("alert").waitFor();
+  assert.equal(await name.inputValue(), "Updated Sam");
+  await page.getByLabel("Simulate action failures").uncheck();
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await page.waitForURL("**/en/employees?employeesSearch=Sam");
+  await page.getByRole("link", { name: "Edit Updated Sam" }).waitFor();
+
+  await page.goto(base + "/en/employees/missing");
+  await page.getByText("Employee not found.", { exact: true }).waitFor();
+  assert.equal(await editor.getByRole("button", { name: "Save changes" }).count(), 0);
+  await editor.getByRole("link", { name: "Employees", exact: true }).click();
+  await page.getByRole("table").waitFor();
+});
+
+await test("employee profiles keep account edits across About and an empty, addressable Time tab", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ permissions: ["clipboard-read", "clipboard-write"] });
+  page.setDefaultTimeout(10000);
+  const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
+  await page.goto(base + "/en/employees/admin?employeesSearch=Alex");
+  const editor = page.getByRole("region", { name: "Edit employee" });
+  const header = editor.locator("header");
+  await header.getByRole("heading", { level: 1, name: "Alex Morgan" }).waitFor();
+  assert.equal(await header.getByText("Admin", { exact: true }).count(), 1);
+  assert.equal(await header.getByText(/email verified/i).count(), 0);
+  const linkedin = header.getByRole("link", { name: /LinkedIn profile/ });
+  assert.equal(
+    await linkedin.getAttribute("href"),
+    "https://www.linkedin.com/in/forge-demo-alex-morgan/",
+  );
+  assert.equal(await linkedin.getAttribute("target"), "_blank");
+  const email = header.getByRole("link", { name: "alex@example.test", exact: true });
+  assert.equal(await email.getAttribute("href"), "mailto:alex@example.test");
+  const copy = header.getByRole("button", { name: "Copy email address" });
+  const copyOpacity = () => copy.evaluate((button) => getComputedStyle(button).opacity);
+  assert.equal(await copyOpacity(), "0");
+  await email.hover();
+  assert.equal(await copyOpacity(), "1");
+  await header.getByRole("heading", { level: 1 }).hover();
+  assert.equal(await copyOpacity(), "0");
+  await header.getByRole("button", { name: "Upload photo" }).press("Tab");
+  assert.equal(await email.evaluate((link) => link.matches(":focus-visible")), true);
+  assert.equal(await copyOpacity(), "1");
+  await page.keyboard.press("Tab");
+  assert.equal(await copy.evaluate((button) => button.matches(":focus-visible")), true);
+  assert.equal(await copyOpacity(), "1");
+  await page.keyboard.press("Enter");
+  await actionToast(page, "Email address copied");
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "alex@example.test");
+  const about = editor.getByRole("tab", { name: "About" });
+  const time = editor.getByRole("tab", { name: "Time" });
+  const name = editor.getByRole("textbox", { name: "Name", exact: true });
+  await name.fill("Unsaved profile edit");
+  await about.focus();
+  await about.press("ArrowRight");
+  await time.press("Enter");
+  await page.waitForURL("**/employees/admin?employeesSearch=Alex&tab=time");
+  const panel = editor.getByRole("tabpanel", { name: "Time" });
+  await panel.waitFor();
+  assert.equal(await panel.innerHTML(), "");
+  assert.equal(await name.isVisible(), false);
+  await page.goBack();
+  assert.equal(await name.inputValue(), "Unsaved profile edit");
+  await page.goForward();
+  await page.reload();
+  await panel.waitFor();
+  assert.equal(await time.getAttribute("aria-selected"), "true");
+  await editor.getByRole("link", { name: "Employees", exact: true }).click();
+  await page.waitForURL("**/en/employees?employeesSearch=Alex");
+  await page.goto(base + "/en/employees/user?tab=unknown");
+  await editor.getByRole("tabpanel", { name: "About" }).waitFor();
+  assert.equal(await header.getByRole("link", { name: /LinkedIn/ }).count(), 0);
 });
 
 await test("employee pages show content only to administrators", async (t) => {
@@ -105,7 +211,7 @@ await test("employee pages show content only to administrators", async (t) => {
   ]) {
     const row = page.getByRole("row").filter({ hasText: name });
     await row.getByText(status, { exact: true }).waitFor();
-    const editor = page.getByRole("dialog", { name: "Edit employee", exact: true });
+    const editor = page.getByRole("region", { name: "Edit employee", exact: true });
     for (const [width, theme] of [
       [1440, "light"],
       [390, "dark"],
@@ -121,8 +227,19 @@ await test("employee pages show content only to administrators", async (t) => {
       if ((await toggle.getAttribute("aria-pressed")) !== String(theme === "dark")) {
         await toggle.click();
       }
-      await row.getByRole("button", { name: `Edit ${name}`, exact: true }).click();
+      await row.getByRole("link", { name: `Edit ${name}`, exact: true }).click();
       await editor.getByText(status, { exact: true }).waitFor();
+      const [back, publication, profile] = await Promise.all([
+        editor.getByRole("link", { name: "Employees", exact: true }).boundingBox(),
+        editor.getByRole("button", { name: "Website", exact: true }).boundingBox(),
+        editor.locator("header").boundingBox(),
+      ]);
+      assert.ok(back && publication && profile);
+      assert.ok(publication.x >= back.x + back.width && publication.y >= back.y);
+      assert.ok(publication.y + publication.height <= back.y + back.height);
+      assert.ok(publication.y + publication.height < profile.y);
+      assert.ok(Math.abs(publication.x + publication.width - (profile.x + profile.width)) < 1);
+
       assert.equal(await editor.getByRole("checkbox").count(), 0);
       assert(await editor.evaluate((node) => node.scrollWidth <= node.clientWidth));
       if (process.env.TEST_CAPTURE_DIR) {
@@ -130,7 +247,7 @@ await test("employee pages show content only to administrators", async (t) => {
           path: `${process.env.TEST_CAPTURE_DIR}/${name.split(" ")[0]}-${width}.png`,
         });
       }
-      await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+      await editor.getByRole("link", { name: "Employees", exact: true }).click();
     }
     await page.setViewportSize({ width: 1440, height: 900 });
   }
@@ -173,8 +290,8 @@ await test("employee pages show content only to administrators", async (t) => {
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByText("taylor@example.test", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "Edit Taylor Jordan", exact: true }).click();
-  const edit = page.getByRole("dialog", { name: "Edit employee", exact: true });
+  await page.getByRole("link", { name: "Edit Taylor Jordan", exact: true }).click();
+  const edit = page.getByRole("region", { name: "Edit employee", exact: true });
   await edit.getByText("Hidden", { exact: true }).waitFor();
   await edit.getByRole("textbox", { name: "Name", exact: true }).fill("Taylor Lee");
   await edit.getByRole("button", { name: "Save changes", exact: true }).click();
@@ -228,7 +345,7 @@ await test("employee row actions stay aligned when verification or self-deletion
   await page.locator('[data-preview-ready="true"]').waitFor();
   const self = page.getByRole("row").filter({ hasText: "Alex Morgan" });
   const other = page.getByRole("row").filter({ hasText: "Sam Rivera" });
-  const actions = (row) => row.locator("td:last-child button");
+  const actions = (row) => row.locator("td:last-child :is(button, a)");
   const selfDelete = self.getByRole("button", { name: "Delete Alex Morgan", exact: true });
   const selfSend = self.getByRole("button", {
     name: "Send verification email to Alex Morgan",
@@ -274,10 +391,10 @@ await test("employee row actions stay aligned when verification or self-deletion
         await selfDelete.evaluate((button) => getComputedStyle(button).cursor),
         "not-allowed",
       );
-      await self.getByRole("button", { name: "Edit Alex Morgan", exact: true }).hover();
+      await self.getByRole("link", { name: "Edit Alex Morgan", exact: true }).hover();
       const tooltip = page.getByRole("tooltip", { name: "Edit Alex Morgan", exact: true });
       await tooltip.waitFor();
-      await self.getByRole("button", { name: "Edit Alex Morgan", exact: true }).press("Escape");
+      await self.getByRole("link", { name: "Edit Alex Morgan", exact: true }).press("Escape");
       await tooltip.waitFor({ state: "hidden" });
       await self.locator("td:last-child").scrollIntoViewIfNeeded();
       if (process.env.TEST_CAPTURE_DIR) {

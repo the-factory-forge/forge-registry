@@ -78,12 +78,24 @@ void test("employee deletion reviews linked groups and retains failure feedback 
 
 void test("optional employee photos crop to WebP and preserve the editor on invalid input", async (t) => {
   const page = await preview(t, "/en/employees");
-  await page.getByRole("button", { name: "Edit Sam Rivera", exact: true }).click();
-  const editor = page.getByRole("dialog", { name: "Edit employee", exact: true });
+  await page.getByRole("link", { name: "Edit Sam Rivera", exact: true }).click();
+  const editor = page.getByRole("region", { name: "Edit employee", exact: true });
   await editor.getByRole("textbox", { name: "Name", exact: true }).fill("Unsaved employee name");
-  const field = editor.getByLabel("Employee photo", { exact: true });
-  const choosePhoto = editor.getByRole("button", { name: "Photo", exact: true });
-  await choosePhoto.focus();
+  const header = editor.locator("header");
+  const field = header.getByLabel("Employee photo", { exact: true });
+  const choosePhoto = header.getByRole("button", { name: "Upload photo", exact: true });
+  const badge = choosePhoto.locator("span");
+  const opacity = () => badge.evaluate((element) => getComputedStyle(element).opacity);
+  assert.equal(await editor.locator('form input[type="file"]').count(), 0);
+  assert.equal(await opacity(), "0");
+  await choosePhoto.hover({ position: { x: 10, y: 10 } });
+  assert.equal(await opacity(), "1");
+  await header.getByRole("heading").hover();
+  assert.equal(await opacity(), "0");
+  await header.getByRole("link", { name: "sam@example.test", exact: true }).focus();
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await choosePhoto.evaluate((button) => button.matches(":focus-visible")), true);
+  assert.equal(await opacity(), "1");
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser"),
     choosePhoto.press("Enter"),
@@ -128,7 +140,7 @@ void test("optional employee photos crop to WebP and preserve the editor on inva
     await page.evaluate(() => window.employeeUploadedFilename),
     "portrait-employee.webp",
   );
-  const image = editor.getByRole("img", { name: "Employee photo", exact: true });
+  const image = header.locator("img");
   await image.waitFor();
   assert.equal(
     await editor.getByRole("button", { name: "Change photo", exact: true }).isEnabled(),
@@ -140,4 +152,26 @@ void test("optional employee photos crop to WebP and preserve the editor on inva
     await editor.getByRole("textbox", { name: "Name", exact: true }).inputValue(),
     "Unsaved employee name",
   );
+});
+
+void test("touch users can access profile actions on the Time tab", async (t) => {
+  const page = await preview(t, "/en/employees/user?tab=time", {
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const editor = page.getByRole("region", { name: "Edit employee" });
+  const header = editor.locator("header");
+  const button = header.getByRole("button", { name: "Upload photo" });
+  const copy = header.getByRole("button", { name: "Copy email address" });
+  assert.equal(await copy.evaluate((element) => getComputedStyle(element).opacity), "1");
+  assert.equal(
+    await editor.getByRole("tab", { name: "Time" }).getAttribute("aria-selected"),
+    "true",
+  );
+  assert.equal(
+    await button.locator("span").evaluate((element) => getComputedStyle(element).opacity),
+    "1",
+  );
+  await Promise.all([page.waitForEvent("filechooser"), button.tap()]);
 });

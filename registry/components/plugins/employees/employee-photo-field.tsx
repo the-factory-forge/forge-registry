@@ -1,7 +1,7 @@
 "use client";
 
 import { UserRoundIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { Image } from "@/components/image";
 import { ImageCropDialog, type ImageCropLabels, type ImageCropSize } from "@/components/image-crop";
@@ -19,6 +19,7 @@ export const employeePhotoLabels = {
 };
 export interface EmployeePhotoFieldProps {
   src?: string | null;
+  avatar?: ReactNode;
   onUpload: (file: File) => Promise<void>;
   dimensions?: ImageCropSize;
   labels?: Partial<typeof employeePhotoLabels>;
@@ -29,6 +30,7 @@ export interface EmployeePhotoFieldProps {
 /** Optional employee media; the host owns storage, validation and persistence. */
 export function EmployeePhotoField({
   src,
+  avatar,
   onUpload,
   dimensions = { width: 512, height: 512 },
   labels: overrides,
@@ -36,36 +38,43 @@ export function EmployeePhotoField({
   disabled,
   className,
 }: EmployeePhotoFieldProps) {
-  const labels = { ...employeePhotoLabels, ...overrides };
+  const labels = {
+    ...employeePhotoLabels,
+    choose: avatar ? "Upload photo" : employeePhotoLabels.choose,
+    ...overrides,
+  };
   const id = `factory-employee-photo-${useId()}`;
   const [file, setFile] = useState<File | null>(null);
   return (
-    <div className={cn("grid gap-3", className)}>
-      <label htmlFor={id} className="text-sm font-medium">
+    <div className={cn(avatar ? "shrink-0" : "grid gap-3", className)}>
+      <label htmlFor={id} className={avatar ? "sr-only" : "text-sm font-medium"}>
         {labels.label}
       </label>
       <PhotoPicker
+        layout={avatar ? "avatar" : "beside"}
         inputId={id}
         buttonLabel={src ? labels.change : labels.choose}
         disabled={disabled || !!file}
         onSelect={setFile}
         preview={
-          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-            {src ? (
-              <Image
-                src={src}
-                alt={labels.label}
-                width={80}
-                height={80}
-                className="size-full object-cover"
-              />
-            ) : (
-              <>
-                <UserRoundIcon aria-hidden="true" className="size-8 text-muted-foreground" />
-                <span className="sr-only">{labels.missing}</span>
-              </>
-            )}
-          </div>
+          avatar ?? (
+            <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
+              {src ? (
+                <Image
+                  src={src}
+                  alt={labels.label}
+                  width={80}
+                  height={80}
+                  className="size-full object-cover"
+                />
+              ) : (
+                <>
+                  <UserRoundIcon aria-hidden="true" className="size-8 text-muted-foreground" />
+                  <span className="sr-only">{labels.missing}</span>
+                </>
+              )}
+            </div>
+          )
         }
       />
       {file && (

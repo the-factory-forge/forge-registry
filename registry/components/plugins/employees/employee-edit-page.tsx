@@ -1,0 +1,252 @@
+"use client";
+
+import { Tabs } from "@base-ui/react/tabs";
+import { useId, type ComponentType } from "react";
+
+import { ActionToastProvider, useActionToast } from "@/components/action-toast";
+import { BackLink } from "@/components/back-link";
+import { buttonStyles, Button } from "@/components/buttons";
+import type { LinkProps } from "@/components/link";
+import { useLoadingActivity } from "@/components/loading-indicator";
+import { NativeSelect } from "@/components/native-select";
+import type { EmployeePhotoFieldProps } from "@/components/plugins/employees/employee-photo-field";
+import { EmployeeProfileSummary } from "@/components/plugins/employees/employee-profile-summary";
+import { EmployeeWebsiteStatus } from "@/components/plugins/employees/employee-website-status";
+import { employeeLabels, type EmployeeLabels } from "@/components/plugins/employees/labels";
+import {
+  isEmployeeAdmin,
+  updateEmployeeSchema,
+  type Employee,
+  type UpdateEmployee,
+} from "@/components/plugins/employees/schema";
+import { inputClass } from "@/components/plugins/employees/styles";
+import { cn } from "@/components/utils/cn";
+import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
+import { useMutationAction, useOptimisticAction } from "@/components/utils/use-optimistic-action";
+
+export interface EmployeeEditPageProps {
+  employee?: Employee | null;
+  currentUserId: string;
+  currentUserRole: string | null | undefined;
+  backHref: string;
+  activeTab?: "about" | "time";
+  onTabChange?: (tab: "about" | "time") => void;
+  linkComponent?: ComponentType<LinkProps>;
+  loading?: boolean;
+  error?: boolean;
+  onUpdate: (values: UpdateEmployee) => Promise<void>;
+  onSaved?: () => void;
+  onSetWebsitePublished?: (id: string, published: boolean) => Promise<void>;
+  onUploadPhoto?: (id: string, file: File) => Promise<void>;
+  photoOptions?: Pick<EmployeePhotoFieldProps, "dimensions" | "labels" | "cropLabels">;
+  labels?: Partial<EmployeeLabels>;
+  className?: string;
+}
+
+function EmployeeEditor({
+  employee,
+  currentUserId,
+  onUpdate,
+  onSaved,
+  onSetWebsitePublished,
+  onUploadPhoto,
+  photoOptions,
+  labels: overrides,
+  backHref,
+  activeTab,
+  onTabChange,
+  linkComponent,
+  loading = false,
+  error,
+  className,
+}: EmployeeEditPageProps) {
+  const labels = { ...employeeLabels, ...overrides };
+  const id = `factory-employee-edit-${useId()}`;
+  const isSelf = employee?.id === currentUserId;
+  const save = useMutationAction();
+  const website = useOptimisticAction(employee);
+  const pending = save.pending || website.pending;
+  const notify = useActionToast();
+  useLoadingActivity(loading);
+  return (
+    <section
+      aria-label={labels.editTitle}
+      className={cn("mx-auto grid w-full max-w-7xl min-w-0 gap-6", className)}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <BackLink linkComponent={linkComponent} href={backHref}>
+          {labels.title}
+        </BackLink>
+        {!loading && !error && employee && website.value?.websitePublished !== undefined && (
+          <div className="ms-auto grid min-w-0 justify-items-end gap-1 text-end">
+            <EmployeeWebsiteStatus
+              published={website.value.websitePublished}
+              labels={labels}
+              toggleLabel={labels.website}
+              disabled={pending}
+              onPressedChange={
+                onSetWebsitePublished &&
+                ((next) => {
+                  void website
+                    .run(
+                      () => ({ ...employee, websitePublished: next }),
+                      () => onSetWebsitePublished(employee.id, next),
+                      () => notify(labels.websiteUpdated),
+                    )
+                    .catch(() => {
+                      /* The mutation exposes the error below. */
+                    });
+                })
+              }
+            />
+            {website.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {labels.websiteError}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      {loading ? (
+        <output>{labels.loading}</output>
+      ) : error ? (
+        <p role="alert">{labels.error}</p>
+      ) : !employee ? (
+        <output>{labels.notFound}</output>
+      ) : (
+        <>
+          <EmployeeProfileSummary
+            employee={employee}
+            labels={labels}
+            photo={
+              onUploadPhoto && {
+                ...photoOptions,
+                disabled: pending,
+                onUpload: (file) => onUploadPhoto(employee.id, file),
+              }
+            }
+          />
+          <Tabs.Root
+            defaultValue="about"
+            value={activeTab}
+            onValueChange={(value) => {
+              if (value === "about" || value === "time") onTabChange?.(value);
+            }}
+            className="grid min-w-0 gap-5"
+          >
+            <Tabs.List aria-label={labels.sections} className="flex gap-1 border-b border-border">
+              {(["about", "time"] as const).map((tab) => (
+                <Tabs.Tab
+                  key={tab}
+                  value={tab}
+                  className={cn(
+                    buttonStyles("plain"),
+                    "-mb-px min-h-11 border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-active:border-primary data-active:text-primary",
+                  )}
+                >
+                  {labels[tab]}
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+            <Tabs.Panel value="about" keepMounted className="min-w-0 data-hidden:hidden">
+              <form
+                className="grid min-w-0 gap-5 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
+                onKeyDownCapture={submitFormOnShortcut}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (pending) return;
+                  const data = new FormData(event.currentTarget);
+                  void save.run(
+                    () =>
+                      onUpdate(
+                        updateEmployeeSchema.parse({
+                          ...Object.fromEntries(data),
+                          id: employee.id,
+                          role: isSelf ? "admin" : data.get("role"),
+                        }),
+                      ),
+                    () => {
+                      notify(labels.updated);
+                      onSaved?.();
+                    },
+                  );
+                }}
+              >
+                <div className="grid gap-1">
+                  <h2 className="text-base font-semibold">{labels.details}</h2>
+                  <p className="text-sm text-muted-foreground">{labels.editDescription}</p>
+                </div>
+                <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                  <div className="grid gap-2">
+                    <label htmlFor={`${id}-name`}>
+                      {labels.name} <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      className={inputClass}
+                      id={`${id}-name`}
+                      name="name"
+                      defaultValue={employee.name}
+                      maxLength={200}
+                      required
+                      readOnly={pending}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <label htmlFor={`${id}-email`}>
+                      {labels.email} <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      className={inputClass}
+                      id={`${id}-email`}
+                      name="email"
+                      type="email"
+                      defaultValue={employee.email}
+                      required
+                      readOnly={pending}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <label htmlFor={`${id}-role`}>{labels.role}</label>
+                    <NativeSelect
+                      id={`${id}-role`}
+                      name="role"
+                      defaultValue={isEmployeeAdmin(employee.role) ? "admin" : "user"}
+                      disabled={pending || isSelf}
+                      className={inputClass}
+                    >
+                      <option value="user">{labels.roleUser}</option>
+                      <option value="admin">{labels.roleAdmin}</option>
+                    </NativeSelect>
+                  </div>
+                </div>
+                {save.error && (
+                  <p role="alert" className="text-destructive">
+                    {labels.editError}
+                  </p>
+                )}
+                <div className="flex justify-end">
+                  <Button variant="primary" type="submit" disabled={pending}>
+                    {save.pending ? labels.saving : labels.saveChanges}
+                  </Button>
+                </div>
+              </form>
+            </Tabs.Panel>
+            <Tabs.Panel
+              value="time"
+              className="min-h-12 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+            />
+          </Tabs.Root>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function EmployeeEditPage(props: EmployeeEditPageProps) {
+  if (!isEmployeeAdmin(props.currentUserRole)) return null;
+  return (
+    <ActionToastProvider>
+      <EmployeeEditor key={JSON.stringify([props.currentUserId, props.employee?.id])} {...props} />
+    </ActionToastProvider>
+  );
+}

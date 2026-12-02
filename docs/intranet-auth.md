@@ -261,14 +261,32 @@ with the plugin. Hosts retain the existing total, offset and translated labels.
 `EmployeesPage` receives the current page of employees, total, offset,
 `onOffsetChange`, `currentUserId`, `currentUserRole`, `onCreate`, and async action callbacks.
 The default page size is exported as `EMPLOYEE_PAGE_SIZE`.
+Edit links default to `/employees/:id`. Supply `getEmployeeHref(employee)` for
+localized or nested routes and `linkComponent` for client-side navigation.
+
+Mount `EmployeeEditPage` on that route. After guarding the route, load the employee
+by ID with `createEmployeeService(...).get({ id })`, then add any host-owned profile
+data. Pass `employee`, `currentUserId`, `currentUserRole`, `backHref` and `onUpdate`.
+Use `onSaved` to return to the directory after saving. The page accepts `loading`
+and `error` states and shows a missing-record message for an absent employee.
+The profile header shows the employee's name, photo or initials, email and current
+role. The email opens the default mail app. Its copy button appears on hover or
+keyboard focus and stays visible on touchscreens. Supply an optional
+`employee.linkedinUrl` for a LinkedIn profile link. The About tab keeps the
+existing account form and its unsaved values while
+switching tabs. Time has an empty panel. Hosts can bind `activeTab` and
+`onTabChange` to their URL. The showroom uses `?tab=time` and defaults to About.
+When adopting this change, move account and photo editing callbacks from the
+directory to the edit page. Supply the optional visibility callback to both.
+
 Supply `Employee.websitePublished` from the host's public-profile data: `true`
 shows a green **Visible** badge and `false` a gray **Hidden**
-badge in the Website column and at the top right of the edit dialog. Omitted
-values show **Not provided** in the table and no dialog badge; account access or
+badge in the Website column and at the top right of the edit page. Omitted
+values show **Not provided** in the table and no editor badge; account access or
 email verification never implies publication. Override `website`, `websiteVisible`,
 `websiteHidden` and `websiteUnknown` through `labels` for translations.
 Supplying the optional `onSetWebsitePublished(id, published)` callback
-turns the badge in each employee row and its edit dialog into a [status toggle](./status-toggle.md).
+turns the badge in each employee row and its edit page into a [status toggle](./status-toggle.md).
 Activating it saves visibility independently of **Save changes**, preserving
 unsaved account fields. The directory previews the new status while pending,
 disables duplicate actions and restores the previous status with an error if saving
@@ -288,11 +306,11 @@ list and prevents duplicate creation. `onUpdate` and `onDelete` resolve after pe
 host cache refresh. `onSendVerification` returns a `sent`, `verified`, or
 `unavailable` status. Errors stay visible and allow a retry.
 
-Both employee components require `currentUserRole` from the authenticated session and render
+The directory, editor and invitation components require `currentUserRole` from the authenticated session and render
 nothing unless it contains Better Auth's exact `admin` role (including `user,admin`).
-Missing roles and ordinary employees cannot see the dashboard or creation dialog.
+Missing roles and ordinary employees cannot see the dashboard, editor or creation dialog.
 This display check supplements server authorization; it does not protect data by itself.
-Protect `/{locale}/intranet/employees` with an admin guard before
+Protect the directory and its `:id` route with an admin guard before
 loading employee data, and hide their navigation links from non-admins. Keep all employee
 queries and mutations behind fresh-session admin middleware and `createEmployeeService`.
 

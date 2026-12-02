@@ -13,8 +13,10 @@ It crops and exports WebP before invoking `onUpload(file)`; rejection keeps the
 crop open for retry/cancel. Its square 512×512 default suits an account avatar.
 Supply `dimensions`, `labels` and `cropLabels` for another use.
 
-On `EmployeesPage` or `EmployeeActions`, supply `onUploadPhoto(id, file)` and
-optional `photoOptions` to enable it in the edit dialog. The callback must validate
+On `EmployeeEditPage`, supply `onUploadPhoto(id, file)` and
+optional `photoOptions` to enable uploads from the profile avatar. Its upload
+icon appears on hover or keyboard focus and stays visible on touchscreens.
+The callback must validate
 bytes and fresh authorization, persist the photo, and refresh `employee.image`.
 Photo changes are immediate and separate from account form submission.
 

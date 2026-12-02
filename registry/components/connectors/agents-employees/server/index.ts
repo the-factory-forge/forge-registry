@@ -19,7 +19,7 @@ import type { createEmployeeService } from "@/components/plugins/employees/serve
 
 export interface EmployeesAgentOptions<Context> extends AgentConnectorOptions<
   Context,
-  ReturnType<typeof createEmployeeService>
+  Omit<ReturnType<typeof createEmployeeService>, "get">
 > {
   /** Fresh authorized lookup; return only directory/profile fields. */
   get(context: Context, id: string): Promise<Employee>;

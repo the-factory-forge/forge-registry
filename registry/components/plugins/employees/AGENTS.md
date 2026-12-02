@@ -9,6 +9,8 @@ for the affected flow.
 ## Logic and ownership
 
 - `index.tsx` composes the paginated directory, invitation dialog and row actions.
+  Edit links open `employee-edit-page.tsx` at the host’s `/employees/:id` route.
+  Load its record by ID after authorization, independently of the directory page.
   `schema.ts` shares validation, role checks and account types with the server.
 - `server/employees.server.ts` creates a request-scoped `createEmployeeService`
   around the host's auth API and fresh actor. When Customers is installed, the

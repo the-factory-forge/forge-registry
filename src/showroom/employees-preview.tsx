@@ -1,4 +1,5 @@
 "use client";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   useId,
   useState,
@@ -11,7 +12,7 @@ import {
 import { createEmployeesAgentOperation } from "@/components/connectors/agents-employees/server";
 import { NativeSelect } from "@/components/native-select";
 import { AgentsError } from "@/components/plugins/agents/types";
-import { EmployeesPage, type Employee } from "@/components/plugins/employees";
+import { EmployeeEditPage, EmployeesPage, type Employee } from "@/components/plugins/employees";
 import {
   EMPLOYEE_SORT_FIELDS,
   employeeStatuses,
@@ -25,18 +26,36 @@ import { matchesTableSearch } from "@/components/table-search";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import {
+  ShowroomLink,
   useShowroomTableSort,
   useShowroomTablePage,
   useShowroomTableStatus,
 } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 
-export function EmployeesPreview() {
+export function EmployeesPreview({
+  locale,
+  employeeId,
+  activeTab,
+}: {
+  locale: string;
+  employeeId?: string;
+  activeTab: "about" | "time";
+}) {
+  const navigate = useNavigate();
+  const query = useLocation({ select: (location) => location.searchStr });
+  const directoryPath = `/${locale}/employees`;
+  const directorySearch = new URLSearchParams(query);
+  directorySearch.delete("tab");
+  const directoryQuery = directorySearch.size ? `?${directorySearch}` : "";
+  const backHref = directoryPath + directoryQuery;
+
   const selectId = `factory-showroom-employees-${useId()}`;
   const [employees, updateEmployees] = useState<Employee[]>([
     {
       id: "admin",
       name: "Alex Morgan",
+      linkedinUrl: "https://www.linkedin.com/in/forge-demo-alex-morgan/",
       email: "alex@example.test",
       role: "admin",
       emailVerified: true,
@@ -77,7 +96,10 @@ export function EmployeesPreview() {
     await new Promise((resolve) => setTimeout(resolve, 400));
     if (fail) throw new Error("Preview failure");
   }
-  const onUploadPhoto: ComponentProps<typeof EmployeesPage>["onUploadPhoto"] = async (id, file) => {
+  const onUploadPhoto: ComponentProps<typeof EmployeeEditPage>["onUploadPhoto"] = async (
+    id,
+    file,
+  ) => {
     await beforeAction();
     const image = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
@@ -156,7 +178,7 @@ export function EmployeesPreview() {
     ]);
     return { invitationSent: !failDelivery };
   };
-  const onUpdate: ComponentProps<typeof EmployeesPage>["onUpdate"] = async (values) => {
+  const onUpdate: ComponentProps<typeof EmployeeEditPage>["onUpdate"] = async (values) => {
     await beforeAction();
     setEmployees((current) =>
       current.map((employee) =>
@@ -268,69 +290,101 @@ export function EmployeesPreview() {
             <label className="flex gap-2 text-sm">
               <input
                 type="checkbox"
-                checked={related}
-                onChange={(event) => setRelated(event.target.checked)}
-              />
-              Review related plugin data
-            </label>
-            <label className="flex gap-2 text-sm">
-              <input
-                type="checkbox"
                 checked={fail}
                 onChange={(event) => setFail(event.target.checked)}
               />
               Simulate action failures
             </label>
-            <label className="flex gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={failDeletion}
-                onChange={(event) => setFailDeletion(event.target.checked)}
-              />
-              Fail deletion confirmation
-            </label>
-            <label className="flex gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={failDelivery}
-                onChange={(event) => setFailDelivery(event.target.checked)}
-              />
-              Simulate invitation delivery failure
-            </label>
+            {!employeeId && (
+              <>
+                <label className="flex gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={related}
+                    onChange={(event) => setRelated(event.target.checked)}
+                  />
+                  Review related plugin data
+                </label>
+                <label className="flex gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={failDeletion}
+                    onChange={(event) => setFailDeletion(event.target.checked)}
+                  />
+                  Fail deletion confirmation
+                </label>
+                <label className="flex gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={failDelivery}
+                    onChange={(event) => setFailDelivery(event.target.checked)}
+                  />
+                  Simulate invitation delivery failure
+                </label>
+              </>
+            )}
           </>
         }
       >
         {role !== "admin" && (
           <output>The employees dashboard is available to administrators only.</output>
         )}
-        <EmployeesPage
-          {...order}
-          {...statusFilter}
-          onUploadPhoto={onUploadPhoto}
-          deletion={deletion}
-          employees={
-            state === "empty"
-              ? []
-              : sortEmployees(filteredEmployees, order.sort).slice(
-                  offset,
-                  offset + EMPLOYEE_PAGE_SIZE,
-                )
-          }
-          loading={state === "loading"}
-          error={state === "error"}
-          total={state === "empty" ? 0 : filteredEmployees.length}
-          search={search}
-          onSearchChange={setSearch}
-          offset={offset}
-          onOffsetChange={(next) => setPage(Math.floor(next / EMPLOYEE_PAGE_SIZE) + 1)}
-          currentUserId="admin"
-          currentUserRole={role}
-          onCreate={onCreate}
-          onUpdate={onUpdate}
-          onSetWebsitePublished={onSetWebsitePublished}
-          onDelete={onDelete}
-          onSendVerification={onSendVerification}
-        />
+        {employeeId ? (
+          <EmployeeEditPage
+            employee={
+              state === "empty" ? undefined : employees.find((row) => row.id === employeeId)
+            }
+            loading={state === "loading"}
+            error={state === "error"}
+            currentUserId="admin"
+            currentUserRole={role}
+            backHref={backHref}
+            activeTab={activeTab}
+            onTabChange={(tab) =>
+              void navigate({
+                to: ".",
+                search: (previous) => ({ ...previous, tab: tab === "time" ? "time" : undefined }),
+                resetScroll: false,
+              })
+            }
+            linkComponent={ShowroomLink}
+            onUpdate={onUpdate}
+            onSaved={() => void navigate({ href: backHref, replace: true })}
+            onUploadPhoto={onUploadPhoto}
+            onSetWebsitePublished={onSetWebsitePublished}
+          />
+        ) : (
+          <EmployeesPage
+            {...order}
+            {...statusFilter}
+            getEmployeeHref={(employee) =>
+              `${directoryPath}/${encodeURIComponent(employee.id)}${directoryQuery}`
+            }
+            linkComponent={ShowroomLink}
+            deletion={deletion}
+            employees={
+              state === "empty"
+                ? []
+                : sortEmployees(filteredEmployees, order.sort).slice(
+                    offset,
+                    offset + EMPLOYEE_PAGE_SIZE,
+                  )
+            }
+            loading={state === "loading"}
+            error={state === "error"}
+            total={state === "empty" ? 0 : filteredEmployees.length}
+            search={search}
+            onSearchChange={setSearch}
+            offset={offset}
+            onOffsetChange={(next) => setPage(Math.floor(next / EMPLOYEE_PAGE_SIZE) + 1)}
+            currentUserId="admin"
+            currentUserRole={role}
+            onCreate={onCreate}
+            onSetWebsitePublished={onSetWebsitePublished}
+            onDelete={onDelete}
+            onSendVerification={onSendVerification}
+          />
+        )}
       </ShowroomPreview>
     </>
   );

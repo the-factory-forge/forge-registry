@@ -11,7 +11,7 @@ operation never restores an old whole-list snapshot over unrelated host updates.
 | ------------ | ------------------------------------------------------------------------------ |
 | Customers    | Verification, directory deletion and detail summary edits                      |
 | Projects     | Directory deletion, detail name and status edits                               |
-| Employees    | Directory creation, edits and deletion                                         |
+| Employees    | Directory creation and deletion, website visibility toggles                    |
 | Blogs        | List deletion, draft/publication status, category creation, edits and deletion |
 | Drive        | Folder creation, entry/space rename, trash, purge and restoration              |
 | Menus        | Item order and deletion, category and label creation, edits and deletion       |

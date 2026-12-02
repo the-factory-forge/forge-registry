@@ -85,6 +85,10 @@ export function createEmployeeService({
     if (directory && (!(await directory.contains(actorId)) || !(await directory.contains(id))))
       throw new Error("Employee access required.");
   }
+  async function getEmployee(id: string) {
+    await requireEmployee(id);
+    return api.getUser({ headers, query: { id } });
+  }
   async function listEmployees(offset: number, sort?: EmployeeSort, status?: EmployeeStatus) {
     await requireEmployee();
     const list = (start: number, limit: number) =>
@@ -126,6 +130,9 @@ export function createEmployeeService({
     };
   }
   return {
+    get(input: unknown) {
+      return getEmployee(employeeIdSchema.parse(input).id);
+    },
     list(input: unknown) {
       const { offset, sort, status } = employeeDirectoryQuery.parse(input);
       return listEmployees(offset, sort, status);
@@ -188,8 +195,7 @@ export function createEmployeeService({
       invitationURL: string,
     ): Promise<VerificationResult> {
       const { id } = employeeIdSchema.parse(input);
-      await requireEmployee(id);
-      const employee = await api.getUser({ headers, query: { id } });
+      const employee = await getEmployee(id);
       if (employee.banned) throw new Error("This account is disabled.");
       if (!employee.mustChangePassword && employee.emailVerified) return { status: "verified" };
       if (!verificationEnabled) return { status: "unavailable" };

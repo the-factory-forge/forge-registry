@@ -835,7 +835,7 @@ grant sessions or verify accounts.
 ### Requirement: Employees plugin
 
 `@forge/employees` SHALL provide an admin-only directory, a short creation dialog,
-edit/delete dialogs and verification actions.
+a directly addressable edit page, deletion confirmation and verification actions.
 
 #### Scenario: Authorizing employee operations and onboarding
 
@@ -892,6 +892,19 @@ edit/delete dialogs and verification actions.
   Existing temporary-password accounts SHALL retain their onboarding guard until
   setup completes; adoption SHALL NOT reset existing credentials or migration history.
 
+#### Scenario: Opening the employee editor by URL
+
+- **WHEN** an administrator follows a directory edit link or opens `/employees/:id` directly
+- **THEN** the page loads that employee by ID independently of directory pagination and filters
+- **AND** a missing employee shows a return link to the directory and no editable form
+
+#### Scenario: Viewing an employee profile
+
+- **WHEN** an administrator opens an employee's page
+- **THEN** its summary shows the employee's photo or initials, name, copyable email, role and any supplied LinkedIn profile link
+- **AND** the summary omits email verification status
+- **AND** About shows the existing employee details, and switching to the empty Time tab and back preserves unsaved account edits
+
 #### Scenario: Changing an employee account
 
 - **WHEN** an administrator edits an employee account
@@ -923,7 +936,7 @@ edit/delete dialogs and verification actions.
 
 - **WHEN** a host offers employee profile publication
 - **THEN** Hosts MAY supply public-profile visibility independently of account access.
-  The directory and edit-dialog statuses SHALL show the shared switch indicator and act as an
+  The directory and edit-page statuses SHALL show the shared switch indicator and act as an
   immediate toggle only when the host provides a visibility callback. The directory
   SHALL preview the change while pending and restore the previous status on
   failure, preserving unsaved account fields. The host SHALL authorize, validate
@@ -954,7 +967,7 @@ edit/delete dialogs and verification actions.
 
 #### Scenario: Toggling an employee's website visibility
 
-- **WHEN** an administrator activates the visibility toggle in an employee row or its edit dialog
+- **WHEN** an administrator activates the visibility toggle in an employee row or its edit page
 - **THEN** the host visibility callback runs without submitting account edits
 - **AND** duplicate actions are disabled until it finishes
 - **AND** a failed save restores the prior status and shows a retryable error

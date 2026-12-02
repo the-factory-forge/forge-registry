@@ -37,7 +37,6 @@ import { Route as LocaleAccessDeniedRouteImport } from './routes/$locale.access-
 import { Route as LocaleAccountRouteImport } from './routes/$locale.account'
 import { Route as LocaleAgentsRouteImport } from './routes/$locale.agents'
 import { Route as LocaleContactRouteImport } from './routes/$locale.contact'
-import { Route as LocaleEmployeesRouteImport } from './routes/$locale.employees'
 import { Route as LocaleFaqRouteImport } from './routes/$locale.faq'
 import { Route as LocaleForgotPasswordRouteImport } from './routes/$locale.forgot-password'
 import { Route as LocaleIntranetRouteImport } from './routes/$locale.intranet'
@@ -46,6 +45,7 @@ import { Route as LocaleLoginRouteImport } from './routes/$locale.login'
 import { Route as LocaleResetPasswordRouteImport } from './routes/$locale.reset-password'
 import { Route as ConnectorsConnectorRouteImport } from './routes/connectors.$connector'
 import { Route as MailingSplatRouteImport } from './routes/mailing.$'
+import { Route as LocaleEmployeesChar123EmployeeIdChar125RouteImport } from './routes/$locale.employees.{-$employeeId}'
 import { Route as LocaleLegalDocumentRouteImport } from './routes/$locale.legal.$document'
 import { Route as ProductsLocaleProductsRouteImport } from './routes/_products.$locale.products'
 import { Route as BlogsLocaleBlogsSplatRouteImport } from './routes/_blogs.$locale.blogs.$'
@@ -196,11 +196,6 @@ const LocaleContactRoute = LocaleContactRouteImport.update({
   path: '/$locale/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LocaleEmployeesRoute = LocaleEmployeesRouteImport.update({
-  id: '/$locale/employees',
-  path: '/$locale/employees',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LocaleFaqRoute = LocaleFaqRouteImport.update({
   id: '/$locale/faq',
   path: '/$locale/faq',
@@ -241,6 +236,12 @@ const MailingSplatRoute = MailingSplatRouteImport.update({
   path: '/mailing/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocaleEmployeesChar123EmployeeIdChar125Route =
+  LocaleEmployeesChar123EmployeeIdChar125RouteImport.update({
+    id: '/$locale/employees/{-$employeeId}',
+    path: '/$locale/employees/{-$employeeId}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LocaleLegalDocumentRoute = LocaleLegalDocumentRouteImport.update({
   id: '/$locale/legal/$document',
   path: '/$locale/legal/$document',
@@ -350,7 +351,6 @@ export interface FileRoutesByFullPath {
   '/$locale/account': typeof LocaleAccountRoute
   '/$locale/agents': typeof LocaleAgentsRoute
   '/$locale/contact': typeof LocaleContactRoute
-  '/$locale/employees': typeof LocaleEmployeesRoute
   '/$locale/faq': typeof LocaleFaqRoute
   '/$locale/forgot-password': typeof LocaleForgotPasswordRoute
   '/$locale/intranet': typeof LocaleIntranetRoute
@@ -359,6 +359,7 @@ export interface FileRoutesByFullPath {
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
+  '/$locale/employees/{-$employeeId}': typeof LocaleEmployeesChar123EmployeeIdChar125Route
   '/$locale/legal/$document': typeof LocaleLegalDocumentRoute
   '/$locale/products': typeof ProductsLocaleProductsRoute
   '/$locale/blogs/$': typeof BlogsLocaleBlogsSplatRoute
@@ -398,7 +399,6 @@ export interface FileRoutesByTo {
   '/$locale/account': typeof LocaleAccountRoute
   '/$locale/agents': typeof LocaleAgentsRoute
   '/$locale/contact': typeof LocaleContactRoute
-  '/$locale/employees': typeof LocaleEmployeesRoute
   '/$locale/faq': typeof LocaleFaqRoute
   '/$locale/forgot-password': typeof LocaleForgotPasswordRoute
   '/$locale/intranet': typeof LocaleIntranetRoute
@@ -407,6 +407,7 @@ export interface FileRoutesByTo {
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
+  '/$locale/employees/{-$employeeId}': typeof LocaleEmployeesChar123EmployeeIdChar125Route
   '/$locale/legal/$document': typeof LocaleLegalDocumentRoute
   '/$locale/products': typeof ProductsLocaleProductsRoute
   '/$locale/blogs/$': typeof BlogsLocaleBlogsSplatRoute
@@ -453,7 +454,6 @@ export interface FileRoutesById {
   '/$locale/account': typeof LocaleAccountRoute
   '/$locale/agents': typeof LocaleAgentsRoute
   '/$locale/contact': typeof LocaleContactRoute
-  '/$locale/employees': typeof LocaleEmployeesRoute
   '/$locale/faq': typeof LocaleFaqRoute
   '/$locale/forgot-password': typeof LocaleForgotPasswordRoute
   '/$locale/intranet': typeof LocaleIntranetRoute
@@ -462,6 +462,7 @@ export interface FileRoutesById {
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
+  '/$locale/employees/{-$employeeId}': typeof LocaleEmployeesChar123EmployeeIdChar125Route
   '/$locale/legal/$document': typeof LocaleLegalDocumentRoute
   '/_products/$locale/products': typeof ProductsLocaleProductsRoute
   '/_blogs/$locale/blogs/$': typeof BlogsLocaleBlogsSplatRoute
@@ -503,7 +504,6 @@ export interface FileRouteTypes {
     | '/$locale/account'
     | '/$locale/agents'
     | '/$locale/contact'
-    | '/$locale/employees'
     | '/$locale/faq'
     | '/$locale/forgot-password'
     | '/$locale/intranet'
@@ -512,6 +512,7 @@ export interface FileRouteTypes {
     | '/$locale/reset-password'
     | '/connectors/$connector'
     | '/mailing/$'
+    | '/$locale/employees/{-$employeeId}'
     | '/$locale/legal/$document'
     | '/$locale/products'
     | '/$locale/blogs/$'
@@ -551,7 +552,6 @@ export interface FileRouteTypes {
     | '/$locale/account'
     | '/$locale/agents'
     | '/$locale/contact'
-    | '/$locale/employees'
     | '/$locale/faq'
     | '/$locale/forgot-password'
     | '/$locale/intranet'
@@ -560,6 +560,7 @@ export interface FileRouteTypes {
     | '/$locale/reset-password'
     | '/connectors/$connector'
     | '/mailing/$'
+    | '/$locale/employees/{-$employeeId}'
     | '/$locale/legal/$document'
     | '/$locale/products'
     | '/$locale/blogs/$'
@@ -605,7 +606,6 @@ export interface FileRouteTypes {
     | '/$locale/account'
     | '/$locale/agents'
     | '/$locale/contact'
-    | '/$locale/employees'
     | '/$locale/faq'
     | '/$locale/forgot-password'
     | '/$locale/intranet'
@@ -614,6 +614,7 @@ export interface FileRouteTypes {
     | '/$locale/reset-password'
     | '/connectors/$connector'
     | '/mailing/$'
+    | '/$locale/employees/{-$employeeId}'
     | '/$locale/legal/$document'
     | '/_products/$locale/products'
     | '/_blogs/$locale/blogs/$'
@@ -660,7 +661,6 @@ export interface RootRouteChildren {
   LocaleAccountRoute: typeof LocaleAccountRoute
   LocaleAgentsRoute: typeof LocaleAgentsRoute
   LocaleContactRoute: typeof LocaleContactRoute
-  LocaleEmployeesRoute: typeof LocaleEmployeesRoute
   LocaleFaqRoute: typeof LocaleFaqRoute
   LocaleForgotPasswordRoute: typeof LocaleForgotPasswordRoute
   LocaleIntranetRoute: typeof LocaleIntranetRoute
@@ -669,6 +669,7 @@ export interface RootRouteChildren {
   LocaleResetPasswordRoute: typeof LocaleResetPasswordRoute
   ConnectorsConnectorRoute: typeof ConnectorsConnectorRoute
   MailingSplatRoute: typeof MailingSplatRoute
+  LocaleEmployeesChar123EmployeeIdChar125Route: typeof LocaleEmployeesChar123EmployeeIdChar125Route
   LocaleLegalDocumentRoute: typeof LocaleLegalDocumentRoute
 }
 
@@ -870,13 +871,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleContactRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/$locale/employees': {
-      id: '/$locale/employees'
-      path: '/$locale/employees'
-      fullPath: '/$locale/employees'
-      preLoaderRoute: typeof LocaleEmployeesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/$locale/faq': {
       id: '/$locale/faq'
       path: '/$locale/faq'
@@ -931,6 +925,13 @@ declare module '@tanstack/react-router' {
       path: '/mailing/$'
       fullPath: '/mailing/$'
       preLoaderRoute: typeof MailingSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale/employees/{-$employeeId}': {
+      id: '/$locale/employees/{-$employeeId}'
+      path: '/$locale/employees/{-$employeeId}'
+      fullPath: '/$locale/employees/{-$employeeId}'
+      preLoaderRoute: typeof LocaleEmployeesChar123EmployeeIdChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$locale/legal/$document': {
@@ -1156,7 +1157,6 @@ const rootRouteChildren: RootRouteChildren = {
   LocaleAccountRoute: LocaleAccountRoute,
   LocaleAgentsRoute: LocaleAgentsRoute,
   LocaleContactRoute: LocaleContactRoute,
-  LocaleEmployeesRoute: LocaleEmployeesRoute,
   LocaleFaqRoute: LocaleFaqRoute,
   LocaleForgotPasswordRoute: LocaleForgotPasswordRoute,
   LocaleIntranetRoute: LocaleIntranetRoute,
@@ -1165,6 +1165,8 @@ const rootRouteChildren: RootRouteChildren = {
   LocaleResetPasswordRoute: LocaleResetPasswordRoute,
   ConnectorsConnectorRoute: ConnectorsConnectorRoute,
   MailingSplatRoute: MailingSplatRoute,
+  LocaleEmployeesChar123EmployeeIdChar125Route:
+    LocaleEmployeesChar123EmployeeIdChar125Route,
   LocaleLegalDocumentRoute: LocaleLegalDocumentRoute,
 }
 export const routeTree = rootRouteImport

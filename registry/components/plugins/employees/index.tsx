@@ -1,5 +1,4 @@
 "use client";
-import { Avatar } from "@base-ui/react/avatar";
 import { ShieldCheckIcon, ShieldOffIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -14,6 +13,7 @@ import {
 } from "@/components/plugins/employees/employee-actions";
 import { EmployeeCreateDialog } from "@/components/plugins/employees/employee-create-dialog";
 import { EmployeeDeleteDialog } from "@/components/plugins/employees/employee-delete-dialog";
+import { EmployeeAvatar } from "@/components/plugins/employees/employee-profile-summary";
 import {
   EMPLOYEE_SORT_FIELDS,
   type EmployeeStatus,
@@ -60,6 +60,10 @@ import {
   tableRowClass,
 } from "@/components/utils/table-styles";
 import { retainRemovedItems, useOptimisticAction } from "@/components/utils/use-optimistic-action";
+export {
+  EmployeeEditPage,
+  type EmployeeEditPageProps,
+} from "@/components/plugins/employees/employee-edit-page";
 export { EmployeeCreateDialog } from "@/components/plugins/employees/employee-create-dialog";
 export { EmployeePhotoField } from "@/components/plugins/employees/employee-photo-field";
 export type { EmployeePhotoFieldProps } from "@/components/plugins/employees/employee-photo-field";
@@ -104,12 +108,11 @@ function EmployeesPageContent({
   onCreate,
   loading = false,
   error = false,
-  onUpdate,
+  getEmployeeHref,
+  linkComponent,
   onSetWebsitePublished,
   onDelete,
   deletion,
-  onUploadPhoto,
-  photoOptions,
   onSendVerification,
   labels: overrides,
   className,
@@ -355,22 +358,7 @@ function EmployeesPageContent({
                 </td>
                 <td aria-label={employee.name} className={cn(tableCellClass, "whitespace-nowrap")}>
                   <div className="flex items-center gap-3">
-                    <Avatar.Root className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border">
-                      <Avatar.Image
-                        className="size-full object-cover"
-                        src={employee.image ?? undefined}
-                        alt=""
-                      />
-                      <Avatar.Fallback>
-                        {employee.name
-                          .trim()
-                          .split(/\s+/)
-                          .slice(0, 2)
-                          .map((part) => part.charAt(0))
-                          .join("")
-                          .toUpperCase()}
-                      </Avatar.Fallback>
-                    </Avatar.Root>
+                    <EmployeeAvatar employee={employee} />
                     <span className="max-w-48 truncate font-medium" title={employee.name}>
                       {employee.name}
                     </span>
@@ -422,8 +410,8 @@ function EmployeesPageContent({
                 <EmployeeTableActionCells
                   key={scope}
                   deletion={deletion}
-                  onUploadPhoto={onUploadPhoto}
-                  photoOptions={photoOptions}
+                  getEmployeeHref={getEmployeeHref}
+                  linkComponent={linkComponent}
                   employee={employee}
                   disabled={selectionDisabled || employee.id.startsWith("pending-")}
                   currentUserId={currentUserId}
@@ -439,21 +427,6 @@ function EmployeesPageContent({
                             () => onSetWebsitePublished(id, published),
                           )
                       : undefined
-                  }
-                  onUpdate={(values) =>
-                    optimistic.run(
-                      (rows) =>
-                        rows.map((row) =>
-                          row.id === values.id
-                            ? {
-                                ...row,
-                                ...values,
-                                emailVerified: row.email === values.email && row.emailVerified,
-                              }
-                            : row,
-                        ),
-                      () => onUpdate(values),
-                    )
                   }
                   onDelete={(id) =>
                     optimistic.run(

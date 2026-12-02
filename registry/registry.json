@@ -2208,7 +2208,7 @@
       "name": "employees",
       "type": "registry:block",
       "title": "Employees",
-      "description": "Admin-only employee dashboard with create/edit/delete dialogs, verification and host-supplied website visibility. Requires the authenticated viewer's role and host server authorization.",
+      "description": "Admin-only employee dashboard with a directly accessible edit page, invite and delete dialogs, verification and host-supplied website visibility. Requires the authenticated viewer's role and host server authorization.",
       "files": [
         {
           "path": "registry/components/plugins/employees/index.tsx",
@@ -2219,6 +2219,16 @@
           "path": "registry/components/plugins/employees/employee-create-dialog.tsx",
           "type": "registry:component",
           "target": "@components/plugins/employees/employee-create-dialog.tsx"
+        },
+        {
+          "path": "registry/components/plugins/employees/employee-edit-page.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/employees/employee-edit-page.tsx"
+        },
+        {
+          "path": "registry/components/plugins/employees/employee-profile-summary.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/employees/employee-profile-summary.tsx"
         },
         {
           "path": "registry/components/plugins/employees/employee-actions.tsx",
@@ -2262,6 +2272,9 @@
         }
       ],
       "registryDependencies": [
+        "@forge/copy-email-button",
+        "@forge/social-icons",
+        "@forge/back-link",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/destructive-action",

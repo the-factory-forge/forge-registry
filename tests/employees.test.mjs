@@ -101,6 +101,16 @@ await test("employee operations require a fresh eligible administrator supplied 
   assert.doesNotThrow(() => fixture({ actor: { ...admin, role: "user,admin" } }));
 });
 
+await test("employee detail reads check directory membership before fetching the account by ID", async () => {
+  const { service, calls, headers } = fixture({
+    directory: { contains: async (id) => ["admin", "employee"].includes(id) },
+  });
+  await assert.rejects(service.get({ id: "customer" }), /Employee access required/);
+  assert.deepEqual(calls, []);
+  assert.equal((await service.get({ id: "employee" })).id, "employee");
+  assert.deepEqual(calls, [["get", { headers, query: { id: "employee" } }]]);
+});
+
 await test("creation strips supplied passwords and invites the new account without credentials", async () => {
   const { service, calls, headers } = fixture();
   await assert.rejects(() =>

@@ -27,4 +27,4 @@ show a short label such as a language code, pass the translated status as
 ```
 
 The [Employees showroom](https://registry.the-corner.swiss/en/employees) demonstrates the toggle in each employee row
-and its edit dialog. The [Blogs showroom](https://registry.the-corner.swiss/en/blogs) uses it in the Languages column and article editor.
+and its edit page. The [Blogs showroom](https://registry.the-corner.swiss/en/blogs) uses it in the Languages column and article editor.

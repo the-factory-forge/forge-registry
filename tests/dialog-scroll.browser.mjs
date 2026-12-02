@@ -54,7 +54,7 @@ async function checkScroll(page, dialog, requireOverflow = true) {
   );
 }
 
-await test("long reservation and employee modals keep titles and actions visible", async (t) => {
+await test("long reservation modals keep titles and actions visible", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -86,20 +86,6 @@ await test("long reservation and employee modals keep titles and actions visible
         .filter({ has: page.locator("svg") })
         .click();
       await dialog.waitFor({ state: "hidden" });
-
-      await page.setViewportSize({ width, height: 480 });
-      await page.goto(`${baseURL}/en/employees`);
-      await page.locator('[data-preview-ready="true"]').waitFor();
-      const row = page.getByRole("row").filter({ hasText: "Alex Morgan" });
-      await row.getByRole("button", { name: "Edit Alex Morgan", exact: true }).click();
-      const edit = page.getByRole("dialog", { name: "Edit employee", exact: true });
-      await checkScroll(page, edit);
-      if (process.env.TEST_CAPTURE_DIR)
-        await page.screenshot({
-          path: `${process.env.TEST_CAPTURE_DIR}/employee-${width}-${dark ? "dark" : "light"}.png`,
-        });
-      await edit.getByRole("button", { name: "Cancel", exact: true }).click();
-      await edit.waitFor({ state: "hidden" });
     }
   }
   assert.deepEqual(errors, []);

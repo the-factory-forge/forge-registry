@@ -81,8 +81,8 @@ await suite("Dialog submit browser", async () => {
     await create.getByRole("textbox", { name: "Email", exact: true }).press("Control+Enter");
     await create.waitFor({ state: "hidden" });
     const row = page.getByRole("row").filter({ hasText: "shortcut@example.test" });
-    await row.getByRole("button", { name: /Edit.*Shortcut Employee/ }).click();
-    const edit = page.getByRole("dialog");
+    await row.getByRole("link", { name: /Edit.*Shortcut Employee/ }).click();
+    const edit = page.getByRole("region", { name: "Edit employee" });
     await edit
       .getByRole("textbox", { name: "Name", exact: true })
       .fill("Updated Shortcut Employee");

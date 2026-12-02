@@ -52,8 +52,17 @@ export const employeeLabels = {
   emailSent: "Verification email sent.",
   emailUnavailable: "Email delivery is not set up. Contact your site administrator.",
   emailError: "Could not send the email. Please try again.",
+  notFound: "Employee not found.",
   edit: "Edit",
   editTitle: "Edit employee",
+  details: "Employee details",
+  about: "About",
+  time: "Time",
+  sections: "Employee sections",
+  linkedin: "Open LinkedIn profile (opens in a new tab)",
+  copyEmail: "Copy email address",
+  emailCopied: "Email address copied",
+  copyEmailError: "Could not copy the email address. Select and copy it manually.",
   editDescription:
     "Update the employee’s details. Changing their email requires verification again.",
   editError: "Could not save changes. Check the details and whether the email is already in use.",
@@ -72,11 +81,18 @@ export const employeeLabels = {
   chooseReplacement: "Choose a replacement",
   reloadRelatedData: "Reload related data",
 };
-export type EmployeeLabels = Omit<
-  typeof employeeLabels,
-  "filterByStatus" | "allStatuses" | "addTitle"
-> & {
-  filterByStatus?: string;
-  allStatuses?: string;
-  addTitle?: string;
-};
+type OptionalEmployeeLabel =
+  | "filterByStatus"
+  | "allStatuses"
+  | "addTitle"
+  | "notFound"
+  | "details"
+  | "about"
+  | "time"
+  | "sections"
+  | "linkedin"
+  | "copyEmail"
+  | "emailCopied"
+  | "copyEmailError";
+export type EmployeeLabels = Omit<typeof employeeLabels, OptionalEmployeeLabel> &
+  Partial<Pick<typeof employeeLabels, OptionalEmployeeLabel>>;
