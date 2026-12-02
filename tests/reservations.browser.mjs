@@ -330,12 +330,14 @@ await suite("Reservations browser", async () => {
       "Appointments and overnight bookings demo",
       "Book an appointment",
     );
-    await assertDocument(
+    for (const path of [
       "/fr/reservations/manage/missing",
-      200,
-      "Guest reservation management demo",
-      "Gérer la réservation",
-    );
+      "/fr/reservations/manage/%20",
+      "/fr/reservations/manage/%20?ref=demo",
+    ]) {
+      await assertDocument(path, 200, "Guest reservation management demo", "Gérer la réservation");
+      assert.equal(page.url(), baseURL + path);
+    }
     for (const path of [
       "/en/reservations/manage",
       "/en/reservations/typo",
@@ -346,11 +348,11 @@ await suite("Reservations browser", async () => {
   });
 
   await test("private management back link works from an invalid direct link in each locale", async (t) => {
-    for (const [locale, label] of [
-      ["en", "Back"],
-      ["fr", "Retour"],
+    for (const [locale, label, token] of [
+      ["en", "Back", "missing"],
+      ["fr", "Retour", "%20"],
     ]) {
-      const page = await preview(t, `/${locale}/reservations/manage/missing`);
+      const page = await preview(t, `/${locale}/reservations/manage/${token}`);
       await page.getByRole("alert").waitFor();
       const back = page.getByRole("link", { name: label, exact: true });
       assert.equal(await back.getAttribute("href"), `/${locale}/reservations`);

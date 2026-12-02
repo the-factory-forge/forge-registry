@@ -2,6 +2,7 @@ FROM node:24-alpine AS deps
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@12.8.1 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
 RUN pnpm install --ignore-scripts --frozen-lockfile
 
 FROM deps AS build

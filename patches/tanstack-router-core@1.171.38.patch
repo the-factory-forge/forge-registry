@@ -1,0 +1,20 @@
+diff --git a/src/ssr/ssr-server.ts b/src/ssr/ssr-server.ts
+--- a/src/ssr/ssr-server.ts
++++ b/src/ssr/ssr-server.ts
+@@ -689,3 +689,3 @@
+   const normalizedHref =
+-    decodedPathname +
++    decodedPathname.replaceAll(' ', '%20') +
+     (searchParams.size > 0 ? '?' : '') +
+diff --git a/dist/esm/ssr/ssr-server.js b/dist/esm/ssr/ssr-server.js
+--- a/dist/esm/ssr/ssr-server.js
++++ b/dist/esm/ssr/ssr-server.js
+@@ -370 +370 @@
+-	const normalizedHref = decodedPathname + (searchParams.size > 0 ? "?" : "") + searchParams.toString() + rawUrl.hash;
++	const normalizedHref = decodedPathname.replaceAll(" ", "%20") + (searchParams.size > 0 ? "?" : "") + searchParams.toString() + rawUrl.hash;
+diff --git a/dist/cjs/ssr/ssr-server.cjs b/dist/cjs/ssr/ssr-server.cjs
+--- a/dist/cjs/ssr/ssr-server.cjs
++++ b/dist/cjs/ssr/ssr-server.cjs
+@@ -370 +370 @@
+-	const normalizedHref = decodedPathname + (searchParams.size > 0 ? "?" : "") + searchParams.toString() + rawUrl.hash;
++	const normalizedHref = decodedPathname.replaceAll(" ", "%20") + (searchParams.size > 0 ? "?" : "") + searchParams.toString() + rawUrl.hash;
