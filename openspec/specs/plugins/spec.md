@@ -3214,7 +3214,7 @@ usable mobile target. It SHALL follow existing dismissal and pending guards.
 - **WHEN** dialog content exceeds the available viewport height
 - **THEN** the title and close control remain visible at the top and bottom actions remain visible at the bottom
 - **AND** bottom actions are fully visible before scrolling even when preceding content fills a short viewport
-- **AND** scrolling content stays behind opaque header and action surfaces
+- **AND** sticky headers and action bars use the [sticky surface treatment](../../../DESIGN.md#sticky-surfaces) so their controls stay legible as content scrolls beneath them
 - **AND** fields remain reachable with keyboard and pointer input, actions wrap on narrow screens, and existing submit and pending behavior is preserved
 
 ### Requirement: Optional connectors

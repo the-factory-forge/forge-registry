@@ -32,6 +32,17 @@ async function scroll(page, top) {
   }, top);
 }
 
+async function isFrosted(surface) {
+  return surface.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const context = document.createElement("canvas").getContext("2d");
+    context.fillStyle = style.backgroundColor;
+    context.fillRect(0, 0, 1, 1);
+    const alpha = context.getImageData(0, 0, 1, 1).data[3];
+    return style.backdropFilter.includes("blur(") && alpha > 0 && alpha < 255;
+  });
+}
+
 for (const width of [1440, 390]) {
   for (const theme of ["light", "dark"]) {
     void test(`content sidebar preserves fields and keeps long panels reachable at ${width}px in ${theme}`, async (t) => {
@@ -49,6 +60,16 @@ for (const width of [1440, 390]) {
         assert.equal(panelBox.y, contentBox.y);
         assert.ok(triggerBox.y + triggerBox.height < panelBox.y);
       }
+      assert.ok(
+        await isFrosted(
+          page
+            .getByRole("banner")
+            .filter({ has: page.getByRole("navigation", { name: "Showroom navigation" }) }),
+        ),
+      );
+      assert.equal(await isFrosted(panel), width >= 1024);
+      assert.equal(await isFrosted(trigger), width >= 1024);
+      assert.ok(await isFrosted(panel.getByRole("heading", { name: "Ready for review" })));
       const expandedTriggerWidth = (await trigger.boundingBox()).width;
       await overview.fill("Keep this working draft");
       const expandedWidth = (await content.boundingBox()).width;

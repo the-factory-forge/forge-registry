@@ -454,7 +454,11 @@ export function AccountingLineTable<T extends { key: string }>(
                     {label}
                   </th>
                   <td
-                    className={cn(tableCellClass, numericColumnClass, "sticky end-0 bg-card py-1")}
+                    className={cn(
+                      tableCellClass,
+                      numericColumnClass,
+                      "sticky end-0 bg-card py-1 backdrop-blur-sm supports-backdrop-filter:bg-card/80",
+                    )}
                   >
                     {label === l.adjustment && amount > 0 ? "+" : ""}
                     {money(amount)}

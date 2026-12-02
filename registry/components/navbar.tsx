@@ -80,7 +80,7 @@ export function Navbar({
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 w-full border-b bg-background transition-colors",
+        "sticky top-0 z-50 w-full border-b bg-background backdrop-blur-sm transition-colors supports-backdrop-filter:bg-background/80",
         scrolled ? "border-border" : "border-transparent",
       )}
     >

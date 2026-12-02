@@ -88,7 +88,7 @@ export function ContentSidebarHeader({ children, toggle }: ContentSidebarHeaderP
 }
 
 export const contentSidebarCardClass =
-  "rounded-xl border border-border bg-card px-4 pb-4 text-card-foreground @min-[64rem]/content-sidebar:max-h-[calc(100dvh-var(--intranet-top-offset,0rem)-2rem)] @min-[64rem]/content-sidebar:overflow-y-auto";
+  "rounded-xl border border-border bg-card px-4 pb-4 text-card-foreground @min-[64rem]/content-sidebar:max-h-[calc(100dvh-var(--intranet-top-offset,0rem)-2rem)] @min-[64rem]/content-sidebar:overflow-y-auto @min-[64rem]/content-sidebar:backdrop-blur-sm @min-[64rem]/content-sidebar:supports-backdrop-filter:bg-card/80";
 export const contentSidebarHeadingClass =
   "sticky top-[var(--sidebar-host-offset,0rem)] z-10 bg-card text-sm font-semibold @min-[64rem]/content-sidebar:top-0 supports-backdrop-filter:bg-card/60 supports-backdrop-filter:backdrop-blur-sm";
 

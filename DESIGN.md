@@ -194,11 +194,15 @@ backdrop. Exact shadow values live in the sidecar.
 
 ### Sticky surfaces
 
-Frost sticky content headers, action footers and pinned table cells. Use their
-semantic background token as the opaque fallback. Where backdrop filtering is
-supported, use `backdrop-blur-sm` and the same token at 80% opacity by default.
-Sticky section headings inside scrolling sidebars use 60% opacity so rows remain
-visible underneath. Main navigation and sidebar shells use opaque surfaces.
+Every sticky surface uses frosted glass. This includes navigation, toolbars,
+sidebar panels, action footers and pinned table cells. Fixed navigation that
+stays on screen during scrolling follows the same rule.
+
+Start with the surface’s opaque semantic background. Where backdrop filtering is
+supported, use `backdrop-blur-sm` and the same background at 80% opacity. Sticky
+section headings inside scrolling sidebars use 60% so rows remain visible
+underneath. Keep text, icons and focus indicators at full opacity. For responsive
+layouts, apply the glass at the breakpoint where the surface becomes sticky.
 
 ## Shapes
 

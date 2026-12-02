@@ -283,6 +283,7 @@ pinned official shadcn CLI. Consumers use the `@forge` namespace documented in
 ## Component checklist
 
 - [ ] Uses shadcn design tokens (no hardcoded colors)
+- [ ] [Sticky surfaces](./DESIGN.md#sticky-surfaces) keep controls legible over scrolling content in light and dark themes
 - [ ] All strings are props with English defaults
 - [ ] Imports `cn` from `@/components/utils/cn` for className merging
 - [ ] `"use client"` only when necessary

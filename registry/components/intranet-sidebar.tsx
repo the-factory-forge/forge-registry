@@ -441,7 +441,7 @@ export function IntranetSidebar({
             data-slot="sidebar"
             data-state={open ? "expanded" : "collapsed"}
             className={cn(
-              "fixed top-[var(--intranet-top-offset,0rem)] bottom-0 left-0 z-20 flex h-[calc(100svh-var(--intranet-top-offset,0rem))] w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-transform duration-200 motion-reduce:transition-none",
+              "fixed top-[var(--intranet-top-offset,0rem)] bottom-0 left-0 z-20 flex h-[calc(100svh-var(--intranet-top-offset,0rem))] w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground backdrop-blur-sm transition-transform duration-200 supports-backdrop-filter:bg-sidebar/80 motion-reduce:transition-none",
               !open && "invisible -translate-x-full",
               className,
             )}

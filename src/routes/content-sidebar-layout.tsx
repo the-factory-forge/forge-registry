@@ -2,9 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 import {
+  contentSidebarCardClass,
   ContentSidebarLayout,
   ContentSidebarToggle,
 } from "@/components/layouts/content-sidebar-layout";
+import { cn } from "@/components/utils/cn";
 import { viewPreferenceKey } from "@/components/utils/view-preference";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
@@ -52,14 +54,19 @@ function ContentSidebarLayoutExample() {
               open={open}
               onOpenChange={setOpen}
               aria-controls={open ? "factory-showroom-project-details" : undefined}
-              className="mb-6 self-end @min-[64rem]/sidebar-example:sticky @min-[64rem]/sidebar-example:top-[calc(var(--details-host-offset)+1rem)] @min-[64rem]/sidebar-example:z-10 @min-[64rem]/sidebar-example:mt-[calc(-1*var(--details-clearance))]"
+              className={cn(
+                "mb-6 self-end @min-[64rem]/sidebar-example:sticky @min-[64rem]/sidebar-example:top-[calc(var(--details-host-offset)+1rem)] @min-[64rem]/sidebar-example:z-10 @min-[64rem]/sidebar-example:mt-[calc(-1*var(--details-clearance))] @min-[64rem]/sidebar-example:backdrop-blur-sm",
+                open
+                  ? "@min-[64rem]/sidebar-example:supports-backdrop-filter:bg-primary/80"
+                  : "@min-[64rem]/sidebar-example:supports-backdrop-filter:bg-background/80 @min-[64rem]/sidebar-example:supports-backdrop-filter:hover:bg-accent/80",
+              )}
             />
           )}
           sidebar={
             <aside
               id="factory-showroom-project-details"
               aria-label="Project details"
-              className="space-y-6 rounded-xl border border-border bg-card px-4 pb-4 text-card-foreground @min-[64rem]/content-sidebar:max-h-[calc(100dvh-var(--intranet-top-offset,0rem)-2rem)] @min-[64rem]/content-sidebar:overflow-y-auto"
+              className={cn(contentSidebarCardClass, "space-y-6")}
             >
               <div className="space-y-2 pt-4">
                 <h2 className="font-semibold">Project details</h2>
