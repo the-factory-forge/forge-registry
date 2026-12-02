@@ -43,6 +43,10 @@ import {
 import { TableSortHeader, useTableSort } from "@/components/table-sort";
 import { TableStatusFilter, useTableStatusFilter } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
+import {
+  sectionNavigationClass,
+  sectionNavigationLinkClass,
+} from "@/components/utils/section-navigation";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import {
   tableActionCellClass,
@@ -51,6 +55,7 @@ import {
   tableCellClass,
   tableClass,
   tablePanelClass,
+  tablePageClass,
   tableRowClass,
 } from "@/components/utils/table-styles";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
@@ -70,7 +75,7 @@ export type {
 } from "@/components/plugins/projects/types";
 export type { ProjectsLabels } from "@/components/plugins/projects/labels";
 
-const pageClass = "mx-auto w-full min-w-0 space-y-6 px-4 py-8 text-foreground";
+const pageClass = cn(tablePageClass, "min-w-0 text-foreground");
 
 function ProjectsListContent({
   projects: suppliedProjects,
@@ -313,7 +318,8 @@ function ProjectsListContent({
                 <td className={tableCellClass}>
                   <ProjectLink
                     href={getProjectHref(project)}
-                    className="font-medium whitespace-nowrap hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    title={project.name}
+                    className="line-clamp-2 max-w-lg font-medium break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {project.name}
                   </ProjectLink>
@@ -324,12 +330,18 @@ function ProjectsListContent({
                       getCustomerHref ? (
                         <ProjectLink
                           href={getCustomerHref(owner)}
-                          className="hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                          title={customerDisplayName(owner)}
+                          className="line-clamp-2 max-w-lg break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {customerDisplayName(owner)}
                         </ProjectLink>
                       ) : (
-                        customerDisplayName(owner)
+                        <span
+                          className="line-clamp-2 max-w-lg break-words"
+                          title={customerDisplayName(owner)}
+                        >
+                          {customerDisplayName(owner)}
+                        </span>
                       )
                     ) : (
                       labels.unavailableOwner
@@ -466,16 +478,13 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
           </>
         )}
       </header>
-      <nav aria-label={labels.sections} className="flex overflow-x-auto border-b border-border">
+      <nav aria-label={labels.sections} className={sectionNavigationClass}>
         {(["details", "drive"] as const).map((tab) => (
           <ProjectLink
             key={tab}
             href={sectionHrefs[tab]}
             aria-current={section === tab ? "page" : undefined}
-            className={cn(
-              "shrink-0 border-b-2 border-transparent px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
-              section === tab && "border-primary text-primary",
-            )}
+            className={sectionNavigationLinkClass(section === tab)}
           >
             {labels[tab]}
           </ProjectLink>

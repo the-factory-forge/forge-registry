@@ -1253,7 +1253,8 @@
         "@forge/loading-indicator",
         "@forge/dialog-submit",
         "@forge/table-sort",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/section-navigation"
       ]
     },
     {
@@ -1279,7 +1280,8 @@
         "@forge/destructive-action",
         "@forge/record-deletion",
         "@forge/loading-indicator",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/section-navigation"
       ],
       "files": [
         {
@@ -1516,7 +1518,8 @@
         "@forge/loading-indicator",
         "@forge/dialog-submit",
         "@forge/table-sort",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/section-navigation"
       ]
     },
     {
@@ -3284,6 +3287,35 @@
           "target": "@components/connectors/agents-conversations/server/index.ts"
         }
       ]
+    },
+    {
+      "name": "section-navigation",
+      "type": "registry:lib",
+      "title": "Section navigation styles",
+      "description": "Shared underlined section navigation with horizontal scrolling and visible focus.",
+      "files": [
+        {
+          "path": "registry/components/utils/section-navigation.ts",
+          "type": "registry:lib",
+          "target": "@components/utils/section-navigation.ts"
+        }
+      ],
+      "registryDependencies": ["@forge/cn"]
+    },
+    {
+      "name": "pdf-preview",
+      "type": "registry:ui",
+      "title": "PDF preview",
+      "description": "Local PDF page rendering, navigation and zoom without requiring a native browser PDF viewer.",
+      "files": [
+        {
+          "path": "registry/components/pdf-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/pdf-preview.tsx"
+        }
+      ],
+      "dependencies": ["pdfjs-dist@6.5.438", "lucide-react"],
+      "registryDependencies": ["@forge/buttons", "@forge/table-pagination"]
     }
   ]
 }

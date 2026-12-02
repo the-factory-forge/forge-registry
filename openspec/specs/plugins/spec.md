@@ -3673,3 +3673,17 @@ server methods, persistence, installation and production acceptance boundaries.
 - **AND** the runbook defines explicit repository migration and uncertain-write recovery
 - **WHEN** a visitor opens the Connector showroom
 - **THEN** mocked examples demonstrate both directions, historical export, source image links, delayed delivery, failure and blocked recovery with accessible translated controls
+
+### Requirement: Consistent directory frames and section navigation
+
+Full Customers and Projects pages SHALL reuse the shared table page frame.
+Their embedded lists SHALL retain the enclosing host frame. Customers, Projects
+and Accounting section links SHALL reuse section-navigation styles while keeping
+their own routing and accessible current-page state.
+
+#### Scenario: Opening full directories and narrow sections
+
+- **WHEN** a host opens full customer or project pages at the same viewport
+- **THEN** their default maximum width and gutters match the shared table frame
+- **AND** long customer names wrap within two lines without stretching the directory
+- **AND** section navigation scrolls within a narrow page with visible keyboard focus

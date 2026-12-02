@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "section-navigation",
+  "title": "Section navigation styles",
+  "description": "Shared underlined section navigation with horizontal scrolling and visible focus.",
+  "registryDependencies": [
+    "@forge/cn"
+  ],
+  "files": [
+    {
+      "path": "registry/components/utils/section-navigation.ts",
+      "content": "import { cn } from \"@/components/utils/cn\";\n\nexport const sectionNavigationClass = \"flex overflow-x-auto border-b border-border\";\n\nexport function sectionNavigationLinkClass(active: boolean) {\n  return cn(\n    \"shrink-0 border-b-2 border-transparent px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset\",\n    active && \"border-primary text-primary\",\n  );\n}\n",
+      "type": "registry:lib",
+      "target": "@components/utils/section-navigation.ts"
+    }
+  ],
+  "type": "registry:lib"
+}

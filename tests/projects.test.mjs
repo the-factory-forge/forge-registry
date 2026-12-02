@@ -59,6 +59,7 @@ await test("projects installs customers without creating a reverse dependency or
     "@forge/dialog-submit",
     "@forge/table-sort",
     "@forge/buttons",
+    "@forge/section-navigation",
   ]);
   assert.deepEqual(item.dependencies, ["@base-ui/react", "lucide-react"]);
   const customersItem = manifest.items.find((entry) => entry.name === "customers");

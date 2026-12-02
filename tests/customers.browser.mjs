@@ -234,7 +234,10 @@ await suite("Customers browser", async () => {
     await page.getByRole("row").filter({ hasText: "Studio website" }).waitFor();
     assert.equal(await page.getByRole("link", { name: "Sync", exact: true }).count(), 0);
     assert.equal(
-      await page.getByRole("link", { name: "Projects", exact: true }).getAttribute("aria-current"),
+      await page
+        .getByRole("navigation", { name: "Customer sections", exact: true })
+        .getByRole("link", { name: "Projects", exact: true })
+        .getAttribute("aria-current"),
       "page",
     );
     await page.reload();

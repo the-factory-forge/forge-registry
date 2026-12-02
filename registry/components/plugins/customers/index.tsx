@@ -46,6 +46,10 @@ import {
   useTableStatusFilter,
 } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
+import {
+  sectionNavigationClass,
+  sectionNavigationLinkClass,
+} from "@/components/utils/section-navigation";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import {
   tableActionCellClass,
@@ -55,6 +59,7 @@ import {
   tableClass,
   tableHeaderClass,
   tablePanelClass,
+  tablePageClass,
   tableRowClass,
 } from "@/components/utils/table-styles";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
@@ -71,7 +76,7 @@ export type {
 } from "@/components/plugins/customers/types";
 export type { CustomersLabels } from "@/components/plugins/customers/labels";
 
-const pageClass = "mx-auto w-full min-w-0 space-y-6 px-4 py-8 text-foreground";
+const pageClass = cn(tablePageClass, "min-w-0 text-foreground");
 
 function CustomersPageContent({
   customers: suppliedCustomers,
@@ -308,10 +313,11 @@ function CustomersPageContent({
                 <td className={tableCellClass}>
                   <div className="flex items-center gap-3">
                     <CustomerAvatar customer={customer} />
-                    <div className="space-y-0.5">
+                    <div className="min-w-48 space-y-0.5">
                       <CustomerLink
                         href={getCustomerHref(customer, "about")}
-                        className="font-medium whitespace-nowrap hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        title={customerDisplayName(customer)}
+                        className="line-clamp-2 max-w-lg font-medium break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {customerDisplayName(customer)}
                       </CustomerLink>
@@ -482,7 +488,7 @@ function CustomerDetailPageContent(
           </>
         )}
       </header>
-      <nav aria-label={labels.sections} className="flex overflow-x-auto border-b border-border">
+      <nav aria-label={labels.sections} className={sectionNavigationClass}>
         {(["about", "projects", "accounting", "sync"] as const).map((tab: CustomerSection) => {
           const href = sectionHrefs[tab];
           if (!href) return null;
@@ -491,10 +497,7 @@ function CustomerDetailPageContent(
               key={tab}
               href={href}
               aria-current={section === tab ? "page" : undefined}
-              className={cn(
-                "shrink-0 border-b-2 border-transparent px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
-                section === tab && "border-primary text-primary",
-              )}
+              className={sectionNavigationLinkClass(section === tab)}
             >
               {labels[tab]}
             </CustomerLink>

@@ -114,7 +114,8 @@ await suite("Projects browser", async () => {
     await actionToast(page, "Project updated");
     await page.getByRole("heading", { name: "Updated website", exact: true }).waitFor();
     const summary = page.locator("header").filter({ hasText: "Updated website" });
-    assert.equal(await summary.getByRole("link").count(), 0);
+    await summary.getByRole("link", { name: "Projects", exact: true }).waitFor();
+    assert.equal(await summary.getByRole("link", { name: "Acme Studio", exact: true }).count(), 0);
     assert.equal(await summary.locator("p").count(), 0);
     await page.getByRole("link", { name: "Projects", exact: true }).click();
     const row = page.getByRole("row").filter({ hasText: "Updated website" });
@@ -167,8 +168,8 @@ await suite("Projects browser", async () => {
     await page.getByRole("button", { name: "Delete customer", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("dialog").getByRole("alert").waitFor();
-    await page
-      .getByText("Reassign or delete this customer's projects before deleting the customer.", {
+    await page.shell
+      .getByText("This customer has accounting documents.", {
         exact: true,
       })
       .waitFor();

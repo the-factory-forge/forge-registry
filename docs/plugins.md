@@ -409,3 +409,7 @@ Each host composes authentication and installed plugins into one schema and owns
 its migration history. Customers and Projects now offer `customers-storage` and
 `projects-storage`; Mailing remains stateless. Read [plugin persistence](./persistence.md)
 for schema composition, migration generation/review, backfills and cutover.
+
+Shared directories use [table page and section navigation styles](section-navigation.md).
+Document review can install the standalone [PDF preview](pdf-preview.md); issuing
+or sending a document remains host behavior.
