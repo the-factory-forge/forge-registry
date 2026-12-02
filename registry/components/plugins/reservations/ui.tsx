@@ -13,6 +13,7 @@ import {
   type Reservation,
   type ReservationSlot,
 } from "@/components/plugins/reservations/types";
+import { tableStatusBadgeClass } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
 import { useActionLifetime, useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -187,12 +188,7 @@ export function Status({
   labels: ReservationLabels;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
-        reservationStatusClass[status],
-      )}
-    >
+    <span className={cn(tableStatusBadgeClass, reservationStatusClass[status])}>
       {labels[status]}
     </span>
   );

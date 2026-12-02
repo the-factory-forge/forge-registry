@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { statusBadgeClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { createLoadingStore } from "@/components/utils/loading-store";
 
@@ -39,7 +40,12 @@ export function useLoadingActivity(loading: boolean) {
 
 export function LoadingBadge({ label }: { label: string }) {
   return (
-    <output className="inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-full bg-status-not-started px-2 py-0.5 text-xs font-medium text-status-not-started-foreground">
+    <output
+      className={cn(
+        statusBadgeClass,
+        "max-w-full bg-status-not-started text-status-not-started-foreground",
+      )}
+    >
       <LoaderCircleIcon aria-hidden="true" className="size-3 shrink-0 motion-safe:animate-spin" />
       {label}
     </output>

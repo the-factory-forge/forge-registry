@@ -15,6 +15,7 @@ import {
   primaryClass,
   supportStatusBadgeClass,
 } from "@/components/plugins/supports/ui";
+import { statusBadgeTargetClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 export type * from "@/components/connectors/supports-github/contracts";
@@ -280,7 +281,8 @@ function SendButton({
           badge
             ? cn(
                 supportStatusBadgeClass,
-                "min-h-6 scroll-me-24 bg-status-not-started text-status-not-started-foreground underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring enabled:hover:underline aria-busy:cursor-wait",
+                statusBadgeTargetClass,
+                "scroll-me-24 bg-status-not-started text-status-not-started-foreground underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring enabled:hover:underline aria-busy:cursor-wait",
                 (canWrite || disconnected) && "before:hidden",
               )
             : primaryClass

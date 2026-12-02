@@ -13,6 +13,7 @@ import type {
 import { useLoadingActivity } from "@/components/loading-indicator";
 import type { Customer } from "@/components/plugins/customers";
 import { inputClass } from "@/components/plugins/customers/ui";
+import { statusBadgeClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -147,9 +148,7 @@ function ContactLinkCard({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{labels.title}</h2>
         <div className="flex items-center gap-2">
-          <span className={cn("rounded-md px-2 py-1 text-xs font-medium", statusClass)}>
-            {statusLabel}
-          </span>
+          <span className={cn(statusBadgeClass, "rounded-md", statusClass)}>{statusLabel}</span>
           <IconButton
             label={labels.refresh}
             disabled={busy}

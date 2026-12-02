@@ -262,15 +262,31 @@ await suite("Projects browser", async () => {
           await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
           theme === "dark" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)",
         );
+        const detailBadge = page.getByRole("button", { name: /Change status of Studio website/ });
+        const detailBox = await detailBadge.boundingBox();
+        const headingBox = await page
+          .getByRole("heading", { name: "Studio website" })
+          .boundingBox();
+        assert.ok(detailBox && headingBox);
+        if (name === "desktop")
+          assert.ok(
+            Math.abs(detailBox.y + detailBox.height / 2 - headingBox.y - headingBox.height / 2) <=
+              1,
+          );
+        else assert.ok(detailBox.y >= headingBox.y + headingBox.height);
         for (const [view, link] of [
           ["detail", null],
           ["list", "Projects"],
           ["new", "Create"],
         ]) {
           if (link) await page.getByRole("link", { name: link, exact: true }).click();
-          if (view === "list")
-            await page.getByRole("button", { name: "Search projects", exact: true }).waitFor();
-          else {
+          if (view === "list") {
+            const tableBadge = page
+              .getByRole("table")
+              .getByRole("button", { name: /Change status of Studio website/ });
+            assert.equal((await tableBadge.boundingBox())?.height, detailBox.height);
+            assert.equal(detailBox.height, 20);
+          } else {
             await page.getByLabel("Name *", { exact: true }).waitFor();
             await assertBasicFields(page);
           }

@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/dropdown-menu";
 import { IconTooltip } from "@/components/icon-tooltip";
+import { statusBadgeClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 
 export interface TableStatusFilterProps<Status extends string> {
@@ -30,8 +31,10 @@ export function useTableStatusFilter<Status extends string>({
   };
 }
 
-export const tableStatusBadgeClass =
-  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current";
+export const tableStatusBadgeClass = cn(
+  statusBadgeClass,
+  "shrink-0 before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
+);
 
 export function TableStatusFilter<Status extends string>({
   status,

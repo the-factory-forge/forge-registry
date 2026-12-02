@@ -40,7 +40,11 @@ import {
   useTableSelection,
 } from "@/components/table-selection";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
-import { TableStatusFilter, useTableStatusFilter } from "@/components/table-status-filter";
+import {
+  TableStatusFilter,
+  tableStatusBadgeClass,
+  useTableStatusFilter,
+} from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import {
@@ -496,7 +500,7 @@ function MenuItemsPageContent({
                 <td className={tableCellClass}>
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
+                      tableStatusBadgeClass,
                       item.visible
                         ? "bg-status-success text-status-success-foreground"
                         : "bg-status-not-started text-status-not-started-foreground",
@@ -508,7 +512,7 @@ function MenuItemsPageContent({
                 <td className={tableCellClass}>
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
+                      tableStatusBadgeClass,
                       item.soldOut
                         ? "bg-status-pending text-status-pending-foreground"
                         : "bg-status-success text-status-success-foreground",

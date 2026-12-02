@@ -7,6 +7,9 @@ import { cn } from "@/components/utils/cn";
 export const statusBadgeClass =
   "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 align-middle text-xs font-medium";
 
+export const statusBadgeTargetClass =
+  "relative after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 md:after:h-8";
+
 export interface StatusToggleProps {
   pressed: boolean;
   label: string;
@@ -38,7 +41,8 @@ export function StatusToggle({
       onClick={() => onPressedChange(!pressed)}
       className={cn(
         statusBadgeClass,
-        "relative ps-1 transition-opacity after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 md:after:h-8",
+        statusBadgeTargetClass,
+        "ps-1 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
     >

@@ -40,7 +40,11 @@ import {
   useTableSelection,
 } from "@/components/table-selection";
 import { TableSortHeader, useTableSort } from "@/components/table-sort";
-import { TableStatusFilter, useTableStatusFilter } from "@/components/table-status-filter";
+import {
+  TableStatusFilter,
+  tableStatusBadgeClass,
+  useTableStatusFilter,
+} from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import {
@@ -426,10 +430,10 @@ function CustomerDetailPageContent(
                 <p className="truncate text-sm text-muted-foreground">{customer.email}</p>
               </div>
             </div>
-            <dl className="ml-auto flex min-h-11 max-w-full flex-wrap justify-end gap-x-6 gap-y-2 self-start text-sm sm:min-h-6">
+            <dl className="ml-auto flex min-h-11 max-w-full flex-wrap items-center justify-end gap-x-6 gap-y-2 text-sm md:min-h-8">
               <div>
                 <dt className="sr-only">{labels.email}</dt>
-                <dd className="mt-1">
+                <dd>
                   <CustomerStatusBadge
                     customer={customer}
                     labels={labels}
@@ -449,7 +453,12 @@ function CustomerDetailPageContent(
               {customer.banned && (
                 <div>
                   <dt className="text-muted-foreground">{labels.banned}</dt>
-                  <dd className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-status-canceled px-2 py-0.5 text-xs font-medium text-status-canceled-foreground before:size-1.5 before:shrink-0 before:rounded-full before:bg-current">
+                  <dd
+                    className={cn(
+                      tableStatusBadgeClass,
+                      "mt-1 bg-status-canceled text-status-canceled-foreground",
+                    )}
+                  >
                     {labels.yes}
                   </dd>
                 </div>
@@ -467,7 +476,7 @@ function CustomerDetailPageContent(
                 <LoadingSkeleton className="h-4 w-40 max-w-full" />
               </div>
             </div>
-            <div className="ml-auto flex min-h-11 max-w-full items-center self-start sm:min-h-6 sm:items-start">
+            <div className="ml-auto flex min-h-11 max-w-full items-center md:min-h-8">
               <LoadingBadge label={labels.loading} />
             </div>
           </>

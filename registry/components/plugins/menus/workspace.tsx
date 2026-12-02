@@ -67,7 +67,7 @@ import {
   outlineButton,
 } from "@/components/plugins/menus/ui";
 import { moveMenuEntry, useMenuDrag } from "@/components/plugins/menus/use-menu-drag";
-import { StatusToggle } from "@/components/status-toggle";
+import { StatusToggle, statusBadgeClass, statusBadgeTargetClass } from "@/components/status-toggle";
 import { TableSearch, matchesTableSearch } from "@/components/table-search";
 import { cn } from "@/components/utils/cn";
 import { useMediaQuery } from "@/components/utils/use-media-query";
@@ -1708,13 +1708,17 @@ function MenuWorkspaceSection({
                             {dish.priceMinor === null ? "" : money(dish.priceMinor)}
                           </span>
                           <Button
+                            variant="plain"
                             aria-label={`${copy("Dish visibility")} · ${localized(dish.translations, locale, baseLocale).name}`}
                             aria-pressed={dish.visible}
                             disabled={!hydrated || locked || pending}
                             className={cn(
-                              "min-h-8 gap-1.5 px-2 text-xs [&_svg]:size-3.5",
-                              dish.visible &&
-                                "border-status-success-foreground/30 bg-status-success text-status-success-foreground hover:bg-status-success/65 hover:text-status-success-foreground",
+                              statusBadgeClass,
+                              statusBadgeTargetClass,
+                              "shrink-0 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 [&_svg]:size-3 [&_svg]:shrink-0",
+                              dish.visible
+                                ? "bg-status-success text-status-success-foreground"
+                                : "bg-status-not-started text-status-not-started-foreground",
                             )}
                             onClick={() =>
                               void run(() =>

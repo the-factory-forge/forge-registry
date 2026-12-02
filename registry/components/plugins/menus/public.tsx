@@ -11,6 +11,7 @@ import { getMenuFilterLabels } from "@/components/plugins/menus/label-presets";
 import { menusLabels, type MenusLabels } from "@/components/plugins/menus/labels";
 import { MenuSpiceBadge } from "@/components/plugins/menus/spice-badge";
 import type { MenuCard, MenuViewCategory, MenuViewLabel } from "@/components/plugins/menus/types";
+import { statusBadgeClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 
 export interface MenuPageProps {
@@ -262,7 +263,12 @@ export function MenuPage({
                       )}
                       <div className="flex flex-wrap items-center gap-2">
                         {item.soldOut && (
-                          <span className="rounded-full bg-status-pending px-2.5 py-1 text-xs font-medium text-status-pending-foreground">
+                          <span
+                            className={cn(
+                              statusBadgeClass,
+                              "bg-status-pending text-status-pending-foreground",
+                            )}
+                          >
                             {labels.soldOut}
                           </span>
                         )}
@@ -333,7 +339,12 @@ export function MenuPage({
                         </h3>
                         <div className="ml-auto flex max-w-full flex-col items-end gap-2">
                           {item.soldOut ? (
-                            <span className="rounded-full bg-status-pending px-2.5 py-1 text-xs font-medium text-status-pending-foreground">
+                            <span
+                              className={cn(
+                                statusBadgeClass,
+                                "bg-status-pending text-status-pending-foreground",
+                              )}
+                            >
                               {labels.soldOut}
                             </span>
                           ) : null}

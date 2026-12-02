@@ -15,6 +15,7 @@ import {
   accountDialogClass,
   accountDate,
 } from "@/components/plugins/auth/account-styles";
+import { statusBadgeClass } from "@/components/status-toggle";
 import { useTableSelection, type TableDeletionOptions } from "@/components/table-selection";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
 import {
@@ -322,7 +323,7 @@ function AgentKeysContent({
                   <td className="p-2">
                     <span
                       className={cn(
-                        "rounded-full px-2 py-1 text-xs",
+                        statusBadgeClass,
                         key.expired || key.revoked
                           ? "bg-status-canceled text-status-canceled-foreground"
                           : "bg-status-success text-status-success-foreground",

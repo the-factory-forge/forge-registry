@@ -431,7 +431,7 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
                 </PageBreadcrumb>
               </div>
             </div>
-            <div className="ml-auto min-h-10 max-w-full self-start sm:min-h-6">
+            <div className="ml-auto flex min-h-11 max-w-full items-center md:min-h-8">
               <ProjectStatusBadge
                 status={project.status}
                 name={project.name}
@@ -460,7 +460,7 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
                 </PageBreadcrumb>
               </div>
             </div>
-            <div className="ml-auto flex min-h-10 max-w-full items-center self-start sm:min-h-6 sm:items-start">
+            <div className="ml-auto flex min-h-11 max-w-full items-center md:min-h-8">
               <LoadingBadge label={labels.loading} />
             </div>
           </>

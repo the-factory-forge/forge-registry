@@ -16,6 +16,8 @@ import type { CustomersLabels } from "@/components/plugins/customers/labels";
 import type { Customer } from "@/components/plugins/customers/types";
 import { customerDisplayName, customerInitials } from "@/components/plugins/customers/utils";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
+import { statusBadgeTargetClass } from "@/components/status-toggle";
+import { tableStatusBadgeClass } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { editorInvalidClass } from "@/components/utils/editor-form";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -168,10 +170,7 @@ export function StatusBadge<T extends string>({
 }: StatusBadgeProps<T>) {
   const [open, setOpen] = useState(false);
   const action = useCustomerAction(errorMessage);
-  const badgeClass = cn(
-    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
-    className,
-  );
+  const badgeClass = cn(tableStatusBadgeClass, className);
   const text = options.find((option) => option.value === value)?.label;
   if (!onChange) return <span className={badgeClass}>{text}</span>;
   return (
@@ -187,7 +186,8 @@ export function StatusBadge<T extends string>({
         aria-busy={action.pending}
         className={cn(
           badgeClass,
-          "min-h-10 outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:min-h-8",
+          "outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+          statusBadgeTargetClass,
         )}
       >
         {text}

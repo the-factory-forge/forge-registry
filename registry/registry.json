@@ -164,7 +164,7 @@
         }
       ],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@forge/cn"]
+      "registryDependencies": ["@forge/cn", "@forge/status-toggle"]
     },
     {
       "name": "icon-tooltip",
@@ -313,6 +313,7 @@
       "description": "A funnel menu that filters records by one status and shows the active choice.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
+        "@forge/status-toggle",
         "@forge/buttons",
         "@forge/dropdown-menu",
         "@forge/icon-tooltip",
@@ -1224,6 +1225,7 @@
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
       "registryDependencies": [
+        "@forge/status-toggle",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/back-link",
@@ -2183,6 +2185,7 @@
         }
       ],
       "registryDependencies": [
+        "@forge/status-toggle",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/destructive-action",
@@ -2650,6 +2653,7 @@
       "description": "Customer links, automatic synchronization after saving, and bulk Bexio import with reviewed identity changes.",
       "dependencies": ["zod", "@tanstack/react-query", "lucide-react"],
       "registryDependencies": [
+        "@forge/status-toggle",
         "@forge/customers",
         "@forge/cn",
         "@forge/icon-tooltip",
@@ -3179,6 +3183,7 @@
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
       "registryDependencies": [
+        "@forge/status-toggle",
         "@forge/supports",
         "@forge/action-toast",
         "@forge/icon-tooltip",
