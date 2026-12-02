@@ -2,7 +2,6 @@ import {
   productCategorySelection,
   validateProductCategory,
   ProductsError,
-  type ProductCategory,
   type ProductCategoriesClient,
   productInputSchema,
   type Product,
@@ -35,13 +34,14 @@ export type PreviewClient = Pick<ProductsClient, "create" | "save" | "setPublish
 
 export function createProductsPreviewActions(
   productsStore: ReturnType<typeof getProductsPreviewStore>,
-  setProducts: (rows: Product[]) => void,
-  setCategories: (categories: ProductCategory[]) => void,
-  setFail: (fail: boolean) => void,
+  onChange: (snapshot: typeof productsStore & { fail: boolean }) => void,
 ) {
-  let reject = false;
+  let fail = false;
+  function notify() {
+    onChange({ ...productsStore, fail });
+  }
   function commit(next: Product) {
-    if (reject) throw new Error("Sample write rejected");
+    if (fail) throw new Error("Sample write rejected");
     if (next.slug && productsStore.rows.some((row) => row.id !== next.id && row.slug === next.slug))
       throw Object.assign(new Error("Slug already in use"), { code: "SLUG_TAKEN" });
     if (next.categoryIds)
@@ -50,7 +50,7 @@ export function createProductsPreviewActions(
         categoryIds: productCategorySelection(next.categoryIds, productsStore.categories),
       };
     productsStore.rows = [...productsStore.rows.filter((p) => p.id !== next.id), next];
-    setProducts(productsStore.rows);
+    notify();
     return next;
   }
   function current(id: string, version: number) {
@@ -61,7 +61,7 @@ export function createProductsPreviewActions(
   }
   const client: PreviewClient = {
     async saveCategory(input, current) {
-      if (reject) throw new Error("Sample write rejected");
+      if (fail) throw new Error("Sample write rejected");
       const assigned =
         !!current && productsStore.rows.some((p) => p.categoryIds?.includes(current.id));
       const value = validateProductCategory(input, productsStore.categories, current, assigned);
@@ -74,11 +74,11 @@ export function createProductsPreviewActions(
         ...productsStore.categories.filter((c) => c.id !== category.id),
         category,
       ];
-      setCategories(productsStore.categories);
+      notify();
       return category;
     },
     async deleteCategory(id, version) {
-      if (reject) throw new Error("Sample write rejected");
+      if (fail) throw new Error("Sample write rejected");
       if (productsStore.categories.find((c) => c.id === id)?.version !== version)
         throw new ProductsError("CONFLICT");
       if (
@@ -87,7 +87,7 @@ export function createProductsPreviewActions(
       )
         throw new ProductsError("CATEGORY_IN_USE");
       productsStore.categories = productsStore.categories.filter((c) => c.id !== id);
-      setCategories(productsStore.categories);
+      notify();
     },
     async create(input, createId = crypto.randomUUID()) {
       if (productsStore.rows.some((p) => p.id === createId))
@@ -111,16 +111,17 @@ export function createProductsPreviewActions(
     },
     async delete(id, version) {
       current(id, version);
-      if (reject) throw new Error("Sample write rejected");
+      if (fail) throw new Error("Sample write rejected");
       productsStore.rows = productsStore.rows.filter((p) => p.id !== id);
-      setProducts(productsStore.rows);
+      notify();
     },
   };
   return {
     client,
     setFail: (value: boolean) => {
-      reject = value;
-      setFail(value);
+      if (value === fail) return;
+      fail = value;
+      notify();
     },
   };
 }

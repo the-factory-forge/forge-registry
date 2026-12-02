@@ -55,16 +55,13 @@ const ProductsContext = createContext<{
 
 export function ProductsPreviewProvider({ children }: { children: ReactNode }) {
   const [productsStore] = useState(getProductsPreviewStore);
-  const [products, setProducts] = useState(productsStore.rows);
-  const [categories, setCategories] = useState(productsStore.categories);
-  const [fail, setFail] = useState(false);
-  const [store] = useState(() =>
-    createProductsPreviewActions(productsStore, setProducts, setCategories, setFail),
-  );
+  const [{ rows: products, categories, fail }, setSnapshot] = useState(() => ({
+    ...productsStore,
+    fail: false,
+  }));
+  const [actions] = useState(() => createProductsPreviewActions(productsStore, setSnapshot));
   return (
-    <ProductsContext.Provider
-      value={{ products, categories, client: store.client, fail, setFail: store.setFail }}
-    >
+    <ProductsContext.Provider value={{ products, categories, fail, ...actions }}>
       {children}
     </ProductsContext.Provider>
   );
