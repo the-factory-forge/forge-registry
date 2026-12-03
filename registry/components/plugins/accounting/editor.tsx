@@ -566,7 +566,7 @@ export function DocumentEditor({
   ] as const;
   function add(line = emptyLine()) {
     const next = editLine(line, digits, crypto.randomUUID());
-    setLines((old) => (old.length < 200 ? [...old, next] : old));
+    setLines((old) => [...old, next]);
   }
   function change(key: string, field: string, value: string) {
     setLines((old) => old.map((line) => (line.key === key ? { ...line, [field]: value } : line)));
@@ -657,7 +657,7 @@ export function DocumentEditor({
               lineActions
               onAddLine={add}
               productPicker={renderProductPicker}
-              addLineDisabled={pending || lines.length >= 200}
+              addLineDisabled={pending}
               totals={
                 validAmounts.every(Boolean) && pricingPolicySchema.safeParse(pricing).success
                   ? documentTotals(parsed, record?.currency ?? currency, pricing)

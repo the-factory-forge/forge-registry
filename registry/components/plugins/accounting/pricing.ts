@@ -21,7 +21,12 @@ export const documentFields = z.object({
   date: z.iso.date(),
   terms: z.string().trim().max(5000),
   notes: z.string().trim().max(5000),
-  lines: z.array(accountingLineSchema).max(200),
+  lines: z
+    .array(accountingLineSchema)
+    .refine(
+      (lines) => new TextEncoder().encode(JSON.stringify(lines)).byteLength <= 2_000_000,
+      "Document lines exceed the 2 MB content limit",
+    ),
   pricing: pricingPolicySchema.optional(),
 });
 export type AccountingLine = z.output<typeof accountingLineSchema>;

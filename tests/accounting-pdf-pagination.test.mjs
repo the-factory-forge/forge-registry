@@ -19,7 +19,7 @@ await test("Accounting PDFs preserve long content, every line and page footers",
     "plugins/accounting/pdf/render.server.tsx",
   );
   const { renderSwissQrInvoice } = await load("connectors/accounting-swiss-qr/server.ts");
-  const lines = Array.from({ length: 200 }, (_, index) => ({
+  const lines = Array.from({ length: 201 }, (_, index) => ({
     ...emptyLine(),
     description: `SERVICE_${String(index + 1).padStart(3, "0")}`,
     priceMinor: index === 0 ? 315825 : 0,
