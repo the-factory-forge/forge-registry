@@ -1,6 +1,6 @@
 # Accounting
 
-Staff prepare offers, issue invoices and record payments for existing Customers profiles. The [showroom](/en/accounting) includes both directories, editable examples and simulated delivery. Mount the same Accounting component globally and in each customer’s Accounting tab.
+Staff prepare offers, issue invoices and record payments for existing Customers contacts. The [showroom](/en/accounting) includes both directories, editable examples and simulated delivery. Mount the same Accounting component globally and in each customer’s Accounting tab.
 
 ## Installation
 
@@ -37,7 +37,7 @@ const service = createOffersService({
 });
 ```
 
-Bind `service.client(staffContext)` to authenticated server handlers. Enforce `list` for directory access and `read` for each returned record. Global lists pass an undefined owner to the list guard. Check create, edit, issue, decide and send permissions separately. Each PDF action reads the current customer profile after checking access to the document. Supply trusted sender identity, currency, locale, translations and email credentials from host configuration.
+Bind `service.client(staffContext)` to authenticated server handlers. Enforce `list` for directory access and `read` for each returned record. Global lists pass an undefined owner to the list guard. Check create, edit, issue, decide and send permissions separately. Each PDF action checks access to the document. Offers read the current customer; invoices retain their issued recipient. Supply trusted sender identity, currency, locale, translations and email credentials from host configuration.
 
 ## Migrating from Offers
 
@@ -83,12 +83,32 @@ Amounts are positive in the invoice currency. Recording, changing or removing a 
 
 ## Issuance and delivery
 
-Drafts use current customer details. Issue records the commercial terms, sender and revision token. Preview, Download and Send each fetch the customer and generate a fresh PDF when invoked. A render failure leaves the issued revision and delivery receipt intact, and staff can retry the action. Issue requires at least one line. Quantities use thousandths of a unit, prices use currency minor units, and discount and tax use basis points. Net after discount and tax round half up per line. Hosts supply their own applicable rates.
+Drafts use current customer details. Issue records the commercial terms, sender and revision token. For offers, Preview, Download and Send fetch the current customer. For invoices, these actions render the issued recipient, totals and payment metadata. Hosts that archive final PDF bytes serve that archive for subsequent reads and delivery. A render failure leaves the issued revision and delivery receipt intact, and staff can retry the action. Issue requires at least one line. Quantities use thousandths of a unit, prices use currency minor units, and discount and tax use basis points. Net after discount and tax round half up per line. Hosts supply their own applicable rates.
 
-The first PDF page places the sender in the upper left and the recipient lower on the right. Supply a print-ready PNG or JPEG as the renderer’s optional third argument, for example a data URI from the host’s logo asset. The logo appears above the sender on the PDF only. The generated file combines the issued terms and sender with the current customer name and postal address.
+The first PDF page places the sender in the upper left and the recipient lower on the right. Supply a print-ready PNG or JPEG as the renderer’s optional third argument, for example a data URI from the host’s logo asset. The logo appears above the sender on the PDF only. The generated file combines issued terms and sender with the offer’s current customer or invoice’s issued recipient.
 
 Staff can save another draft under the same number after issuance. The directory, PDF, email and decision refer to the issued copy until reissue. Reissue replaces the document and sets the offer to Pending with a fresh delivery token. Only pending offers can be accepted or declined.
 
-The send handler takes the issued token the staff member reviewed. It locks the record, reads the customer once, renders the attachment, and sends to the email address from that same read. It marks the revision sent after the provider accepts the request. Repeating a completed send returns the existing receipt. After an ambiguous provider failure, retry with the same token, sender configuration and message copy within the transport’s idempotency window. Reconcile with the provider before retrying outside that window. A Sent indicator records provider acceptance.
+The send handler takes the issued token the staff member reviewed. It locks the record, resolves the recipient (current for offers, frozen for invoices), renders the attachment, and sends to that recipient’s email. It marks the revision sent after the provider accepts the request. Repeating a completed send returns the existing receipt. After an ambiguous provider failure, retry with the same token, sender configuration and message copy within the transport’s idempotency window. Reconcile with the provider before retrying outside that window. A Sent indicator records provider acceptance.
 
 Run the Offers and Invoices model/PDF, browser and PostgreSQL tests for pricing, document isolation, access and delivery.
+
+## Exact time, discounts and invoice snapshots
+
+An optional `billableMinutes` on a line uses the hourly `priceMinor` directly, including zero minutes. `quantityMilli` remains available for normal quantities and display compatibility; it does not determine the amount of a minute-based line. Optional `section` retains a grouping label in the PDF. The shared editor preserves both fields and edits exact durations as minutes.
+
+`content.pricing` can set `discountBps`, `taxRounding` (`line`, `rate`, or `rate-chf-0.05`) and `roundFinal`. Without it, existing line-tax/final-CHF-rounding behavior remains. The document discount applies after line discounts and before tax. Remainder cents are allocated proportionally to line bases, with stable line order breaking ties. `rate` calculates tax on each resulting rate group; `rate-chf-0.05` rounds those taxes to five centimes for CHF. For example, `{ taxRounding: "rate-chf-0.05", roundFinal: false }` yields 3158.25 + 255.80 = 3414.05 CHF at 8.1 percent. This is a selectable commercial policy, not a universal tax rule.
+
+New invoice issuance stores `issued.totals`. Balance, directory and PDF reuse it. Legacy invoices without that field retain their previous calculation. A correction deliberately creates a new snapshot under the same number, preserving payments. Hosts can forbid corrections/deletion in their authorization policy; do not expose destructive callbacks where documents must be retained.
+
+## Contacts and composed host workflows
+
+Customers is required; a login account is not. `createAccountingSchema(customers)` preserves UUID customer identifiers (and the existing text default). For standalone contacts, pass a table with `id`, `name`, `email`, `companyName`, `street`, `city`, and `addressComplement` to `createInvoicesService` and omit `users`. Existing account-backed profiles continue to pass both tables. This does not change Customers' own authentication service or migrate its data.
+
+`prepareIssue(context, tx, invoice)` can supply a project-specific `recipient` with the same customer ID and validated `payment` metadata. It runs inside issuance and only for the first snapshot; corrections preserve those identities. Missing or invalid payment configuration must throw here, keeping the saved draft intact. Payment capability validation is server-owned, never accepted from an arbitrary browser payload.
+
+Compose project links and accounting writes in one host transaction by passing a `PluginDatabase` whose select/insert/update/delete methods are bound to the active transaction and whose `transaction` callback reuses it. Acquire host/project locks before invoice locks consistently. A unique host link and a locked retry lookup prevent duplicate invoices. Throwing rolls back both changes. Keep PDF rendering and object storage outside this transaction; reserve publication, upload, recheck the issued token/source version, then finalize. Retry publication against the same invoice.
+
+For a separately composed delivery, call `recordSent(id, token, acceptedAt)` only after transport acceptance. It enforces the `send` permission, locks the invoice, rejects stale tokens/invalid timestamps and returns the original receipt on retry. It performs no transport. Hosts archive exact reviewed attachments and bind their delivery snapshot to the issued token.
+
+The optional [Swiss QR connector](./accounting-swiss-qr.md) owns structured banking validation and the payment sheet. CAMT, EBICS/bLink, bank synchronization and a generic Prestations plugin are separate future work.

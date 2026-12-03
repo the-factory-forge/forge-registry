@@ -519,3 +519,24 @@ await test("Offer lines can be reordered by pointer and keyboard and removed fro
     "Website delivery",
   ]);
 });
+
+await test("Inline document discount retains decimal input and cancels without changing the offer", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(base + "/en/accounting/offers/studio");
+  const trigger = page.getByRole("button", { name: /^Document discount \(%\):/ });
+  await trigger.click();
+  const discount = page.getByRole("textbox", { name: "Document discount (%)", exact: true });
+  await discount.fill("");
+  await discount.pressSequentially("1.5");
+  assert.equal(await discount.inputValue(), "1.5");
+  await discount.press("Enter");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Document discount (%): 0", exact: true }).waitFor();
+  await trigger.click();
+  await discount.fill("1.5");
+  await discount.press("Enter");
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Document discount (%): 1.5", exact: true }).waitFor();
+});

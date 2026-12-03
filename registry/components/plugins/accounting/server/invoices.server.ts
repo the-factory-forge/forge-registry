@@ -18,11 +18,13 @@ import {
   type InvoiceRow,
   type IssuedInvoice,
 } from "@/components/plugins/accounting/invoices/model";
-import {
-  accountingRecipient,
-  generateAccountingPdf,
-} from "@/components/plugins/accounting/server/recipient";
-import type { AccountingSchema } from "@/components/plugins/accounting/server/schema";
+import type { OfferRecipient } from "@/components/plugins/accounting/offers/model";
+import { accountingRecipient } from "@/components/plugins/accounting/server/recipient";
+import type {
+  AccountingContactTable,
+  AccountingCustomerTable,
+  AccountingSchema,
+} from "@/components/plugins/accounting/server/schema";
 import type { OffersServiceOptions } from "@/components/plugins/accounting/server/service.server";
 import {
   containsPattern,
@@ -43,9 +45,19 @@ export type InvoicesQuery = z.input<typeof query>;
 type InvoiceAction = "list" | "read" | "create" | "edit" | "issue" | "send" | "payment" | "delete";
 export interface InvoicesServiceOptions<C> extends Pick<
   OffersServiceOptions<C>,
-  "db" | "users" | "customers" | "currency" | "issuer" | "issuerAddress" | "locale"
+  "db" | "currency" | "issuer" | "issuerAddress" | "locale"
 > {
   schema: AccountingSchema;
+  customers: AccountingCustomerTable & Partial<Pick<AccountingContactTable, "name" | "email">>;
+  users?: OffersServiceOptions<C>["users"];
+  prepareIssue?: (
+    context: C,
+    tx: DatabaseTransaction,
+    invoice: Invoice,
+  ) => Promise<{
+    recipient?: OfferRecipient;
+    payment?: Record<string, unknown>;
+  }>;
   today: () => string;
   authorize: (
     context: C,
@@ -79,6 +91,9 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
     customers,
     users,
   } = options;
+  const identity = users ?? customers;
+  if (!identity.name || !identity.email) throw new Error("CUSTOMER_IDENTITY_REQUIRED");
+  const contactName = identity.name;
   z.string()
     .regex(/^[A-Z]{3}$/)
     .parse(options.currency);
@@ -154,10 +169,17 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
     }
     async function publish(tx: DatabaseTransaction, row: Invoice, input: unknown) {
       const previous = row.issued;
+      const prepared =
+        !previous && options.prepareIssue
+          ? await options.prepareIssue(context, tx, row)
+          : undefined;
       const customer =
-        previous?.recipient ?? (await accountingRecipient(tx, customers, users, row.customerId));
+        previous?.recipient ??
+        prepared?.recipient ??
+        (await accountingRecipient(tx, customers, users, row.customerId));
       const next = reviseInvoice(row, input, {
         customer,
+        payment: previous?.payment ?? prepared?.payment,
         issuer: previous?.issuer ?? options.issuer,
         issuerAddress: previous ? previous.issuerAddress : options.issuerAddress,
         locale: previous?.locale ?? options.locale,
@@ -177,6 +199,12 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
         persist(tx, changeInvoicePayment(row, key.parse(paymentId), input, op)),
       );
     }
+    async function document(row: Invoice) {
+      if (!row.issued) throw new Error("NOT_ISSUED");
+      const bytes = Buffer.from(await options.renderPdf(row.issued));
+      if (!bytes.length) throw new Error("EMPTY_PDF");
+      return { bytes };
+    }
     return {
       get: (id: string) => read(db, id, "read"),
       async list(input: InvoicesQuery = {}) {
@@ -185,13 +213,13 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
         const search = containsPattern(q.search);
         const number = Number(/^(?:INV-)?(\d{1,10})$/i.exec(q.search)?.[1]);
         const order = q.sort.direction === "asc" ? asc : desc;
-        const records = await db
+        const listing = db
           .select({
             id: invoices.id,
             number: invoices.number,
             customerId: invoices.customerId,
             company: customers.companyName,
-            contact: users.name,
+            contact: contactName,
             issuedCustomer: invoices.issuedCustomer,
             title: invoices.title,
             date: invoices.date,
@@ -205,7 +233,9 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
           })
           .from(invoices)
           .innerJoin(customers, eq(customers.id, invoices.customerId))
-          .innerJoin(users, eq(users.id, customers.id))
+          .$dynamic();
+        if (users) listing.innerJoin(users, eq(users.id, customers.id));
+        const records = await listing
           .where(
             and(
               q.customerId ? eq(invoices.customerId, q.customerId) : undefined,
@@ -224,7 +254,7 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
                     ilike(invoices.issuedCustomer, search),
                     and(
                       isNull(invoices.issuedCustomer),
-                      or(ilike(customers.companyName, search), ilike(users.name, search)),
+                      or(ilike(customers.companyName, search), ilike(contactName, search)),
                     ),
                     number <= 2147483647 ? eq(invoices.number, number) : undefined,
                   )
@@ -304,14 +334,22 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
       document: (id: string) =>
         db.transaction(async (tx) => {
           const row = await read(tx, id, "read", true);
-          const { bytes } = await generateAccountingPdf(
-            tx,
-            customers,
-            users,
-            row,
-            options.renderPdf,
-          );
+          const { bytes } = await document(row);
           return { number: row.number, bytes };
+        }),
+      recordSent: (id: string, token: string, acceptedAt: string) =>
+        db.transaction(async (tx) => {
+          const row = await read(tx, id, "send", true);
+          if (!row.issued || row.issued.token !== key.parse(token)) throw new Error("CONFLICT");
+          const timestamp = z.iso.datetime({ offset: true }).parse(acceptedAt);
+          if (Date.parse(timestamp) < Date.parse(row.issued.issuedAt)) throw new Error("INVALID");
+          if (row.sentAt) return row;
+          const [updated] = await tx
+            .update(invoices)
+            .set({ sentAt: timestamp })
+            .where(eq(invoices.id, id))
+            .returning();
+          return updated;
         }),
       send: (id: string, token: string) =>
         db.transaction(async (tx) => {
@@ -319,14 +357,8 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
           if (!row.issued || row.issued.token !== key.parse(token)) throw new Error("CONFLICT");
           if (row.sentAt) return row;
           if (!options.sendEmail) throw new Error("MAIL_UNAVAILABLE");
-          const { document, bytes } = await generateAccountingPdf(
-            tx,
-            customers,
-            users,
-            row,
-            options.renderPdf,
-          );
-          await options.sendEmail(document, bytes);
+          const rendered = await document(row);
+          await options.sendEmail(row.issued, rendered.bytes);
           const [updated] = await tx
             .update(invoices)
             .set({ sentAt: new Date().toISOString() })

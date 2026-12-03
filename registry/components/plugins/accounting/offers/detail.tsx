@@ -22,6 +22,7 @@ import { InlineOfferField } from "@/components/plugins/accounting/inline-field";
 import {
   editLine,
   readLine,
+  scaled,
   useAccountingLineOrder,
   type AccountingLineDraft,
 } from "@/components/plugins/accounting/line-draft";
@@ -39,6 +40,7 @@ import {
   documentTotals,
   offerInputSchema,
   accountingLineSchema,
+  pricingPolicySchema,
   type OfferInput,
   type AccountingLine,
   type Offer,
@@ -64,7 +66,7 @@ import { viewPreferenceKey } from "@/components/utils/view-preference";
 const rowControlClass =
   "group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:hover)]:opacity-0 print:hidden";
 
-type DraftValues = Omit<OfferInput, "lines"> & { lines: AccountingLineDraft[] };
+type DraftValues = Omit<OfferInput, "lines"> & { lines: AccountingLineDraft[]; discount: string };
 type DraftSession = {
   version: number;
   initial: DraftValues;
@@ -132,20 +134,25 @@ function OfferDetailContent({
   const canEdit = !!onSave && (reviewingDraft || !offer.draft);
   const base = {
     ...content,
+    discount: String((content.pricing?.discountBps ?? 0) / 100),
     lines: content.lines.map((line, i) => editLine(line, digits, String(i))),
   };
   const values = draft?.values ?? base;
+  const pricing = draft
+    ? { ...values.pricing, discountBps: scaled(values.discount || "0", 2) }
+    : values.pricing;
   const parsed = values.lines.map((line) => readLine(line, digits));
   const validAmounts = parsed.map(
     (line) => accountingLineSchema.safeParse({ ...line, description: "—" }).success,
   );
-  const totals = validAmounts.every(Boolean)
-    ? documentTotals(
-        parsed,
-        offer.currency,
-        !!draft || reviewingDraft || !!offer.issued?.roundFinal,
-      )
-    : undefined;
+  const totals =
+    validAmounts.every(Boolean) && pricingPolicySchema.safeParse(pricing ?? {}).success
+      ? documentTotals(
+          parsed,
+          offer.currency,
+          pricing ?? (!!draft || reviewingDraft || !!offer.issued?.roundFinal),
+        )
+      : undefined;
   const action = useCustomerAction(l.failed, offer.id);
   const saveAction = useCustomerAction(l.failed, offer.id);
   const titleId = `factory-offer-title-${useId()}`;
@@ -194,7 +201,7 @@ function OfferDetailContent({
 
   function save() {
     if (!onSave || !draft || pending) return;
-    const input = offerInputSchema.safeParse({ ...values, lines: parsed });
+    const input = offerInputSchema.safeParse({ ...values, pricing, lines: parsed });
     if (!input.success) {
       setInvalid(true);
       return;
@@ -241,7 +248,7 @@ function OfferDetailContent({
     return (
       <InlineOfferField
         label={label + " " + (i + 1)}
-        value={line[name]}
+        value={line[name] ?? ""}
         display={display}
         onChange={
           editable
@@ -458,9 +465,16 @@ function OfferDetailContent({
                 </td>
                 <td className={cn(tableCellClass, "text-end tabular-nums")}>
                   <div className="flex flex-wrap items-center justify-end gap-x-1">
-                    {lineField(line, i, "quantityMilli", l.quantity)}
-                    {(canEdit || line.unit) &&
-                      lineField(line, i, "unit", l.unit, line.unit || (canEdit ? "—" : ""))}
+                    {lineField(
+                      line,
+                      i,
+                      line.billableMinutes === undefined ? "quantityMilli" : "billableMinutes",
+                      l.quantity,
+                    )}
+                    {line.billableMinutes !== undefined
+                      ? "min"
+                      : (canEdit || line.unit) &&
+                        lineField(line, i, "unit", l.unit, line.unit || (canEdit ? "—" : ""))}
                   </div>
                 </td>
                 {(
@@ -499,6 +513,25 @@ function OfferDetailContent({
               </tr>
             )}
           </AccountingLineTable>
+          {canEdit || values.pricing?.discountBps ? (
+            <div className="text-sm">
+              {l.globalDiscount}:{" "}
+              <InlineOfferField
+                label={l.globalDiscount}
+                value={values.discount}
+                type="decimal"
+                onChange={
+                  editable
+                    ? (value) =>
+                        update((previous) => ({
+                          ...previous,
+                          discount: value,
+                        }))
+                    : undefined
+                }
+              />
+            </div>
+          ) : null}
           {(values.terms || canEdit) && (
             <section className={cn("text-sm", !values.terms && "print:hidden")}>
               {values.terms && <h2 className="font-semibold">{l.terms}</h2>}

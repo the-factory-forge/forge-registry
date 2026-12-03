@@ -8,7 +8,11 @@ import {
   type OfferRecipient,
   type OfferSender,
 } from "@/components/plugins/accounting/offers/model";
-import { documentTotals, documentFields } from "@/components/plugins/accounting/pricing";
+import {
+  documentTotals,
+  documentFields,
+  type AccountingTotals,
+} from "@/components/plugins/accounting/pricing";
 
 export const invoiceInputSchema = documentFields
   .extend({ dueDate: z.iso.date() })
@@ -33,6 +37,10 @@ export interface IssuedInvoice extends OfferSender {
   issuedAt: string;
   recipient: OfferRecipient;
   content: InvoiceInput;
+  /** Absent on legacy invoices; never recalculate a new issued monetary snapshot. */
+  totals?: AccountingTotals;
+  /** Validated by the installed payment capability before issue. */
+  payment?: Record<string, unknown>;
 }
 export interface Invoice {
   id: string;
@@ -84,7 +92,7 @@ export function newInvoiceInput(today: string, offer?: Offer): InvoiceInput {
 export function invoiceBalance(
   invoice: Pick<Invoice, "content" | "currency" | "payments" | "issued">,
 ) {
-  const { net, gross } = documentTotals(invoice.content.lines, invoice.currency);
+  const { net, gross } = invoiceTotals(invoice);
   const paid = invoice.payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
   if (paid > gross) throw new Error("OVERPAYMENT");
   const outstanding = gross - paid;
@@ -96,6 +104,12 @@ export function invoiceBalance(
         ? "partial"
         : "open";
   return { net, gross, paid, outstanding, status };
+}
+export function invoiceTotals(invoice: Pick<Invoice, "issued" | "content" | "currency">) {
+  return (
+    invoice.issued?.totals ??
+    documentTotals(invoice.content.lines, invoice.currency, invoice.content.pricing)
+  );
 }
 export function invoiceRow(invoice: Invoice, customer: OfferRecipient) {
   const recipient = invoice.issued?.recipient ?? customer;
@@ -127,6 +141,7 @@ export function reviseInvoice(
     locale: string;
     token: string;
     issuedAt: string;
+    payment?: Record<string, unknown>;
   },
 ): Invoice {
   const content = invoiceInputSchema.parse(input);
@@ -142,6 +157,8 @@ export function reviseInvoice(
       content,
       currency: invoice.currency,
       number: invoice.number,
+      totals: documentTotals(content.lines, invoice.currency, content.pricing),
+      ...(issue.payment ? { payment: structuredClone(issue.payment) } : {}),
     };
   }
   const next = { ...invoice, content, issued, version: invoice.version + 1, sentAt: null };

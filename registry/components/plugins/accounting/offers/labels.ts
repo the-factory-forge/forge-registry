@@ -29,6 +29,7 @@ export const documentLabels = {
   unit: "Unit",
   price: "Unit price",
   discount: "Discount (%)",
+  globalDiscount: "Document discount (%)",
   tax: "Tax (%)",
   add: "Add line",
   entry: "Entry",
@@ -75,8 +76,9 @@ export const offerLabels = {
 };
 export type OfferLabels = Omit<
   typeof offerLabels,
-  "position" | "preparingPdf" | "entry" | "product" | "filterByStatus"
+  "position" | "preparingPdf" | "entry" | "product" | "filterByStatus" | "globalDiscount"
 > & {
+  globalDiscount?: string;
   position?: string;
   filterByStatus?: string;
   entry?: string;

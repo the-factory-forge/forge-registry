@@ -32,6 +32,7 @@ await test("Catalog copies, exact line rounding, multi-page A4 PDFs and email at
   ];
   assert.deepEqual(documentTotals(lines, "CHF"), {
     net: 195800,
+    discount: 0,
     gross: 211660,
     adjustment: 0,
     taxes: [{ rate: 810, amount: 15860 }],

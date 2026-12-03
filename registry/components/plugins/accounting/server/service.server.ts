@@ -20,11 +20,12 @@ import {
   accountingRecipient,
   generateAccountingPdf,
 } from "@/components/plugins/accounting/server/recipient";
-import type { OffersSchema } from "@/components/plugins/accounting/server/schema";
 import type {
-  CustomersSchema,
-  CustomerUserTable,
-} from "@/components/plugins/customers/server/schema";
+  OffersSchema,
+  AccountingCustomerTable,
+  AccountingContactTable,
+} from "@/components/plugins/accounting/server/schema";
+import type { CustomerUserTable } from "@/components/plugins/customers/server/schema";
 import {
   directoryQuerySchema,
   containsPattern,
@@ -45,8 +46,8 @@ type Action = "list" | "read" | "create" | "edit" | "issue" | "decide" | "send" 
 export interface OffersServiceOptions<C> extends OfferSender {
   db: PluginDatabase;
   schema: OffersSchema;
-  customers: CustomersSchema;
-  users: CustomerUserTable;
+  customers: AccountingCustomerTable & Partial<Pick<AccountingContactTable, "name" | "email">>;
+  users?: CustomerUserTable;
   currency: string;
   locale: string;
   authorize: (
@@ -59,7 +60,7 @@ export interface OffersServiceOptions<C> extends OfferSender {
   sendEmail?: (issued: IssuedOffer, pdf: Uint8Array) => Promise<void>;
 }
 function projection(input: OfferInput, currency: string) {
-  const { net, gross } = documentTotals(input.lines, currency);
+  const { net, gross } = documentTotals(input.lines, currency, input.pricing);
   return { title: input.title, date: input.date, validUntil: input.validUntil, net, gross };
 }
 export function createOffersService<C>({
@@ -75,6 +76,9 @@ export function createOffersService<C>({
   renderPdf,
   sendEmail,
 }: OffersServiceOptions<C>) {
+  const identity = users ?? customers;
+  if (!identity.name || !identity.email) throw new Error("CUSTOMER_IDENTITY_REQUIRED");
+  const contactName = identity.name;
   z.string()
     .regex(/^[A-Z]{3}$/)
     .parse(currency);
@@ -121,14 +125,14 @@ export function createOffersService<C>({
         const pattern = containsPattern(q.search);
         const number = Number(/^(?:#(?:of-)?)?(\d{1,10})$/i.exec(q.search)?.[1]);
         const direction = q.sort.direction === "asc" ? asc : desc;
-        const rows = await db
+        const listing = db
           .select({
             id: offers.id,
             number: offers.number,
             customerId: offers.customerId,
             issuedCustomer: offers.issuedCustomer,
             company: customers.companyName,
-            contact: users.name,
+            contact: contactName,
             title: offers.title,
             date: offers.date,
             validUntil: offers.validUntil,
@@ -140,7 +144,9 @@ export function createOffersService<C>({
           })
           .from(offers)
           .innerJoin(customers, eq(customers.id, offers.customerId))
-          .innerJoin(users, eq(users.id, customers.id))
+          .$dynamic();
+        if (users) listing.innerJoin(users, eq(users.id, customers.id));
+        const rows = await listing
           .where(
             and(
               q.customerId ? eq(offers.customerId, q.customerId) : undefined,
@@ -151,7 +157,7 @@ export function createOffersService<C>({
                     ilike(offers.issuedCustomer, pattern),
                     and(
                       isNull(offers.issuedCustomer),
-                      or(ilike(customers.companyName, pattern), ilike(users.name, pattern)),
+                      or(ilike(customers.companyName, pattern), ilike(contactName, pattern)),
                     ),
                     number <= 2147483647 ? eq(offers.number, number) : undefined,
                   )
@@ -282,7 +288,7 @@ export async function backfillOfferDraftTotals(tx: DatabaseTransaction, { offers
       .for("update");
     for (const row of rows) {
       if (!row.draft) continue;
-      const { gross } = documentTotals(row.draft.lines, "CHF");
+      const { gross } = documentTotals(row.draft.lines, "CHF", row.draft.pricing);
       if (gross !== row.gross) await tx.update(offers).set({ gross }).where(eq(offers.id, row.id));
     }
     if (rows.length < 100) return;

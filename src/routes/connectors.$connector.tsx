@@ -7,6 +7,7 @@ import { ProjectDrive, projectDriveScope } from "@/components/connectors/project
 import { CustomerDetailPage } from "@/components/plugins/customers";
 import { ProjectDetailPage, type Project } from "@/components/plugins/projects";
 import { OffersPreview } from "@/showroom/accounting/offers-preview";
+import { SwissQrPreview } from "@/showroom/accounting/swiss-qr-preview";
 import { createCustomersBexioMock } from "@/showroom/customers-bexio-mock";
 import { createDriveMock } from "@/showroom/drive/drive-mock";
 import { PluginPreviewFrame, PluginsPreviewProvider } from "@/showroom/plugins-preview";
@@ -16,6 +17,11 @@ import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { SupportsGithubPreview } from "@/showroom/supports/supports-github-preview";
 
 const connectors = {
+  "accounting-swiss-qr": {
+    title: "Accounting–Swiss QR",
+    description: "Append a validated Swiss payment sheet to an issued CHF invoice.",
+    adapters: [],
+  },
   "accounting-products": {
     title: "Accounting–Products",
     description: "Add catalog products to priced offers and invoices.",
@@ -84,6 +90,7 @@ function ConnectorRoute() {
         </PluginPreviewFrame>
       </PluginsPreviewProvider>
     );
+  if (connector === "accounting-swiss-qr") return <SwissQrPreview />;
   if (connector === "supports-github") return <SupportsGithubPreview />;
   return <ConnectorExample key={connector} connector={connector as keyof typeof connectors} />;
 }

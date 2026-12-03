@@ -7,6 +7,8 @@ import type { AccountingLine } from "@/components/plugins/accounting/offers/mode
 export function editLine(line: AccountingLine, digits: number, key: string) {
   return {
     key,
+    section: line.section,
+    billableMinutes: line.billableMinutes === undefined ? undefined : String(line.billableMinutes),
     description: line.description,
     unit: line.unit,
     quantityMilli: String(line.quantityMilli / 1000),
@@ -23,6 +25,10 @@ export function scaled(value: string, digits: number) {
 }
 export function readLine(line: ReturnType<typeof editLine>, digits: number): AccountingLine {
   return {
+    section: line.section,
+    ...(line.billableMinutes === undefined
+      ? {}
+      : { billableMinutes: scaled(line.billableMinutes, 0) }),
     description: line.description,
     unit: line.unit,
     quantityMilli: scaled(line.quantityMilli, 3),

@@ -45,6 +45,7 @@ await test("Accounting applies one final adjustment and preserves historical iss
   ]) {
     assert.deepEqual(documentTotals([line(raw)], "CHF"), {
       net: raw,
+      discount: 0,
       gross,
       adjustment,
       taxes: [{ rate: 0, amount: 0 }],
