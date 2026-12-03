@@ -448,7 +448,10 @@ export function AccountingLineTable<T extends { key: string }>(
               ].map(([label, amount]) => (
                 <tr
                   key={label}
-                  className="first:font-bold last:font-bold last:[&>*]:border-y last:[&>*]:border-border"
+                  className={cn(
+                    "last:[&>*]:border-y last:[&>*]:border-border",
+                    (label === l.net || label === l.gross) && "font-bold",
+                  )}
                 >
                   <td aria-hidden="true" />
                   <th
