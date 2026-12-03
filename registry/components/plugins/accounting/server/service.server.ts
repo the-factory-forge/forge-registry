@@ -59,7 +59,7 @@ export interface OffersServiceOptions<C> extends OfferSender {
   sendEmail?: (issued: IssuedOffer, pdf: Uint8Array) => Promise<void>;
 }
 function projection(input: OfferInput, currency: string) {
-  const { net, gross } = documentTotals(input.lines, currency);
+  const { net, gross } = documentTotals(input.lines, currency, input.pricing);
   return { title: input.title, date: input.date, validUntil: input.validUntil, net, gross };
 }
 export function createOffersService<C>({
@@ -282,7 +282,7 @@ export async function backfillOfferDraftTotals(tx: DatabaseTransaction, { offers
       .for("update");
     for (const row of rows) {
       if (!row.draft) continue;
-      const { gross } = documentTotals(row.draft.lines, "CHF");
+      const { gross } = documentTotals(row.draft.lines, "CHF", row.draft.pricing);
       if (gross !== row.gross) await tx.update(offers).set({ gross }).where(eq(offers.id, row.id));
     }
     if (rows.length < 100) return;

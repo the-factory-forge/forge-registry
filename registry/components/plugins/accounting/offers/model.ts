@@ -118,7 +118,7 @@ export function offerRow(offer: Offer, customer: OfferRecipient): OfferRow {
   const { net, gross } = documentTotals(
     content.lines,
     offer.currency,
-    !offer.issued || !!offer.issued.roundFinal,
+    content.pricing ?? (!offer.issued || !!offer.issued.roundFinal),
   );
   return {
     id: offer.id,

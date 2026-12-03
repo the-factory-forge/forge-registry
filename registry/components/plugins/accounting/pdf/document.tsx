@@ -13,6 +13,8 @@ import {
 import { offerLabels, type OfferLabels } from "@/components/plugins/accounting/offers/labels";
 import {
   lineAmounts,
+  lineQuantity,
+  type AccountingTotals,
   documentTotals,
   recipientAddressLines,
   formatOfferNumber,
@@ -50,8 +52,10 @@ function AccountingDocument({
   labels: overrides,
   logo,
   formatNumber,
+  frozenTotals,
 }: {
   document: IssuedOffer;
+  frozenTotals?: AccountingTotals;
   logo?: string;
   formatNumber: (number: number) => string;
   labels?: Partial<OfferLabels>;
@@ -64,7 +68,8 @@ function AccountingDocument({
     new Intl.DateTimeFormat(document.locale, { dateStyle: "medium", timeZone: "UTC" }).format(
       new Date(value + "T00:00:00Z"),
     );
-  const totals = documentTotals(c.lines, document.currency, !!document.roundFinal);
+  const totals =
+    frozenTotals ?? documentTotals(c.lines, document.currency, c.pricing ?? !!document.roundFinal);
   return (
     <Document
       title={c.title}
@@ -111,9 +116,12 @@ function AccountingDocument({
         </View>
         {c.lines.map((line, i) => (
           <View key={i} style={style.row}>
-            <Text style={style.description}>{line.description}</Text>
+            <Text style={style.description}>
+              {line.section && line.section + "\n"}
+              {line.description}
+            </Text>
             {[
-              decimal.format(line.quantityMilli / 1000) + " " + line.unit,
+              lineQuantity(line, document.locale),
               formatAmount(line.priceMinor),
               decimal.format(line.discountBps / 100) + "%",
               decimal.format(line.taxBps / 100) + "%",
@@ -126,6 +134,12 @@ function AccountingDocument({
           </View>
         ))}
         <View wrap={false}>
+          {totals.discount > 0 && (
+            <Text style={style.summary}>
+              {l.globalDiscount} {decimal.format((c.pricing?.discountBps ?? 0) / 100)}% −
+              {money(totals.discount)}
+            </Text>
+          )}
           <Text style={style.summary}>
             {l.net} {money(totals.net)}
           </Text>
@@ -198,6 +212,7 @@ export function InvoiceDocument({
   return (
     <AccountingDocument
       document={{ ...invoice, roundFinal: true, content: invoiceEditorValues(invoice.content) }}
+      frozenTotals={invoice.totals}
       formatNumber={formatInvoiceNumber}
       labels={invoiceDocumentLabels({ ...invoiceLabels, ...labels })}
       logo={logo}

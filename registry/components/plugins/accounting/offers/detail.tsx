@@ -22,6 +22,7 @@ import { InlineOfferField } from "@/components/plugins/accounting/inline-field";
 import {
   editLine,
   readLine,
+  scaled,
   useAccountingLineOrder,
   type AccountingLineDraft,
 } from "@/components/plugins/accounting/line-draft";
@@ -39,6 +40,7 @@ import {
   documentTotals,
   offerInputSchema,
   accountingLineSchema,
+  pricingPolicySchema,
   type OfferInput,
   type AccountingLine,
   type Offer,
@@ -139,13 +141,14 @@ function OfferDetailContent({
   const validAmounts = parsed.map(
     (line) => accountingLineSchema.safeParse({ ...line, description: "—" }).success,
   );
-  const totals = validAmounts.every(Boolean)
-    ? documentTotals(
-        parsed,
-        offer.currency,
-        !!draft || reviewingDraft || !!offer.issued?.roundFinal,
-      )
-    : undefined;
+  const totals =
+    validAmounts.every(Boolean) && pricingPolicySchema.safeParse(values.pricing ?? {}).success
+      ? documentTotals(
+          parsed,
+          offer.currency,
+          values.pricing ?? (!!draft || reviewingDraft || !!offer.issued?.roundFinal),
+        )
+      : undefined;
   const action = useCustomerAction(l.failed, offer.id);
   const saveAction = useCustomerAction(l.failed, offer.id);
   const titleId = `factory-offer-title-${useId()}`;
@@ -241,7 +244,7 @@ function OfferDetailContent({
     return (
       <InlineOfferField
         label={label + " " + (i + 1)}
-        value={line[name]}
+        value={line[name] ?? ""}
         display={display}
         onChange={
           editable
@@ -458,9 +461,16 @@ function OfferDetailContent({
                 </td>
                 <td className={cn(tableCellClass, "text-end tabular-nums")}>
                   <div className="flex flex-wrap items-center justify-end gap-x-1">
-                    {lineField(line, i, "quantityMilli", l.quantity)}
-                    {(canEdit || line.unit) &&
-                      lineField(line, i, "unit", l.unit, line.unit || (canEdit ? "—" : ""))}
+                    {lineField(
+                      line,
+                      i,
+                      line.billableMinutes === undefined ? "quantityMilli" : "billableMinutes",
+                      l.quantity,
+                    )}
+                    {line.billableMinutes !== undefined
+                      ? "min"
+                      : (canEdit || line.unit) &&
+                        lineField(line, i, "unit", l.unit, line.unit || (canEdit ? "—" : ""))}
                   </div>
                 </td>
                 {(
@@ -499,6 +509,25 @@ function OfferDetailContent({
               </tr>
             )}
           </AccountingLineTable>
+          {canEdit || values.pricing?.discountBps ? (
+            <div className="text-sm">
+              {l.globalDiscount}:{" "}
+              <InlineOfferField
+                label={l.globalDiscount}
+                value={String((values.pricing?.discountBps ?? 0) / 100)}
+                type="decimal"
+                onChange={
+                  editable
+                    ? (value) =>
+                        update((previous) => ({
+                          ...previous,
+                          pricing: { ...previous.pricing, discountBps: scaled(value || "0", 2) },
+                        }))
+                    : undefined
+                }
+              />
+            </div>
+          ) : null}
           {(values.terms || canEdit) && (
             <section className={cn("text-sm", !values.terms && "print:hidden")}>
               {values.terms && <h2 className="font-semibold">{l.terms}</h2>}

@@ -23,6 +23,7 @@ import { InvoiceBadge } from "@/components/plugins/accounting/invoices/list";
 import {
   formatInvoiceNumber,
   invoiceBalance,
+  invoiceTotals,
   type Invoice,
 } from "@/components/plugins/accounting/invoices/model";
 import {
@@ -33,11 +34,7 @@ import {
   recipientAddressLines,
   type OfferRecipient,
 } from "@/components/plugins/accounting/offers/model";
-import {
-  documentTotals,
-  lineAmounts,
-  moneyFormatter,
-} from "@/components/plugins/accounting/pricing";
+import { lineQuantity, lineAmounts, moneyFormatter } from "@/components/plugins/accounting/pricing";
 import {
   AccountingActionSection,
   AccountingPdfActions,
@@ -120,7 +117,7 @@ function InvoiceContent({
   const pending = action.pending || deletion.pending;
   const { issued, content } = invoice;
   const balance = invoiceBalance(invoice);
-  const total = documentTotals(content.lines, invoice.currency);
+  const total = invoiceTotals(invoice);
   const { format: money, formatAmount } = moneyFormatter(invoice.currency, locale);
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
   const recordSettlement = issued && onSavePayment;
@@ -309,7 +306,7 @@ function InvoiceContent({
                   {line.description}
                 </th>
                 {[
-                  decimal.format(line.quantityMilli / 1000) + " " + line.unit,
+                  lineQuantity(line, locale),
                   formatAmount(line.priceMinor),
                   decimal.format(line.discountBps / 100) + "%",
                   decimal.format(line.taxBps / 100) + "%",

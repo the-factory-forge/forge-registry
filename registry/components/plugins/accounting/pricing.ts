@@ -3,17 +3,26 @@ import { z } from "zod";
 export const accountingLineSchema = z.object({
   description: z.string().trim().min(1).max(2000),
   quantityMilli: z.int().min(1).max(10_000_000),
+  billableMinutes: z.int().min(0).max(100_000).optional(),
+  section: z.string().trim().max(300).optional(),
   unit: z.string().trim().max(40),
   priceMinor: z.int().min(0).max(2_147_483_647),
   discountBps: z.int().min(0).max(10000),
   taxBps: z.int().min(0).max(10000),
 });
+export const pricingPolicySchema = z.object({
+  discountBps: z.int().min(0).max(10000).optional(),
+  taxRounding: z.enum(["line", "rate", "rate-chf-0.05"]).optional(),
+  roundFinal: z.boolean().optional(),
+});
+export type PricingPolicy = z.output<typeof pricingPolicySchema>;
 export const documentFields = z.object({
   title: z.string().trim().min(1).max(200),
   date: z.iso.date(),
   terms: z.string().trim().max(5000),
   notes: z.string().trim().max(5000),
   lines: z.array(accountingLineSchema).max(200),
+  pricing: pricingPolicySchema.optional(),
 });
 export type AccountingLine = z.output<typeof accountingLineSchema>;
 export function emptyLine(): AccountingLine {
@@ -32,8 +41,10 @@ function rounded(n: bigint, d: bigint) {
 }
 export function lineAmounts(line: AccountingLine) {
   const net = rounded(
-    BigInt(line.priceMinor) * BigInt(line.quantityMilli) * BigInt(10000 - line.discountBps),
-    10_000_000n,
+    BigInt(line.priceMinor) *
+      BigInt(line.billableMinutes ?? line.quantityMilli) *
+      BigInt(10000 - line.discountBps),
+    line.billableMinutes === undefined ? 10_000_000n : 600_000n,
   );
   const tax = rounded(BigInt(net) * BigInt(line.taxBps), 10_000n);
   return { net, tax, gross: net + tax };
@@ -41,24 +52,66 @@ export function lineAmounts(line: AccountingLine) {
 export function documentTotals(
   lines: readonly AccountingLine[],
   currency: string,
-  roundFinal = true,
+  policy: boolean | PricingPolicy = true,
 ) {
-  let net = 0,
-    gross = 0;
-  const rates = new Map<number, number>();
-  for (const line of lines) {
-    const amounts = lineAmounts(line);
-    net += amounts.net;
-    gross += amounts.gross;
-    rates.set(line.taxBps, (rates.get(line.taxBps) ?? 0) + amounts.tax);
+  const options =
+    typeof policy === "boolean" ? { roundFinal: policy } : pricingPolicySchema.parse(policy);
+  const amounts = lines.map(lineAmounts);
+  const subtotal = amounts.reduce((sum, line) => sum + line.net, 0);
+  const discount = rounded(BigInt(subtotal) * BigInt(options.discountBps ?? 0), 10000n);
+  // Allocate the exact discount, including remainder cents, before calculating each tax base.
+  const allocations = amounts.map(({ net }, index) => ({
+    index,
+    amount: subtotal ? Math.floor(Number((BigInt(net) * BigInt(discount)) / BigInt(subtotal))) : 0,
+    remainder: subtotal ? (BigInt(net) * BigInt(discount)) % BigInt(subtotal) : 0n,
+  }));
+  let remaining = discount - allocations.reduce((sum, entry) => sum + entry.amount, 0);
+  for (const entry of [...allocations].sort((a, b) =>
+    a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1,
+  )) {
+    if (remaining-- > 0) entry.amount++;
   }
-  const adjustment = roundFinal && currency === "CHF" ? Math.floor((gross + 2) / 5) * 5 - gross : 0;
+  const rates = new Map<number, { net: number; tax: number }>();
+  for (const [i, line] of lines.entries()) {
+    const net = amounts[i].net - allocations[i].amount;
+    const group = rates.get(line.taxBps) ?? { net: 0, tax: 0 };
+    group.net += net;
+    group.tax += rounded(BigInt(net) * BigInt(line.taxBps), 10000n);
+    rates.set(line.taxBps, group);
+  }
+  const taxes = [...rates]
+    .sort(([a], [b]) => a - b)
+    .map(([rate, group]) => {
+      const step = options.taxRounding === "rate-chf-0.05" && currency === "CHF" ? 5 : 1;
+      const amount =
+        !options.taxRounding || options.taxRounding === "line"
+          ? group.tax
+          : rounded(BigInt(group.net) * BigInt(rate), BigInt(10000 * step)) * step;
+      return { rate, amount };
+    });
+  const net = subtotal - discount;
+  const gross = net + taxes.reduce((sum, tax) => sum + tax.amount, 0);
+  const adjustment =
+    (options.roundFinal ?? true) && currency === "CHF"
+      ? Math.floor((gross + 2) / 5) * 5 - gross
+      : 0;
   return {
     net,
+    discount,
     gross: gross + adjustment,
     adjustment,
-    taxes: [...rates].sort(([a], [b]) => a - b).map(([rate, amount]) => ({ rate, amount })),
+    taxes,
   };
+}
+export type AccountingTotals = ReturnType<typeof documentTotals>;
+export function lineQuantity(line: AccountingLine, locale: string) {
+  return line.billableMinutes === undefined
+    ? new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(
+        line.quantityMilli / 1000,
+      ) +
+        " " +
+        line.unit
+    : `${Math.floor(line.billableMinutes / 60)}:${String(line.billableMinutes % 60).padStart(2, "0")} h`;
 }
 export function moneyFormatter(currency: string, locale: string) {
   const format = new Intl.NumberFormat(locale, { style: "currency", currency });

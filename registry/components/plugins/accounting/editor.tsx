@@ -12,6 +12,7 @@ import { NativeSelect } from "@/components/native-select";
 import {
   editLine,
   readLine,
+  scaled,
   useAccountingLineOrder,
   type AccountingLineControls,
 } from "@/components/plugins/accounting/line-draft";
@@ -28,6 +29,7 @@ import {
   moneyFormatter,
   offerInputSchema,
   accountingLineSchema,
+  pricingPolicySchema,
   documentTotals,
   recipientAddressLines,
   type OfferInput,
@@ -434,6 +436,9 @@ export function AccountingLineTable<T extends { key: string }>(
           totals && (
             <tfoot>
               {[
+                ...(totals.discount
+                  ? [[l.globalDiscount ?? "Document discount", -totals.discount] as const]
+                  : []),
                 [l.net, totals.net] as const,
                 ...totals.taxes.map(
                   ({ rate, amount }) => [l.taxAmount + " " + rate / 100 + "%", amount] as const,
@@ -649,8 +654,9 @@ export function DocumentEditor({
               productPicker={renderProductPicker}
               addLineDisabled={pending || lines.length >= 200}
               totals={
-                validAmounts.every(Boolean)
-                  ? documentTotals(parsed, record?.currency ?? currency)
+                validAmounts.every(Boolean) &&
+                pricingPolicySchema.safeParse(values.pricing ?? {}).success
+                  ? documentTotals(parsed, record?.currency ?? currency, values.pricing)
                   : undefined
               }
             >
@@ -685,17 +691,26 @@ export function DocumentEditor({
                         className={cn(lineInputClass, "w-24 min-w-24 text-end tabular-nums")}
                         type="number"
                         required
-                        min={0.001}
-                        step={0.001}
-                        value={line.quantityMilli}
-                        onChange={(e) => change(line.key, "quantityMilli", e.target.value)}
+                        min={line.billableMinutes === undefined ? 0.001 : 0}
+                        step={line.billableMinutes === undefined ? 0.001 : 1}
+                        value={line.billableMinutes ?? line.quantityMilli}
+                        onChange={(e) =>
+                          change(
+                            line.key,
+                            line.billableMinutes === undefined
+                              ? "quantityMilli"
+                              : "billableMinutes",
+                            e.target.value,
+                          )
+                        }
                       />
                       <input
                         aria-label={l.unit + " " + (i + 1)}
                         className={cn(lineInputClass, "w-24 min-w-24")}
                         type="text"
                         maxLength={40}
-                        value={line.unit}
+                        value={line.billableMinutes === undefined ? line.unit : "min"}
+                        disabled={line.billableMinutes !== undefined}
                         onChange={(e) => change(line.key, "unit", e.target.value)}
                       />
                     </div>
@@ -729,6 +744,27 @@ export function DocumentEditor({
               )}
             </AccountingLineTable>
           </section>
+          <label className="block text-sm font-medium">
+            {l.globalDiscount ?? "Document discount (%)"}
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step={0.01}
+              className={cn(inputClass, "max-w-40")}
+              value={
+                Number.isFinite(values.pricing?.discountBps ?? 0)
+                  ? (values.pricing?.discountBps ?? 0) / 100
+                  : ""
+              }
+              onChange={(event) =>
+                setValues({
+                  ...values,
+                  pricing: { ...values.pricing, discountBps: scaled(event.target.value || "0", 2) },
+                })
+              }
+            />
+          </label>
           {(["terms", "notes"] as const).map((f) => (
             <label key={f} className="block text-sm font-medium">
               {l[f]}
