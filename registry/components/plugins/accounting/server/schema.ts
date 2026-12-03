@@ -1,4 +1,15 @@
-import { bigint, index, integer, jsonb, pgTable, serial, text } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  serial,
+  text,
+  uuid,
+  type AnyPgColumn,
+  type PgTable,
+} from "drizzle-orm/pg-core";
 
 import type {
   InvoiceInput,
@@ -11,14 +22,27 @@ import type {
   IssuedOffer,
   OfferStatus,
 } from "@/components/plugins/accounting/offers/model";
-import type { CustomersSchema } from "@/components/plugins/customers/server/schema";
-export function createOffersSchema(customers: CustomersSchema) {
+export type AccountingCustomerTable = PgTable & {
+  id: AnyPgColumn<{ data: string; notNull: true }>;
+  companyName: AnyPgColumn<{ data: string }>;
+  street: AnyPgColumn<{ data: string }>;
+  city: AnyPgColumn<{ data: string }>;
+  addressComplement: AnyPgColumn<{ data: string }>;
+};
+export type AccountingContactTable = AccountingCustomerTable & {
+  name: AnyPgColumn<{ data: string; notNull: true }>;
+  email: AnyPgColumn<{ data: string; notNull: true }>;
+};
+function customerKey(customers: AccountingCustomerTable) {
+  return customers.id.getSQLType() === "uuid" ? uuid("customer_id") : text("customer_id");
+}
+export function createOffersSchema(customers: AccountingCustomerTable) {
   const offers = pgTable(
     "forge_offer",
     {
       id: text("id").primaryKey(),
       number: serial("number").notNull().unique(),
-      customerId: text("customer_id")
+      customerId: customerKey(customers)
         .notNull()
         .references(() => customers.id, { onDelete: "restrict" }),
       version: integer("version").notNull().default(1),
@@ -46,14 +70,14 @@ export function createOffersSchema(customers: CustomersSchema) {
 }
 export type OffersSchema = ReturnType<typeof createOffersSchema>;
 
-export function createAccountingSchema(customers: CustomersSchema) {
+export function createAccountingSchema(customers: AccountingCustomerTable) {
   const offerSchema = createOffersSchema(customers);
   const invoices = pgTable(
     "forge_invoice",
     {
       id: text("id").primaryKey(),
       number: serial("number").notNull().unique(),
-      customerId: text("customer_id")
+      customerId: customerKey(customers)
         .notNull()
         .references(() => customers.id, { onDelete: "restrict" }),
       sourceOfferId: text("source_offer_id")

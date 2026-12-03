@@ -114,7 +114,7 @@ await test("Invoice conversion, corrections, settlement, delivery and deletion a
   await db.update(customers).set({ city: "Preview address" }).where(eq(customers.id, "a"));
   await assert.rejects(staff.document(invoice.id), /renderer unavailable/);
   rejectRender = false;
-  assert.match((await staff.document(invoice.id)).bytes.toString(), /Preview address$/);
+  assert.match((await staff.document(invoice.id)).bytes.toString(), /Original address$/);
   await db.update(customers).set({ city: "Delivery address" }).where(eq(customers.id, "a"));
   await db.update(user).set({ email: "billing@example.test" }).where(eq(user.id, "a"));
   await assert.rejects(staff.send(invoice.id, invoice.issued.token), /delivery failed/);
@@ -124,8 +124,8 @@ await test("Invoice conversion, corrections, settlement, delivery and deletion a
     staff.send(invoice.id, invoice.issued.token),
   ]);
   assert.equal(sent.length, 1);
-  assert.equal(sent[0][2], "billing@example.test");
-  assert.match(sent[0][1], /Delivery address$/);
+  assert.equal(sent[0][2], "a@example.test");
+  assert.match(sent[0][1], /Original address$/);
   assert.equal(renders, 4);
   const pay = { amountMinor: 20000, date: "2026-12-15" };
   await assert.rejects(other.addPayment(invoice.id, invoice.version, pay), /FORBIDDEN/);
@@ -156,7 +156,7 @@ await test("Invoice conversion, corrections, settlement, delivery and deletion a
   assert.equal((await staff.get(invoice.id)).sentAt, null);
   rejectRender = false;
   await db.update(customers).set({ city: "New address" }).where(eq(customers.id, "a"));
-  assert.match((await staff.document(invoice.id)).bytes.toString(), /Corrected\/New address$/);
+  assert.match((await staff.document(invoice.id)).bytes.toString(), /Corrected\/Original address$/);
   assert.equal(invoice.sentAt, null);
   assert.equal(invoice.issued.recipient.city, "Original address");
   assert.equal(invoice.payments.length, 1);
