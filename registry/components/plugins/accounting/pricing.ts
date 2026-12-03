@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const accountingLineSchema = z.object({
   description: z.string().trim().min(1).max(2000),
-  quantityMilli: z.int().min(1).max(10_000_000),
+  quantityMilli: z.int().min(1).max(1_000_000_000),
   billableMinutes: z.int().min(0).max(100_000).optional(),
   section: z.string().trim().max(300).optional(),
   unit: z.string().trim().max(40),
@@ -35,9 +35,13 @@ export function emptyLine(): AccountingLine {
     taxBps: 0,
   };
 }
+function safeMinor(value: number) {
+  if (!Number.isSafeInteger(value) || value < 0) throw new Error("AMOUNT_TOO_LARGE");
+  return value;
+}
 // Half-up rounding, once for the discounted line and once for its tax.
 function rounded(n: bigint, d: bigint) {
-  return Number((n + d / 2n) / d);
+  return safeMinor(Number((n + d / 2n) / d));
 }
 export function lineAmounts(line: AccountingLine) {
   const net = rounded(
@@ -47,7 +51,7 @@ export function lineAmounts(line: AccountingLine) {
     line.billableMinutes === undefined ? 10_000_000n : 600_000n,
   );
   const tax = rounded(BigInt(net) * BigInt(line.taxBps), 10_000n);
-  return { net, tax, gross: net + tax };
+  return { net, tax, gross: safeMinor(net + tax) };
 }
 export function documentTotals(
   lines: readonly AccountingLine[],
@@ -57,7 +61,7 @@ export function documentTotals(
   const options =
     typeof policy === "boolean" ? { roundFinal: policy } : pricingPolicySchema.parse(policy);
   const amounts = lines.map(lineAmounts);
-  const subtotal = amounts.reduce((sum, line) => sum + line.net, 0);
+  const subtotal = amounts.reduce((sum, line) => safeMinor(sum + line.net), 0);
   const discount = rounded(BigInt(subtotal) * BigInt(options.discountBps ?? 0), 10000n);
   // Allocate the exact discount, including remainder cents, before calculating each tax base.
   const allocations = amounts.map(({ net }, index) => ({
@@ -90,15 +94,15 @@ export function documentTotals(
       return { rate, amount };
     });
   const net = subtotal - discount;
-  const gross = net + taxes.reduce((sum, tax) => sum + tax.amount, 0);
+  const gross = safeMinor(net + taxes.reduce((sum, tax) => safeMinor(sum + tax.amount), 0));
   const adjustment =
     (options.roundFinal ?? true) && currency === "CHF"
-      ? Math.floor((gross + 2) / 5) * 5 - gross
+      ? Math.floor(safeMinor(gross + 2) / 5) * 5 - gross
       : 0;
   return {
     net,
     discount,
-    gross: gross + adjustment,
+    gross: safeMinor(gross + adjustment),
     adjustment,
     taxes,
   };

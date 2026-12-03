@@ -22,6 +22,19 @@ await test("Exact minutes, document discounts, host tax policy and frozen invoic
     quantityMilli: 1017,
     taxBps: 810,
   };
+  const bulk = accountingLineSchema.parse({
+    ...emptyLine(),
+    description: "Bulk",
+    quantityMilli: 1_000_000_000,
+    priceMinor: 100_000_000,
+  });
+  assert.equal(documentTotals([bulk], "CHF", false).gross, 100_000_000_000_000);
+  const maximum = { ...bulk, priceMinor: 2_147_483_647, taxBps: 10000 };
+  assert.throws(() => documentTotals(Array(3).fill(maximum), "CHF"), /AMOUNT_TOO_LARGE/);
+  assert.throws(
+    () => documentTotals(Array(5).fill({ ...maximum, taxBps: 0 }), "CHF"),
+    /AMOUNT_TOO_LARGE/,
+  );
   const { editLine, readLine } = await load("line-draft.ts");
   const edited = editLine({ ...line, section: "Visit 1" }, 2, "line");
   const restored = readLine({ ...edited, billableMinutes: "0", priceMinor: "90.00" }, 2);
