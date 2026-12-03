@@ -1,14 +1,10 @@
 import { PDFDocument } from "pdf-lib";
 import PDFKit from "pdfkit";
 import { SwissQRBill } from "swissqrbill/pdf";
-import {
-  isIBANValid,
-  isQRIBAN,
-  isQRReferenceValid,
-  isSCORReferenceValid,
-  mm2pt,
-} from "swissqrbill/utils";
-import { z } from "zod";
+import { mm2pt } from "swissqrbill/utils";
+
+import { validateSwissQrPayment } from "@/components/connectors/accounting-swiss-qr/schema";
+export * from "@/components/connectors/accounting-swiss-qr/schema";
 
 import type { InvoiceLabels } from "@/components/plugins/accounting/invoices/labels";
 import {
@@ -17,64 +13,6 @@ import {
 } from "@/components/plugins/accounting/invoices/model";
 import { renderInvoicePdf } from "@/components/plugins/accounting/pdf/render.server";
 import { documentTotals } from "@/components/plugins/accounting/pricing";
-
-const printable = (value: string) =>
-  Array.from(value).every(
-    (character) => character.charCodeAt(0) >= 32 && character.charCodeAt(0) !== 127,
-  );
-const field = (length: number) =>
-  z
-    .string()
-    .trim()
-    .min(1)
-    .max(length)
-    .refine(printable, "Address must not contain control characters");
-export const swissQrAddressSchema = z.object({
-  name: field(70),
-  address: field(70),
-  buildingNumber: z
-    .string()
-    .trim()
-    .max(16)
-    .refine(printable, "Address must not contain control characters")
-    .optional(),
-  zip: field(16),
-  city: field(35),
-  country: z.enum(["CH", "LI"]),
-});
-const compact = z.string().transform((value) => value.replaceAll(/\s/g, "").toUpperCase());
-export const swissQrPaymentSchema = z
-  .object({
-    scheme: z.literal("swiss-qr-v1"),
-    creditor: swissQrAddressSchema.extend({
-      account: compact.pipe(
-        z
-          .string()
-          .regex(/^(CH|LI)[A-Z0-9]{19}$/)
-          .refine(isIBANValid, "Invalid IBAN checksum"),
-      ),
-    }),
-    debtor: swissQrAddressSchema,
-    reference: compact.pipe(z.string().max(27)).optional(),
-  })
-  .superRefine(({ creditor, reference }, ctx) => {
-    const valid = isQRIBAN(creditor.account)
-      ? !!reference && isQRReferenceValid(reference)
-      : !reference || isSCORReferenceValid(reference);
-    if (!valid)
-      ctx.addIssue({
-        code: "custom",
-        path: ["reference"],
-        message: "Invalid reference or incompatible IBAN/reference type",
-      });
-  });
-export type SwissQrPayment = z.output<typeof swissQrPaymentSchema>;
-
-export function validateSwissQrPayment(input: unknown, currency: string, amountMinor: number) {
-  z.literal("CHF").parse(currency);
-  z.int().positive().max(99_999_999_999).parse(amountMinor);
-  return swissQrPaymentSchema.parse(input);
-}
 
 /** The host archives these final bytes; later settings must never replace invoice.payment. */
 export async function renderSwissQrInvoice(

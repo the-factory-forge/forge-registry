@@ -11,11 +11,14 @@ await test("Invoice document discount survives save and Swiss QR preview renders
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(base + "/en/accounting/invoices/delivery/edit");
-  await page.getByLabel("Document discount (%)", { exact: true }).fill("10");
+  const discount = page.getByLabel("Document discount (%)", { exact: true });
+  await discount.fill("");
+  await discount.pressSequentially("1.5");
+  assert.equal(await discount.inputValue(), "1.5");
   await page.getByRole("button", { name: /Save/ }).click();
   await page.getByRole("row", { name: /Document discount/ }).waitFor();
   await page.getByRole("link", { name: "Edit", exact: true }).click();
-  assert.equal(await page.getByLabel("Document discount (%)", { exact: true }).inputValue(), "10");
+  assert.equal(await page.getByLabel("Document discount (%)", { exact: true }).inputValue(), "1.5");
   await page.goto(base + "/connectors/accounting-swiss-qr");
   await page.getByRole("heading", { name: "Accounting–Swiss QR", exact: true }).waitFor();
   await page

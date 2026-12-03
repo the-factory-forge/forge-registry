@@ -530,6 +530,8 @@ export function DocumentEditor({
     values: defaultValues,
   }));
   const [values, setValues] = useState(base.values);
+  const [discount, setDiscount] = useState(String((base.values.pricing?.discountBps ?? 0) / 100));
+  const pricing = { ...values.pricing, discountBps: scaled(discount || "0", 2) };
   const [lines, setLines] = useState(() =>
     base.values.lines.map((line) => editLine(line, digits, crypto.randomUUID())),
   );
@@ -587,7 +589,7 @@ export function DocumentEditor({
         onSubmit={(event) => {
           event.preventDefault();
           if (pending) return;
-          const input = offerInputSchema.safeParse({ ...values, lines: parsed });
+          const input = offerInputSchema.safeParse({ ...values, pricing, lines: parsed });
           setInvalid(!input.success || !customer);
           if (input.success && customer)
             void action.run(() => onSave(customer.id, input.data, base.version), l.saved);
@@ -654,9 +656,8 @@ export function DocumentEditor({
               productPicker={renderProductPicker}
               addLineDisabled={pending || lines.length >= 200}
               totals={
-                validAmounts.every(Boolean) &&
-                pricingPolicySchema.safeParse(values.pricing ?? {}).success
-                  ? documentTotals(parsed, record?.currency ?? currency, values.pricing)
+                validAmounts.every(Boolean) && pricingPolicySchema.safeParse(pricing).success
+                  ? documentTotals(parsed, record?.currency ?? currency, pricing)
                   : undefined
               }
             >
@@ -752,17 +753,8 @@ export function DocumentEditor({
               max={100}
               step={0.01}
               className={cn(inputClass, "max-w-40")}
-              value={
-                Number.isFinite(values.pricing?.discountBps ?? 0)
-                  ? (values.pricing?.discountBps ?? 0) / 100
-                  : ""
-              }
-              onChange={(event) =>
-                setValues({
-                  ...values,
-                  pricing: { ...values.pricing, discountBps: scaled(event.target.value || "0", 2) },
-                })
-              }
+              value={discount}
+              onChange={(event) => setDiscount(event.target.value)}
             />
           </label>
           {(["terms", "notes"] as const).map((f) => (

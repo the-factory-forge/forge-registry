@@ -1471,6 +1471,11 @@
       "registryDependencies": ["@forge/accounting-pdf"],
       "files": [
         {
+          "path": "registry/components/connectors/accounting-swiss-qr/schema.ts",
+          "type": "registry:lib",
+          "target": "@components/connectors/accounting-swiss-qr/schema.ts"
+        },
+        {
           "path": "registry/components/connectors/accounting-swiss-qr/server.ts",
           "type": "registry:lib",
           "target": "@components/connectors/accounting-swiss-qr/server.ts"

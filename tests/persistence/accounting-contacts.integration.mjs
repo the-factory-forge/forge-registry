@@ -11,6 +11,7 @@ import { emptyLine } from "../../registry/components/plugins/accounting/pricing.
 import {
   createAccountingSchema,
   createInvoicesService,
+  createOffersService,
 } from "../../registry/components/plugins/accounting/server/index.ts";
 import { generatedMigration } from "./migrations.mjs";
 
@@ -107,4 +108,21 @@ await test("UUID contacts, host rollback and external delivery receipts", async 
   ]);
   assert.equal(receipts[0].sentAt, acceptedAt);
   assert.equal(receipts[1].sentAt, acceptedAt);
+
+  const offers = createOffersService({
+    ...options,
+    renderPdf: async () => new Uint8Array([1]),
+  }).client("admin");
+  const offer = await offers.create(owner, { ...input, validUntil: input.dueDate });
+  assert.equal((await offers.list({ search: "Contact" })).items[0].id, offer.id);
+  const published = await offers.issue(offer.id, offer.version);
+  assert.equal(published.issued.recipient.name, "Contact");
+  await offers.decide(published.id, published.version, "accepted");
+  const converted = await createInvoicesService({
+    ...options,
+    authorizeOfferRead: async () => true,
+  })
+    .client("admin")
+    .fromOffer(offer.id);
+  assert.equal(converted.customerId, owner);
 });

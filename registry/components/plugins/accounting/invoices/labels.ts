@@ -53,7 +53,9 @@ export const invoiceLabels = {
   createInvoice: "Create invoice",
   openInvoice: "Open invoice",
 };
-export type InvoiceLabels = typeof invoiceLabels;
+export type InvoiceLabels = Omit<typeof invoiceLabels, "globalDiscount"> & {
+  globalDiscount?: string;
+};
 
 /** Map invoice terminology to the labels used by the shared document controls. */
 export function invoiceDocumentLabels(labels: InvoiceLabels) {

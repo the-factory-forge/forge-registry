@@ -35,7 +35,7 @@ await test("Swiss QR validates the payment boundary and appends the issued amoun
   };
   for (const amount of [NaN, Infinity, -1, 0, 1.1, 100000000000])
     assert.throws(() => validateSwissQrPayment(payment, "CHF", amount));
-  for (const name of ["", "   ", "Bad\nName"])
+  for (const name of ["", "   ", "Bad\nName", "Test 🐈", "Test\u0081"])
     assert.throws(() =>
       validateSwissQrPayment(
         { ...payment, creditor: { ...payment.creditor, name } },
@@ -45,6 +45,8 @@ await test("Swiss QR validates the payment boundary and appends the issued amoun
     );
   for (const update of [
     { reference: undefined },
+    { reference: "0".repeat(27) },
+    { reference: undefined, creditor: { ...payment.creditor, account: "CH10ABCDE012345678901" } },
     { reference: "210000000003139471430009018" },
     { creditor: { ...payment.creditor, account: "CH4431999123000889013" } },
     { creditor: { ...payment.creditor, account: "CH9300762011623852957" } },

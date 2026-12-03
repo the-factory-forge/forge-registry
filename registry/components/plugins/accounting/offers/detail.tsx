@@ -66,7 +66,7 @@ import { viewPreferenceKey } from "@/components/utils/view-preference";
 const rowControlClass =
   "group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:hover)]:opacity-0 print:hidden";
 
-type DraftValues = Omit<OfferInput, "lines"> & { lines: AccountingLineDraft[] };
+type DraftValues = Omit<OfferInput, "lines"> & { lines: AccountingLineDraft[]; discount: string };
 type DraftSession = {
   version: number;
   initial: DraftValues;
@@ -134,19 +134,23 @@ function OfferDetailContent({
   const canEdit = !!onSave && (reviewingDraft || !offer.draft);
   const base = {
     ...content,
+    discount: String((content.pricing?.discountBps ?? 0) / 100),
     lines: content.lines.map((line, i) => editLine(line, digits, String(i))),
   };
   const values = draft?.values ?? base;
+  const pricing = draft
+    ? { ...values.pricing, discountBps: scaled(values.discount || "0", 2) }
+    : values.pricing;
   const parsed = values.lines.map((line) => readLine(line, digits));
   const validAmounts = parsed.map(
     (line) => accountingLineSchema.safeParse({ ...line, description: "—" }).success,
   );
   const totals =
-    validAmounts.every(Boolean) && pricingPolicySchema.safeParse(values.pricing ?? {}).success
+    validAmounts.every(Boolean) && pricingPolicySchema.safeParse(pricing ?? {}).success
       ? documentTotals(
           parsed,
           offer.currency,
-          values.pricing ?? (!!draft || reviewingDraft || !!offer.issued?.roundFinal),
+          pricing ?? (!!draft || reviewingDraft || !!offer.issued?.roundFinal),
         )
       : undefined;
   const action = useCustomerAction(l.failed, offer.id);
@@ -197,7 +201,7 @@ function OfferDetailContent({
 
   function save() {
     if (!onSave || !draft || pending) return;
-    const input = offerInputSchema.safeParse({ ...values, lines: parsed });
+    const input = offerInputSchema.safeParse({ ...values, pricing, lines: parsed });
     if (!input.success) {
       setInvalid(true);
       return;
@@ -514,14 +518,14 @@ function OfferDetailContent({
               {l.globalDiscount}:{" "}
               <InlineOfferField
                 label={l.globalDiscount}
-                value={String((values.pricing?.discountBps ?? 0) / 100)}
+                value={values.discount}
                 type="decimal"
                 onChange={
                   editable
                     ? (value) =>
                         update((previous) => ({
                           ...previous,
-                          pricing: { ...previous.pricing, discountBps: scaled(value || "0", 2) },
+                          discount: value,
                         }))
                     : undefined
                 }
