@@ -148,7 +148,12 @@ await suite("Projects browser", async () => {
     await page.getByRole("row").filter({ hasText: "Sam's project" }).waitFor();
     await openShowroomPlugin(page, "Projects");
     await page.getByRole("row").filter({ hasText: "Studio website" }).waitFor();
-    assert.equal(await page.getByRole("row").count(), 4);
+    await page
+      .getByRole("row")
+      .filter({ hasText: "Team meetings" })
+      .getByText("Our company")
+      .waitFor();
+    assert.equal(await page.getByRole("row").count(), 5);
     // A mismatched customer context must never silently reassign or lock another owner.
     await page.goto(`${baseURL}/en/projects/website?customerId=sam`);
     await page.locator('[data-preview-ready="true"]').waitFor();
@@ -245,7 +250,8 @@ await suite("Projects browser", async () => {
     await page.getByRole("link", { name: "Details", exact: true }).click();
     await page.getByRole("button", { name: "Delete project", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
-    await page.getByText("No projects found.", { exact: true }).waitFor();
+    await page.getByRole("row").filter({ hasText: "Team meetings" }).waitFor();
+    assert.equal(await page.getByRole("row").count(), 2);
   });
 
   await test("basic project pages fit desktop/mobile in both themes", async (t) => {

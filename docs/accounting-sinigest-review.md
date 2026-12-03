@@ -58,11 +58,12 @@ transport (CAMT, bLink or EBICS) remain outside this change.
 ## Verification
 
 - Structures: seven executable rules, no findings or coverage warnings.
-- Registry: formatting, lint, types, production build and 241 unit/model tests pass.
+- Registry: formatting, lint, types, production build and 247 unit/model tests pass after reconciling main.
   Accounting PostgreSQL suites cover contact UUIDs, transaction composition,
   token-checked receipts and immutable monetary snapshots.
 - Showroom: Offers/Invoices journeys, decimal-discount editing and QR preview pass.
-  Net/gross emphasis is checked at desktop/mobile widths in light and dark themes.
+  All 12 Offers/Invoices browser journeys pass. Net/gross emphasis is checked at
+  desktop/mobile widths in light and dark themes.
 - Distribution: actual named shadcn installation and disposable-consumer TypeScript
   compilation; no unrelated consumer refresh. QRR/SCOR/NON fixtures are decoded
   independently and checked for payment-sheet geometry.

@@ -134,7 +134,7 @@ await test("employee edit URLs support direct entry, reload and directory histor
   await page.getByRole("table").waitFor();
 });
 
-await test("employee profiles keep account edits across About and an empty, addressable Time tab", async (t) => {
+await test("employee profiles keep account edits across About and an addressable Time tab", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ permissions: ["clipboard-read", "clipboard-write"] });
@@ -180,7 +180,10 @@ await test("employee profiles keep account edits across About and an empty, addr
   await page.waitForURL("**/employees/admin?employeesSearch=Alex&tab=time");
   const panel = editor.getByRole("tabpanel", { name: "Time" });
   await panel.waitFor();
-  assert.equal(await panel.innerHTML(), "");
+  assert.match(
+    await panel.getByRole("link", { name: "Timesheet", exact: true }).getAttribute("href"),
+    /time\/tracking.*employee=admin/,
+  );
   assert.equal(await name.isVisible(), false);
   await page.goBack();
   assert.equal(await name.inputValue(), "Unsaved profile edit");
@@ -193,6 +196,48 @@ await test("employee profiles keep account edits across About and an empty, addr
   await page.goto(base + "/en/employees/user?tab=unknown");
   await editor.getByRole("tabpanel", { name: "About" }).waitFor();
   assert.equal(await header.getByRole("link", { name: /LinkedIn/ }).count(), 0);
+});
+
+await test("the profile and tracker share entries and only the owner can edit", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
+  await page.clock.install({ time: new Date("2026-12-02T13:00:00Z") });
+  const profile = base + "/en/employees/admin?tab=time";
+  await page.goto(profile);
+  const panel = page.getByRole("tabpanel", { name: "Time" });
+  await panel.getByText("No time recorded this week.").waitFor();
+  async function add(container, task) {
+    await container.getByRole("button", { name: "Add time entry" }).click();
+    const dialog = page.getByRole("dialog", { name: "Manual entry" });
+    await dialog.getByLabel("Task name").fill(task);
+    await dialog.getByRole("combobox", { name: /^Project:/ }).click();
+    await page.getByRole("option", { name: "Studio website" }).click();
+    await dialog.getByLabel("Start", { exact: true }).fill("09:00:00");
+    await dialog.getByLabel("End", { exact: true }).fill("10:30:00");
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await dialog.waitFor({ state: "hidden" });
+    await container.getByText(task, { exact: true }).waitFor();
+  }
+  await add(panel, "Alex workshop");
+  await panel.getByRole("link", { name: "Timesheet", exact: true }).click();
+  const row = page.getByRole("listitem").filter({ hasText: "Alex workshop" });
+  await row.getByRole("button", { name: "Edit entry" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit entry" });
+  await edit.getByLabel("Task name").fill("Alex review");
+  await edit.getByRole("button", { name: "Save", exact: true }).click();
+  await edit.waitFor({ state: "hidden" });
+  await page.goBack();
+  await page.reload();
+  await panel.getByText("Alex review", { exact: true }).waitFor();
+  await page.goto(base + "/en/time/tracking");
+  await add(page, "Sam workshop");
+  await page.goto(base + "/en/employees/user?tab=time");
+  await panel.getByText("Sam workshop", { exact: true }).waitFor();
+  assert.equal(await panel.getByText("Alex review").count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Add time entry" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Edit entry" }).count(), 0);
 });
 
 await test("employee pages show content only to administrators", async (t) => {

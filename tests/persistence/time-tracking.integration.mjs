@@ -1,0 +1,188 @@
+import "../drive-storage/register.mjs";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+
+import { pgTable, text } from "drizzle-orm/pg-core";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+
+import {
+  createLeaveSchema,
+  createLeaveService,
+} from "../../registry/components/plugins/time-tracking/leave/server.ts";
+import { entryVersion } from "../../registry/components/plugins/time-tracking/model.ts";
+import { createTimeTrackingSchema } from "../../registry/components/plugins/time-tracking/server/schema.ts";
+import { createTimeTrackingService } from "../../registry/components/plugins/time-tracking/server/service.server.ts";
+import { pluginLocks } from "../../registry/components/utils/database.ts";
+import { generatedMigration } from "./migrations.mjs";
+
+await test("employee time and leave survive reads, enforce permissions and serialize concurrent changes", async (t) => {
+  const url =
+    process.env.TIME_TRACKING_TEST_DATABASE_URL ??
+    process.env.TEST_DATABASE_URL ??
+    "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
+  const namespace = "time_test_" + randomUUID().replaceAll("-", "");
+  const setup = postgres(url, { max: 1, onnotice: () => {} });
+  await setup.unsafe("CREATE SCHEMA " + namespace);
+  const pool = postgres(url, { connection: { search_path: namespace } }),
+    db = drizzle({ client: pool });
+  t.after(async () => {
+    await pool.end();
+    await setup.unsafe("DROP SCHEMA " + namespace + " CASCADE");
+    await setup.end();
+  });
+  const user = pgTable("staff", { id: text().primaryKey() }),
+    project = pgTable("project", { id: text().primaryKey() });
+  const schema = createTimeTrackingSchema(user, project),
+    leaveSchema = createLeaveSchema(user);
+  for (const stmt of await generatedMigration(
+    {},
+    { user, project, pluginLocks, ...schema, ...leaveSchema },
+  )) {
+    await pool.unsafe(stmt.replaceAll('"public".', ""));
+  }
+  await db.insert(user).values(["a", "b", "admin", "manager"].map((id) => ({ id })));
+  await db.insert(project).values([{ id: "client" }, { id: "internal" }]);
+  const options = {
+    db,
+    staff: async (id) =>
+      id === "guest" ? null : { id, admin: id === "admin", canApprove: id === "manager" },
+    isEmployee: async (id) => ["a", "b", "manager", "admin"].includes(id),
+  };
+  const time = createTimeTrackingService({
+    ...options,
+    schema,
+    zone: "UTC",
+    canMarkBillable: async (_, id) => id !== "internal",
+    canUseProject: async (_, id) => ["client", "internal"].includes(id),
+  });
+  const leave = createLeaveService({ ...options, schema: leaveSchema });
+  const date = "2026-11-25",
+    start = Date.parse(date + "T09:00Z"),
+    hour = 3600000;
+  const rootInput = { name: "Client work", parentId: null };
+  await assert.rejects(time.categories("guest"), /FORBIDDEN/);
+  await assert.rejects(time.saveCategory("manager", rootInput), /FORBIDDEN/);
+  const root = await time.saveCategory("admin", rootInput);
+  await assert.rejects(
+    time.saveCategory("admin", { ...rootInput, name: "CLIENT WORK" }),
+    /CATEGORY_NAME_TAKEN/,
+  );
+  const child = await time.saveCategory("admin", {
+    name: "Review",
+    parentId: root.id,
+    translations: { fr: "Relecture" },
+  });
+  assert.equal((await time.categories("a")).length, 2);
+  await assert.rejects(
+    time.saveCategory("admin", { name: "Too deep", parentId: child.id }),
+    /INVALID/,
+  );
+  await assert.rejects(time.deleteCategory("admin", root.id, root.version), /CATEGORY_IN_USE/);
+  const spare = await time.saveCategory("admin", { name: "Spare", parentId: null });
+  const renamed = await time.saveCategory("admin", { name: "Other", parentId: null }, spare);
+  await assert.rejects(time.deleteCategory("admin", spare.id, spare.version), /CONFLICT/);
+  await time.deleteCategory("admin", renamed.id, renamed.version);
+  const input = {
+    categoryId: child.id,
+    projectId: "client",
+    taskName: "Workshop",
+    start,
+    end: start + 3 * hour,
+  };
+  await assert.rejects(time.save("guest", input), /FORBIDDEN/);
+  await assert.rejects(time.save("a", { ...input, projectId: "secret" }), /FORBIDDEN/);
+  await time.save("a", input);
+  await time.save("b", { ...input, billable: false });
+  const meeting = { projectId: "internal", start: start + hour, end: start + 1.5 * hour };
+  await assert.rejects(time.save("a", { ...meeting, billable: true }), /FORBIDDEN/);
+  const review = await time.save("a", meeting);
+  assert.equal(review.saved, false);
+  assert.equal(review.conflicts.length, 1);
+  await time.save("a", meeting, review.token);
+  assert.deepEqual(
+    (await time.sheet("a", date)).entries.map((e) => [e.taskName, e.billable]),
+    [
+      ["Workshop", true],
+      ["", false],
+      ["Workshop", true],
+    ],
+  );
+  assert.deepEqual(
+    (await time.sheet("a", date)).entries.map((e) => e.categoryId),
+    [child.id, null, child.id],
+  );
+  await assert.rejects(time.deleteCategory("admin", child.id, child.version), /CATEGORY_IN_USE/);
+  await assert.rejects(
+    time.saveCategory("admin", { name: "Review", parentId: null }, child),
+    /CATEGORY_IN_USE/,
+  );
+  const [assigned] = (await time.sheet("b", date)).entries;
+  assert.equal(assigned.billable, false);
+  await time.save("b", {
+    projectId: assigned.projectId,
+    start: assigned.start,
+    end: assigned.end,
+    categoryId: null,
+    original: assigned,
+  });
+  assert.equal((await time.sheet("b", date)).entries[0].billable, false);
+  assert.equal((await time.sheet("b", date)).entries[0].categoryId, null);
+  await assert.rejects(time.sheet("b", date, "a"), /FORBIDDEN/);
+  await assert.rejects(time.setTarget("manager", "a", date, true, 1920), /FORBIDDEN/);
+  await time.setTarget("admin", "a", date, false, 2400);
+  await time.setTarget("admin", "a", date, true, 1920);
+  assert.equal((await time.sheet("admin", date, "a")).target, 1920);
+  assert.equal((await time.sheet("a", "2026-12-02")).target, 2400);
+  await assert.rejects(time.timer("a", "internal", null, { billable: true }), /FORBIDDEN/);
+  const starts = await Promise.allSettled([
+    time.timer("a", "internal", null),
+    time.timer("a", "client", null),
+  ]);
+  assert.equal(starts.filter((r) => r.status === "fulfilled").length, 1);
+  const active = (await time.sheet("a", date)).running,
+    other = active.projectId === "client" ? "internal" : "client";
+  assert.equal(active.billable, active.projectId === "client");
+  await time.timer("a", other, entryVersion(active), {
+    categoryId: child.id,
+    taskName: "Follow-up",
+  });
+  const next = (await time.sheet("a", date)).running;
+  assert.equal(next.projectId, other);
+  assert.equal(next.taskName, "Follow-up");
+  assert.equal(next.categoryId, child.id);
+  assert.equal(next.billable, other === "client");
+  await assert.rejects(time.timer("a", null, entryVersion(active)), /STALE_ENTRY/);
+  if (other === "internal")
+    await assert.rejects(
+      time.timer("a", null, entryVersion(next), { billable: true }),
+      /FORBIDDEN/,
+    );
+  await time.timer("a", null, entryVersion(next), {
+    taskName: "Finished follow-up",
+    billable: false,
+  });
+  const [closed] = await pool`select task_name, billable from time_entry where id = ${next.id}`;
+  assert.deepEqual({ ...closed }, { task_name: "Finished follow-up", billable: false });
+  const inputLeave = { from: date, through: date, days: 0.5 };
+  await leave.request("a", inputLeave);
+  await assert.rejects(leave.pending("a"), /FORBIDDEN/);
+  const [request] = await leave.pending("manager");
+  await assert.rejects(leave.review("a", request.id, "approved"), /FORBIDDEN/);
+  const decisions = await Promise.allSettled([
+    leave.review("manager", request.id, "approved"),
+    leave.review("manager", request.id, "approved"),
+  ]);
+  assert.equal(decisions.filter((v) => v.status === "fulfilled").length, 1);
+  await assert.rejects(leave.allowance("manager", "a", 2026, 20), /FORBIDDEN/);
+  await leave.allowance("admin", "a", 2026, 20);
+  await leave.holiday("admin", "2026-12-25", "Public holiday");
+  const year = await leave.year("a", 2026);
+  assert.equal(year.requests[0].status, "approved");
+  assert.equal(year.allowance, 20);
+  assert.equal(year.holidays.length, 1);
+  await assert.rejects(leave.year("b", 2026, "a"), /FORBIDDEN/);
+  await leave.holiday("admin", "2026-12-25", null);
+  assert.equal((await leave.year("a", 2026)).holidays.length, 0);
+});

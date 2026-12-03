@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs } from "@base-ui/react/tabs";
-import { useId, type ComponentType } from "react";
+import { useId, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
@@ -36,6 +36,7 @@ export interface EmployeeEditPageProps {
   currentUserId: string;
   currentUserRole: string | null | undefined;
   backHref: string;
+  timeContent?: ReactNode;
   activeTab?: "about" | "time";
   onTabChange?: (tab: "about" | "time") => void;
   linkComponent?: ComponentType<LinkProps>;
@@ -60,6 +61,7 @@ function EmployeeEditor({
   photoOptions,
   labels: overrides,
   backHref,
+  timeContent,
   activeTab,
   onTabChange,
   linkComponent,
@@ -256,7 +258,9 @@ function EmployeeEditor({
             <Tabs.Panel
               value="time"
               className="min-h-12 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-            />
+            >
+              {timeContent}
+            </Tabs.Panel>
           </Tabs.Root>
         </>
       )}

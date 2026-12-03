@@ -259,6 +259,45 @@
       ]
     },
     {
+      "name": "named-category",
+      "type": "registry:lib",
+      "title": "Named categories",
+      "description": "Localized two-level category names, hierarchy checks and revision validation.",
+      "files": [
+        {
+          "path": "registry/components/utils/named-category.ts",
+          "type": "registry:lib",
+          "target": "@components/utils/named-category.ts"
+        }
+      ],
+      "dependencies": ["zod@4.6.7"],
+      "registryDependencies": []
+    },
+    {
+      "name": "category-editor",
+      "type": "registry:ui",
+      "title": "Category editor",
+      "description": "Two-level category management with translated names, revision-aware editing and confirmed deletion.",
+      "files": [
+        {
+          "path": "registry/components/category-editor-page.tsx",
+          "type": "registry:component",
+          "target": "@components/category-editor-page.tsx"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "@forge/named-category",
+        "@forge/category-manager",
+        "@forge/native-select",
+        "@forge/ui-shims",
+        "@forge/action-toast",
+        "@forge/record-deletion",
+        "@forge/optimistic-action",
+        "@forge/buttons"
+      ]
+    },
+    {
       "name": "category-sidebar",
       "type": "registry:ui",
       "title": "Category sidebar",
@@ -1869,6 +1908,8 @@
       "description": "Public product catalog with category filters and staff tools for managing products and their two-level categories.",
       "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7"],
       "registryDependencies": [
+        "@forge/category-editor",
+        "@forge/named-category",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/category-manager",
@@ -3347,6 +3388,146 @@
       ],
       "dependencies": ["pdfjs-dist@6.5.438", "lucide-react"],
       "registryDependencies": ["@forge/buttons", "@forge/table-pagination", "@forge/cn"]
+    },
+    {
+      "name": "time-entries",
+      "type": "registry:component",
+      "title": "Time entries",
+      "description": "Weekly project time entries with optional add and edit actions.",
+      "dependencies": [
+        "@base-ui/react",
+        "temporal-polyfill@1.0.6",
+        "zod@4.6.7",
+        "lucide-react@1.60.0"
+      ],
+      "registryDependencies": [
+        "@forge/dialog-close-button",
+        "@forge/dialog-submit",
+        "@forge/dropdown-menu",
+        "@forge/buttons",
+        "@forge/table-styles",
+        "@forge/status-toggle",
+        "@forge/cn",
+        "@forge/optimistic-action",
+        "@forge/icon-tooltip"
+      ],
+      "files": [
+        {
+          "path": "registry/components/plugins/time-tracking/time-entries.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/time-tracking/time-entries.tsx"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/entry-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/time-tracking/entry-bar.tsx"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/labels.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/time-tracking/labels.ts"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/model.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/time-tracking/model.ts"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/fields.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/time-tracking/fields.tsx"
+        }
+      ]
+    },
+    {
+      "name": "time-tracking",
+      "type": "registry:block",
+      "title": "Time tracking",
+      "description": "Employee project timers, manual timesheets and weekly targets.",
+      "dependencies": ["lucide-react@1.60.0"],
+      "registryDependencies": [
+        "@forge/time-entries",
+        "@forge/category-editor",
+        "@forge/buttons",
+        "@forge/optimistic-action"
+      ],
+      "files": [
+        {
+          "path": "registry/components/plugins/time-tracking/index.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/time-tracking/index.tsx"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/tracker-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/time-tracking/tracker-bar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "time-tracking-storage",
+      "type": "registry:block",
+      "title": "Time tracking storage",
+      "description": "Employee-scoped time entries and weekly targets in PostgreSQL.",
+      "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
+      "registryDependencies": ["@forge/named-category", "@forge/time-tracking", "@forge/database"],
+      "files": [
+        {
+          "path": "registry/components/plugins/time-tracking/server/schema.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/time-tracking/server/schema.ts"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/server/service.server.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/time-tracking/server/service.server.ts"
+        }
+      ]
+    },
+    {
+      "name": "time-tracking-leave",
+      "type": "registry:block",
+      "title": "Employee vacation",
+      "description": "Employee requests, manager approvals, public holidays and annual allowances.",
+      "dependencies": ["@base-ui/react", "zod@4.6.7", "temporal-polyfill@1.0.6"],
+      "registryDependencies": [
+        "@forge/buttons",
+        "@forge/table-styles",
+        "@forge/status-toggle",
+        "@forge/optimistic-action"
+      ],
+      "files": [
+        {
+          "path": "registry/components/plugins/time-tracking/leave/index.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/time-tracking/leave/index.tsx"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/leave/model.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/time-tracking/leave/model.ts"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/fields.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/time-tracking/fields.tsx"
+        }
+      ]
+    },
+    {
+      "name": "time-tracking-leave-storage",
+      "type": "registry:block",
+      "title": "Vacation storage",
+      "description": "Authorized vacation balances, requests and public holidays.",
+      "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
+      "registryDependencies": ["@forge/time-tracking-leave", "@forge/database"],
+      "files": [
+        {
+          "path": "registry/components/plugins/time-tracking/leave/server.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/time-tracking/leave/server.ts"
+        }
+      ]
     }
   ]
 }

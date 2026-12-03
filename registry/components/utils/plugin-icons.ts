@@ -1,6 +1,7 @@
 import {
   BotMessageSquareIcon,
   CircleHelpIcon,
+  Clock3Icon,
   CalendarDaysIcon,
   FolderKanbanIcon,
   CalculatorIcon,
@@ -22,6 +23,7 @@ export const pluginIcons = {
   customers: UserRoundIcon,
   drive: HardDriveIcon,
   employees: UsersIcon,
+  timeTracking: Clock3Icon,
   menus: UtensilsCrossedIcon,
   mailing: MailIcon,
   accounting: CalculatorIcon,

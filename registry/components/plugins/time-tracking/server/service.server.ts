@@ -1,0 +1,248 @@
+import { randomUUID } from "node:crypto";
+
+import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, or } from "drizzle-orm";
+import { z } from "zod";
+
+import {
+  entryDetails,
+  entryInput,
+  type EntryDetails,
+  entryVersion,
+  monday,
+  planEntry,
+  weekBounds,
+  type EntryInput,
+  type SaveResult,
+  type TimeSheet,
+} from "@/components/plugins/time-tracking/model";
+import type { createTimeTrackingSchema } from "@/components/plugins/time-tracking/server/schema";
+import { databaseErrorCode, lockPlugin, type PluginDatabase } from "@/components/utils/database";
+import {
+  CategoryError,
+  validateCategory,
+  type NamedCategoryInput,
+  type CategoryRevision,
+} from "@/components/utils/named-category";
+
+interface Options<C> {
+  db: PluginDatabase;
+  schema: ReturnType<typeof createTimeTrackingSchema>;
+  zone: string;
+  /** Resolve fresh staff membership; return null for customers or missing sessions. */
+  staff(this: void, context: C): Promise<{ id: string; admin: boolean } | null>;
+  canUseProject(this: void, context: C, projectId: string): Promise<boolean>;
+  canMarkBillable?(this: void, context: C, projectId: string): Promise<boolean>;
+  isEmployee(this: void, id: string): Promise<boolean>;
+}
+export function createTimeTrackingService<C>({
+  db,
+  schema,
+  zone,
+  staff,
+  canUseProject,
+  canMarkBillable,
+  isEmployee,
+}: Options<C>) {
+  const { timeEntries: t, weeklyTargets: w, timeCategories: c } = schema;
+  const project = async (context: C, id: string) => {
+    if (!(await canUseProject(context, z.string().min(1).max(250).parse(id))))
+      throw new Error("FORBIDDEN");
+  };
+  async function resolveBillable(context: C, projectId: string, requested?: boolean) {
+    if (requested === false) return false;
+    const allowed = canMarkBillable ? await canMarkBillable(context, projectId) : true;
+    if (requested && !allowed) throw new Error("FORBIDDEN");
+    return allowed;
+  }
+  async function actor(context: C) {
+    const person = await staff(context);
+    if (!person) throw new Error("FORBIDDEN");
+    return person;
+  }
+  return {
+    async categories(context: C) {
+      await actor(context);
+      return db.select().from(c).orderBy(asc(c.name), asc(c.id));
+    },
+    async saveCategory(context: C, input: NamedCategoryInput, current?: CategoryRevision) {
+      if (!(await actor(context)).admin) throw new Error("FORBIDDEN");
+      return db.transaction(async (tx) => {
+        await lockPlugin(tx, "time:categories:manage");
+        let assigned = false;
+        if (current) {
+          const { id } = z
+            .object({ id: z.uuid(), version: z.number().int().positive() })
+            .parse(current);
+          await tx.select({ id: c.id }).from(c).where(eq(c.id, id)).for("update");
+          const [usage] = await tx
+            .select({ id: t.id })
+            .from(t)
+            .where(eq(t.categoryId, id))
+            .limit(1);
+          assigned = !!usage;
+        }
+        const value = validateCategory(input, await tx.select().from(c), current, assigned);
+        const [row] = current
+          ? await tx
+              .update(c)
+              .set({ ...value, version: current.version + 1 })
+              .where(eq(c.id, current.id))
+              .returning()
+          : await tx.insert(c).values(value).returning();
+        return row;
+      });
+    },
+    async deleteCategory(context: C, id: string, version: number) {
+      if (!(await actor(context)).admin) throw new Error("FORBIDDEN");
+      await db.transaction(async (tx) => {
+        await lockPlugin(tx, "time:categories:manage");
+        const [row] = await tx
+          .delete(c)
+          .where(
+            and(
+              eq(c.id, z.uuid().parse(id)),
+              eq(c.version, z.number().int().positive().parse(version)),
+            ),
+          )
+          .returning({ id: c.id })
+          .catch((error: unknown) => {
+            if (["23503", "23001"].includes(databaseErrorCode(error) ?? ""))
+              throw new CategoryError("CATEGORY_IN_USE");
+            throw error;
+          });
+        if (!row) throw new CategoryError("CONFLICT");
+      });
+    },
+    async sheet(context: C, date: string, employeeId?: string): Promise<TimeSheet> {
+      const person = await actor(context);
+      const id = employeeId ?? person.id;
+      if (id !== person.id && (!person.admin || !(await isEmployee(id))))
+        throw new Error("FORBIDDEN");
+      const week = monday(z.iso.date().parse(date)),
+        [from, until] = weekBounds(week, zone);
+      return db.transaction(async (tx) => {
+        await lockPlugin(tx, "time:" + id);
+        const rows = await tx
+          .select()
+          .from(t)
+          .where(
+            and(eq(t.employeeId, id), or(isNull(t.end), and(lt(t.start, until), gt(t.end, from)))),
+          )
+          .orderBy(asc(t.start));
+        const [normal] = await tx
+          .select()
+          .from(w)
+          .where(and(eq(w.employeeId, id), eq(w.singleWeek, false), lte(w.week, week)))
+          .orderBy(desc(w.week))
+          .limit(1);
+        const [override] = await tx
+          .select()
+          .from(w)
+          .where(and(eq(w.employeeId, id), eq(w.singleWeek, true), eq(w.week, week)));
+        return {
+          entries: rows.filter((row) => row.start < until && (row.end === null || row.end > from)),
+          running: rows.find((row) => row.end === null) ?? null,
+          normalTarget: normal?.minutes ?? null,
+          target: override?.minutes ?? normal?.minutes ?? null,
+        };
+      });
+    },
+    async timer(
+      context: C,
+      projectId: string | null,
+      expectedRunning: string | null,
+      details?: EntryDetails,
+    ) {
+      const { id } = await actor(context);
+      const value = entryDetails.parse(details ?? {});
+      if (projectId !== null) {
+        await project(context, projectId);
+        value.billable = await resolveBillable(context, projectId, value.billable);
+      }
+      await db.transaction(async (tx) => {
+        await lockPlugin(tx, "time:" + id);
+        const [running] = await tx
+          .select()
+          .from(t)
+          .where(and(eq(t.employeeId, id), isNull(t.end)));
+        if ((running ? entryVersion(running) : null) !== expectedRunning)
+          throw new Error("STALE_ENTRY");
+        if (running?.projectId === projectId) return;
+        const now = Date.now();
+        if (running) {
+          if (projectId === null && !running.billable && value.billable)
+            await resolveBillable(context, running.projectId, value.billable);
+          if (now < running.start) throw new Error("INVALID_TIME");
+          if (now === running.start) await tx.delete(t).where(eq(t.id, running.id));
+          else
+            await tx
+              .update(t)
+              .set({ end: now, ...(projectId === null ? value : {}) })
+              .where(eq(t.id, running.id));
+        }
+        if (projectId !== null)
+          await tx
+            .insert(t)
+            .values({ employeeId: id, id: randomUUID(), projectId, start: now, ...value });
+      });
+    },
+    async save(context: C, input: EntryInput, confirmation?: string): Promise<SaveResult> {
+      const { id } = await actor(context);
+      const value = entryInput.parse(input);
+      await project(context, value.projectId);
+      return db.transaction(async (tx) => {
+        await lockPlugin(tx, "time:" + id);
+        const rows = await tx
+          .select()
+          .from(t)
+          .where(
+            and(
+              eq(t.employeeId, id),
+              or(
+                value.original ? eq(t.id, value.original.id) : undefined,
+                and(lt(t.start, value.end), or(isNull(t.end), gt(t.end, value.start))),
+              ),
+            ),
+          );
+        if (!value.original?.billable || value.original.projectId !== value.projectId)
+          value.billable = await resolveBillable(
+            context,
+            value.projectId,
+            value.billable ?? (value.original ? !!value.original.billable : undefined),
+          );
+        const result = planEntry(rows, value, Date.now(), confirmation);
+        if (!result.saved) return result;
+        if (result.remove.length)
+          await tx.delete(t).where(and(eq(t.employeeId, id), inArray(t.id, result.remove)));
+        await tx.insert(t).values(
+          result.replacements.map((row) => ({
+            ...row,
+            id: row.id ?? randomUUID(),
+            employeeId: id,
+          })),
+        );
+        return { saved: true };
+      });
+    },
+    async setTarget(
+      context: C,
+      employeeId: string,
+      date: string,
+      singleWeek: boolean,
+      minutes: number,
+    ) {
+      const person = await actor(context);
+      if (!person.admin || !(await isEmployee(employeeId))) throw new Error("FORBIDDEN");
+      const week = monday(z.iso.date().parse(date));
+      z.boolean().parse(singleWeek);
+      z.number().int().min(0).max(10080).parse(minutes);
+      await db.transaction(async (tx) => {
+        await lockPlugin(tx, "time:" + employeeId);
+        await tx
+          .insert(w)
+          .values({ employeeId, week, singleWeek, minutes })
+          .onConflictDoUpdate({ target: [w.employeeId, w.week, w.singleWeek], set: { minutes } });
+      });
+    },
+  };
+}

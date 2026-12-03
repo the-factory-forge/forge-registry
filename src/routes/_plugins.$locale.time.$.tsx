@@ -1,0 +1,69 @@
+import { createFileRoute, redirect } from "@tanstack/react-router";
+
+import { monday } from "@/components/plugins/time-tracking/model";
+import { notFoundHead, showroomHead } from "@/showroom/seo";
+import { timeSearch, timeSection } from "@/showroom/time-routing";
+import { TimePreview } from "@/showroom/time-tracking-preview";
+
+const titles = {
+  tracking: "Employee time tracking",
+  vacations: "Vacations",
+  "public-holidays": "Public holidays",
+  categories: "Time categories",
+};
+export const Route = createFileRoute("/_plugins/$locale/time/$")({
+  validateSearch: timeSearch,
+  beforeLoad: ({ params, search, location }) => {
+    if (!params._splat)
+      throw redirect({
+        to: "/$locale/time/$",
+        params: { locale: params.locale, _splat: "tracking" },
+        search,
+        hash: location.hash,
+        replace: true,
+      });
+    timeSection(params._splat);
+  },
+  head: ({ params, match }) =>
+    match.status === "notFound"
+      ? notFoundHead()
+      : showroomHead({
+          title: titles[timeSection(params._splat)],
+          description:
+            "Track project time, request vacation, browse public holidays and manage time categories.",
+          path: match.pathname,
+        }),
+  component: Page,
+});
+function Page() {
+  const { locale, _splat } = Route.useParams();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return (
+    <TimePreview
+      locale={locale}
+      section={timeSection(_splat)}
+      date={search.week}
+      role={search.role ?? "employee"}
+      employeeId={search.employee}
+      onWeek={(week) =>
+        void navigate({
+          search: (p) => ({ ...p, week: monday(week) }),
+          resetScroll: false,
+          hash: true,
+        })
+      }
+      onRole={(role) =>
+        void navigate({
+          search: (p) => ({
+            ...p,
+            role: role === "employee" ? undefined : role,
+            employee: undefined,
+          }),
+          resetScroll: false,
+          hash: true,
+        })
+      }
+    />
+  );
+}

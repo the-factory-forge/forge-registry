@@ -45,15 +45,18 @@ import { Route as LocaleLoginRouteImport } from './routes/$locale.login'
 import { Route as LocaleResetPasswordRouteImport } from './routes/$locale.reset-password'
 import { Route as ConnectorsConnectorRouteImport } from './routes/connectors.$connector'
 import { Route as MailingSplatRouteImport } from './routes/mailing.$'
-import { Route as LocaleEmployeesChar123EmployeeIdChar125RouteImport } from './routes/$locale.employees.{-$employeeId}'
+import { Route as TimeChar123SectionChar125RouteImport } from './routes/time.{-$section}'
 import { Route as LocaleLegalDocumentRouteImport } from './routes/$locale.legal.$document'
+import { Route as PluginsLocaleTimeTrackingRouteImport } from './routes/_plugins.$locale.time-tracking'
 import { Route as ProductsLocaleProductsRouteImport } from './routes/_products.$locale.products'
 import { Route as BlogsLocaleBlogsSplatRouteImport } from './routes/_blogs.$locale.blogs.$'
 import { Route as MenusLocaleMenusSplatRouteImport } from './routes/_menus.$locale.menus.$'
 import { Route as PluginsLocaleAccountingSplatRouteImport } from './routes/_plugins.$locale.accounting.$'
 import { Route as PluginsLocaleCustomersSplatRouteImport } from './routes/_plugins.$locale.customers.$'
 import { Route as PluginsLocaleDriveSplatRouteImport } from './routes/_plugins.$locale.drive.$'
+import { Route as PluginsLocaleEmployeesChar123EmployeeIdChar125RouteImport } from './routes/_plugins.$locale.employees.{-$employeeId}'
 import { Route as PluginsLocaleProjectsSplatRouteImport } from './routes/_plugins.$locale.projects.$'
+import { Route as PluginsLocaleTimeSplatRouteImport } from './routes/_plugins.$locale.time.$'
 import { Route as ProductsLocaleProductsIdentifierRouteImport } from './routes/_products.$locale.products_.$identifier'
 import { Route as ReservationsLocaleReservationsIndexRouteImport } from './routes/_reservations/$locale/reservations/index'
 import { Route as BlogsLocaleAdminBlogsSplatRouteImport } from './routes/_blogs.$locale.admin.blogs.$'
@@ -237,10 +240,10 @@ const MailingSplatRoute = MailingSplatRouteImport.update({
   path: '/mailing/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LocaleEmployeesChar123EmployeeIdChar125Route =
-  LocaleEmployeesChar123EmployeeIdChar125RouteImport.update({
-    id: '/$locale/employees/{-$employeeId}',
-    path: '/$locale/employees/{-$employeeId}',
+const TimeChar123SectionChar125Route =
+  TimeChar123SectionChar125RouteImport.update({
+    id: '/time/{-$section}',
+    path: '/time/{-$section}',
     getParentRoute: () => rootRouteImport,
   } as any)
 const LocaleLegalDocumentRoute = LocaleLegalDocumentRouteImport.update({
@@ -248,6 +251,12 @@ const LocaleLegalDocumentRoute = LocaleLegalDocumentRouteImport.update({
   path: '/$locale/legal/$document',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PluginsLocaleTimeTrackingRoute =
+  PluginsLocaleTimeTrackingRouteImport.update({
+    id: '/$locale/time-tracking',
+    path: '/$locale/time-tracking',
+    getParentRoute: () => PluginsRoute,
+  } as any)
 const ProductsLocaleProductsRoute = ProductsLocaleProductsRouteImport.update({
   id: '/$locale/products',
   path: '/$locale/products',
@@ -280,12 +289,23 @@ const PluginsLocaleDriveSplatRoute = PluginsLocaleDriveSplatRouteImport.update({
   path: '/$locale/drive/$',
   getParentRoute: () => PluginsRoute,
 } as any)
+const PluginsLocaleEmployeesChar123EmployeeIdChar125Route =
+  PluginsLocaleEmployeesChar123EmployeeIdChar125RouteImport.update({
+    id: '/$locale/employees/{-$employeeId}',
+    path: '/$locale/employees/{-$employeeId}',
+    getParentRoute: () => PluginsRoute,
+  } as any)
 const PluginsLocaleProjectsSplatRoute =
   PluginsLocaleProjectsSplatRouteImport.update({
     id: '/$locale/projects/$',
     path: '/$locale/projects/$',
     getParentRoute: () => PluginsRoute,
   } as any)
+const PluginsLocaleTimeSplatRoute = PluginsLocaleTimeSplatRouteImport.update({
+  id: '/$locale/time/$',
+  path: '/$locale/time/$',
+  getParentRoute: () => PluginsRoute,
+} as any)
 const ProductsLocaleProductsIdentifierRoute =
   ProductsLocaleProductsIdentifierRouteImport.update({
     id: '/$locale/products_/$identifier',
@@ -366,15 +386,18 @@ export interface FileRoutesByFullPath {
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
-  '/$locale/employees/{-$employeeId}': typeof LocaleEmployeesChar123EmployeeIdChar125Route
+  '/time/{-$section}': typeof TimeChar123SectionChar125Route
   '/$locale/legal/$document': typeof LocaleLegalDocumentRoute
+  '/$locale/time-tracking': typeof PluginsLocaleTimeTrackingRoute
   '/$locale/products': typeof ProductsLocaleProductsRoute
   '/$locale/blogs/$': typeof BlogsLocaleBlogsSplatRoute
   '/$locale/menus/$': typeof MenusLocaleMenusSplatRoute
   '/$locale/accounting/$': typeof PluginsLocaleAccountingSplatRoute
   '/$locale/customers/$': typeof PluginsLocaleCustomersSplatRoute
   '/$locale/drive/$': typeof PluginsLocaleDriveSplatRoute
+  '/$locale/employees/{-$employeeId}': typeof PluginsLocaleEmployeesChar123EmployeeIdChar125Route
   '/$locale/projects/$': typeof PluginsLocaleProjectsSplatRoute
+  '/$locale/time/$': typeof PluginsLocaleTimeSplatRoute
   '/$locale/products/$identifier': typeof ProductsLocaleProductsIdentifierRoute
   '/$locale/reservations/': typeof ReservationsLocaleReservationsIndexRoute
   '/$locale/admin/blogs/$': typeof BlogsLocaleAdminBlogsSplatRoute
@@ -415,15 +438,18 @@ export interface FileRoutesByTo {
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
-  '/$locale/employees/{-$employeeId}': typeof LocaleEmployeesChar123EmployeeIdChar125Route
+  '/time/{-$section}': typeof TimeChar123SectionChar125Route
   '/$locale/legal/$document': typeof LocaleLegalDocumentRoute
+  '/$locale/time-tracking': typeof PluginsLocaleTimeTrackingRoute
   '/$locale/products': typeof ProductsLocaleProductsRoute
   '/$locale/blogs/$': typeof BlogsLocaleBlogsSplatRoute
   '/$locale/menus/$': typeof MenusLocaleMenusSplatRoute
   '/$locale/accounting/$': typeof PluginsLocaleAccountingSplatRoute
   '/$locale/customers/$': typeof PluginsLocaleCustomersSplatRoute
   '/$locale/drive/$': typeof PluginsLocaleDriveSplatRoute
+  '/$locale/employees/{-$employeeId}': typeof PluginsLocaleEmployeesChar123EmployeeIdChar125Route
   '/$locale/projects/$': typeof PluginsLocaleProjectsSplatRoute
+  '/$locale/time/$': typeof PluginsLocaleTimeSplatRoute
   '/$locale/products/$identifier': typeof ProductsLocaleProductsIdentifierRoute
   '/$locale/reservations': typeof ReservationsLocaleReservationsIndexRoute
   '/$locale/admin/blogs/$': typeof BlogsLocaleAdminBlogsSplatRoute
@@ -471,15 +497,18 @@ export interface FileRoutesById {
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
-  '/$locale/employees/{-$employeeId}': typeof LocaleEmployeesChar123EmployeeIdChar125Route
+  '/time/{-$section}': typeof TimeChar123SectionChar125Route
   '/$locale/legal/$document': typeof LocaleLegalDocumentRoute
+  '/_plugins/$locale/time-tracking': typeof PluginsLocaleTimeTrackingRoute
   '/_products/$locale/products': typeof ProductsLocaleProductsRoute
   '/_blogs/$locale/blogs/$': typeof BlogsLocaleBlogsSplatRoute
   '/_menus/$locale/menus/$': typeof MenusLocaleMenusSplatRoute
   '/_plugins/$locale/accounting/$': typeof PluginsLocaleAccountingSplatRoute
   '/_plugins/$locale/customers/$': typeof PluginsLocaleCustomersSplatRoute
   '/_plugins/$locale/drive/$': typeof PluginsLocaleDriveSplatRoute
+  '/_plugins/$locale/employees/{-$employeeId}': typeof PluginsLocaleEmployeesChar123EmployeeIdChar125Route
   '/_plugins/$locale/projects/$': typeof PluginsLocaleProjectsSplatRoute
+  '/_plugins/$locale/time/$': typeof PluginsLocaleTimeSplatRoute
   '/_products/$locale/products_/$identifier': typeof ProductsLocaleProductsIdentifierRoute
   '/_reservations/$locale/reservations/': typeof ReservationsLocaleReservationsIndexRoute
   '/_blogs/$locale/admin/blogs/$': typeof BlogsLocaleAdminBlogsSplatRoute
@@ -522,15 +551,18 @@ export interface FileRouteTypes {
     | '/$locale/reset-password'
     | '/connectors/$connector'
     | '/mailing/$'
-    | '/$locale/employees/{-$employeeId}'
+    | '/time/{-$section}'
     | '/$locale/legal/$document'
+    | '/$locale/time-tracking'
     | '/$locale/products'
     | '/$locale/blogs/$'
     | '/$locale/menus/$'
     | '/$locale/accounting/$'
     | '/$locale/customers/$'
     | '/$locale/drive/$'
+    | '/$locale/employees/{-$employeeId}'
     | '/$locale/projects/$'
+    | '/$locale/time/$'
     | '/$locale/products/$identifier'
     | '/$locale/reservations/'
     | '/$locale/admin/blogs/$'
@@ -571,15 +603,18 @@ export interface FileRouteTypes {
     | '/$locale/reset-password'
     | '/connectors/$connector'
     | '/mailing/$'
-    | '/$locale/employees/{-$employeeId}'
+    | '/time/{-$section}'
     | '/$locale/legal/$document'
+    | '/$locale/time-tracking'
     | '/$locale/products'
     | '/$locale/blogs/$'
     | '/$locale/menus/$'
     | '/$locale/accounting/$'
     | '/$locale/customers/$'
     | '/$locale/drive/$'
+    | '/$locale/employees/{-$employeeId}'
     | '/$locale/projects/$'
+    | '/$locale/time/$'
     | '/$locale/products/$identifier'
     | '/$locale/reservations'
     | '/$locale/admin/blogs/$'
@@ -626,15 +661,18 @@ export interface FileRouteTypes {
     | '/$locale/reset-password'
     | '/connectors/$connector'
     | '/mailing/$'
-    | '/$locale/employees/{-$employeeId}'
+    | '/time/{-$section}'
     | '/$locale/legal/$document'
+    | '/_plugins/$locale/time-tracking'
     | '/_products/$locale/products'
     | '/_blogs/$locale/blogs/$'
     | '/_menus/$locale/menus/$'
     | '/_plugins/$locale/accounting/$'
     | '/_plugins/$locale/customers/$'
     | '/_plugins/$locale/drive/$'
+    | '/_plugins/$locale/employees/{-$employeeId}'
     | '/_plugins/$locale/projects/$'
+    | '/_plugins/$locale/time/$'
     | '/_products/$locale/products_/$identifier'
     | '/_reservations/$locale/reservations/'
     | '/_blogs/$locale/admin/blogs/$'
@@ -682,7 +720,7 @@ export interface RootRouteChildren {
   LocaleResetPasswordRoute: typeof LocaleResetPasswordRoute
   ConnectorsConnectorRoute: typeof ConnectorsConnectorRoute
   MailingSplatRoute: typeof MailingSplatRoute
-  LocaleEmployeesChar123EmployeeIdChar125Route: typeof LocaleEmployeesChar123EmployeeIdChar125Route
+  TimeChar123SectionChar125Route: typeof TimeChar123SectionChar125Route
   LocaleLegalDocumentRoute: typeof LocaleLegalDocumentRoute
 }
 
@@ -940,11 +978,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MailingSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/$locale/employees/{-$employeeId}': {
-      id: '/$locale/employees/{-$employeeId}'
-      path: '/$locale/employees/{-$employeeId}'
-      fullPath: '/$locale/employees/{-$employeeId}'
-      preLoaderRoute: typeof LocaleEmployeesChar123EmployeeIdChar125RouteImport
+    '/time/{-$section}': {
+      id: '/time/{-$section}'
+      path: '/time/{-$section}'
+      fullPath: '/time/{-$section}'
+      preLoaderRoute: typeof TimeChar123SectionChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$locale/legal/$document': {
@@ -953,6 +991,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$locale/legal/$document'
       preLoaderRoute: typeof LocaleLegalDocumentRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_plugins/$locale/time-tracking': {
+      id: '/_plugins/$locale/time-tracking'
+      path: '/$locale/time-tracking'
+      fullPath: '/$locale/time-tracking'
+      preLoaderRoute: typeof PluginsLocaleTimeTrackingRouteImport
+      parentRoute: typeof PluginsRoute
     }
     '/_products/$locale/products': {
       id: '/_products/$locale/products'
@@ -996,11 +1041,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PluginsLocaleDriveSplatRouteImport
       parentRoute: typeof PluginsRoute
     }
+    '/_plugins/$locale/employees/{-$employeeId}': {
+      id: '/_plugins/$locale/employees/{-$employeeId}'
+      path: '/$locale/employees/{-$employeeId}'
+      fullPath: '/$locale/employees/{-$employeeId}'
+      preLoaderRoute: typeof PluginsLocaleEmployeesChar123EmployeeIdChar125RouteImport
+      parentRoute: typeof PluginsRoute
+    }
     '/_plugins/$locale/projects/$': {
       id: '/_plugins/$locale/projects/$'
       path: '/$locale/projects/$'
       fullPath: '/$locale/projects/$'
       preLoaderRoute: typeof PluginsLocaleProjectsSplatRouteImport
+      parentRoute: typeof PluginsRoute
+    }
+    '/_plugins/$locale/time/$': {
+      id: '/_plugins/$locale/time/$'
+      path: '/$locale/time/$'
+      fullPath: '/$locale/time/$'
+      preLoaderRoute: typeof PluginsLocaleTimeSplatRouteImport
       parentRoute: typeof PluginsRoute
     }
     '/_products/$locale/products_/$identifier': {
@@ -1105,17 +1164,24 @@ const MenusRouteChildren: MenusRouteChildren = {
 const MenusRouteWithChildren = MenusRoute._addFileChildren(MenusRouteChildren)
 
 interface PluginsRouteChildren {
+  PluginsLocaleTimeTrackingRoute: typeof PluginsLocaleTimeTrackingRoute
   PluginsLocaleAccountingSplatRoute: typeof PluginsLocaleAccountingSplatRoute
   PluginsLocaleCustomersSplatRoute: typeof PluginsLocaleCustomersSplatRoute
   PluginsLocaleDriveSplatRoute: typeof PluginsLocaleDriveSplatRoute
+  PluginsLocaleEmployeesChar123EmployeeIdChar125Route: typeof PluginsLocaleEmployeesChar123EmployeeIdChar125Route
   PluginsLocaleProjectsSplatRoute: typeof PluginsLocaleProjectsSplatRoute
+  PluginsLocaleTimeSplatRoute: typeof PluginsLocaleTimeSplatRoute
 }
 
 const PluginsRouteChildren: PluginsRouteChildren = {
+  PluginsLocaleTimeTrackingRoute: PluginsLocaleTimeTrackingRoute,
   PluginsLocaleAccountingSplatRoute: PluginsLocaleAccountingSplatRoute,
   PluginsLocaleCustomersSplatRoute: PluginsLocaleCustomersSplatRoute,
   PluginsLocaleDriveSplatRoute: PluginsLocaleDriveSplatRoute,
+  PluginsLocaleEmployeesChar123EmployeeIdChar125Route:
+    PluginsLocaleEmployeesChar123EmployeeIdChar125Route,
   PluginsLocaleProjectsSplatRoute: PluginsLocaleProjectsSplatRoute,
+  PluginsLocaleTimeSplatRoute: PluginsLocaleTimeSplatRoute,
 }
 
 const PluginsRouteWithChildren =
@@ -1187,8 +1253,7 @@ const rootRouteChildren: RootRouteChildren = {
   LocaleResetPasswordRoute: LocaleResetPasswordRoute,
   ConnectorsConnectorRoute: ConnectorsConnectorRoute,
   MailingSplatRoute: MailingSplatRoute,
-  LocaleEmployeesChar123EmployeeIdChar125Route:
-    LocaleEmployeesChar123EmployeeIdChar125Route,
+  TimeChar123SectionChar125Route: TimeChar123SectionChar125Route,
   LocaleLegalDocumentRoute: LocaleLegalDocumentRoute,
 }
 export const routeTree = rootRouteImport

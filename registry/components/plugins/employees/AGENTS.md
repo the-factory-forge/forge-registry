@@ -11,6 +11,7 @@ for the affected flow.
 - `index.tsx` composes the paginated directory, invitation dialog and row actions.
   Edit links open `employee-edit-page.tsx` at the host’s `/employees/:id` route.
   Load its record by ID after authorization, independently of the directory page.
+  Hosts can supply `timeContent` for the Time tab, to show the shared [Time entries list](../../../../docs/time-tracking.md#employee-workspace) for the selected employee.
   `schema.ts` shares function and role validation with the server.
   `employee-function-field.tsx` provides the optional selector for both forms.
 - `server/employees.server.ts` creates a request-scoped `createEmployeeService`

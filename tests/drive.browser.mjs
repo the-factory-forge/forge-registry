@@ -1327,15 +1327,40 @@ await suite("Drive browser", async () => {
       await page.locator('[aria-busy="false"] table').waitFor();
     };
     await sortBy("Name");
-    assert.deepEqual(await names(), ["Team handbook", "Studio website", "Customer portal"]);
+    assert.deepEqual(await names(), [
+      "Team meetings",
+      "Team handbook",
+      "Studio website",
+      "Customer portal",
+    ]);
     await sortBy("Modified");
-    assert.deepEqual(await names(), ["Customer portal", "Team handbook", "Studio website"]);
+    assert.deepEqual(await names(), [
+      "Customer portal",
+      "Team handbook",
+      "Studio website",
+      "Team meetings",
+    ]);
     await sortBy("Modified");
-    assert.deepEqual(await names(), ["Team handbook", "Customer portal", "Studio website"]);
+    assert.deepEqual(await names(), [
+      "Team handbook",
+      "Customer portal",
+      "Studio website",
+      "Team meetings",
+    ]);
     await sortBy("Size");
-    assert.deepEqual(await names(), ["Studio website", "Team handbook", "Customer portal"]);
+    assert.deepEqual(await names(), [
+      "Studio website",
+      "Team meetings",
+      "Team handbook",
+      "Customer portal",
+    ]);
     await sortBy("Size");
-    assert.deepEqual(await names(), ["Customer portal", "Team handbook", "Studio website"]);
+    assert.deepEqual(await names(), [
+      "Customer portal",
+      "Team handbook",
+      "Studio website",
+      "Team meetings",
+    ]);
     await sortBy("Owner");
     const owner = page.getByRole("button", { name: "Owner", exact: true });
     await owner.focus();
@@ -1348,7 +1373,12 @@ await suite("Drive browser", async () => {
         .getAttribute("aria-sort"),
       "descending",
     );
-    assert.deepEqual(await names(), ["Customer portal", "Studio website", "Team handbook"]);
+    assert.deepEqual(await names(), [
+      "Team meetings",
+      "Customer portal",
+      "Studio website",
+      "Team handbook",
+    ]);
     await page.getByRole("link", { name: "Customer portal", exact: true }).click();
     await row(page, "Annual report.txt").waitFor();
     assert.equal(
