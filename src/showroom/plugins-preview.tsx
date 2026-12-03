@@ -48,6 +48,13 @@ const initialCustomers: Customer[] = [
     addressComplement: "Second floor",
   },
   { id: "sam", name: "Sam Rivera", email: "sam@example.com", emailVerified: true },
+  {
+    id: "company",
+    name: "Our company",
+    companyName: "Our company",
+    email: "office@example.test",
+    emailVerified: true,
+  },
 ];
 
 function usePreviewState() {
@@ -178,6 +185,7 @@ function usePreviewState() {
     ]);
   }
   const [projects, setProjects] = useState<Project[]>([
+    { id: "team-meetings", name: "Team meetings", ownerId: "company", status: "production" },
     {
       id: "website",
       name: "Studio website",
@@ -308,16 +316,18 @@ export function PluginsPreviewProvider({ children }: { children: ReactNode }) {
   const state = usePreviewState();
   return (
     <PreviewContext.Provider value={state}>
-      <PluginWebMcp
-        operations={directoryAgentOperations(state)}
-        revision={`${state.showActions}:${state.showDrive}`}
-        context={() => ({
-          plugin,
-          recordId: path.split("/")[3],
-          drive: state.getDriveView(),
-        })}
-        onChange={() => state.setAgentRevision((value) => value + 1)}
-      />
+      {plugin !== "employees" && (
+        <PluginWebMcp
+          operations={directoryAgentOperations(state)}
+          revision={`${state.showActions}:${state.showDrive}`}
+          context={() => ({
+            plugin,
+            recordId: path.split("/")[3],
+            drive: state.getDriveView(),
+          })}
+          onChange={() => state.setAgentRevision((value) => value + 1)}
+        />
+      )}
       {children}
     </PreviewContext.Provider>
   );

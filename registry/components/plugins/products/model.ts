@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+import {
+  categoryLocaleSchema,
+  categoryName as productCategoryName,
+  validateCategory,
+  type NamedCategory as ProductCategory,
+  type NamedCategoryInput as ProductCategoryInput,
+  type CategoryRevision,
+} from "@/components/utils/named-category";
 import { publicSlugPattern } from "@/components/utils/public-identifier";
 import type { TableSort } from "@/components/utils/table-sort-state";
 
@@ -17,10 +25,7 @@ const productContentSchema = z.object({
     .max(100)
     .default([]),
 });
-export const productLocaleSchema = z
-  .string()
-  .max(64)
-  .regex(/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i);
+export const productLocaleSchema = categoryLocaleSchema;
 const productTranslationsSchema = z.record(productLocaleSchema, productContentSchema);
 export const productSlugSchema = z
   .string()
@@ -68,22 +73,16 @@ export interface Product extends CatalogProduct {
   version: number;
 }
 
-export const productCategoryInputSchema = z.object({
-  name: productText.min(1).max(150),
-  translations: z.record(productLocaleSchema, productText.min(1).max(150)).default({}),
-  parentId: z.uuid().nullable(),
-});
-export type ProductCategoryInput = z.input<typeof productCategoryInputSchema>;
-export type ProductCategory = z.output<typeof productCategoryInputSchema> & {
-  id: string;
-  version: number;
-};
-export type CategoryRevision = Pick<ProductCategory, "id" | "version">;
-export interface ProductCategoriesClient {
-  categories(): Promise<ProductCategory[]>;
-  saveCategory(input: ProductCategoryInput, current?: CategoryRevision): Promise<ProductCategory>;
-  deleteCategory(id: string, version: number): Promise<void>;
-}
+export {
+  categoryInputSchema as productCategoryInputSchema,
+  categoryName as productCategoryName,
+} from "@/components/utils/named-category";
+export type {
+  CategoriesClient as ProductCategoriesClient,
+  CategoryRevision,
+  NamedCategory as ProductCategory,
+  NamedCategoryInput as ProductCategoryInput,
+} from "@/components/utils/named-category";
 
 export class ProductsError extends Error {
   readonly code:
@@ -98,10 +97,6 @@ export class ProductsError extends Error {
     super(code);
     this.code = code;
   }
-}
-
-export function productCategoryName(category: ProductCategory, locale: string) {
-  return category.translations[locale] ?? category.name;
 }
 
 export function productCategoryNames(
@@ -135,30 +130,7 @@ export function validateProductCategory(
   current?: CategoryRevision,
   assigned = false,
 ) {
-  const parsed = productCategoryInputSchema.safeParse(input);
-  if (!parsed.success) throw new ProductsError("INVALID");
-  const value = parsed.data;
-  const previous = current && categories.find((c) => c.id === current.id);
-  if (current && previous?.version !== current.version) throw new ProductsError("CONFLICT");
-  if (previous && previous.parentId !== value.parentId && assigned)
-    throw new ProductsError("CATEGORY_IN_USE");
-  if (
-    value.parentId &&
-    (value.parentId === current?.id ||
-      !categories.some((c) => c.id === value.parentId && c.parentId === null) ||
-      categories.some((c) => c.parentId === current?.id))
-  )
-    throw new ProductsError("INVALID");
-  if (
-    categories.some(
-      (c) =>
-        c.id !== current?.id &&
-        c.parentId === value.parentId &&
-        c.name.toLowerCase() === value.name.toLowerCase(),
-    )
-  )
-    throw new ProductsError("CATEGORY_NAME_TAKEN");
-  return value;
+  return validateCategory(input, categories, current, assigned, ProductsError);
 }
 
 export const productSortFields = ["name", "priceMinor", "published"] as const;

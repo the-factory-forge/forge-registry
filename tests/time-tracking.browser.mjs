@@ -1,0 +1,284 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { chromium } from "playwright";
+
+import { openPreviewControls } from "./showroom-helpers.mjs";
+
+await test("employees switch projects, confirm trimmed time and request manager-reviewed vacation", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
+  await page.goto(base + "/time?week=2020-05-18");
+  await page.waitForURL("**/en/time/tracking?week=2020-05-18");
+  await page.locator('[data-preview-ready="true"]').waitFor();
+  await page.getByRole("button", { name: "Accept all", exact: true }).click();
+  const timeNav = page.getByRole("navigation", { name: "Time", exact: true });
+  assert.equal(await timeNav.getByRole("link").count(), 4);
+  assert.equal(await timeNav.evaluate((nav) => nav.scrollWidth <= nav.clientWidth), true);
+  const bar = page.getByRole("form", { name: "Time tracking" });
+  async function chooseProject(container, query, name) {
+    await container.getByRole("combobox", { name: /^Project:/ }).click();
+    await page.getByRole("combobox", { name: "Search projects or customers" }).fill(query);
+    await page.getByRole("option", { name }).click();
+  }
+  await bar.getByRole("button", { name: "Start timer" }).click();
+  const search = page.getByRole("combobox", { name: "Search projects or customers" });
+  await search.fill("a missing project");
+  await page.getByText("No matching projects").waitFor();
+  await search.press("Escape");
+  await bar.getByRole("textbox", { name: "Task name" }).fill("Client workshop");
+  const vacations = timeNav.getByRole("link", { name: "Vacations", exact: true });
+  await vacations.click();
+  await page.getByRole("heading", { name: "Vacations · 2020" }).waitFor();
+  assert.equal(await bar.getByLabel("Task name").inputValue(), "Client workshop");
+  const timerBounds = await bar.boundingBox();
+  assert.ok(timerBounds.y + timerBounds.height <= (await timeNav.boundingBox()).y);
+  assert.equal(await page.getByLabel("Week of").isVisible(), false);
+  await chooseProject(bar, "studio", "Studio website");
+  const timerBillable = bar.getByRole("button", { name: "Billable" });
+  assert.equal(await timerBillable.getAttribute("aria-pressed"), "true");
+  await timerBillable.click();
+  await bar.getByRole("button", { name: "Start timer" }).click();
+  await bar.getByRole("button", { name: "Stop timer" }).waitFor();
+  await timeNav.getByRole("link", { name: "Public holidays" }).click();
+  await bar.getByRole("button", { name: "Stop timer" }).waitFor();
+  await timeNav.getByRole("link", { name: "Categories" }).click();
+  await bar.getByRole("button", { name: "Stop timer" }).waitFor();
+  await timeNav.getByRole("link", { name: "Tracking", exact: true }).click();
+  await page.reload();
+  await bar.getByRole("button", { name: "Stop timer" }).waitFor();
+  assert.equal(await bar.getByLabel("Task name").inputValue(), "Client workshop");
+  assert.equal(await timerBillable.getAttribute("aria-pressed"), "false");
+  await chooseProject(bar, "Our company", "Team meetings");
+  assert.equal(await timerBillable.isDisabled(), true);
+  assert.equal(await timerBillable.getAttribute("aria-pressed"), "false");
+  await bar.getByLabel("Task name").fill("Weekly sync");
+  await bar.getByRole("button", { name: "Switch project" }).click();
+  await bar.getByRole("button", { name: "Stop timer" }).waitFor();
+  await page.reload();
+  assert.equal(await bar.getByLabel("Task name").inputValue(), "Weekly sync");
+  await chooseProject(bar, "studio", "Studio website");
+  assert.equal(await timerBillable.getAttribute("aria-pressed"), "true");
+  await bar.getByRole("button", { name: "Switch project" }).click();
+  await bar.getByRole("button", { name: "Stop timer" }).waitFor();
+  await page.reload();
+  assert.equal(await timerBillable.getAttribute("aria-pressed"), "true");
+  await bar.getByRole("button", { name: "Stop timer" }).click();
+  const manual = page.getByRole("dialog", { name: "Manual entry", exact: true });
+  const addEntry = page.getByRole("button", { name: "Add time entry" });
+  assert.equal(await manual.count(), 0);
+  await addEntry.click();
+  await manual.getByLabel("Task name").fill("Discard this draft");
+  await page.keyboard.press("Escape");
+  await manual.waitFor({ state: "hidden" });
+  await addEntry.and(page.locator(":focus")).waitFor();
+  await addEntry.click();
+  assert.equal(await manual.getByLabel("Task name").inputValue(), "");
+  async function fill(id, start, end) {
+    const name = id === "website" ? "Studio website" : "Team meetings";
+    await chooseProject(manual, name, name);
+    await manual.getByLabel("Start").fill(start);
+    await manual.getByLabel("End").fill(end);
+  }
+  assert.equal(await manual.getByPlaceholder("00:00:00", { exact: true }).count(), 2);
+  assert.equal(await manual.getByText("Start", { exact: true }).count(), 0);
+  assert.equal(await manual.getByText("End", { exact: true }).count(), 0);
+  await fill("website", "09:00", "08:00");
+  await manual.getByRole("button", { name: "Save", exact: true }).click();
+  await manual
+    .getByRole("alert")
+    .getByText(/end after the start/)
+    .waitFor();
+  await manual.getByLabel("End").fill("12:00:00");
+  await manual.getByLabel("Task name").fill("Design review");
+  const manualBillable = manual.getByRole("button", { name: "Billable" });
+  assert.equal(await manualBillable.getAttribute("aria-pressed"), "true");
+  await manual.getByRole("button", { name: "Save", exact: true }).click();
+  const entries = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Time entries", exact: true }) })
+    .last();
+  await entries.getByText("Studio website", { exact: false }).waitFor();
+  await manual.waitFor({ state: "hidden" });
+  await addEntry.click();
+  await fill("team-meetings", "10:00", "10:30");
+  assert.equal(await manualBillable.getAttribute("aria-pressed"), "false");
+  await manual.getByRole("button", { name: "Save", exact: true }).click();
+  await manual.getByRole("alert").waitFor();
+  await manual.getByRole("button", { name: "Save and trim overlaps" }).click();
+  await page.waitForFunction(
+    () => document.querySelectorAll('button[aria-label="Edit entry"]').length === 3,
+  );
+  assert.equal(await page.locator("dl").first().getByText("3 h", { exact: true }).count(), 1);
+  assert.equal(await entries.getByText("Design review", { exact: true }).count(), 2);
+  assert.equal(await entries.getByText("Billable", { exact: true }).count(), 2);
+  await entries.getByRole("button", { name: "Edit entry" }).first().click();
+  const edit = page.getByRole("dialog", { name: "Edit entry", exact: true });
+  assert.equal(await edit.getByLabel("Task name").inputValue(), "Design review");
+  const end = edit.getByLabel("End");
+  assert.equal(await end.inputValue(), "12:00:00");
+  await end.fill("11:15:00");
+  await edit.getByLabel("Task name").fill("Revised review");
+  await edit.getByRole("button", { name: "Billable" }).click();
+  await end.press("Control+Enter");
+  await edit.waitFor({ state: "hidden" });
+  await page.reload();
+  await entries.getByText("Revised review", { exact: true }).waitFor();
+  await entries
+    .getByRole("listitem")
+    .filter({ hasText: "Revised review" })
+    .getByText("45 min", { exact: true })
+    .waitFor();
+  assert.equal(await entries.getByText("Billable", { exact: true }).count(), 1);
+  await addEntry.click();
+  assert.equal(await manualBillable.getAttribute("aria-pressed"), "true");
+  await manual.getByRole("button", { name: "Cancel" }).click();
+  assert.equal(await page.getByRole("button", { name: "Request vacation" }).count(), 0);
+  await vacations.click();
+  await page.waitForURL("**/en/time/vacations?week=2020-05-18");
+  await page.getByRole("heading", { level: 1, name: "Vacations · 2020" }).waitFor();
+  assert.equal(await vacations.getAttribute("aria-current"), "page");
+  await bar.getByRole("button", { name: "Start timer" }).waitFor();
+  await page.getByLabel("First day").fill("2020-05-21");
+  await page.getByLabel("Last day").fill("2020-05-22");
+  await page.getByLabel("Vacation days").fill("1.5");
+  await page.getByRole("button", { name: "Request vacation" }).click();
+  const request = page.getByRole("listitem").filter({ hasText: "1.5 days" });
+  await request.getByText("Pending", { exact: true }).waitFor();
+  await openPreviewControls(page);
+  await page.getByLabel("Preview role").selectOption("manager");
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await page.getByLabel("Preview role").selectOption("employee");
+  await request.getByText("Approved", { exact: true }).waitFor();
+  await page.getByText("18.5", { exact: true }).waitFor();
+  await page.reload();
+  await page.getByText("18.5", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "Tracking", exact: true }).click();
+  await page.getByLabel("Week of").fill("2020-05-28");
+  await page.waitForURL("**/time/tracking?week=2020-05-25");
+  await page.goBack();
+  await page.getByRole("button", { name: "Edit entry" }).first().waitFor();
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    true,
+  );
+});
+
+await test("public holidays have a shareable route with admin-only calendar controls", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
+  await page.goto(base + "/en/time-tracking?week=2020-05-18&role=admin");
+  await page.locator('[data-preview-ready="true"]').waitFor();
+  const overview = page.getByRole("link", { name: "Tracking", exact: true });
+  const holidays = page.getByRole("link", { name: "Public holidays", exact: true });
+  const calendar = page.getByRole("region", { name: "Public holidays" });
+  assert.equal(await overview.getAttribute("aria-current"), "page");
+  assert.equal(await page.getByRole("button", { name: "Save holiday" }).count(), 0);
+  await page.getByRole("link", { name: "Vacations", exact: true }).click();
+  await page.getByRole("button", { name: "Save allowance" }).waitFor();
+  await page.getByLabel("Vacation days").fill("2");
+  await holidays.focus();
+  await page.keyboard.press("Enter");
+  await calendar.waitFor();
+  assert.equal(await holidays.getAttribute("aria-current"), "page");
+  await page.getByRole("button", { name: "Request vacation" }).waitFor({ state: "hidden" });
+  const url = new URL(page.url());
+  assert.equal(url.pathname, "/en/time/public-holidays");
+  assert.equal(url.searchParams.get("week"), "2020-05-18");
+  assert.equal(url.searchParams.get("role"), "admin");
+  await calendar.getByLabel("Holiday date").fill("2020-05-21");
+  await calendar.getByLabel("Holiday name").fill("Ascension");
+  await calendar.getByRole("button", { name: "Save holiday" }).click();
+  await calendar.getByText("Ascension", { exact: false }).waitFor();
+  await page.goBack();
+  await page.waitForURL("**/en/time/vacations?**");
+  assert.equal(await page.getByLabel("Vacation days").inputValue(), "2");
+  await page.goForward();
+  await page.reload();
+  await calendar.getByText("Ascension", { exact: false }).waitFor();
+  await openPreviewControls(page);
+  await page.getByLabel("Preview role").selectOption("employee");
+  await calendar.getByRole("button", { name: "Remove" }).waitFor({ state: "hidden" });
+  assert.equal(await calendar.getByRole("button").count(), 0);
+  await calendar.getByText("Ascension", { exact: false }).waitFor();
+  await overview.click();
+  await page.getByRole("heading", { name: "Time tracking" }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.has("tab"), false);
+  await page.goto(base + "/fr/time-tracking?week=2020-05-18&tab=public-holidays");
+  await page
+    .getByRole("region", { name: "Jours fériés" })
+    .getByText("Ascension", { exact: false })
+    .waitFor();
+  await page.goto(base + "/fr/time/vacations?week=2020-05-18");
+  await page.getByRole("heading", { level: 1, name: "Vacances · 2020" }).waitFor();
+  await page.goto(base + "/time/vacations");
+  await page.waitForURL("**/en/time/vacations");
+  await page.getByRole("button", { name: "Request vacation" }).waitFor();
+  await page.goto(base + "/en/time-tracking?tab=unknown");
+  await page.getByRole("heading", { name: "Time tracking" }).waitFor();
+});
+
+await test("Time categories use the shared editor and can be assigned to time entries", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
+  await page.goto(base + "/time/categories?role=admin&week=2020-05-18");
+  await page.waitForURL("**/en/time/categories?**");
+  await page.locator('[data-preview-ready="true"]').waitFor();
+  await page.getByRole("button", { name: "Accept all", exact: true }).click();
+  const name = page.getByRole("textbox", { name: "Name (English)" });
+  await name.fill("Consultation");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const tree = page.getByRole("navigation", { name: "Categories", exact: true });
+  await tree.getByRole("button", { name: "Consultation" }).waitFor();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByLabel("Parent category").selectOption({ label: "Consultation" });
+  await name.fill("Review");
+  await page.getByRole("textbox", { name: "Name (Français)" }).fill("Relecture");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await tree.getByRole("button", { name: "Review" }).waitFor();
+  await page.reload();
+  await tree.getByRole("button", { name: "Review" }).click();
+  assert.equal(await name.inputValue(), "Review");
+  await page.getByRole("link", { name: "Tracking", exact: true }).click();
+  const form = page.getByRole("dialog", { name: "Manual entry", exact: true });
+  await page.getByRole("button", { name: "Add time entry" }).click();
+  await form.getByRole("combobox", { name: /^Project:/ }).click();
+  await page.getByRole("option", { name: "Studio website" }).click();
+  await form.getByRole("button", { name: /^Category:/ }).click();
+  await page.getByRole("menuitemradio", { name: "Consultation / Review" }).click();
+  await form.getByRole("button", { name: "Billable" }).click();
+  await form.getByRole("button", { name: /^Entry dates:/ }).click();
+  const dates = page.getByRole("dialog", { name: "Entry dates" });
+  await dates.getByLabel("Start").fill("2020-05-19");
+  assert.equal(await dates.getByLabel("End").inputValue(), "2020-05-19");
+  await dates.getByLabel("End").fill("2020-05-20");
+  await page.keyboard.press("Escape");
+  await form.getByLabel("Start").fill("230510");
+  await form.getByLabel("End").fill("01:20:25");
+  assert.equal(await form.getByLabel("Start").inputValue(), "23:05:10");
+  await form.getByRole("button", { name: "Save", exact: true }).click();
+  const saved = page.getByRole("listitem").filter({ hasText: "Consultation / Review" });
+  await saved.first().getByText("Non-billable", { exact: true }).waitFor();
+  assert.equal(await saved.count(), 2);
+  await page.reload();
+  const editEntry = saved.first().getByRole("button", { name: "Edit entry" });
+  await editEntry.click();
+  const edited = page.getByRole("dialog", { name: "Edit entry", exact: true });
+  assert.equal(await edited.getByLabel("Start").inputValue(), "23:05:10");
+  assert.equal(await edited.getByLabel("End").inputValue(), "01:20:25");
+  await edited.getByRole("button", { name: "Entry dates: 2020-05-19 – 2020-05-20" }).waitFor();
+  await edited.getByRole("button", { name: "Close", exact: true }).click();
+  await edited.waitFor({ state: "hidden" });
+  await editEntry.and(page.locator(":focus")).waitFor();
+  await page.goto(base + "/fr/time/categories");
+  const frTree = page.getByRole("navigation", { name: "Catégories", exact: true });
+  await frTree.getByRole("button", { name: "Relecture" }).click();
+  assert.equal(await page.getByRole("button", { name: "Enregistrer", exact: true }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Créer", exact: true }).count(), 0);
+});

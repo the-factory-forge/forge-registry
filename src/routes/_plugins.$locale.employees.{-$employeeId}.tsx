@@ -8,7 +8,7 @@ function Page() {
   return <EmployeesPreview locale={locale} employeeId={employeeId} activeTab={tab ?? "about"} />;
 }
 
-export const Route = createFileRoute("/$locale/employees/{-$employeeId}")({
+export const Route = createFileRoute("/_plugins/$locale/employees/{-$employeeId}")({
   validateSearch: (search: Record<string, unknown>): { tab?: "time" } => ({
     tab: search.tab === "time" ? "time" : undefined,
   }),

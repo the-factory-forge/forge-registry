@@ -925,7 +925,8 @@ a directly addressable edit page, deletion confirmation and verification actions
 - **WHEN** an administrator opens an employee's page
 - **THEN** its summary shows the employee's photo or initials, name, copyable email, role and any supplied LinkedIn profile link
 - **AND** the summary omits email verification status
-- **AND** About shows the existing employee details, and switching to the empty Time tab and back preserves unsaved account edits
+- **AND** About shows the existing employee details, and switching to the optional host-supplied Time tab and back preserves unsaved account edits
+- **AND** when Time tracking is installed, the Time tab can show the selected employee’s weekly entries using the same list as the tracker. Only the employee’s own time has add and edit actions.
 
 #### Scenario: Changing an employee account
 
@@ -3724,3 +3725,42 @@ authorization, downloads, validation, delivery and dialog focus management.
 - **AND** only nearby pages retain full-size canvas buffers, while page sizes preserve the document's layout
 - **AND** zoom, translated controls, loading and recoverable error feedback remain available
 - **AND** a host can size the reader and its viewport within its existing document dialog without altering the PDF bytes
+
+### Requirement: Employee time tracking
+
+Employees SHALL record their own project time using a timer or manually entered start and end times. Customer and internal projects use the existing project identity. The host SHALL authorize staff membership and project access. Admins alone maintain time targets and holiday settings. Time tracking SHALL work independently of Accounting.
+
+#### Scenario: Recording a task and its billable status
+
+- **WHEN** an employee starts a timer or saves a manual entry
+- **THEN** they can enter a task name, choose a project from a searchable customer-grouped picker, and turn off the preselected Billable toggle for an eligible project
+- **AND** the plus button in the Time entries header opens the manual entry dialog, and the edit button on a completed entry opens it with the saved values
+- **AND** manual entry uses the timer’s task and project controls and shows an editable `HH:mm:ss - HH:mm:ss` range with accessible names and a calendar for changing dates
+- **AND** internal projects start non-billable
+- **AND** the timesheet shows the saved details and durations by business day, including after edits and interval splits
+
+#### Scenario: Switching projects or correcting an overlap
+
+- **WHEN** an employee starts a different project timer
+- **THEN** the previous entry ends when the new entry starts, even across concurrent requests
+- **WHEN** an employee confirms a manual save after reviewing overlaps
+- **THEN** only the overlapping portions of their existing entries are replaced, with both sides preserved if split
+- **AND** a conflict changed since review requires a fresh review
+
+#### Scenario: Overtime and vacation
+
+- **WHEN** staff view a selected business week
+- **THEN** worked time is clipped to that week and compared with the employee’s normal target or its admin-set weekly override
+- **WHEN** an employee requests vacation with dates and a day count
+- **THEN** a manager can approve it from the shared pending queue and the employee can see the approved balance on the Vacations page and shared dates on the dedicated Public holidays page
+- **AND** approval does not change the weekly target automatically
+
+#### Scenario: Navigating Time and managing categories
+
+- **WHEN** a staff member visits Time
+- **THEN** tracking, vacations, public holidays and categories each have a localized, linkable path under `/time`
+- **AND** employees can use their timer above the section links and keep an unfinished timer draft when switching sections
+- **AND** previous tracker and holiday bookmarks preserve their context on redirect
+- **WHEN** an admin manages time categories
+- **THEN** the shared category editor supports translated names and a two-level hierarchy
+- **AND** staff may assign an optional category to each time entry while categories in use remain protected from deletion

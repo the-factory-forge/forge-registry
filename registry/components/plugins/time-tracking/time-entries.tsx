@@ -1,0 +1,409 @@
+"use client";
+import { Dialog } from "@base-ui/react/dialog";
+import { CalendarDaysIcon, DollarSignIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { Button, buttonStyles } from "@/components/buttons";
+import { DialogCloseButton } from "@/components/dialog-close-button";
+import { IconTooltip } from "@/components/icon-tooltip";
+import {
+  BillableButton,
+  isEntryBillable,
+  EntryBar,
+  ManualTimeRange,
+  normalizeClock,
+  EntryCategoryPicker,
+  ProjectPicker,
+  type TimeProject,
+} from "@/components/plugins/time-tracking/entry-bar";
+import { headingStyle } from "@/components/plugins/time-tracking/fields";
+import { timeLabels, type TimeLabels } from "@/components/plugins/time-tracking/labels";
+import {
+  dailyEntries,
+  fromLocal,
+  localTime,
+  weekBounds,
+  type TimeEntry,
+  type EntryInput,
+  type SaveResult,
+} from "@/components/plugins/time-tracking/model";
+import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
+import { useMutationAction } from "@/components/utils/use-optimistic-action";
+type ClosedEntry = TimeEntry & { end: number };
+const emptyDraft = {
+  id: "",
+  taskName: "",
+  categoryId: null,
+  billable: true,
+  from: "",
+  until: "",
+  startDate: "",
+  endDate: "",
+};
+export function useRunningClock(entries: readonly TimeEntry[], running: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    if (!running) return;
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [entries, running]);
+  return now;
+}
+export interface TimeEntriesProps {
+  week: string;
+  zone: string;
+  locale?: string;
+  entries: readonly TimeEntry[];
+  projects: readonly TimeProject[];
+  categories?: readonly { id: string; name: string }[];
+  onSave?: (input: EntryInput, confirmation?: string) => Promise<SaveResult>;
+  disabled?: boolean;
+  labels?: Partial<TimeLabels>;
+}
+
+export function TimeEntries({
+  week,
+  zone,
+  locale,
+  entries,
+  projects,
+  categories = [],
+  onSave,
+  disabled,
+  labels,
+}: TimeEntriesProps) {
+  const l = { ...timeLabels, ...labels };
+  const now = useRunningClock(
+    entries,
+    entries.some((entry) => entry.end === null),
+  );
+  const [entryDialogOpen, setEntryDialogOpen] = useState(false);
+  const entryAction = useMutationAction(entryDialogOpen ? week : null);
+  const manualTask = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<{
+    id: string;
+    taskName: string;
+    billable: boolean;
+    categoryId: string | null;
+    from: string;
+    until: string;
+    startDate: string;
+    endDate: string;
+    original?: ClosedEntry;
+  }>(emptyDraft);
+  const selectedProject = projects.find((p) => p.id === draft.id) ?? null;
+  const billable = isEntryBillable(selectedProject, draft.billable, draft.original);
+  const [conflict, setConflict] = useState<Extract<SaveResult, { saved: false }> | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const bounds = weekBounds(week, zone);
+  const startDate =
+    draft.startDate ||
+    localTime(now >= bounds[0] && now < bounds[1] ? now : bounds[0], zone).slice(0, 10);
+  const endDate = draft.endDate || startDate;
+  const stamp = (n: number) =>
+    new Intl.DateTimeFormat(locale, {
+      timeZone: zone,
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(n);
+  const name = (id: string) => projects.find((p) => p.id === id)?.name ?? id;
+  const days = dailyEntries(entries, week, zone, now);
+  const dayLabel = new Intl.DateTimeFormat(locale, {
+    timeZone: zone,
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  });
+  const timeLabel = new Intl.DateTimeFormat(locale, {
+    timeZone: zone,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const minuteLabel = new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "minute",
+    unitDisplay: "short",
+  });
+  function duration(ms: number) {
+    const minutes = Math.floor(ms / 60000);
+    return (
+      (minutes >= 60 ? Math.floor(minutes / 60) + " " + l.hours + " " : "") +
+      minuteLabel.format(minutes % 60)
+    );
+  }
+  function changeDraft(value: Partial<typeof draft>) {
+    setConflict(null);
+    setInvalid(false);
+    setDraft({ ...draft, ...value });
+  }
+  function closeEntryDialog() {
+    setEntryDialogOpen(false);
+    setDraft(emptyDraft);
+    setConflict(null);
+    setInvalid(false);
+  }
+  function save() {
+    if (!onSave) return;
+    let start: number, end: number;
+    try {
+      const parse = (date: string, time: string, original?: number) => {
+        const clock = normalizeClock(time);
+        if (!clock) throw new Error();
+        const value = date + "T" + clock;
+        return original !== undefined && localTime(original, zone) === value
+          ? original
+          : fromLocal(value, zone);
+      };
+      start = parse(startDate, draft.from, draft.original?.start);
+      end = parse(endDate, draft.until, draft.original?.end);
+      if (end <= start || end > Date.now()) throw new Error();
+    } catch {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    void entryAction.run(
+      () =>
+        onSave(
+          {
+            projectId: draft.id,
+            taskName: draft.taskName,
+            billable,
+            categoryId: draft.categoryId,
+            start,
+            end,
+            original: draft.original,
+          },
+          conflict?.token,
+        ),
+      (result) => {
+        if (result.saved) closeEntryDialog();
+        else setConflict(result);
+      },
+    );
+  }
+  return (
+    <Dialog.Root
+      open={entryDialogOpen}
+      onOpenChange={(open, details) => {
+        if (entryAction.pending) {
+          details.cancel();
+          return;
+        }
+        if (open) setEntryDialogOpen(true);
+        else closeEntryDialog();
+      }}
+    >
+      <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
+        <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
+          <h2 className={headingStyle}>{l.entries}</h2>
+          {onSave && (
+            <IconTooltip label={l.addEntry}>
+              <Dialog.Trigger
+                aria-label={l.addEntry}
+                disabled={disabled}
+                className={buttonStyles("primary", "icon")}
+              >
+                <PlusIcon aria-hidden="true" />
+              </Dialog.Trigger>
+            </IconTooltip>
+          )}
+        </header>
+        {!days.length && (
+          <p className="px-4 py-6 text-sm text-muted-foreground sm:px-6">{l.empty}</p>
+        )}
+        {days.map((day) => (
+          <div key={day.date}>
+            <div className="flex items-center justify-between gap-3 bg-muted/50 px-4 py-2 text-sm sm:px-6">
+              <h3 className="flex items-center gap-2 font-medium">
+                <CalendarDaysIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+                <time dateTime={day.date}>{dayLabel.format(day.from)}</time>
+              </h3>
+              <span className="font-medium tabular-nums">{duration(day.duration)}</span>
+            </div>
+            <ul className="divide-y divide-border">
+              {day.rows.map(({ row, start, end, running }) => (
+                <li
+                  key={row.id}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 sm:px-6"
+                >
+                  <div className="min-w-0 basis-full text-sm sm:flex-1">
+                    {row.taskName && (
+                      <strong className="me-3 font-medium break-words">{row.taskName}</strong>
+                    )}
+                    <span className="inline-flex max-w-full items-center gap-1.5 text-muted-foreground">
+                      <span
+                        aria-hidden="true"
+                        className="size-2 shrink-0 rounded-full bg-primary"
+                      />
+                      <span className="truncate">{name(row.projectId)}</span>
+                    </span>
+                  </div>
+                  {row.categoryId && (
+                    <span className="text-xs text-muted-foreground">
+                      {categories.find((c) => c.id === row.categoryId)?.name}
+                    </span>
+                  )}
+                  <span
+                    title={row.billable ? l.billable : l.nonBillable}
+                    className={row.billable ? "text-primary" : "text-muted-foreground"}
+                  >
+                    <DollarSignIcon className="size-4" aria-hidden="true" />
+                    <span className="sr-only">{row.billable ? l.billable : l.nonBillable}</span>
+                  </span>
+                  <span className="text-sm text-muted-foreground tabular-nums">
+                    {timeLabel.format(start)} – {running ? l.running : timeLabel.format(end)}
+                  </span>
+                  <span className="ms-auto text-sm font-medium tabular-nums sm:ms-0">
+                    {duration(end - start)}
+                  </span>
+                  {onSave && (
+                    <IconTooltip label={l.edit}>
+                      <Dialog.Trigger
+                        className={buttonStyles("outline", "icon")}
+                        aria-label={l.edit}
+                        disabled={disabled || row.end === null}
+                        onClick={() => {
+                          if (row.end === null) return;
+                          const start = localTime(row.start, zone);
+                          const end = localTime(row.end, zone);
+                          changeDraft({
+                            id: row.projectId,
+                            taskName: row.taskName ?? "",
+                            billable: !!row.billable,
+                            categoryId: row.categoryId ?? null,
+                            startDate: start.slice(0, 10),
+                            endDate: end.slice(0, 10),
+                            from: start.slice(11),
+                            until: end.slice(11),
+                            original: { ...row, end: row.end },
+                          });
+                        }}
+                      >
+                        <PencilIcon aria-hidden="true" />
+                      </Dialog.Trigger>
+                    </IconTooltip>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+      {onSave && (
+        <Dialog.Portal>
+          <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30" />
+          <Dialog.Popup
+            initialFocus={manualTask}
+            onKeyDownCapture={submitDialogOnShortcut}
+            className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-background text-foreground shadow-lg"
+          >
+            <header
+              data-dialog-header
+              className="flex shrink-0 items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5"
+            >
+              <Dialog.Title className="min-w-0 text-lg font-semibold">
+                {draft.original ? l.edit : l.manual}
+              </Dialog.Title>
+              <DialogCloseButton label={l.close} disabled={entryAction.pending} />
+            </header>
+            <form
+              className="flex min-h-0 flex-col"
+              onSubmit={(e) => {
+                e.preventDefault();
+                save();
+              }}
+            >
+              <div className="min-h-0 space-y-3 overflow-y-auto px-4 py-4 sm:px-6">
+                <EntryBar
+                  labels={l}
+                  pending={entryAction.pending}
+                  taskRef={manualTask}
+                  taskName={draft.taskName}
+                  onTaskChange={(taskName) => changeDraft({ taskName })}
+                  timeRange={
+                    <ManualTimeRange
+                      from={draft.from}
+                      until={draft.until}
+                      startDate={startDate}
+                      endDate={endDate}
+                      onChange={changeDraft}
+                      disabled={entryAction.pending}
+                      labels={l}
+                    />
+                  }
+                >
+                  <ProjectPicker
+                    projects={projects}
+                    selected={selectedProject}
+                    labels={l}
+                    disabled={entryAction.pending}
+                    onSelect={(project) => changeDraft({ id: project.id })}
+                  />
+                  <EntryCategoryPicker
+                    categories={categories}
+                    labels={l}
+                    disabled={entryAction.pending}
+                    value={draft.categoryId}
+                    onChange={(categoryId) => changeDraft({ categoryId })}
+                  />
+                  <BillableButton
+                    labels={l}
+                    value={billable}
+                    disabled={entryAction.pending || selectedProject?.allowBillable === false}
+                    onChange={(billable) => changeDraft({ billable })}
+                  />
+                </EntryBar>
+                {invalid && (
+                  <p role="alert" className="text-destructive">
+                    {l.invalid}
+                  </p>
+                )}
+                {conflict && (
+                  <div
+                    role="alert"
+                    className="space-y-2 rounded-lg bg-status-pending p-3 text-sm text-status-pending-foreground"
+                  >
+                    <p className="font-medium">{l.overlap}</p>
+                    <ul className="list-inside list-disc">
+                      {conflict.conflicts.map((row) => (
+                        <li key={row.id}>
+                          {name(row.projectId)} · {stamp(row.start)} –{" "}
+                          {row.end === null ? l.running : stamp(row.end)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {!!entryAction.error && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {l.error}
+                  </p>
+                )}
+              </div>
+              <footer
+                data-dialog-footer
+                className="flex shrink-0 flex-wrap justify-end gap-2 px-4 pb-4 sm:px-6 sm:pb-5"
+              >
+                <Dialog.Close
+                  type="button"
+                  className={buttonStyles("outline")}
+                  disabled={entryAction.pending}
+                >
+                  {l.cancel}
+                </Dialog.Close>
+                <Button type="submit" variant="primary" disabled={entryAction.pending || !draft.id}>
+                  {conflict ? l.confirm : l.save}
+                </Button>
+              </footer>
+            </form>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      )}
+    </Dialog.Root>
+  );
+}

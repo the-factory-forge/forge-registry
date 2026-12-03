@@ -1,0 +1,326 @@
+import { Link, useLocation } from "@tanstack/react-router";
+import { Activity } from "react";
+
+import { NativeSelect } from "@/components/native-select";
+import { TimeTracking, TimeCategoriesPage } from "@/components/plugins/time-tracking";
+import { fieldStyle } from "@/components/plugins/time-tracking/fields";
+import { timeLabels } from "@/components/plugins/time-tracking/labels";
+import { EmployeeVacation, PublicHolidays } from "@/components/plugins/time-tracking/leave";
+import { vacationInput } from "@/components/plugins/time-tracking/leave/model";
+import { entryVersion } from "@/components/plugins/time-tracking/model";
+import { useRunningClock } from "@/components/plugins/time-tracking/time-entries";
+import { TrackerBar } from "@/components/plugins/time-tracking/tracker-bar";
+import { CategoryError, validateCategory } from "@/components/utils/named-category";
+import {
+  sectionNavigationClass,
+  sectionNavigationLinkClass,
+} from "@/components/utils/section-navigation";
+import { useMutationAction } from "@/components/utils/use-optimistic-action";
+import { ShowroomLink } from "@/showroom/routing";
+import { ShowroomPreview } from "@/showroom/showroom-preview";
+import { timeSections, type PreviewRole, type TimeSection } from "@/showroom/time-routing";
+import { useTimeEntriesPreview, changeTimeData as change } from "@/showroom/time-tracking-data";
+import { leaveFr, timeCategoryFr } from "@/showroom/time-tracking-labels";
+
+const staff = [
+  { id: "user", name: "Sam Rivera" },
+  { id: "admin", name: "Alex Morgan" },
+  { id: "manager", name: "Jordan Lee" },
+];
+export function TimePreview({
+  date,
+  role,
+  employeeId,
+  locale,
+  section,
+  onWeek,
+  onRole,
+}: {
+  date?: string;
+  role: PreviewRole;
+  employeeId?: string;
+  locale: string;
+  section: TimeSection;
+  onWeek: (v: string) => void;
+  onRole: (v: PreviewRole) => void;
+}) {
+  const viewerId = role === "employee" ? "user" : role;
+  const id = role === "admin" ? (employeeId ?? viewerId) : viewerId;
+  const canLog = id === viewerId;
+  const { data, today, categories, running, entryList } = useTimeEntriesPreview(
+    id,
+    viewerId,
+    locale,
+    date,
+  );
+  const { entries, week, ...entryOptions } = entryList;
+  const year = Number(week.slice(0, 4));
+  const targets = data.targets
+    .filter((t) => t.employeeId === id)
+    .sort((a, b) => b.week.localeCompare(a.week));
+  const normalTarget = targets.find((t) => !t.single && t.week <= week)?.minutes ?? 2400;
+  const target = targets.find((t) => t.single && t.week === week)?.minutes ?? normalTarget;
+  const isFrench = locale === "fr";
+  const suffix = useLocation({ select: (location) => location.searchStr });
+  const backHref = `/${locale}/time/tracking${suffix}`;
+  const titles = isFrench
+    ? {
+        tracking: "Suivi du temps",
+        vacations: "Vacances",
+        "public-holidays": "Jours fériés",
+        categories: "Catégories",
+      }
+    : {
+        tracking: "Tracking",
+        vacations: "Vacations",
+        "public-holidays": "Public holidays",
+        categories: "Categories",
+      };
+  const holidays = data.holidays
+    .filter((h) => h.date.startsWith(year + "-"))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const allowanceKey = id + "/" + year;
+  return (
+    <ShowroomPreview
+      controls={
+        <label htmlFor="factory-time-preview-role" className="block text-sm font-medium">
+          Preview role
+          <NativeSelect
+            id="factory-time-preview-role"
+            className={fieldStyle}
+            value={role}
+            onChange={(e) => onRole(e.target.value as PreviewRole)}
+          >
+            <option value="employee">Employee</option>
+            <option value="manager">Manager</option>
+            <option value="admin">Admin</option>
+          </NativeSelect>
+        </label>
+      }
+    >
+      {canLog && <PreviewTimer key={id} employeeId={id} running={running} entryList={entryList} />}
+      <nav
+        aria-label={isFrench ? "Temps" : "Time"}
+        className={sectionNavigationClass + " mb-4 max-sm:grid max-sm:grid-cols-2 sm:mb-6"}
+      >
+        {timeSections.map((page) => (
+          <Link
+            key={page}
+            to="/$locale/time/$"
+            params={{ locale, _splat: page }}
+            search={(p) => p}
+            hash={true}
+            resetScroll={false}
+            className={
+              sectionNavigationLinkClass(page === section) +
+              " flex min-h-10 items-center justify-center text-center max-sm:px-2"
+            }
+            activeOptions={{ exact: true }}
+          >
+            {titles[page]}
+          </Link>
+        ))}
+      </nav>
+      <Activity mode={section === "tracking" ? "visible" : "hidden"}>
+        <TimeTracking
+          key={id + role + week}
+          {...entryOptions}
+          week={week}
+          onWeekChange={onWeek}
+          sheet={{
+            entries,
+            running,
+            target,
+            normalTarget,
+          }}
+          onTarget={
+            role === "admin"
+              ? async (single, minutes) =>
+                  change((d) => {
+                    d.targets = d.targets.filter(
+                      (t) => !(t.employeeId === id && t.week === week && t.single === single),
+                    );
+                    d.targets.push({ employeeId: id, week, single, minutes });
+                  })
+              : undefined
+          }
+        />
+      </Activity>
+      <Activity mode={section === "vacations" ? "visible" : "hidden"}>
+        <EmployeeVacation
+          key={id + role + week}
+          locale={locale}
+          labels={locale === "fr" ? leaveFr : undefined}
+          year={year}
+          today={today}
+          employees={staff}
+          data={{
+            allowance: data.allowances[allowanceKey] ?? 20,
+            requests: data.requests.filter(
+              (r) => r.employeeId === id && r.from.startsWith(year + "-"),
+            ),
+            holidays,
+          }}
+          onRequest={
+            canLog
+              ? async (input) =>
+                  change((d) => {
+                    d.requests.push({
+                      ...vacationInput.parse(input),
+                      id: crypto.randomUUID(),
+                      employeeId: id,
+                      status: "pending",
+                    });
+                  })
+              : undefined
+          }
+          pending={
+            role === "manager" ? data.requests.filter((r) => r.status === "pending") : undefined
+          }
+          onReview={
+            role === "manager"
+              ? async (requestId, status) =>
+                  change((d) => {
+                    const row = d.requests.find(
+                      (r) => r.id === requestId && r.status === "pending",
+                    );
+                    if (!row) throw new Error("STALE_REQUEST");
+                    row.status = status;
+                  })
+              : undefined
+          }
+          onAllowance={
+            role === "admin"
+              ? async (days) =>
+                  change((d) => {
+                    d.allowances[allowanceKey] = days;
+                  })
+              : undefined
+          }
+        />
+      </Activity>
+      {section === "public-holidays" && (
+        <PublicHolidays
+          key={year + role}
+          year={year}
+          holidays={holidays}
+          locale={locale}
+          labels={isFrench ? leaveFr : undefined}
+          onHoliday={
+            role === "admin"
+              ? async (date, name) =>
+                  change((d) => {
+                    d.holidays = d.holidays.filter((h) => h.date !== date);
+                    if (name) d.holidays.push({ date, name });
+                  })
+              : undefined
+          }
+        />
+      )}
+      {section === "categories" && (
+        <TimeCategoriesPage
+          key={role}
+          locale={locale}
+          locales={[
+            { code: "en", name: "English" },
+            { code: "fr", name: "Français" },
+          ]}
+          categories={categories}
+          className="showroom-page"
+          labels={isFrench ? timeCategoryFr : { back: "Back to tracking" }}
+          backHref={backHref}
+          linkComponent={ShowroomLink}
+          onSave={
+            role === "admin"
+              ? async (input, current) =>
+                  change((d) => {
+                    const assigned =
+                      !!current && d.entries.some((e) => e.categoryId === current.id);
+                    const value = validateCategory(input, d.categories, current, assigned);
+                    const record = {
+                      ...value,
+                      id: current?.id ?? crypto.randomUUID(),
+                      version: (current?.version ?? 0) + 1,
+                    };
+                    d.categories = [...d.categories.filter((c) => c.id !== record.id), record];
+                    return record;
+                  })
+              : undefined
+          }
+          onDelete={
+            role === "admin"
+              ? async (id, version) =>
+                  change((d) => {
+                    if (d.categories.find((c) => c.id === id)?.version !== version)
+                      throw new CategoryError("CONFLICT");
+                    if (
+                      d.categories.some((c) => c.parentId === id) ||
+                      d.entries.some((e) => e.categoryId === id)
+                    )
+                      throw new CategoryError("CATEGORY_IN_USE");
+                    d.categories = d.categories.filter((c) => c.id !== id);
+                  })
+              : undefined
+          }
+        />
+      )}
+    </ShowroomPreview>
+  );
+}
+
+function PreviewTimer({
+  employeeId,
+  running,
+  entryList,
+}: Pick<ReturnType<typeof useTimeEntriesPreview>, "running" | "entryList"> & {
+  employeeId: string;
+}) {
+  const action = useMutationAction(employeeId);
+  const now = useRunningClock(entryList.entries, !!running);
+  const labels = { ...timeLabels, ...entryList.labels };
+  return (
+    <div className="mb-4 min-w-0 space-y-2 sm:mb-6">
+      <TrackerBar
+        key={running?.id ?? "idle"}
+        running={running}
+        projects={entryList.projects}
+        categories={entryList.categories}
+        now={now}
+        labels={labels}
+        pending={action.pending}
+        onTimer={async (projectId, expected, details) => {
+          await action.run(async () =>
+            change((d) => {
+              if (details?.categoryId && !d.categories.some((c) => c.id === details.categoryId))
+                throw new CategoryError("INVALID");
+              const old = d.entries.find((e) => e.employeeId === employeeId && e.end === null);
+              if ((old ? entryVersion(old) : null) !== expected) throw new Error("STALE_ENTRY");
+              const now = Date.now();
+              if (old) {
+                if (now === old.start) d.entries = d.entries.filter((e) => e.id !== old.id);
+                else {
+                  old.end = now;
+                  if (!projectId) Object.assign(old, details);
+                }
+              }
+              if (projectId)
+                d.entries.push({
+                  id: crypto.randomUUID(),
+                  employeeId,
+                  projectId,
+                  ...details,
+                  start: now,
+                  end: null,
+                });
+            }),
+          );
+        }}
+      />
+      {!!action.error && (
+        <p role="alert" className="text-destructive">
+          {labels.error}
+        </p>
+      )}
+    </div>
+  );
+}

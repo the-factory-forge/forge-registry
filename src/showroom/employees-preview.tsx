@@ -24,6 +24,7 @@ import {
   updateEmployeeSchema,
   listEmployeesSchema,
 } from "@/components/plugins/employees/schema";
+import { TimeEntries } from "@/components/plugins/time-tracking/time-entries";
 import { matchesTableSearch } from "@/components/table-search";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
@@ -34,6 +35,22 @@ import {
   useShowroomTableStatus,
 } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
+import { useTimeEntriesPreview } from "@/showroom/time-tracking-data";
+
+function EmployeeTimeTab({ employeeId, locale }: { employeeId: string; locale: string }) {
+  const { entryList } = useTimeEntriesPreview(employeeId, "admin", locale);
+  return (
+    <div className="space-y-4">
+      <TimeEntries key={employeeId + entryList.week} {...entryList} />
+      <ShowroomLink
+        className="text-sm text-primary underline"
+        href={`/${locale}/time/tracking?role=admin&employee=${encodeURIComponent(employeeId)}`}
+      >
+        {locale === "fr" ? "Feuille de temps" : "Timesheet"}
+      </ShowroomLink>
+    </div>
+  );
+}
 
 export function EmployeesPreview({
   locale,
@@ -349,6 +366,7 @@ export function EmployeesPreview({
             currentUserId="admin"
             currentUserRole={role}
             backHref={backHref}
+            timeContent={<EmployeeTimeTab employeeId={employeeId} locale={locale} />}
             activeTab={activeTab}
             onTabChange={(tab) =>
               void navigate({

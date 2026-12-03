@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "named-category",
+  "title": "Named categories",
+  "description": "Localized two-level category names, hierarchy checks and revision validation.",
+  "dependencies": [
+    "zod@4.6.7"
+  ],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/components/utils/named-category.ts",
+      "content": "import { z } from \"zod\";\nconst categoryText = z.string().trim();\nexport type CategoryErrorCode = \"INVALID\" | \"CONFLICT\" | \"CATEGORY_IN_USE\" | \"CATEGORY_NAME_TAKEN\";\nexport class CategoryError extends Error {\n  readonly code: CategoryErrorCode;\n  constructor(code: CategoryErrorCode) {\n    super(code);\n    this.code = code;\n  }\n}\nexport const categoryLocaleSchema = z\n  .string()\n  .max(64)\n  .regex(/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i);\nexport const categoryInputSchema = z.object({\n  name: categoryText.min(1).max(150),\n  translations: z.record(categoryLocaleSchema, categoryText.min(1).max(150)).default({}),\n  parentId: z.uuid().nullable(),\n});\nexport type NamedCategoryInput = z.input<typeof categoryInputSchema>;\nexport type NamedCategory = z.output<typeof categoryInputSchema> & {\n  id: string;\n  version: number;\n};\nexport type CategoryRevision = Pick<NamedCategory, \"id\" | \"version\">;\nexport interface CategoriesClient {\n  categories(): Promise<NamedCategory[]>;\n  saveCategory(input: NamedCategoryInput, current?: CategoryRevision): Promise<NamedCategory>;\n  deleteCategory(id: string, version: number): Promise<void>;\n}\n\nexport function categoryName(category: NamedCategory, locale: string) {\n  return category.translations[locale] ?? category.name;\n}\n\nexport function validateCategory(\n  input: NamedCategoryInput,\n  categories: readonly NamedCategory[],\n  current?: CategoryRevision,\n  assigned = false,\n  ErrorType: new (code: CategoryErrorCode) => Error = CategoryError,\n) {\n  const parsed = categoryInputSchema.safeParse(input);\n  if (!parsed.success) throw new ErrorType(\"INVALID\");\n  const value = parsed.data;\n  const previous = current && categories.find((c) => c.id === current.id);\n  if (current && (!previous || previous.version !== current.version))\n    throw new ErrorType(\"CONFLICT\");\n  if (previous && previous.parentId !== value.parentId && assigned)\n    throw new ErrorType(\"CATEGORY_IN_USE\");\n  if (\n    value.parentId &&\n    (value.parentId === current?.id ||\n      !categories.some((c) => c.id === value.parentId && c.parentId === null) ||\n      categories.some((c) => c.parentId === current?.id))\n  )\n    throw new ErrorType(\"INVALID\");\n  if (\n    categories.some(\n      (c) =>\n        c.id !== current?.id &&\n        c.parentId === value.parentId &&\n        c.name.toLowerCase() === value.name.toLowerCase(),\n    )\n  )\n    throw new ErrorType(\"CATEGORY_NAME_TAKEN\");\n  return value;\n}\n",
+      "type": "registry:lib",
+      "target": "@components/utils/named-category.ts"
+    }
+  ],
+  "type": "registry:lib"
+}
