@@ -33,6 +33,14 @@ An ordinary IBAN accepts no reference (NON) or a valid ISO 11649 creditor refere
 
 Store the validated object in `issued.payment`, never read current bank settings while rendering. The renderer takes the issued monetary snapshot, creates the normal Accounting PDF, then appends an A4 payment sheet with the 210 × 105 mm section at the bottom. Archive those final bytes through host storage and use them in reviewed delivery. A later partial payment does not rewrite the original issued document or QR amount.
 
+## Production bundling
+
+The PDF engines read font and Unicode files relative to their installed modules.
+Hosts must preserve those files in the deployed server output. For Nitro 3,
+SiniGest verifies `traceDeps: ["@react-pdf/renderer", "swissqrbill", "pdfkit"]`
+in a production-built issuance journey. A successful development render alone
+is insufficient; verify the generated PDF from the production server.
+
 ## Validation and limits
 
 SwissQRBill 4.4.4 is a renderer, not the complete trust-boundary validator. The connector rejects its observed acceptance gaps: NaN/non-finite or negative amounts, empty/whitespace-only creditor names and invalid SCOR checksums. It also checks integer minor units and amount limits, structured addresses, IBAN checksums, QRR checksums, currency and account/reference compatibility before generating the PDF.
