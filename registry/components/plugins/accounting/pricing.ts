@@ -5,7 +5,7 @@ export const accountingLineSchema = z.object({
   quantityMilli: z.int().min(1).max(1_000_000_000),
   billableMinutes: z.int().min(0).max(100_000).optional(),
   section: z.string().trim().max(300).optional(),
-  unit: z.string().trim().max(40),
+  unit: z.string().trim().max(64),
   priceMinor: z.int().min(0).max(2_147_483_647),
   discountBps: z.int().min(0).max(10000),
   taxBps: z.int().min(0).max(10000),

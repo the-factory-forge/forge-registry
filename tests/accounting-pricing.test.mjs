@@ -25,6 +25,7 @@ await test("Exact minutes, document discounts, host tax policy and frozen invoic
   const bulk = accountingLineSchema.parse({
     ...emptyLine(),
     description: "Bulk",
+    unit: "u".repeat(64),
     quantityMilli: 1_000_000_000,
     priceMinor: 100_000_000,
   });
