@@ -279,6 +279,13 @@ export const examples = (
       keywords: ["offers", "catalog"],
     },
     {
+      href: "/connectors/accounting-swiss-qr",
+      category: "Connector",
+      title: "Accounting–Swiss QR",
+      description: "Issued CHF invoices with validated Swiss payment details.",
+      keywords: ["invoice", "Swiss", "QR", "CHF"],
+    },
+    {
       href: "/connectors/accounting-mailing",
       category: "Connector",
       title: "Accounting–Mailing",

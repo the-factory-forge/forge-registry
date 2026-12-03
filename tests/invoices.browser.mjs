@@ -6,6 +6,26 @@ import { openShowroomPlugin } from "./showroom-helpers.mjs";
 
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
 
+await test("Invoice document discount survives save and Swiss QR preview renders both pages", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(base + "/en/accounting/invoices/delivery/edit");
+  await page.getByLabel("Document discount (%)", { exact: true }).fill("10");
+  await page.getByRole("button", { name: /Save/ }).click();
+  await page.getByRole("row", { name: /Document discount/ }).waitFor();
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  assert.equal(await page.getByLabel("Document discount (%)", { exact: true }).inputValue(), "10");
+  await page.goto(base + "/connectors/accounting-swiss-qr");
+  await page.getByRole("heading", { name: "Accounting–Swiss QR", exact: true }).waitFor();
+  await page
+    .getByRole("region", { name: "Swiss QR invoice example" })
+    .getByRole("button", { name: "Next PDF page", exact: true })
+    .waitFor();
+  assert.equal(await page.locator("canvas").count(), 2);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
 await test("The preview sidebar follows the active plugin", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());

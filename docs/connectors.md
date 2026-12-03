@@ -6,15 +6,16 @@ external service. An **adapter** implements one of the connector's interfaces
 for its provider or host. Connectors install through `@forge`, like plugins;
 there is no runtime loader or universal synchronization protocol.
 
-| Item                                         | Connects                                 | Example                                                                  | Guide                            |
-| -------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------ | -------------------------------- |
-| `customers-bexio`                            | Customers and the Bexio contact API      | [Showcase](https://registry.the-corner.swiss/connectors/customers-bexio) | [Setup](./customers-bexio.md)    |
-| `accounting-products`                        | Accounting and Products                  | [Showcase](/connectors/accounting-products)                              | [Setup](./accounting.md)         |
-| `accounting-mailing`                         | Accounting and Mailing                   | [Showcase](/connectors/accounting-mailing)                               | [Setup](./accounting.md)         |
-| `blogs-drive` / `blogs-drive-server`         | Blogs and Forge Drive                    | Blog editor cover fields                                                 | [Setup](./blogs-drive.md)        |
-| `projects-drive`                             | Projects and Forge Drive                 | [Showcase](https://registry.the-corner.swiss/connectors/projects-drive)  | [Setup](./projects-drive.md)     |
-| `supports-github` / `supports-github-server` | Supports and private GitHub issues       | [Showcase](https://registry.the-corner.swiss/connectors/supports-github) | [Setup](./supports-github.md)    |
-| `agents-webmcp` / `agents-webmcp-server`     | Browser assistants and Agents operations | Installed plugin admin previews                                          | [Setup and testing](./webmcp.md) |
+| Item                                         | Connects                                 | Example                                                                  | Guide                             |
+| -------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------ | --------------------------------- |
+| `customers-bexio`                            | Customers and the Bexio contact API      | [Showcase](https://registry.the-corner.swiss/connectors/customers-bexio) | [Setup](./customers-bexio.md)     |
+| `accounting-products`                        | Accounting and Products                  | [Showcase](/connectors/accounting-products)                              | [Setup](./accounting.md)          |
+| `accounting-swiss-qr`                        | Accounting and Swiss QRBill              | [Showcase](/connectors/accounting-swiss-qr)                              | [Setup](./accounting-swiss-qr.md) |
+| `accounting-mailing`                         | Accounting and Mailing                   | [Showcase](/connectors/accounting-mailing)                               | [Setup](./accounting.md)          |
+| `blogs-drive` / `blogs-drive-server`         | Blogs and Forge Drive                    | Blog editor cover fields                                                 | [Setup](./blogs-drive.md)         |
+| `projects-drive`                             | Projects and Forge Drive                 | [Showcase](https://registry.the-corner.swiss/connectors/projects-drive)  | [Setup](./projects-drive.md)      |
+| `supports-github` / `supports-github-server` | Supports and private GitHub issues       | [Showcase](https://registry.the-corner.swiss/connectors/supports-github) | [Setup](./supports-github.md)     |
+| `agents-webmcp` / `agents-webmcp-server`     | Browser assistants and Agents operations | Installed plugin admin previews                                          | [Setup and testing](./webmcp.md)  |
 
 WebMCP is a site-wide browser integration, packaged as an optional connector to
 Agents operations. Hosts can mount its browser adapter once in the authenticated
