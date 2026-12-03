@@ -712,7 +712,7 @@ export function DocumentEditor({
                         aria-label={l.unit + " " + (i + 1)}
                         className={cn(lineInputClass, "w-24 min-w-24")}
                         type="text"
-                        maxLength={40}
+                        maxLength={64}
                         value={line.billableMinutes === undefined ? line.unit : "min"}
                         disabled={line.billableMinutes !== undefined}
                         onChange={(e) => change(line.key, "unit", e.target.value)}

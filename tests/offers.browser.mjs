@@ -186,7 +186,7 @@ await test("Contenteditable offer fields keep column widths stable across viewpo
 
     await table.getByRole("button", { name: "Unit 1: project", exact: true }).click();
     const unit = table.getByRole("textbox", { name: "Unit 1", exact: true });
-    const maxLengthUnit = "u".repeat(40);
+    const maxLengthUnit = "u".repeat(64);
     await unit.fill(maxLengthUnit);
     await unit.press("Home");
     await page.keyboard.insertText("x");

@@ -258,7 +258,7 @@ function OfferDetailContent({
             : undefined
         }
         type={description ? "textarea" : unit ? "text" : "decimal"}
-        maxLength={description ? 2000 : unit ? 40 : undefined}
+        maxLength={description ? 2000 : unit ? 64 : undefined}
         contentEditable
         startEditing={description && newLine === line.key}
       />

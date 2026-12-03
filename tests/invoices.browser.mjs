@@ -12,6 +12,11 @@ await test("Invoice document discount survives save and Swiss QR preview renders
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(base + "/en/accounting/invoices/delivery/edit");
   const discount = page.getByLabel("Document discount (%)", { exact: true });
+  const unit = page.getByRole("textbox", { name: "Unit 1", exact: true });
+  await unit.fill("u".repeat(64));
+  await unit.press("End");
+  await unit.pressSequentially("x");
+  assert.equal(await unit.inputValue(), "u".repeat(64));
   await discount.fill("");
   await discount.pressSequentially("1.5");
   assert.equal(await discount.inputValue(), "1.5");
