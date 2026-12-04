@@ -214,7 +214,11 @@ export function EmployeeVacation({
                   required
                 />
               </TimeField>
-              <Button type="submit" variant="primary" className="self-end justify-self-start">
+              <Button
+                type="submit"
+                variant="primary"
+                className="self-end justify-self-start md:min-h-10"
+              >
                 {l.request}
               </Button>
             </fieldset>
