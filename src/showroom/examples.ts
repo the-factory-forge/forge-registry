@@ -85,6 +85,28 @@ export const examples = (
       keywords: ["navigation", "sections", "tabs", "counts", "status dots"],
     },
     {
+      href: "/child-header",
+      category: "Component",
+      title: "Headers",
+      description:
+        "Breadcrumbs and record actions for detail pages, plus the shared FAQ and Contact page header.",
+      tags: ["Child header", "Page header"],
+      keywords: [
+        "child header",
+        "page header",
+        "page hero",
+        "breadcrumb",
+        "detail page",
+        "title",
+        "address",
+        "status",
+        "heading",
+        "eyebrow",
+        "faq",
+        "contact",
+      ],
+    },
+    {
       href: "/content-sidebar-layout",
       category: "Layout",
       title: "Content sidebar layout",
@@ -172,14 +194,6 @@ export const examples = (
         "employees",
         "projects",
       ],
-    },
-    {
-      href: "/page-hero",
-      category: "Component",
-      title: "Page header",
-      description:
-        "The shared FAQ and Contact header with breadcrumbs, eyebrow, title, and subtitle.",
-      keywords: ["page hero", "page header", "breadcrumb", "heading", "faq", "contact"],
     },
     {
       href: "/en/faq",

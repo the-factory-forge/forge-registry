@@ -44,18 +44,24 @@ await suite("Public pages browser", async () => {
     await page.locator('[data-preview-ready="true"]').waitFor();
     for (const category of ["All", "Component"]) {
       await page.getByRole("button", { name: category, exact: true }).click();
-      assert.equal(await page.locator('main a[href="/page-hero"]').count(), 1);
+      assert.equal(await page.locator('main a[href="/child-header"]').count(), 1);
+      assert.equal(await page.locator('main a[href="/page-hero"]').count(), 0);
     }
-    await page.locator('main a[href="/page-hero"]').click();
+    await page.goto(baseURL + "/page-hero");
+    assert.equal(
+      new URL(page.url()).pathname + new URL(page.url()).hash,
+      "/child-header#factory-page-header",
+    );
     await page.getByRole("heading", { level: 1, name: "Page header", exact: true }).waitFor();
-    const preview = page.locator("#factory-showroom-preview");
+    const preview = page.getByRole("figure", { name: "Page header", exact: true });
+    const options = page.getByRole("group", { name: "Page header" });
     await preview.getByText("Help", { exact: true }).waitFor();
-    await page.getByLabel("Eyebrow", { exact: true }).uncheck();
+    await options.getByLabel("Eyebrow").uncheck();
     assert.equal(await preview.getByText("Help", { exact: true }).count(), 0);
-    await page.getByLabel("Subtitle", { exact: true }).uncheck();
+    await options.getByLabel("Subtitle").uncheck();
     assert.equal(await preview.locator("p").count(), 0);
-    await page.getByLabel("Eyebrow", { exact: true }).check();
-    await page.getByLabel("Subtitle", { exact: true }).check();
+    await options.getByLabel("Eyebrow").check();
+    await options.getByLabel("Subtitle").check();
     await preview.getByText("Help", { exact: true }).waitFor();
     await preview.getByText("The shared header for FAQ, Contact, and other inner pages.").waitFor();
     const home = preview.getByRole("link", { name: "All components", exact: true });

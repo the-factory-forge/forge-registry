@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "child-header",
+  "title": "Child header",
+  "description": "Detail page header with breadcrumbs, a title, optional actions and subtitle, and a bottom divider.",
+  "registryDependencies": [
+    "@forge/breadcrumb",
+    "@forge/cn"
+  ],
+  "files": [
+    {
+      "path": "registry/components/layouts/child-header.tsx",
+      "content": "import type { ReactNode } from \"react\";\n\nimport { Breadcrumb, type BreadcrumbProps } from \"@/components/breadcrumb\";\nimport { cn } from \"@/components/utils/cn\";\n\nexport interface ChildHeaderProps {\n  breadcrumb: Omit<BreadcrumbProps, \"inline\">;\n  actions?: ReactNode;\n  title: ReactNode;\n  subtitle?: ReactNode;\n  className?: string;\n}\n\nexport function ChildHeader({ breadcrumb, actions, title, subtitle, className }: ChildHeaderProps) {\n  return (\n    <header className={cn(\"min-w-0 space-y-5 border-b border-border pb-5\", className)}>\n      <div className=\"flex flex-wrap items-center gap-2\">\n        <div className=\"min-w-0 flex-1 basis-48\">\n          <Breadcrumb {...breadcrumb} inline />\n        </div>\n        {actions && (\n          <div className=\"ms-auto flex max-w-full flex-wrap items-center justify-end gap-2\">\n            {actions}\n          </div>\n        )}\n      </div>\n      <div className=\"space-y-2\">\n        <h1 className=\"text-xl font-semibold wrap-anywhere sm:text-2xl\">{title}</h1>\n        {subtitle && <div className=\"text-sm wrap-anywhere text-muted-foreground\">{subtitle}</div>}\n      </div>\n    </header>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "@components/layouts/child-header.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

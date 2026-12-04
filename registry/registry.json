@@ -1226,6 +1226,20 @@
       ]
     },
     {
+      "name": "child-header",
+      "type": "registry:block",
+      "title": "Child header",
+      "description": "Detail page header with breadcrumbs, a title, optional actions and subtitle, and a bottom divider.",
+      "registryDependencies": ["@forge/breadcrumb", "@forge/cn"],
+      "files": [
+        {
+          "path": "registry/components/layouts/child-header.tsx",
+          "type": "registry:component",
+          "target": "@components/layouts/child-header.tsx"
+        }
+      ]
+    },
+    {
       "name": "content-sidebar-layout",
       "type": "registry:block",
       "title": "Content Sidebar Layout",

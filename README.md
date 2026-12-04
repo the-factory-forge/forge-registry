@@ -244,6 +244,7 @@ with provider and host adapters. They appear under **Connector** in the showroom
 
 | Name                                                       | Description                                                                                     |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `child-header`                                             | Detail page breadcrumbs, optional top-right actions, title and subtitle above a divider         |
 | [content-sidebar-layout](./docs/content-sidebar-layout.md) | Content beside an optional sticky supporting panel, with persistent toolbar and mobile stacking |
 
 ### Intranet (1)

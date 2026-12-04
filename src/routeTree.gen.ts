@@ -18,6 +18,7 @@ import { Route as ReservationsRouteRouteImport } from './routes/_reservations/ro
 import { Route as SupportsRouteImport } from './routes/_supports'
 import { Route as ActionToastRouteImport } from './routes/action-toast'
 import { Route as ButtonsRouteImport } from './routes/buttons'
+import { Route as ChildHeaderRouteImport } from './routes/child-header'
 import { Route as ContentSidebarLayoutRouteImport } from './routes/content-sidebar-layout'
 import { Route as CookieBannerRouteImport } from './routes/cookie-banner'
 import { Route as CopyEmailButtonRouteImport } from './routes/copy-email-button'
@@ -107,6 +108,11 @@ const ActionToastRoute = ActionToastRouteImport.update({
 const ButtonsRoute = ButtonsRouteImport.update({
   id: '/buttons',
   path: '/buttons',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChildHeaderRoute = ChildHeaderRouteImport.update({
+  id: '/child-header',
+  path: '/child-header',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContentSidebarLayoutRoute = ContentSidebarLayoutRouteImport.update({
@@ -383,6 +389,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
+  '/child-header': typeof ChildHeaderRoute
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
   '/copy-email-button': typeof CopyEmailButtonRoute
@@ -439,6 +446,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
+  '/child-header': typeof ChildHeaderRoute
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
   '/copy-email-button': typeof CopyEmailButtonRoute
@@ -502,6 +510,7 @@ export interface FileRoutesById {
   '/_supports': typeof SupportsRouteWithChildren
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
+  '/child-header': typeof ChildHeaderRoute
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
   '/copy-email-button': typeof CopyEmailButtonRoute
@@ -560,6 +569,7 @@ export interface FileRouteTypes {
     | '/'
     | '/action-toast'
     | '/buttons'
+    | '/child-header'
     | '/content-sidebar-layout'
     | '/cookie-banner'
     | '/copy-email-button'
@@ -616,6 +626,7 @@ export interface FileRouteTypes {
     | '/'
     | '/action-toast'
     | '/buttons'
+    | '/child-header'
     | '/content-sidebar-layout'
     | '/cookie-banner'
     | '/copy-email-button'
@@ -678,6 +689,7 @@ export interface FileRouteTypes {
     | '/_supports'
     | '/action-toast'
     | '/buttons'
+    | '/child-header'
     | '/content-sidebar-layout'
     | '/cookie-banner'
     | '/copy-email-button'
@@ -741,6 +753,7 @@ export interface RootRouteChildren {
   SupportsRoute: typeof SupportsRouteWithChildren
   ActionToastRoute: typeof ActionToastRoute
   ButtonsRoute: typeof ButtonsRoute
+  ChildHeaderRoute: typeof ChildHeaderRoute
   ContentSidebarLayoutRoute: typeof ContentSidebarLayoutRoute
   CookieBannerRoute: typeof CookieBannerRoute
   CopyEmailButtonRoute: typeof CopyEmailButtonRoute
@@ -839,6 +852,13 @@ declare module '@tanstack/react-router' {
       path: '/buttons'
       fullPath: '/buttons'
       preLoaderRoute: typeof ButtonsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/child-header': {
+      id: '/child-header'
+      path: '/child-header'
+      fullPath: '/child-header'
+      preLoaderRoute: typeof ChildHeaderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/content-sidebar-layout': {
@@ -1306,6 +1326,7 @@ const rootRouteChildren: RootRouteChildren = {
   SupportsRoute: SupportsRouteWithChildren,
   ActionToastRoute: ActionToastRoute,
   ButtonsRoute: ButtonsRoute,
+  ChildHeaderRoute: ChildHeaderRoute,
   ContentSidebarLayoutRoute: ContentSidebarLayoutRoute,
   CookieBannerRoute: CookieBannerRoute,
   CopyEmailButtonRoute: CopyEmailButtonRoute,
