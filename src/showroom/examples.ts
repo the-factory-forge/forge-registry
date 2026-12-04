@@ -233,20 +233,13 @@ export const examples = (
       keywords: ["categories", "hierarchy", "translations", "time categories"],
     },
     {
-      href: "/en/employees/admin?tab=time",
-      category: "Component",
-      title: "Time entries",
-      description: "View and edit an employee’s weekly time entries.",
-      keywords: ["timesheet", "employee profile", "project hours"],
-    },
-    {
       href: "/en/time/dashboard",
       category: "Plugin",
       title: "Time tracking",
       icon: pluginIcons.timeTracking,
       description: "Track project time, review team activity and compare total and billable hours.",
       tags: ["Timers", "Timesheets", "Overtime", "Vacation", "Categories"],
-      keywords: ["employee time", "work hours", "holidays", "leave approvals"],
+      keywords: ["employee time", "time entries", "work hours", "holidays", "leave approvals"],
     },
     {
       href: "/en/employees",
