@@ -193,10 +193,9 @@ function OfferDetailContent({
   }
 
   function add(line: AccountingLine, focus = false) {
-    if (values.lines.length >= 200) return;
     const next = editLine(line, digits, crypto.randomUUID());
     if (focus) setNewLine(next.key);
-    updateLines((lines) => (lines.length < 200 ? [...lines, next] : lines));
+    updateLines((lines) => [...lines, next]);
   }
 
   function save() {
@@ -448,7 +447,7 @@ function OfferDetailContent({
             inlineEditing={canEdit}
             onAddLine={canEdit ? (line) => add(line ?? emptyLine(), !line) : undefined}
             productPicker={renderProductPicker}
-            addLineDisabled={!editable || values.lines.length >= 200}
+            addLineDisabled={!editable}
           >
             {(line, i) => (
               <tr

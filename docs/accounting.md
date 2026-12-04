@@ -87,6 +87,8 @@ Drafts use current customer details. Issue records the commercial terms, sender 
 
 The first PDF page places the sender in the upper left and the recipient lower on the right. Supply a print-ready PNG or JPEG as the renderer’s optional third argument, for example a data URI from the host’s logo asset. The logo appears above the sender on the PDF only. The generated file combines issued terms and sender with the offer’s current customer or invoice’s issued recipient.
 
+Offers and invoices can contain more than 200 lines. Normalized serialized line content is limited to 2,000,000 UTF-8 bytes; per-field limits still apply, including the 2000-character description limit. Oversized content fails validation before saving or issuance.
+
 The shared PDF layout paginates complete line descriptions and notes, preserves every line and keeps page numbers within the page. Swiss QR hosts append the payment sheet after the complete commercial document.
 
 Staff can save another draft under the same number after issuance. The directory, PDF, email and decision refer to the issued copy until reissue. Reissue replaces the document and sets the offer to Pending with a fresh delivery token. Only pending offers can be accepted or declined.

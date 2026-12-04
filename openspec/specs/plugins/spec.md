@@ -1156,6 +1156,12 @@ the optimistic mutation isolation requirement.
 - **AND** Send SHALL use the email from the same recipient snapshot used for the attachment and record delivery only after transport acceptance
 - **AND** viewing, issuing, editing or settling a document SHALL perform no PDF generation
 
+#### Scenario: Validating large commercial documents
+
+- **WHEN** an offer or invoice contains more than 200 valid lines
+- **THEN** creation, editing and issuance SHALL retain every line while limiting normalized serialized line content to 2,000,000 UTF-8 bytes
+- **AND** existing per-field limits SHALL still apply and oversized content SHALL be rejected before persistence
+
 #### Scenario: Rendering long commercial documents
 
 - **WHEN** an issued offer or invoice spans multiple pages, including long line descriptions or notes
