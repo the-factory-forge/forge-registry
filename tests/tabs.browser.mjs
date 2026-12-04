@@ -18,7 +18,15 @@ await test("section tabs keep the current link, indicators and content in sync w
       theme,
     );
     await page.goto(base + "/tabs");
-    const nav = page.getByRole("navigation", { name: "Project sections" });
+    const preview = page.getByRole("figure", { name: "Tabs", exact: true });
+    const caption = preview.locator("figcaption");
+    assert.equal(await caption.locator("code").textContent(), "pnpm dlx shadcn add @forge/tabs");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await caption.getByRole("button", { name: "Copy install command for Tabs" }).click();
+    await page.waitForFunction(
+      async () => (await navigator.clipboard.readText()) === "pnpm dlx shadcn add @forge/tabs",
+    );
+    const nav = preview.getByRole("navigation", { name: "Project sections" });
     const current = nav.locator('[aria-current="page"]');
     assert.equal(await current.textContent(), "Overview");
     const visits = nav.getByRole("link", { name: "Visits 0" });

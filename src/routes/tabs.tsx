@@ -2,9 +2,12 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { Tabs, type TabsItem } from "@/components/tabs";
+import { LivePreview } from "@/showroom/live-preview";
 import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
+
+const headingId = "factory-tabs-title";
 
 const sections: readonly (Omit<TabsItem, "href"> & { content?: string })[] = [
   { value: "overview", label: "Overview", content: "Project summary and contact details." },
@@ -35,18 +38,22 @@ function TabsExample() {
   }));
   return (
     <ShowroomPreview>
-      <ShowroomIntro title="Tabs">
+      <ShowroomIntro title="Tabs" headingId={headingId}>
         Project sections with visit counts and progress indicators.
       </ShowroomIntro>
-      <Tabs
-        items={items}
-        value={active.value}
-        label="Project sections"
-        linkComponent={ShowroomLink}
-      />
-      <section aria-label={active.label} className="py-4 text-sm">
-        {active.content}
-      </section>
+      <LivePreview labelledBy={headingId} title="Tabs" item="@forge/tabs">
+        <div className="px-4 pt-4 sm:px-8">
+          <Tabs
+            items={items}
+            value={active.value}
+            label="Project sections"
+            linkComponent={ShowroomLink}
+          />
+          <section aria-label={active.label} className="py-4 text-sm">
+            {active.content}
+          </section>
+        </div>
+      </LivePreview>
     </ShowroomPreview>
   );
 }

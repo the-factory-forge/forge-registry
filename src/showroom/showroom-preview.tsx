@@ -8,10 +8,21 @@ import { PreviewControls } from "@/showroom/preview-controls";
 
 const subscribeReady = () => () => {};
 
-export function ShowroomIntro({ title, children }: { title: string; children: ReactNode }) {
+export function ShowroomIntro({
+  title,
+  headingId,
+  children,
+}: {
+  title: string;
+  headingId?: string;
+  children: ReactNode;
+}) {
   return (
     <header className="mb-6 max-w-2xl">
-      <h1 className="text-2xl font-semibold tracking-tight text-balance text-foreground">
+      <h1
+        id={headingId}
+        className="text-2xl font-semibold tracking-tight text-balance text-foreground"
+      >
         {title}
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground">{children}</p>
