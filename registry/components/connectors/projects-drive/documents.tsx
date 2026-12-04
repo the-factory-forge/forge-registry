@@ -451,7 +451,7 @@ function DocumentFolder({
                     )}
                   </div>
                   {photo ? (
-                    <div className="relative mt-2 flex aspect-video max-h-48 items-center justify-center overflow-hidden rounded-lg bg-muted">
+                    <div className="relative mt-2 flex aspect-video max-h-48 w-full items-center justify-center overflow-hidden rounded-lg bg-muted">
                       <DocumentPhoto
                         key={entry.updatedAt}
                         client={client}
