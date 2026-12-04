@@ -2,12 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { catalogProduct, productCategoryNames, ProductDetail } from "@/components/plugins/products";
 import { resolvePublicIdentifier } from "@/components/utils/public-identifier";
+import { previewImageUrl } from "@/showroom/photo-library";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import { ProductsPreviewNavigation } from "@/showroom/products/products-preview";
-import {
-  getProductsPreviewStore,
-  previewProductImageUrl,
-} from "@/showroom/products/products-store";
+import { getProductsPreviewStore } from "@/showroom/products/products-store";
 import { requireCanonicalRecord } from "@/showroom/public-record";
 import { ShowroomLink } from "@/showroom/routing";
 import { notFoundHead, showroomHead } from "@/showroom/seo";
@@ -57,7 +55,7 @@ function ProductDetailPreview() {
       <ProductDetail
         product={product}
         categoryNames={product.categoryNames}
-        imageUrl={previewProductImageUrl}
+        imageUrl={previewImageUrl}
         locale={locale}
         currency="CHF"
         backHref={`/${locale}/products`}

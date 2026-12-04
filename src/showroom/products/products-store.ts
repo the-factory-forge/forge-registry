@@ -10,35 +10,6 @@ import {
 
 import { sampleProducts, sampleCategories } from "./products-samples";
 
-const photoFiles = new Map<
-  string,
-  { name: string; size: number; uploadedAt?: string; url?: string }
->(
-  [
-    { name: "linen-notebook.jpg", size: 153782 },
-    { name: "linen-notebook-open.jpg", size: 99664 },
-    { name: "maple-ruler.jpg", size: 109924 },
-  ].map((file) => ["/showroom/products/" + file.name, file]),
-);
-export function previewProductImageDetails(src: string) {
-  return photoFiles.get(src);
-}
-export function previewProductImageUrl(src: string) {
-  return photoFiles.get(src)?.url ?? src;
-}
-export async function uploadPreviewPhoto(file: File) {
-  const bitmap = await createImageBitmap(file);
-  bitmap.close();
-  const src = "/showroom/products/uploads/" + crypto.randomUUID();
-  photoFiles.set(src, {
-    name: file.name,
-    size: file.size,
-    uploadedAt: new Date().toISOString(),
-    url: URL.createObjectURL(file),
-  });
-  return src;
-}
-
 const browserStore = { rows: sampleProducts, categories: sampleCategories };
 export function getProductsPreviewStore() {
   return typeof window === "undefined"

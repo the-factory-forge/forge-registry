@@ -46,7 +46,10 @@ export interface EmployeeEditPageProps {
   onSaved?: () => void;
   onSetWebsitePublished?: (id: string, published: boolean) => Promise<void>;
   onUploadPhoto?: (id: string, file: File) => Promise<void>;
-  photoOptions?: Pick<EmployeePhotoFieldProps, "dimensions" | "labels" | "cropLabels">;
+  photoOptions?: Pick<
+    EmployeePhotoFieldProps,
+    "dimensions" | "labels" | "cropLabels" | "library" | "libraryLabels" | "locale"
+  >;
   labels?: Partial<EmployeeLabels>;
   className?: string;
 }

@@ -25,7 +25,8 @@ for the affected flow.
   The server's `removeEmployee` callback owns the complete atomic retention and
   account removal; it replaces provider deletion without a fallback after failure.
 - `employee-picker-dialog.tsx` renders host-authorized options. Hosts own search state and the selected ID.
-- `employee-photo-field.tsx` crops to WebP before the host upload callback.
+- `employee-photo-field.tsx` opens the shared media library and crops local files
+  and host-authorized library images to WebP before the host upload callback.
   Photo writes are immediate and separate from saving account fields. Website
   visibility and public biography data remain host-supplied.
 

@@ -19,15 +19,20 @@ outlined **Photo** or **Change photo** button from the shared `@forge/photo-pick
 See the [Employees showroom](https://registry.the-corner.swiss/en/employees). Translate these actions through
 `labels.choose` and `labels.change`; existing label overrides remain optional.
 The deprecated `labels.hint` is accepted for compatibility but is no longer displayed.
-It crops and exports WebP before invoking `onUpload(file)`; rejection keeps the
-crop open for retry/cancel. Its square 512×512 default suits an account avatar.
+The button opens the shared media library. **Upload new** and library selection
+both open the crop dialog. It exports WebP before invoking `onUpload(file)`.
+A failed upload keeps the crop open for retry or cancellation. The default avatar is 512×512.
 Supply `dimensions`, `labels` and `cropLabels` for another use.
 
 On `EmployeeEditPage`, supply `onUploadPhoto(id, file)` and
 optional `photoOptions` to enable uploads from the profile avatar. Its upload
 icon appears on hover or keyboard focus and stays visible on touchscreens.
-The callback must validate
-bytes and fresh authorization, persist the photo, and refresh `employee.image`.
+To browse existing images, pass `photoOptions.library` with the shared
+`AttachmentLibrary` listing and a `readFile(item)` callback that returns the
+authorized original as a `File`. Supply `libraryLabels` and `locale` in
+`photoOptions` to localize the picker. Uploads also work with no library adapter.
+The `onUploadPhoto` callback must validate the bytes and fresh authorization,
+persist the photo, and refresh `employee.image`.
 Photo changes are immediate and separate from account form submission.
 
 Hosts can compose the field in their Employee tab. Public bios, professional

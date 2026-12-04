@@ -1052,7 +1052,9 @@ uploads SHALL preserve other edits and allow retry or cancellation.
 
 - **WHEN** an employee has no photo
 - **THEN** the photo control imposes no required-file validation
-- **WHEN** the employee selects an image
+- **WHEN** the employee opens the avatar photo control
+- **THEN** the shared media library offers a new upload and any images from the host-authorized library
+- **WHEN** the employee selects an uploaded or library image
 - **THEN** crop confirmation prepares the configured WebP output before upload
 - **AND** host adapters follow [the upload contract](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/host-integration/spec.md#requirement-user-uploaded-file-persistence) through existing optional photo callbacks
 - **AND** a successful upload stores the bytes in S3 and persists only metadata and a durable reference in PostgreSQL

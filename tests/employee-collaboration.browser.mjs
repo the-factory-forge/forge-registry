@@ -82,7 +82,8 @@ void test("optional employee photos crop to WebP and preserve the editor on inva
   const editor = page.getByRole("region", { name: "Edit employee", exact: true });
   await editor.getByRole("textbox", { name: "Name", exact: true }).fill("Unsaved employee name");
   const header = editor.locator("header");
-  const field = header.getByLabel("Employee photo", { exact: true });
+  const library = page.getByRole("dialog", { name: "Choose from library" });
+  const upload = library.getByRole("button", { name: "Upload new" });
   const choosePhoto = header.getByRole("button", { name: "Upload photo", exact: true });
   const badge = choosePhoto.locator("span");
   const opacity = () => badge.evaluate((element) => getComputedStyle(element).opacity);
@@ -96,10 +97,8 @@ void test("optional employee photos crop to WebP and preserve the editor on inva
   await page.keyboard.press("Shift+Tab");
   assert.equal(await choosePhoto.evaluate((button) => button.matches(":focus-visible")), true);
   assert.equal(await opacity(), "1");
-  const [chooser] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    choosePhoto.press("Enter"),
-  ]);
+  await choosePhoto.press("Enter");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), upload.press("Enter")]);
   await chooser.setFiles({
     name: "broken.png",
     mimeType: "image/png",
@@ -122,31 +121,29 @@ void test("optional employee photos crop to WebP and preserve the editor on inva
     context.fillRect(0, 0, 600, 400);
     return canvas.toDataURL("image/png").split(",")[1];
   });
-  await field.setInputFiles({
+  await choosePhoto.click();
+  const [newPhoto] = await Promise.all([page.waitForEvent("filechooser"), upload.click()]);
+  await newPhoto.setFiles({
     name: "portrait.png",
     mimeType: "image/png",
     buffer: Buffer.from(bytes, "base64"),
   });
-  await page.evaluate(() => {
-    const read = Object.getOwnPropertyDescriptor(FileReader.prototype, "readAsDataURL").value;
-    FileReader.prototype.readAsDataURL = function (file) {
-      if (file instanceof File) window.employeeUploadedFilename = file.name;
-      return Reflect.apply(read, this, [file]);
-    };
-  });
   await crop.getByRole("button", { name: "Use image", exact: true }).click();
   await crop.waitFor({ state: "hidden" });
-  assert.equal(
-    await page.evaluate(() => window.employeeUploadedFilename),
-    "portrait-employee.webp",
-  );
   const image = header.locator("img");
   await image.waitFor();
   assert.equal(
     await editor.getByRole("button", { name: "Change photo", exact: true }).isEnabled(),
     true,
   );
-  assert.match(await image.getAttribute("src"), /^data:image\/webp;/);
+  assert.equal(
+    await image.evaluate(async (el) => (await (await fetch(el.src)).blob()).type),
+    "image/webp",
+  );
+  await header.getByRole("button", { name: "Change photo" }).click();
+  await library.getByRole("searchbox").fill("portrait-employee.webp");
+  await library.getByRole("button", { name: /portrait-employee/ }).waitFor();
+  await library.getByRole("button", { name: "Close" }).click();
   assert.equal(await image.evaluate((element) => element.naturalWidth), 512);
   assert.equal(
     await editor.getByRole("textbox", { name: "Name", exact: true }).inputValue(),
@@ -173,5 +170,27 @@ void test("touch users can access profile actions on the Time tab", async (t) =>
     await button.locator("span").evaluate((element) => getComputedStyle(element).opacity),
     "1",
   );
-  await Promise.all([page.waitForEvent("filechooser"), button.tap()]);
+  await button.tap();
+  const library = page.getByRole("dialog", { name: "Choose from library" });
+  const crop = page.getByRole("dialog", { name: "Crop image" });
+  const imagePath = "**/showroom/products/maple-ruler.jpg";
+  await page.route(imagePath, (route) =>
+    route.request().resourceType() === "fetch" ? route.abort() : route.continue(),
+  );
+  await library.getByRole("button", { name: /maple-ruler/ }).tap();
+  await header.getByRole("alert").filter({ hasText: "Could not load images" }).waitFor();
+  assert.equal(await crop.count(), 0);
+  await page.unroute(imagePath);
+  await button.tap();
+  await library.getByRole("searchbox").fill("maple");
+  await library.getByRole("button", { name: /maple-ruler/ }).tap();
+  await crop.getByRole("button", { name: "Use image" }).tap();
+  await crop.waitFor({ state: "hidden" });
+  await header.locator("img").waitFor();
+  assert.equal(await header.getByRole("alert").count(), 0);
+  assert.equal(await header.locator("img").evaluate((el) => el.naturalWidth), 512);
+  assert.equal(
+    await editor.getByRole("tab", { name: "Time" }).getAttribute("aria-selected"),
+    "true",
+  );
 });

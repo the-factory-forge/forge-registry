@@ -19,6 +19,7 @@ import { publicRecordPath } from "@/components/utils/public-identifier";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import { isLocale } from "@/lib/i18n/config";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
+import { previewImageUrl, previewImageDetails, uploadPreviewPhoto } from "@/showroom/photo-library";
 import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import {
@@ -35,9 +36,6 @@ import { frenchSlugLinkLabels } from "@/showroom/slug-link-labels";
 import {
   createProductsPreviewActions,
   getProductsPreviewStore,
-  previewProductImageUrl,
-  previewProductImageDetails,
-  uploadPreviewPhoto,
   type PreviewClient,
 } from "./products-store";
 
@@ -209,8 +207,8 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
           locale={locale}
           locales={productLocales}
           uploadImage={uploadPreviewPhoto}
-          imageDetails={previewProductImageDetails}
-          imageUrl={previewProductImageUrl}
+          imageDetails={previewImageDetails}
+          imageUrl={previewImageUrl}
           client={client}
           backHref={adminHref}
           linkComponent={ShowroomLink}
@@ -239,7 +237,7 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
           categories={publicCategories}
           categoryId={categoryId}
           onCategoryChange={(id) => update({ category: id, catalogPage: undefined })}
-          imageUrl={previewProductImageUrl}
+          imageUrl={previewImageUrl}
           {...list}
           products={list.products.map((p) => catalogProduct(p, locale))}
           getProductHref={(p) => publicRecordPath(publicHref, p)}

@@ -2437,6 +2437,7 @@
         "@forge/table-selection",
         "@forge/image-crop",
         "@forge/photo-picker",
+        "@forge/attachments",
         "@forge/loading-indicator",
         "@forge/table-sort",
         "@forge/buttons",
@@ -2711,7 +2712,7 @@
         }
       ],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@forge/cn", "@forge/buttons"]
+      "registryDependencies": ["@forge/cn", "@forge/buttons", "@forge/attachments"]
     },
     {
       "name": "image-crop",

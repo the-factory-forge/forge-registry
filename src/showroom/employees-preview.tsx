@@ -32,6 +32,7 @@ import {
 import { TimeEntries } from "@/components/plugins/time-tracking/time-entries";
 import { matchesTableSearch } from "@/components/table-search";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
+import { previewImageUrl, previewPhotoLibrary, uploadPreviewPhoto } from "@/showroom/photo-library";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import {
   ShowroomLink,
@@ -134,15 +135,7 @@ export function EmployeesPreview({
     file,
   ) => {
     await beforeAction();
-    const image = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () =>
-        typeof reader.result === "string"
-          ? resolve(reader.result)
-          : reject(new Error("Invalid image"));
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+    const image = previewImageUrl(await uploadPreviewPhoto(file));
     setEmployees((rows) => rows.map((row) => (row.id === id ? { ...row, image } : row)));
   };
   const deletion: ComponentProps<typeof EmployeesPage>["deletion"] = related
@@ -417,6 +410,7 @@ export function EmployeesPreview({
             linkComponent={ShowroomLink}
             onUpdate={onUpdate}
             onSaved={() => void navigate({ href: backHref, replace: true })}
+            photoOptions={{ library: previewPhotoLibrary, locale }}
             onUploadPhoto={onUploadPhoto}
             onSetWebsitePublished={onSetWebsitePublished}
           />

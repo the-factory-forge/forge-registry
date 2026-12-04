@@ -3,11 +3,21 @@
 import { UserRoundIcon } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
+import {
+  attachmentLabels,
+  type AttachmentEntry,
+  type AttachmentLibrary,
+  type AttachmentLabels,
+} from "@/components/attachments";
 import { Image } from "@/components/image";
 import { ImageCropDialog, type ImageCropLabels, type ImageCropSize } from "@/components/image-crop";
 import { PhotoPicker } from "@/components/photo-picker";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { storageFilename } from "@/components/utils/storage-filename";
+import { useMutationAction } from "@/components/utils/use-optimistic-action";
+
+const uploadOnlyLibrary: AttachmentLibrary = { initialPath: [], list: async () => ({ items: [] }) };
 
 export const employeePhotoLabels = {
   label: "Employee photo",
@@ -22,6 +32,9 @@ export interface EmployeePhotoFieldProps {
   avatar?: ReactNode;
   onUpload: (file: File) => Promise<void>;
   dimensions?: ImageCropSize;
+  library?: AttachmentLibrary & { readFile(item: AttachmentEntry): Promise<File> };
+  libraryLabels?: Partial<AttachmentLabels>;
+  locale?: string;
   labels?: Partial<typeof employeePhotoLabels>;
   cropLabels?: Partial<ImageCropLabels>;
   disabled?: boolean;
@@ -33,6 +46,9 @@ export function EmployeePhotoField({
   avatar,
   onUpload,
   dimensions = { width: 512, height: 512 },
+  library,
+  libraryLabels,
+  locale,
   labels: overrides,
   cropLabels,
   disabled,
@@ -45,6 +61,7 @@ export function EmployeePhotoField({
   };
   const id = `factory-employee-photo-${useId()}`;
   const [file, setFile] = useState<File | null>(null);
+  const selection = useMutationAction(library);
   return (
     <div className={cn(avatar ? "shrink-0" : "grid gap-3", className)}>
       <label htmlFor={id} className={avatar ? "sr-only" : "text-sm font-medium"}>
@@ -53,9 +70,18 @@ export function EmployeePhotoField({
       <PhotoPicker
         layout={avatar ? "avatar" : "beside"}
         inputId={id}
+        inputLabel={labels.label}
         buttonLabel={src ? labels.change : labels.choose}
-        disabled={disabled || !!file}
-        onSelect={setFile}
+        disabled={disabled || !!file || selection.pending}
+        libraryPicker={{
+          library: library ?? uploadOnlyLibrary,
+          labels: libraryLabels,
+          locale,
+          onPick: (item) => {
+            if (library) void selection.run(() => library.readFile(item), setFile);
+          },
+        }}
+        onSelect={(picked) => void selection.run(async () => picked, setFile)}
         preview={
           avatar ?? (
             <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
@@ -77,6 +103,12 @@ export function EmployeePhotoField({
           )
         }
       />
+      {selection.pending && (
+        <LoadingBadge label={libraryLabels?.loading ?? attachmentLabels.loading} />
+      )}
+      {selection.error && (
+        <ErrorBadge>{libraryLabels?.failure ?? attachmentLabels.failure}</ErrorBadge>
+      )}
       {file && (
         <ImageCropDialog
           file={file}
