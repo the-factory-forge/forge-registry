@@ -3,10 +3,9 @@
 import { useId, useState, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { BreadcrumbLink } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import type { LinkProps } from "@/components/link";
-import { useLoadingActivity, LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingBadge } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import { EmployeeFunctionField } from "@/components/plugins/employees/employee-function-field";
 import type { EmployeePhotoFieldProps } from "@/components/plugins/employees/employee-photo-field";
@@ -83,225 +82,214 @@ function EmployeeEditor({
       aria-label={labels.editTitle}
       className={cn("mx-auto grid w-full max-w-7xl min-w-0 gap-6", className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <BreadcrumbLink linkComponent={linkComponent} href={backHref}>
-          {labels.title}
-        </BreadcrumbLink>
-        {loading ? (
-          <LoadingBadge label={labels.loading} />
-        ) : (
-          !error &&
-          employee &&
-          website.value?.websitePublished !== undefined && (
-            <div className="ms-auto grid min-w-0 justify-items-end gap-1 text-end">
-              <EmployeeWebsiteStatus
-                published={website.value.websitePublished}
-                labels={labels}
-                toggleLabel={labels.website}
-                disabled={pending}
-                onPressedChange={
-                  onSetWebsitePublished &&
-                  ((next) => {
-                    void website
-                      .run(
-                        () => ({ ...employee, websitePublished: next }),
-                        () => onSetWebsitePublished(employee.id, next),
-                        () => notify(labels.websiteUpdated),
-                      )
-                      .catch(() => {
-                        /* The mutation exposes the error below. */
-                      });
-                  })
-                }
-              />
-              {website.error && <ErrorBadge>{labels.websiteError}</ErrorBadge>}
-            </div>
+      <EmployeeProfileSummary
+        employee={error ? null : employee}
+        labels={labels}
+        loading={loading && !error}
+        breadcrumb={{
+          homeLabel: labels.title,
+          homeHref: backHref,
+          label: labels.title,
+          items: [{ label: (!error && employee?.name) || labels.editTitle, href: "" }],
+          linkComponent,
+        }}
+        photo={
+          employee && onUploadPhoto
+            ? {
+                ...photoOptions,
+                disabled: pending,
+                onUpload: (file) => onUploadPhoto(employee.id, file),
+              }
+            : undefined
+        }
+        actions={
+          loading ? (
+            <LoadingBadge label={labels.loading} />
+          ) : (
+            !error &&
+            employee &&
+            website.value?.websitePublished !== undefined && (
+              <div className="ms-auto grid min-w-0 justify-items-end gap-1 text-end">
+                <EmployeeWebsiteStatus
+                  published={website.value.websitePublished}
+                  labels={labels}
+                  toggleLabel={labels.website}
+                  disabled={pending}
+                  onPressedChange={
+                    onSetWebsitePublished &&
+                    ((next) => {
+                      void website
+                        .run(
+                          () => ({ ...employee, websitePublished: next }),
+                          () => onSetWebsitePublished(employee.id, next),
+                          () => notify(labels.websiteUpdated),
+                        )
+                        .catch(() => {
+                          /* The mutation exposes the error below. */
+                        });
+                    })
+                  }
+                />
+                {website.error && <ErrorBadge>{labels.websiteError}</ErrorBadge>}
+              </div>
+            )
           )
-        )}
-      </div>
+        }
+      />
       {error ? (
         <ErrorBadge>{labels.error}</ErrorBadge>
       ) : !employee && !loading ? (
         <output>{labels.notFound}</output>
       ) : (
-        <>
-          {employee ? (
-            <EmployeeProfileSummary
-              employee={employee}
-              labels={labels}
-              photo={
-                onUploadPhoto && {
-                  ...photoOptions,
-                  disabled: pending,
-                  onUpload: (file) => onUploadPhoto(employee.id, file),
-                }
-              }
-            />
-          ) : (
-            <header
-              aria-busy="true"
-              className="flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6"
-            >
-              <div className="flex min-w-0 items-center gap-4">
-                <LoadingSkeleton className="size-16 shrink-0 rounded-full" />
-                <div className="space-y-2">
-                  <LoadingSkeleton className="h-6 w-40 max-w-full" />
-                  <LoadingSkeleton className="h-5 w-48 max-w-full" />
+        <Tabs.Root
+          defaultValue="about"
+          value={activeTab}
+          onValueChange={(value) => {
+            if (value === "about" || value === "time") onTabChange?.(value);
+          }}
+          className="grid min-w-0 gap-5"
+        >
+          <Tabs.List aria-label={labels.sections}>
+            {(["about", "time"] as const).map((tab) => (
+              <Tabs.Tab key={tab} value={tab}>
+                {labels[tab]}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+          <Tabs.Panel value="about" keepMounted className="min-w-0 data-hidden:hidden">
+            {!employee ? (
+              <section
+                aria-busy="true"
+                className="grid min-w-0 gap-5 rounded-2xl border border-border bg-card p-5 sm:p-6"
+              >
+                <h2 className="text-base font-semibold">{labels.details}</h2>
+                <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                  {(["name", "email", "role", "employeeFunction"] as const).map((field) => (
+                    <div key={field} className="grid gap-2">
+                      <label htmlFor={`${id}-loading-${field}`}>
+                        {labels[field]}
+                        {(field === "name" || field === "email") && (
+                          <span aria-hidden="true"> *</span>
+                        )}
+                      </label>
+                      <input
+                        id={`${id}-loading-${field}`}
+                        className={inputClass}
+                        disabled
+                        value=""
+                        readOnly
+                      />
+                    </div>
+                  ))}
                 </div>
-              </div>
-              <LoadingSkeleton className="h-5 w-20" />
-            </header>
-          )}
-          <Tabs.Root
-            defaultValue="about"
-            value={activeTab}
-            onValueChange={(value) => {
-              if (value === "about" || value === "time") onTabChange?.(value);
-            }}
-            className="grid min-w-0 gap-5"
-          >
-            <Tabs.List aria-label={labels.sections}>
-              {(["about", "time"] as const).map((tab) => (
-                <Tabs.Tab key={tab} value={tab}>
-                  {labels[tab]}
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-            <Tabs.Panel value="about" keepMounted className="min-w-0 data-hidden:hidden">
-              {!employee ? (
-                <section
-                  aria-busy="true"
-                  className="grid min-w-0 gap-5 rounded-2xl border border-border bg-card p-5 sm:p-6"
-                >
-                  <h2 className="text-base font-semibold">{labels.details}</h2>
-                  <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                    {(["name", "email", "role", "employeeFunction"] as const).map((field) => (
-                      <div key={field} className="grid gap-2">
-                        <label htmlFor={`${id}-loading-${field}`}>
-                          {labels[field]}
-                          {(field === "name" || field === "email") && (
-                            <span aria-hidden="true"> *</span>
-                          )}
-                        </label>
-                        <input
-                          id={`${id}-loading-${field}`}
-                          className={inputClass}
-                          disabled
-                          value=""
-                          readOnly
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex justify-end">
-                    <Button variant="primary" disabled>
-                      {labels.saveChanges}
-                    </Button>
-                  </div>
-                </section>
-              ) : (
-                <form
-                  className="grid min-w-0 gap-5 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
-                  onKeyDownCapture={submitFormOnShortcut}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (pending) return;
-                    const data = new FormData(event.currentTarget);
-                    void save.run(
-                      () =>
-                        onUpdate(
-                          updateEmployeeSchema.parse({
-                            ...Object.fromEntries(data),
-                            id: employee.id,
-                            role: isSelf ? "admin" : data.get("role"),
-                            employeeFunction:
-                              data.get("employeeFunction") ||
-                              (employee.employeeFunction ? null : undefined),
-                          }),
-                        ),
-                      () => {
-                        notify(labels.updated);
-                        onSaved?.();
-                      },
-                    );
-                  }}
-                >
-                  <h2 className="text-base font-semibold">{labels.details}</h2>
-                  <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                    <div className="grid gap-2">
-                      <label htmlFor={`${id}-name`}>
-                        {labels.name} <span aria-hidden="true">*</span>
-                      </label>
-                      <input
-                        className={inputClass}
-                        id={`${id}-name`}
-                        name="name"
-                        defaultValue={employee.name}
-                        maxLength={200}
-                        required
-                        readOnly={pending}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <label htmlFor={`${id}-email`}>
-                        {labels.email} <span aria-hidden="true">*</span>
-                      </label>
-                      <input
-                        className={inputClass}
-                        id={`${id}-email`}
-                        name="email"
-                        type="email"
-                        defaultValue={employee.email}
-                        required
-                        readOnly={pending}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <label htmlFor={`${id}-role`}>{labels.role}</label>
-                      <NativeSelect
-                        id={`${id}-role`}
-                        name="role"
-                        defaultValue={
-                          employee.role === "user" ? "user" : getEmployeeRole(employee.role)
-                        }
-                        disabled={pending || isSelf}
-                        className={inputClass}
-                      >
-                        {employeeRoleSchema.options.map((role) => {
-                          const value =
-                            role === "employee" && employee.role === "user" ? "user" : role;
-                          return (
-                            <option key={value} value={value}>
-                              {getEmployeeRoleLabel(value, labels)}
-                            </option>
-                          );
-                        })}
-                      </NativeSelect>
-                    </div>
-                    <EmployeeFunctionField
-                      id={`${id}-function`}
-                      value={employee.employeeFunction}
-                      disabled={pending}
-                      labels={labels}
+                <div className="flex justify-end">
+                  <Button variant="primary" disabled>
+                    {labels.saveChanges}
+                  </Button>
+                </div>
+              </section>
+            ) : (
+              <form
+                className="grid min-w-0 gap-5 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
+                onKeyDownCapture={submitFormOnShortcut}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (pending) return;
+                  const data = new FormData(event.currentTarget);
+                  void save.run(
+                    () =>
+                      onUpdate(
+                        updateEmployeeSchema.parse({
+                          ...Object.fromEntries(data),
+                          id: employee.id,
+                          role: isSelf ? "admin" : data.get("role"),
+                          employeeFunction:
+                            data.get("employeeFunction") ||
+                            (employee.employeeFunction ? null : undefined),
+                        }),
+                      ),
+                    () => {
+                      notify(labels.updated);
+                      onSaved?.();
+                    },
+                  );
+                }}
+              >
+                <h2 className="text-base font-semibold">{labels.details}</h2>
+                <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                  <div className="grid gap-2">
+                    <label htmlFor={`${id}-name`}>
+                      {labels.name} <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      className={inputClass}
+                      id={`${id}-name`}
+                      name="name"
+                      defaultValue={employee.name}
+                      maxLength={200}
+                      required
+                      readOnly={pending}
                     />
                   </div>
-                  {save.error && <ErrorBadge>{labels.editError}</ErrorBadge>}
-                  <div className="flex justify-end">
-                    <Button variant="primary" type="submit" disabled={pending}>
-                      {save.pending ? labels.saving : labels.saveChanges}
-                    </Button>
+                  <div className="grid gap-2">
+                    <label htmlFor={`${id}-email`}>
+                      {labels.email} <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      className={inputClass}
+                      id={`${id}-email`}
+                      name="email"
+                      type="email"
+                      defaultValue={employee.email}
+                      required
+                      readOnly={pending}
+                    />
                   </div>
-                </form>
-              )}
-            </Tabs.Panel>
-            <Tabs.Panel
-              value="time"
-              className="min-h-12 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {timeContent}
-            </Tabs.Panel>
-          </Tabs.Root>
-        </>
+                  <div className="grid gap-2">
+                    <label htmlFor={`${id}-role`}>{labels.role}</label>
+                    <NativeSelect
+                      id={`${id}-role`}
+                      name="role"
+                      defaultValue={
+                        employee.role === "user" ? "user" : getEmployeeRole(employee.role)
+                      }
+                      disabled={pending || isSelf}
+                      className={inputClass}
+                    >
+                      {employeeRoleSchema.options.map((role) => {
+                        const value =
+                          role === "employee" && employee.role === "user" ? "user" : role;
+                        return (
+                          <option key={value} value={value}>
+                            {getEmployeeRoleLabel(value, labels)}
+                          </option>
+                        );
+                      })}
+                    </NativeSelect>
+                  </div>
+                  <EmployeeFunctionField
+                    id={`${id}-function`}
+                    value={employee.employeeFunction}
+                    disabled={pending}
+                    labels={labels}
+                  />
+                </div>
+                {save.error && <ErrorBadge>{labels.editError}</ErrorBadge>}
+                <div className="flex justify-end">
+                  <Button variant="primary" type="submit" disabled={pending}>
+                    {save.pending ? labels.saving : labels.saveChanges}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </Tabs.Panel>
+          <Tabs.Panel
+            value="time"
+            className="min-h-12 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {timeContent}
+          </Tabs.Panel>
+        </Tabs.Root>
       )}
     </section>
   );

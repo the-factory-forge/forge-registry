@@ -274,15 +274,19 @@ await test("employee pages show content only to administrators", async (t) => {
       }
       await row.getByRole("link", { name: `Edit ${name}`, exact: true }).click();
       await editor.getByText(status, { exact: true }).waitFor();
-      const [back, publication, profile] = await Promise.all([
-        editor.getByRole("link", { name: "Employees", exact: true }).boundingBox(),
-        editor.getByRole("button", { name: "Website", exact: true }).boundingBox(),
-        editor.locator("header").boundingBox(),
+      const header = editor.locator("header");
+      const breadcrumb = header.getByRole("navigation", { name: "Employees", exact: true });
+      assert.equal(await breadcrumb.locator('[aria-current="page"]').textContent(), name);
+      const [back, publication, title, profile] = await Promise.all([
+        breadcrumb.getByRole("link", { name: "Employees", exact: true }).boundingBox(),
+        header.getByRole("button", { name: "Website", exact: true }).boundingBox(),
+        header.getByRole("heading", { name, level: 1 }).boundingBox(),
+        header.boundingBox(),
       ]);
-      assert.ok(back && publication && profile);
-      assert.ok(publication.x >= back.x + back.width && publication.y >= back.y);
-      assert.ok(publication.y + publication.height <= back.y + back.height);
-      assert.ok(publication.y + publication.height < profile.y);
+      assert.ok(back && publication && title && profile);
+      assert.ok(publication.x >= back.x + back.width);
+      assert.ok(Math.abs(publication.y + publication.height / 2 - back.y - back.height / 2) < 1);
+      assert.ok(publication.y + publication.height < title.y);
       assert.ok(Math.abs(publication.x + publication.width - (profile.x + profile.width)) < 1);
 
       const roleField = await editor.getByLabel("Role", { exact: true }).boundingBox();

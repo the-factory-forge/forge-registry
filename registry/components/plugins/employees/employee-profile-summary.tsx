@@ -1,6 +1,8 @@
 import { buttonStyles } from "@/components/buttons";
 import { CopyEmailButton } from "@/components/copy-email-button";
 import { IconTooltip } from "@/components/icon-tooltip";
+import { ChildHeader, type ChildHeaderProps } from "@/components/layouts/child-header";
+import { LoadingSkeleton } from "@/components/loading-indicator";
 import { EmployeeAvatar } from "@/components/plugins/employees/employee-avatar";
 import {
   EmployeePhotoField,
@@ -31,11 +33,27 @@ export function EmployeeProfileSummary({
   employee,
   labels,
   photo,
-}: {
-  employee: Employee;
+  loading,
+  breadcrumb,
+  actions,
+}: Pick<ChildHeaderProps, "breadcrumb" | "actions"> & {
+  employee?: Employee | null;
+  loading?: boolean;
   labels: EmployeeLabels;
   photo?: Omit<EmployeePhotoFieldProps, "src" | "avatar">;
 }) {
+  if (!employee) {
+    return (
+      <ChildHeader
+        breadcrumb={breadcrumb}
+        actions={actions}
+        title={labels.editTitle}
+        leading={loading && <LoadingSkeleton className="size-16 shrink-0 rounded-full" />}
+        subtitle={loading && <LoadingSkeleton className="h-5 w-48 max-w-full" />}
+        metadata={loading && <LoadingSkeleton className="h-5 w-20" />}
+      />
+    );
+  }
   const linkedin = linkedInProfile(employee.linkedinUrl);
   const avatar = (
     <EmployeeAvatar
@@ -44,47 +62,51 @@ export function EmployeeProfileSummary({
     />
   );
   return (
-    <header className="flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6">
-      <div className="flex max-w-full min-w-0 items-center gap-4">
-        {photo ? <EmployeePhotoField {...photo} src={employee.image} avatar={avatar} /> : avatar}
-        <div className="min-w-0">
-          <h1 className="text-lg font-semibold wrap-anywhere">{employee.name}</h1>
-          <div className="group/email flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground">
-            <a
-              href={`mailto:${encodeURIComponent(employee.email).replace("%40", "@")}`}
-              className="min-w-0 rounded-sm wrap-anywhere underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {employee.email}
-            </a>
-            <CopyEmailButton
-              email={employee.email}
-              label={labels.copyEmail}
-              copiedLabel={labels.emailCopied}
-              errorLabel={labels.copyEmailError}
-              className="group-hover/email:opacity-100 group-has-[:focus-visible]/email:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0"
-            />
-          </div>
+    <ChildHeader
+      breadcrumb={breadcrumb}
+      actions={actions}
+      leading={
+        photo ? <EmployeePhotoField {...photo} src={employee.image} avatar={avatar} /> : avatar
+      }
+      title={employee.name}
+      subtitle={
+        <div className="group/email flex w-fit max-w-full items-center gap-1">
+          <a
+            href={`mailto:${encodeURIComponent(employee.email).replace("%40", "@")}`}
+            className="min-w-0 rounded-sm wrap-anywhere underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {employee.email}
+          </a>
+          <CopyEmailButton
+            email={employee.email}
+            label={labels.copyEmail}
+            copiedLabel={labels.emailCopied}
+            errorLabel={labels.copyEmailError}
+            className="group-hover/email:opacity-100 group-has-[:focus-visible]/email:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0"
+          />
         </div>
-      </div>
-      <div className="flex max-w-full flex-wrap items-center gap-x-6 gap-y-3">
-        {linkedin && (
-          <IconTooltip label={labels.linkedin}>
-            <a
-              href={linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={labels.linkedin}
-              className={cn(buttonStyles("outline", "icon"), "size-10 md:size-10")}
-            >
-              <LinkedinIcon className="size-5" />
-            </a>
-          </IconTooltip>
-        )}
-        <dl className="text-sm">
-          <dt className="sr-only">{labels.role}</dt>
-          <dd className="font-medium">{getEmployeeRoleLabel(employee.role, labels)}</dd>
-        </dl>
-      </div>
-    </header>
+      }
+      metadata={
+        <>
+          {linkedin && (
+            <IconTooltip label={labels.linkedin}>
+              <a
+                href={linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={labels.linkedin}
+                className={cn(buttonStyles("outline", "icon"), "size-10 md:size-10")}
+              >
+                <LinkedinIcon className="size-5" />
+              </a>
+            </IconTooltip>
+          )}
+          <dl>
+            <dt className="sr-only">{labels.role}</dt>
+            <dd>{getEmployeeRoleLabel(employee.role, labels)}</dd>
+          </dl>
+        </>
+      }
+    />
   );
 }

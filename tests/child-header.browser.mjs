@@ -43,6 +43,12 @@ await test("Child header keeps its breadcrumb and divider with or without option
   await page.keyboard.press("Enter");
   await header.getByRole("button", { name: "Visit status: Completed" }).waitFor();
   await header.getByText("24 Station Road").waitFor();
+  const coordinator = header.getByRole("link", { name: "View coordinator profile" });
+  assert.equal(await coordinator.getAttribute("href"), "/en/employees/admin");
+  await header.getByText("Visit coordinator", { exact: true }).waitFor();
+  await childOptions.getByLabel("Icon and role").uncheck();
+  assert.equal(await coordinator.count(), 0);
+  assert.equal(await header.getByText("Visit coordinator", { exact: true }).count(), 0);
   await childOptions.getByLabel("Actions").uncheck();
   await childOptions.getByLabel("Subtitle").uncheck();
   await pagePreview
@@ -56,6 +62,7 @@ await test("Child header keeps its breadcrumb and divider with or without option
 
   await childOptions.getByLabel("Actions").check();
   await childOptions.getByLabel("Subtitle").check();
+  await childOptions.getByLabel("Icon and role").check();
   await page.setViewportSize({ width: 320, height: 700 });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   const narrowStatus = await header

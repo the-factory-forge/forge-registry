@@ -1229,7 +1229,7 @@
       "name": "child-header",
       "type": "registry:block",
       "title": "Child header",
-      "description": "Detail page header with breadcrumbs, a title, optional actions and subtitle, and a bottom divider.",
+      "description": "Detail header with breadcrumbs, actions and optional slots for an avatar, subtitle and metadata.",
       "registryDependencies": ["@forge/breadcrumb", "@forge/cn"],
       "files": [
         {
@@ -2419,7 +2419,7 @@
       "registryDependencies": [
         "@forge/copy-email-button",
         "@forge/social-icons",
-        "@forge/back-link",
+        "@forge/child-header",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/destructive-action",

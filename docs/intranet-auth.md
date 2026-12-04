@@ -269,8 +269,9 @@ by ID with `createEmployeeService(...).get({ id })`, then add any host-owned pro
 data. Pass `employee`, `currentUserId`, `currentUserRole`, `backHref` and `onUpdate`.
 Use `onSaved` to return to the directory after saving. The page accepts `loading`
 and `error` states and shows a missing-record message for an absent employee.
-The profile header shows the employee's name, photo or initials, email and current
-role. The email opens the default mail app. Its copy button appears on hover or
+The editor uses `@forge/child-header`. Its breadcrumb links back to the employee
+directory. The title row shows the employee’s photo or initials, name and email,
+with the optional LinkedIn action beside the current role. The email opens the default mail app. Its copy button appears on hover or
 keyboard focus and stays visible on touchscreens. Supply an optional
 `employee.linkedinUrl` for a LinkedIn profile link. The About tab keeps the
 existing account form and its unsaved values while

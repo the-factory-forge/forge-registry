@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MapPinIcon, TerminalIcon } from "lucide-react";
+import { ContactRoundIcon, MapPinIcon, TerminalIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { buttonStyles } from "@/components/buttons";
 import { CopyButton } from "@/components/copy-button";
+import { IconTooltip } from "@/components/icon-tooltip";
 import { ChildHeader } from "@/components/layouts/child-header";
 import { PageHero } from "@/components/pages/page-hero";
 import { StatusPicker } from "@/components/status-picker";
@@ -81,6 +83,7 @@ function HeadersPreview() {
   const [status, setStatus] = useState<(typeof statuses)[number]["value"]>("planned");
   const [showActions, setShowActions] = useState(true);
   const [childSubtitle, setChildSubtitle] = useState(true);
+  const [showCoordinator, setShowCoordinator] = useState(true);
   const [eyebrow, setEyebrow] = useState(true);
   const [pageSubtitle, setPageSubtitle] = useState(true);
   return (
@@ -96,6 +99,11 @@ function HeadersPreview() {
             <legend className="mb-2 font-medium">Child header</legend>
             <PreviewOption label="Actions" checked={showActions} onChange={setShowActions} />
             <PreviewOption label="Subtitle" checked={childSubtitle} onChange={setChildSubtitle} />
+            <PreviewOption
+              label="Icon and role"
+              checked={showCoordinator}
+              onChange={setShowCoordinator}
+            />
           </fieldset>
         </>
       }
@@ -138,6 +146,22 @@ function HeadersPreview() {
                 linkComponent: ShowroomLink,
               }}
               title="Site visit"
+              metadata={
+                showCoordinator && (
+                  <>
+                    <IconTooltip label="View coordinator profile">
+                      <ShowroomLink
+                        href="/en/employees/admin"
+                        aria-label="View coordinator profile"
+                        className={buttonStyles("outline", "icon")}
+                      >
+                        <ContactRoundIcon aria-hidden="true" className="size-4" />
+                      </ShowroomLink>
+                    </IconTooltip>
+                    <span>Visit coordinator</span>
+                  </>
+                )
+              }
               subtitle={
                 childSubtitle && (
                   <span className="flex items-start gap-2">
