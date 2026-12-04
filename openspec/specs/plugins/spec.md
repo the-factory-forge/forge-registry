@@ -213,6 +213,7 @@ fresh membership checks, not inferred from the shared `user`/`admin` roles.
 - **WHEN** staff submit a valid title, description and type
 - **THEN** a locally saved ticket appears in the shared list, ordered by latest activity by default
 - **AND** its discussion shows Markdown, authorized image attachments and chronological replies/status changes
+- **AND** selected and posted images use the shared attachment card with the filename and size. Staff can remove a selected image before submitting a ticket or reply.
 - **AND** comments preserve closed or canceled status until an explicit reopen
 - **AND** submitted content has no edit/delete action and author names remain as posted after account changes
 

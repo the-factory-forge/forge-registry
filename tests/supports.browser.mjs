@@ -77,6 +77,8 @@ await test("support workflow preserves drafts, renders safe Markdown and keeps c
     { name: "screen.png", mimeType: "image/png", buffer: png },
     { name: "follow-up.gif", mimeType: "image/gif", buffer: gif },
   ]);
+  assert.equal(await dialog.locator('[data-slot="attachment"]').count(), 2);
+  await dialog.getByRole("button", { name: "Remove image: follow-up.gif" }).waitFor();
   assert.equal(await dialog.getByRole("button", { name: "Preview", exact: true }).count(), 0);
   await dialog.getByRole("button", { name: "Create ticket", exact: true }).click();
   await page.getByRole("heading", { name: "Screenshot support test", exact: true }).waitFor();
@@ -86,7 +88,7 @@ await test("support workflow preserves drafts, renders safe Markdown and keeps c
   await savedPriority.selectOption({ label: "No priority" });
   await actionToast(page, "Priority updated.");
   assert.equal(await savedPriority.inputValue(), "");
-  assert.equal(await page.locator("article figure").count(), 2);
+  assert.equal(await page.locator('article figure [data-slot="attachment"]').count(), 2);
   assert.equal(await page.locator('article a[href^="javascript:"]').count(), 0);
   assert.equal(await page.locator('article img[src*="support-tracker.invalid"]').count(), 0);
   assert.equal(await page.getByRole("button", { name: "Preview", exact: true }).count(), 0);
@@ -108,7 +110,7 @@ await test("support workflow preserves drafts, renders safe Markdown and keeps c
   await page.getByLabel("Simulate action failures", { exact: true }).uncheck();
   await page.getByRole("button", { name: "Post reply", exact: true }).click();
   await actionToast(page, "Reply posted.");
-  assert.equal(await page.locator("article figure").count(), 4);
+  assert.equal(await page.locator('article figure [data-slot="attachment"]').count(), 4);
   await page.getByRole("button", { name: "Close ticket", exact: true }).click();
   await page
     .getByRole("dialog", { name: "Close this ticket?", exact: true })

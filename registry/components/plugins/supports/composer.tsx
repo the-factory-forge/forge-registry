@@ -1,8 +1,9 @@
 "use client";
-import { XIcon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { useActionToast } from "@/components/action-toast";
+import { Attachment, AttachmentMetadata } from "@/components/attachments";
 import { Button, IconButton } from "@/components/buttons";
 import { NativeSelect } from "@/components/native-select";
 import type { SupportsLabels } from "@/components/plugins/supports/labels";
@@ -278,20 +279,29 @@ export function SupportComposer({
           {files.length > 0 && (
             <ul className="flex flex-wrap gap-3">
               {files.map((entry) => (
-                <li key={entry.requestId} className="relative w-28 space-y-1">
-                  <img
-                    src={entry.url}
-                    alt={entry.file.name}
-                    className="aspect-[4/3] w-full rounded-md border border-border object-contain"
+                <li key={entry.requestId} className="w-48 max-w-full">
+                  <Attachment
+                    name={entry.file.name}
+                    fileDetails={<AttachmentMetadata size={entry.file.size} />}
+                    caption={false}
+                    state="done"
+                    media={
+                      <img
+                        src={entry.url}
+                        alt={entry.file.name}
+                        className="size-full object-contain"
+                      />
+                    }
+                    removeAction={
+                      <IconButton
+                        variant="destructive"
+                        label={`${labels.remove}: ${entry.file.name}`}
+                        onClick={() => void remove(entry)}
+                      >
+                        <Trash2Icon aria-hidden="true" />
+                      </IconButton>
+                    }
                   />
-                  <span className="block text-xs break-words">{entry.file.name}</span>
-                  <IconButton
-                    className="absolute top-1 right-1 size-8 bg-background p-0 enabled:text-destructive enabled:hover:text-destructive"
-                    label={`${labels.remove}: ${entry.file.name}`}
-                    onClick={() => void remove(entry)}
-                  >
-                    <XIcon aria-hidden="true" className="size-4" />
-                  </IconButton>
                 </li>
               ))}
             </ul>

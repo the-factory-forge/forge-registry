@@ -3258,6 +3258,7 @@
         }
       ],
       "registryDependencies": [
+        "@forge/attachments",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/back-link",

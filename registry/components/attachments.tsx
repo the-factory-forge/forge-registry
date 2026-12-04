@@ -790,7 +790,7 @@ function AttachmentName({ name, folder }: { name: string; folder?: boolean }) {
   );
 }
 
-function AttachmentMetadata({
+export function AttachmentMetadata({
   size: bytes,
   uploadedAt,
   locale,

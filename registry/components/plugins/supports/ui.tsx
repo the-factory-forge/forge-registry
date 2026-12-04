@@ -1,7 +1,8 @@
 "use client";
 import { Markdown } from "@tanstack/markdown/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { Attachment, AttachmentMetadata } from "@/components/attachments";
 import { Button, buttonStyles } from "@/components/buttons";
 import { LoadingBadge } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
@@ -14,7 +15,6 @@ import type {
   SupportType,
   SupportsClient,
 } from "@/components/plugins/supports/types";
-import { ErrorBadge } from "@/components/status";
 import { TableStatusFilter, tableStatusBadgeClass } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 
@@ -127,7 +127,7 @@ export function supportError(error: unknown, labels: SupportsLabels) {
   if (code === "CONFLICT") return labels.conflict;
   return labels.saveError;
 }
-function Attachment({
+function SavedAttachment({
   file,
   client,
   labels,
@@ -136,57 +136,59 @@ function Attachment({
   client: SupportsClient;
   labels: SupportsLabels;
 }) {
-  const [state, setState] = useState<{ url?: string; error?: boolean }>({});
   const [attempt, retry] = useState(0);
+  const request = useMemo(() => ({ client, id: file.id, attempt }), [client, file.id, attempt]);
+  const [result, setResult] = useState<{ request: typeof request; url?: string }>();
+  const state = result?.request === request ? result : undefined;
+  const failed = !!state && !state.url;
   useEffect(() => {
     let active = true;
-    void client
-      .getAttachment(file.id)
+    void request.client
+      .getAttachment(request.id)
       .then(({ url }) => {
         if (!/^(https?:\/\/|blob:)/.test(url) && !/^\/(?!\/)/.test(url))
           throw new Error("Invalid image URL");
-        if (active) setState({ url });
+        if (active) setResult({ request, url });
       })
       .catch(() => {
-        if (active) setState({ error: true });
+        if (active) setResult({ request });
       });
     return () => {
       active = false;
     };
-  }, [client, file.id, attempt]);
+  }, [request]);
   return (
-    <figure className="w-40 max-w-full space-y-1">
-      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-        {state.error ? (
-          <Button
-            aria-label={`${labels.retry}: ${file.name}`}
-            onClick={() => {
-              setState({});
-              retry(attempt + 1);
-            }}
-          >
-            {labels.retry}
-          </Button>
-        ) : state.url ? (
-          <a
-            href={state.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="size-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <img
-              src={state.url}
-              alt={file.name}
-              className="size-full object-contain"
-              onError={() => setState({ error: true })}
-            />
-          </a>
-        ) : (
-          <LoadingBadge label={labels.loading} />
-        )}
-      </div>
-      <figcaption className="text-xs break-words text-muted-foreground">{file.name}</figcaption>
-      {state.error && <ErrorBadge>{labels.imageError}</ErrorBadge>}
+    <figure aria-label={file.name} className="w-48 max-w-full">
+      <Attachment
+        name={file.name}
+        fileDetails={<AttachmentMetadata size={file.size} />}
+        caption={false}
+        state={failed ? "error" : "done"}
+        description={failed ? labels.imageError : undefined}
+        media={
+          failed ? (
+            <Button aria-label={`${labels.retry}: ${file.name}`} onClick={() => retry(attempt + 1)}>
+              {labels.retry}
+            </Button>
+          ) : state?.url ? (
+            <a
+              href={state.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="size-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            >
+              <img
+                src={state.url}
+                alt={file.name}
+                className="size-full object-contain"
+                onError={() => setResult({ request })}
+              />
+            </a>
+          ) : (
+            <LoadingBadge label={labels.loading} />
+          )
+        }
+      />
     </figure>
   );
 }
@@ -205,7 +207,7 @@ export function SupportAttachments({
     <div className="space-y-2">
       <div className="flex flex-wrap gap-3">
         {files.map((file) => (
-          <Attachment key={file.id} file={file} client={client} labels={labels} />
+          <SavedAttachment key={file.id} file={file} client={client} labels={labels} />
         ))}
       </div>
       {note && <p className="text-sm text-muted-foreground">{note}</p>}

@@ -102,7 +102,7 @@ a background refresh.
 Creation requires a title (200 characters), Markdown description (5,000) and an
 explicit `bug`, `feature` or `support` selection. Replies accept up to 5,000
 characters and require text or at least one image. Each submission accepts up to
-five PNG/JPEG/WebP/GIF images of 10 MiB each. Images are not cropped.
+five PNG/JPEG/WebP/GIF images of 10 MiB each. Each selected image has an attachment card with its filename, size, preview and remove action. Saved tickets and replies show the same card with the authorized image. Images are not cropped.
 
 Hosts that expose `client.setPriority(id, value)` enable priority on creation, in
 the queue and on the discussion. The selector shows No priority, Urgent, High,
