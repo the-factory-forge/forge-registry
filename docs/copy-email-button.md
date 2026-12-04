@@ -23,8 +23,9 @@ Hosts keep ownership of the displayed email, profile layout and permissions.
 The underlying `@forge/copy-button` accepts a string `value` and the same feedback labels. Slug fields in Blogs and Products use it to copy their public URL.
 
 The native button copies the exact `email` prop only after activation. Its tooltip
-opens on hover or keyboard focus, and the button has a visible focus ring. Success
-appears only after the clipboard write resolves. Rejected or unavailable clipboard
+opens on hover or keyboard focus, and the button has a visible focus ring. After a
+successful copy, a checkmark replaces the copy icon for two seconds and a live
+region announces `copiedLabel`. Repeated copies restart the timer. Rejected or unavailable clipboard
 access shows an error with a manual-copy fallback. An empty address disables the
 button. The control stays beside truncated text on narrow layouts.
 

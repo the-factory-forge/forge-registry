@@ -31,13 +31,19 @@ void test("email copy supports keyboard, narrow layouts and clipboard failure re
   await copy.press("Escape");
   await page.getByRole("tooltip").waitFor({ state: "hidden" });
   await page.keyboard.press("Enter");
-  await page.getByText("Email address copied", { exact: true }).waitFor();
+  const confirmation = page.getByRole("status").filter({ hasText: "Email address copied" });
+  await confirmation.waitFor();
+  await copy.locator(".lucide-check").waitFor();
+  assert.equal(
+    await page.getByRole("dialog").filter({ hasText: "Email address copied" }).count(),
+    0,
+  );
   assert.equal(
     await page.evaluate(() => sessionStorage.getItem("copied-email")),
     "alex.morgan@example.test",
   );
-  await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByText("Email address copied", { exact: true }).waitFor({ state: "hidden" });
+  await copy.locator(".lucide-copy").waitFor();
+  await confirmation.waitFor({ state: "hidden" });
 
   await page.evaluate(() => sessionStorage.setItem("clipboard-denied", "true"));
   await copy.click();

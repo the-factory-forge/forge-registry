@@ -1,6 +1,7 @@
 "use client";
 import { Toast } from "@base-ui/react/toast";
-import { CopyIcon } from "lucide-react";
+import { CheckIcon, CopyIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { type ActionToastData } from "@/components/action-toast";
 import { IconButton } from "@/components/buttons";
@@ -22,23 +23,39 @@ export function CopyButton({
   className,
 }: CopyButtonProps) {
   const { add } = Toast.useToastManager<ActionToastData>();
+  const [lastCopy, setLastCopy] = useState<{ value: string } | null>(null);
+  const copied = lastCopy?.value === value;
+  const Icon = copied ? CheckIcon : CopyIcon;
+
+  useEffect(() => {
+    if (!lastCopy) return;
+    const timeout = window.setTimeout(() => setLastCopy(null), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [lastCopy]);
 
   return (
-    <IconButton
-      variant="secondary"
-      disabled={!value}
-      label={label}
-      className={cn("size-10 shrink-0 p-0 text-muted-foreground md:size-8", className)}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          add({ title: copiedLabel, type: "success" });
-        } catch {
-          add({ title: errorLabel, type: "error" });
-        }
-      }}
-    >
-      <CopyIcon className="size-4 shrink-0" aria-hidden="true" />
-    </IconButton>
+    <>
+      <IconButton
+        variant="secondary"
+        disabled={!value}
+        label={label}
+        className={cn("size-10 shrink-0 p-0 text-muted-foreground md:size-8", className)}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            setLastCopy({ value });
+          } catch {
+            setLastCopy(null);
+            add({ title: errorLabel, type: "error" });
+          }
+        }}
+      >
+        <Icon
+          className={cn("size-4 shrink-0", copied && "text-status-success-foreground")}
+          aria-hidden="true"
+        />
+      </IconButton>
+      <output className="sr-only">{copied && copiedLabel}</output>
+    </>
   );
 }

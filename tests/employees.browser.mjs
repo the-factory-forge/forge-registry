@@ -168,7 +168,7 @@ await test("employee profiles keep account edits across About and an addressable
   assert.equal(await copy.evaluate((button) => button.matches(":focus-visible")), true);
   assert.equal(await copyOpacity(), "1");
   await page.keyboard.press("Enter");
-  await actionToast(page, "Email address copied");
+  await header.getByRole("status").filter({ hasText: "Email address copied" }).waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "alex@example.test");
   const about = editor.getByRole("tab", { name: "About" });
   const time = editor.getByRole("tab", { name: "Time" });
