@@ -844,6 +844,14 @@ grant sessions or verify accounts.
 `@forge/employees` SHALL provide an admin-only directory, a short creation dialog,
 a directly addressable edit page, deletion confirmation and verification actions.
 
+#### Scenario: Picking an employee
+
+- **WHEN** a host opens the employee picker with authorized options
+- **THEN** it SHALL filter by name or email, indicate the current selection and return the chosen ID
+- **AND** an optional field SHALL support clearing the selection
+- **AND** keyboard users SHALL be able to reach the last option above the frosted lower edge
+- **AND** the Employees showroom SHALL expose the picker in its admin preview controls
+
 #### Scenario: Assigning and displaying account roles
 
 - **WHEN** an administrator invites or edits an account

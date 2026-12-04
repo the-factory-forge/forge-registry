@@ -2291,6 +2291,16 @@
       "description": "Admin-only employee dashboard with a directly accessible edit page, invite and delete dialogs, verification and host-supplied website visibility. Requires the authenticated viewer's role and host server authorization.",
       "files": [
         {
+          "path": "registry/components/plugins/employees/employee-avatar.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/employees/employee-avatar.tsx"
+        },
+        {
+          "path": "registry/components/plugins/employees/employee-picker-dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/employees/employee-picker-dialog.tsx"
+        },
+        {
           "path": "registry/components/plugins/employees/index.tsx",
           "type": "registry:component",
           "target": "@components/plugins/employees/index.tsx"

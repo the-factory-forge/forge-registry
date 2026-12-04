@@ -1,8 +1,7 @@
-import { Avatar } from "@base-ui/react/avatar";
-
 import { buttonStyles } from "@/components/buttons";
 import { CopyEmailButton } from "@/components/copy-email-button";
 import { IconTooltip } from "@/components/icon-tooltip";
+import { EmployeeAvatar } from "@/components/plugins/employees/employee-avatar";
 import {
   EmployeePhotoField,
   type EmployeePhotoFieldProps,
@@ -12,33 +11,7 @@ import type { Employee } from "@/components/plugins/employees/schema";
 import { LinkedinIcon } from "@/components/social-icons";
 import { cn } from "@/components/utils/cn";
 
-export function EmployeeAvatar({
-  employee,
-  className,
-}: {
-  employee: Employee;
-  className?: string;
-}) {
-  return (
-    <Avatar.Root
-      className={cn(
-        "flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border",
-        className,
-      )}
-    >
-      <Avatar.Image className="size-full object-cover" src={employee.image ?? undefined} alt="" />
-      <Avatar.Fallback>
-        {employee.name
-          .trim()
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((part) => part.charAt(0))
-          .join("")
-          .toUpperCase()}
-      </Avatar.Fallback>
-    </Avatar.Root>
-  );
-}
+export { EmployeeAvatar };
 
 function linkedInProfile(value?: string | null) {
   if (!value || !URL.canParse(value)) return;

@@ -2,6 +2,16 @@
 
 The admin-only employee directory remains documented in [Employee UI](./intranet-auth.md#employee-ui).
 
+## Selecting an employee
+
+Install `@forge/employees` and import `EmployeePickerDialog` from its Employees module.
+Pass authorized `employees`, `selectedEmployee`, a URL-backed `search` value,
+`onSearchChange` and `onSelect(id)`. Provide `onClear` when the field is optional.
+The picker searches names and email addresses. It shows the current selection, restores focus
+on close, and lets the last row scroll above the bottom fade. The panel and rows are opaque. Hosts can supply translated
+`labels` and a custom `trigger`. In the showroom, open **Select employee** in the preview controls
+on either the directory or an employee profile.
+
 ## Optional employee images
 
 `EmployeePhotoField` is an optional field with a compact photo preview and an

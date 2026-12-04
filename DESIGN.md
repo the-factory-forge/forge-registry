@@ -190,7 +190,7 @@ The interface is lightly layered, combining borders and small soft shadows.
 Directory cards and shared search controls use borders without shadows. Card hover uses
 a faint primary tint and stronger border. Preview controls use the same faint
 tint with small shadows on select fields; dialogs use larger shadows above a
-backdrop. Exact shadow values live in the sidecar.
+backdrop. Dialog panels use an opaque semantic background in both themes. Exact shadow values live in the sidecar.
 
 ### Sticky surfaces
 

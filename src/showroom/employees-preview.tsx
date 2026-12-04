@@ -12,7 +12,12 @@ import {
 import { createEmployeesAgentOperation } from "@/components/connectors/agents-employees/server";
 import { NativeSelect } from "@/components/native-select";
 import { AgentsError } from "@/components/plugins/agents/types";
-import { EmployeeEditPage, EmployeesPage, type Employee } from "@/components/plugins/employees";
+import {
+  EmployeeEditPage,
+  EmployeePickerDialog,
+  EmployeesPage,
+  type Employee,
+} from "@/components/plugins/employees";
 import { employeeLabels, getEmployeeRoleLabel } from "@/components/plugins/employees/labels";
 import {
   EMPLOYEE_SORT_FIELDS,
@@ -104,6 +109,10 @@ export function EmployeesPreview({
   const statusFilter = useShowroomTableStatus("employees", employeeStatuses);
   const order = useShowroomTableSort("employees", EMPLOYEE_SORT_FIELDS);
   const { page, setPage, search, setSearch } = useShowroomTablePage("employees");
+  const pickerSearch = useShowroomTablePage("employeePicker");
+  const [pickedId, setPickedId] = useState<string>();
+  const picked =
+    state === "ready" ? employees.find((employee) => employee.id === pickedId) : undefined;
   const offset = (page - 1) * EMPLOYEE_PAGE_SIZE;
   const filteredEmployees = employees.filter(
     (employee) =>
@@ -313,6 +322,36 @@ export function EmployeesPreview({
                 <option value="">No role</option>
               </NativeSelect>
             </label>
+            {role === "admin" && (
+              <>
+                <EmployeePickerDialog
+                  employees={state === "ready" ? employees : []}
+                  disabled={state === "loading" || state === "error"}
+                  selectedEmployee={picked}
+                  search={pickerSearch.search}
+                  onSearchChange={pickerSearch.setSearch}
+                  onSelect={setPickedId}
+                  onClear={() => setPickedId(undefined)}
+                  labels={
+                    locale === "fr"
+                      ? {
+                          title: "Sélectionner un employé",
+                          search: "Rechercher des employés",
+                          count: "{shown} employés sur {total}",
+                          current: "Sélection : {name}",
+                          none: "Aucun",
+                          unassigned: "Laisser ce champ vide",
+                          noContact: "Aucune coordonnée",
+                          empty: "Aucun employé trouvé",
+                          tryAgain: "Essayez un autre nom ou une autre adresse e-mail.",
+                          close: "Fermer",
+                        }
+                      : undefined
+                  }
+                />
+                {picked && <output className="text-sm">{picked.name}</output>}
+              </>
+            )}
             <DirectoryStateControl value={state} onChange={setState} includeEmpty />
             <label className="flex gap-2 text-sm">
               <input

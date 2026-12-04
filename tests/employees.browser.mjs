@@ -520,3 +520,36 @@ await test("employee row actions stay aligned when verification or self-deletion
   await other.waitFor();
   assert.deepEqual(errors, []);
 });
+
+await test("employee picker in the directory and profile preview controls", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
+  for (const path of ["/en/employees", "/en/employees/admin"]) {
+    await page.goto(base + path);
+    await page.locator('[data-preview-ready="true"]').waitFor();
+    const controls = page.getByRole("complementary", { name: "Preview controls" });
+    const trigger = controls.getByRole("button", { name: "Select employee", exact: true });
+    await trigger.click();
+    const dialog = page.getByRole("dialog", { name: "Select employee" });
+    const surface = await dialog.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const pixel = document.createElement("canvas").getContext("2d");
+      pixel.fillStyle = style.backgroundColor;
+      pixel.fillRect(0, 0, 1, 1);
+      return { alpha: pixel.getImageData(0, 0, 1, 1).data[3], blur: style.backdropFilter };
+    });
+    assert.deepEqual(surface, { alpha: 255, blur: "none" });
+    await dialog.getByRole("textbox").fill("sam@example");
+    await dialog.getByRole("button", { name: /Sam Rivera/ }).press("Enter");
+    await dialog.waitFor({ state: "hidden" });
+    await controls.getByText("Sam Rivera", { exact: true }).waitFor();
+    await trigger.click();
+    await dialog.getByRole("button", { name: /Sam Rivera/, pressed: true }).waitFor();
+    await dialog.getByRole("button", { name: /None/ }).click();
+    await controls.getByText("Sam Rivera", { exact: true }).waitFor({ state: "hidden" });
+    await page.getByLabel("Preview as").selectOption("employee");
+    await trigger.waitFor({ state: "hidden" });
+  }
+});

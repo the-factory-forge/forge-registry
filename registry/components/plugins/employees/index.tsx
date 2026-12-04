@@ -1,4 +1,9 @@
 "use client";
+export {
+  EmployeePickerDialog,
+  type EmployeePickerOption,
+  type EmployeePickerLabels,
+} from "./employee-picker-dialog";
 import { ShieldCheckIcon, ShieldOffIcon } from "lucide-react";
 import { useState } from "react";
 
