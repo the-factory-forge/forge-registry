@@ -89,32 +89,6 @@ export const leaveFr: EmployeeLeaveProps["labels"] = {
   error: "Échec de l’enregistrement. Actualisez la page et réessayez.",
 };
 
-export const timeCategoryFr = {
-  back: "Retour au suivi du temps",
-  cancel: "Annuler",
-  categories: "Catégories",
-  categoryConflict: "Cette catégorie a changé. Rouvrez-la pour voir la dernière version.",
-  categoryDeleteError: "Suppression impossible. Vérifiez que la catégorie est vide et inutilisée.",
-  categoryDeleted: "Catégorie supprimée.",
-  categoryInUse: "Retirez la catégorie des saisies avant de la déplacer.",
-  categoryNameTaken: "Ce nom est déjà utilisé sous le même parent.",
-  categorySaved: "Catégorie enregistrée.",
-  close: "Fermer",
-  confirmDelete: "Supprimer",
-  createAction: "Créer",
-  deleteCategory: "Supprimer la catégorie",
-  deleteDescription: (name: string) => `Supprimer définitivement « ${name} » ?`,
-  deleting: "Suppression…",
-  editCategory: "Modifier la catégorie",
-  mainCategory: "Catégorie principale",
-  name: "Nom",
-  newCategory: "Nouvelle catégorie",
-  noCategories: "Aucune catégorie.",
-  parentCategory: "Catégorie parente",
-  save: "Enregistrer",
-  saveError: "Échec de l’enregistrement. Réessayez.",
-};
-
 export const dashboardFr: DashboardLabels = {
   dashboard: "Tableau de bord",
   day: "Jour",

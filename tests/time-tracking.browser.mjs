@@ -126,7 +126,12 @@ await test("employees switch projects, confirm trimmed time and request manager-
   await page.locator('[data-preview-ready="true"]').waitFor();
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
   const timeNav = page.getByRole("navigation", { name: "Time", exact: true });
-  assert.equal(await timeNav.getByRole("link").count(), 5);
+  assert.deepEqual(await timeNav.getByRole("link").allTextContents(), [
+    "Dashboard",
+    "Tracking",
+    "Vacations",
+    "Public holidays",
+  ]);
   assert.equal(await timeNav.evaluate((nav) => nav.scrollWidth <= nav.clientWidth), true);
   const bar = page.getByRole("form", { name: "Time tracking" });
   async function chooseProject(container, query, name) {
@@ -154,8 +159,6 @@ await test("employees switch projects, confirm trimmed time and request manager-
   await bar.getByRole("button", { name: "Start timer" }).click();
   await bar.getByRole("button", { name: "Stop timer" }).waitFor();
   await timeNav.getByRole("link", { name: "Public holidays" }).click();
-  await bar.getByRole("button", { name: "Stop timer" }).waitFor();
-  await timeNav.getByRole("link", { name: "Categories" }).click();
   await bar.getByRole("button", { name: "Stop timer" }).waitFor();
   await timeNav.getByRole("link", { name: "Tracking", exact: true }).click();
   await page.reload();
@@ -358,36 +361,24 @@ await test("public holidays have a shareable route with admin-only calendar cont
   await page.getByRole("heading", { name: "Time tracking" }).waitFor();
 });
 
-await test("Time categories use the shared editor and can be assigned to time entries", async (t) => {
+await test("Time entries accept categories and old category links open Tracking", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
   const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
   await page.goto(base + "/time/categories?role=admin&week=2020-05-18");
-  await page.waitForURL("**/en/time/categories?**");
+  await page.waitForURL("**/en/time/tracking?**");
+  assert.equal(new URL(page.url()).searchParams.get("week"), "2020-05-18");
+  assert.equal(new URL(page.url()).searchParams.get("role"), "admin");
   await page.locator('[data-preview-ready="true"]').waitFor();
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
-  const name = page.getByRole("textbox", { name: "Name (English)" });
-  await name.fill("Consultation");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  const tree = page.getByRole("navigation", { name: "Categories", exact: true });
-  await tree.getByRole("button", { name: "Consultation" }).waitFor();
-  await page.getByRole("button", { name: "Create", exact: true }).click();
-  await page.getByLabel("Parent category").selectOption({ label: "Consultation" });
-  await name.fill("Review");
-  await page.getByRole("textbox", { name: "Name (Français)" }).fill("Relecture");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await tree.getByRole("button", { name: "Review" }).waitFor();
-  await page.reload();
-  await tree.getByRole("button", { name: "Review" }).click();
-  assert.equal(await name.inputValue(), "Review");
-  await page.getByRole("link", { name: "Tracking", exact: true }).click();
+  assert.equal(await page.getByRole("link", { name: "Categories", exact: true }).count(), 0);
   const form = page.getByRole("dialog", { name: "Manual entry", exact: true });
   await page.getByRole("button", { name: "Add time entry" }).click();
   await form.getByRole("combobox", { name: /^Project:/ }).click();
   await page.getByRole("option", { name: "Studio website" }).click();
   await form.getByRole("button", { name: /^Category:/ }).click();
-  await page.getByRole("menuitemradio", { name: "Consultation / Review" }).click();
+  await page.getByRole("menuitemradio", { name: "Client work / Planning" }).click();
   await form.getByRole("button", { name: "Billable" }).click();
   await form.getByRole("button", { name: /^Entry dates:/ }).click();
   const dates = page.getByRole("dialog", { name: "Entry dates" });
@@ -399,7 +390,7 @@ await test("Time categories use the shared editor and can be assigned to time en
   await form.getByLabel("End").fill("01:20:25");
   assert.equal(await form.getByLabel("Start").inputValue(), "23:05:10");
   await form.getByRole("button", { name: "Save", exact: true }).click();
-  const saved = page.getByRole("listitem").filter({ hasText: "Consultation / Review" });
+  const saved = page.getByRole("listitem").filter({ hasText: "Client work / Planning" });
   await saved.first().getByText("Non-billable", { exact: true }).waitFor();
   assert.equal(await saved.count(), 2);
   await page.reload();
@@ -412,11 +403,10 @@ await test("Time categories use the shared editor and can be assigned to time en
   await edited.getByRole("button", { name: "Close", exact: true }).click();
   await edited.waitFor({ state: "hidden" });
   await editEntry.and(page.locator(":focus")).waitFor();
-  await page.goto(base + "/fr/time/categories");
-  const frTree = page.getByRole("navigation", { name: "Catégories", exact: true });
-  await frTree.getByRole("button", { name: "Relecture" }).click();
-  assert.equal(await page.getByRole("button", { name: "Enregistrer", exact: true }).count(), 0);
-  assert.equal(await page.getByRole("button", { name: "Créer", exact: true }).count(), 0);
+  await page.goto(base + "/fr/time/categories#time");
+  await page.waitForURL("**/fr/time/tracking#time");
+  await page.getByRole("heading", { name: "Suivi du temps", exact: true }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Catégories", exact: true }).count(), 0);
 });
 
 await test("team dashboard reports shared hours and confirms switching a personal timer on the same project", async (t) => {

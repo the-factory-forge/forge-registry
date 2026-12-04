@@ -10,28 +10,26 @@ const titles = {
   tracking: "Employee time tracking",
   vacations: "Vacations",
   "public-holidays": "Public holidays",
-  categories: "Time categories",
 };
 export const Route = createFileRoute("/_plugins/$locale/time/$")({
   validateSearch: timeSearch,
   beforeLoad: ({ params, search, location }) => {
-    if (!params._splat)
+    const section = timeSection(params._splat);
+    if (params._splat !== section)
       throw redirect({
         to: "/$locale/time/$",
-        params: { locale: params.locale, _splat: "dashboard" },
+        params: { locale: params.locale, _splat: section },
         search,
         hash: location.hash,
         replace: true,
       });
-    timeSection(params._splat);
   },
   head: ({ params, match }) =>
     match.status === "notFound"
       ? notFoundHead()
       : showroomHead({
           title: titles[timeSection(params._splat)],
-          description:
-            "Track project time, request vacation, browse public holidays and manage time categories.",
+          description: "Track project time, request vacation and browse public holidays.",
           path: match.pathname,
         }),
   component: Page,

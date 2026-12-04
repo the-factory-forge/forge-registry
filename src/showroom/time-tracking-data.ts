@@ -163,5 +163,5 @@ export function useTimeEntriesPreview(id: string, viewerId: string, locale: stri
           }
         : undefined,
   } satisfies TimeEntriesProps;
-  return { data, today, categories, running, entryList };
+  return { data, today, running, entryList };
 }

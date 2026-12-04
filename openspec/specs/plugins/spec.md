@@ -3122,9 +3122,9 @@ Employees SHALL record their own project time using a timer or manually entered 
 #### Scenario: Navigating Time and managing categories
 
 - **WHEN** a staff member visits Time
-- **THEN** dashboard, tracking, vacations, public holidays and categories each have a localized, linkable path under `/time`
+- **THEN** dashboard, tracking, vacations and public holidays each have a localized, linkable path under `/time`
 - **AND** employees can use their timer above the section links and keep an unfinished timer draft when switching sections
-- **AND** previous tracker and holiday bookmarks preserve their context on redirect
+- **AND** previous tracker, holiday and Time Categories bookmarks preserve their context on redirect
 - **WHEN** an admin manages time categories
-- **THEN** the shared category editor supports translated names and a two-level hierarchy
+- **THEN** category management is separate from Time navigation and the shared category editor supports translated names and a two-level hierarchy
 - **AND** staff may assign an optional category to each time entry while categories in use remain protected from deletion

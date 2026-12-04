@@ -1,13 +1,9 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Activity } from "react";
 
 import type { LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
-import {
-  TimeTracking,
-  TimeCategoriesPage,
-  TeamTimeDashboard,
-} from "@/components/plugins/time-tracking";
+import { TimeTracking, TeamTimeDashboard } from "@/components/plugins/time-tracking";
 import { summarizeTeamTime } from "@/components/plugins/time-tracking/dashboard-model";
 import { fieldStyle } from "@/components/plugins/time-tracking/fields";
 import { timeLabels } from "@/components/plugins/time-tracking/labels";
@@ -22,14 +18,12 @@ import { useRunningClock } from "@/components/plugins/time-tracking/time-entries
 import { TrackerBar } from "@/components/plugins/time-tracking/tracker-bar";
 import { ErrorBadge } from "@/components/status";
 import { Tabs } from "@/components/tabs";
-import { CategoryError, validateCategory } from "@/components/utils/named-category";
+import { CategoryError } from "@/components/utils/named-category";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
-import { LivePreview } from "@/showroom/live-preview";
-import { ShowroomLink } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { timeSections, type PreviewRole, type TimeSection } from "@/showroom/time-routing";
 import { useTimeEntriesPreview, changeTimeData as change } from "@/showroom/time-tracking-data";
-import { dashboardFr, leaveFr, timeCategoryFr } from "@/showroom/time-tracking-labels";
+import { dashboardFr, leaveFr } from "@/showroom/time-tracking-labels";
 
 const staff = [
   { id: "user", name: "Sam Rivera" },
@@ -69,12 +63,7 @@ export function TimePreview({
   const viewerId = role === "employee" ? "user" : role;
   const id = role === "admin" && section !== "dashboard" ? (employeeId ?? viewerId) : viewerId;
   const canLog = id === viewerId;
-  const { data, today, categories, running, entryList } = useTimeEntriesPreview(
-    id,
-    viewerId,
-    locale,
-    date,
-  );
+  const { data, today, running, entryList } = useTimeEntriesPreview(id, viewerId, locale, date);
   const { entries, week, ...entryOptions } = entryList;
   const year = Number(week.slice(0, 4));
   const targets = data.targets
@@ -83,22 +72,18 @@ export function TimePreview({
   const normalTarget = targets.find((t) => !t.single && t.week <= week)?.minutes ?? 2400;
   const target = targets.find((t) => t.single && t.week === week)?.minutes ?? normalTarget;
   const isFrench = locale === "fr";
-  const suffix = useLocation({ select: (location) => location.searchStr });
-  const backHref = `/${locale}/time/tracking${suffix}`;
   const titles = isFrench
     ? {
         dashboard: "Tableau de bord",
         tracking: "Suivi du temps",
         vacations: "Vacances",
         "public-holidays": "Jours fériés",
-        categories: "Catégories",
       }
     : {
         dashboard: "Dashboard",
         tracking: "Tracking",
         vacations: "Vacations",
         "public-holidays": "Public holidays",
-        categories: "Categories",
       };
   const holidays = data.holidays
     .filter((h) => h.date.startsWith(year + "-"))
@@ -238,57 +223,6 @@ export function TimePreview({
               : undefined
           }
         />
-      )}
-      {section === "categories" && (
-        <LivePreview title={titles.categories} item="@forge/category-editor">
-          <div className="min-w-0 p-4 sm:px-8">
-            <TimeCategoriesPage
-              key={role}
-              locale={locale}
-              locales={[
-                { code: "en", name: "English" },
-                { code: "fr", name: "Français" },
-              ]}
-              categories={categories}
-              className="showroom-page"
-              labels={isFrench ? timeCategoryFr : { back: "Back to tracking" }}
-              backHref={backHref}
-              linkComponent={ShowroomLink}
-              onSave={
-                role === "admin"
-                  ? async (input, current) =>
-                      change((d) => {
-                        const assigned =
-                          !!current && d.entries.some((e) => e.categoryId === current.id);
-                        const value = validateCategory(input, d.categories, current, assigned);
-                        const record = {
-                          ...value,
-                          id: current?.id ?? crypto.randomUUID(),
-                          version: (current?.version ?? 0) + 1,
-                        };
-                        d.categories = [...d.categories.filter((c) => c.id !== record.id), record];
-                        return record;
-                      })
-                  : undefined
-              }
-              onDelete={
-                role === "admin"
-                  ? async (id, version) =>
-                      change((d) => {
-                        if (d.categories.find((c) => c.id === id)?.version !== version)
-                          throw new CategoryError("CONFLICT");
-                        if (
-                          d.categories.some((c) => c.parentId === id) ||
-                          d.entries.some((e) => e.categoryId === id)
-                        )
-                          throw new CategoryError("CATEGORY_IN_USE");
-                        d.categories = d.categories.filter((c) => c.id !== id);
-                      })
-                  : undefined
-              }
-            />
-          </div>
-        </LivePreview>
       )}
     </ShowroomPreview>
   );
