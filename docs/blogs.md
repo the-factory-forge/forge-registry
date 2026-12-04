@@ -331,12 +331,18 @@ unnecessary because transfers use the host endpoint.
 
 ## Crop new thumbnail and banner uploads
 
-Both cover fields use `@forge/attachments`. **Photo** opens the library directly.
-With upload permission, use the **Upload new** tile or drop a file over the
-cover field or library dialog. A translucent overlay marks the drop target.
+Both cover fields use `@forge/attachments`. **Photo** appears on an empty field
+and **Change** appears when an image is present. Both open the library directly.
+With upload permission, use the **Upload new** tile or drop an image anywhere
+over the cover field or library dialog to upload and use it as the cover.
+Select the cover image to open its lightbox. Escape returns focus to the preview.
 Click the caption beneath a cover to edit its alternative
-text for the current language. An empty caption shows the filename as a placeholder.
-The card shows upload progress and errors. Removing a cover detaches it from
+text for the current language. An empty caption shows the translated **Alternative text**
+placeholder. Above the preview, the editor shows the filename, size and date
+added to the article’s image library when that date is available.
+The card shows upload progress and errors. The download icon saves the current
+thumbnail using the configured image URL. Use a same-origin URL or an image host
+that allows cross-origin requests from your editor. Removing a cover detaches it from
 this language. Without a connector, the library lists this
 article’s existing images. Translate the picker with `attachmentLabels`.
 

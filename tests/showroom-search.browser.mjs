@@ -74,13 +74,13 @@ await test("global search supports both shortcuts, matching, keyboard navigation
   assert.equal(await isFocused(input), true);
   await input.fill("lightbox");
   await input.press("Enter");
-  await page.waitForURL("**/lightbox");
+  await page.waitForURL("**/attachments");
   await dialog.waitFor({ state: "hidden" });
   await page.goBack();
   assert.equal(page.url(), originalURL);
   assert.equal(await pageSearch.inputValue(), "blog");
   await page.goForward();
-  await page.waitForURL("**/lightbox");
+  await page.waitForURL("**/attachments");
 
   await page.goto(`${baseURL}/en/customers/acme`);
   const company = page.getByRole("textbox", { name: "Company name", exact: true });

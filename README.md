@@ -167,7 +167,7 @@ rewrite other helpers or remove the old dependency.
 | [section-anchor](./docs/section-anchor.md)       | Clickable titles with shareable section URLs                                        |
 | `section-heading`                                | Eyebrow + title + subtitle, alignment and inverted variants                         |
 | `image-with-fallback`                            | Image (shim) with error placeholder                                                 |
-| `lightbox`                                       | Click-to-enlarge image with overlay                                                 |
+| `attachments`                                    | Image card with library selection, inline alt text, download and lightbox preview   |
 | `cta-button`                                     | CtaLink + CtaExternal, 4 variants, 2 sizes                                          |
 | `breadcrumb`                                     | Semantic breadcrumb navigation                                                      |
 | `dropdown-menu`                                  | Base UI dropdown menu                                                               |
@@ -176,6 +176,8 @@ rewrite other helpers or remove the old dependency.
 | `newsletter`                                     | Email signup form                                                                   |
 | `language-switcher`                              | Language selector dropdown                                                          |
 | `manage-cookies-button`                          | Client-side button to reopen cookie banner                                          |
+
+The attachment card opens its selected image with **Click to enlarge**. Pass `previewImages` for an ordered gallery. Existing `@forge/lightbox` consumers can install `@forge/attachments` and import `Lightbox` from `@/components/attachments`.
 
 ### Blocks (19)
 

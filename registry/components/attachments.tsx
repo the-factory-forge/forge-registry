@@ -3,17 +3,39 @@
 import { Dialog } from "@base-ui/react/dialog";
 import {
   ChevronRight,
+  DownloadIcon,
+  LoaderCircleIcon,
   Folder,
   ImageIcon,
   LayoutGridIcon,
+  ListIcon,
   Trash2Icon,
   UploadIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactNode,
+} from "react";
 
+import { Lightbox, type LightboxCollectionImage } from "@/components/attachments/lightbox";
 import { Button, IconButton } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { Image } from "@/components/image";
+import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
+import { ErrorBadge } from "@/components/status";
+import { useMutationAction } from "@/components/utils/use-optimistic-action";
+
+export {
+  Lightbox,
+  type LightboxProps,
+  type LightboxCollectionImage,
+} from "@/components/attachments/lightbox";
+
 export interface AttachmentEntry {
   id: string;
   name: string;
@@ -47,6 +69,7 @@ export const attachmentLabels = {
   root: "Library",
   search: "Search",
   gallery: "Gallery view",
+  list: "List view",
   empty: "No images found.",
   loading: "Loading…",
   failure: "Could not load images.",
@@ -56,17 +79,35 @@ export const attachmentLabels = {
   close: "Close",
   remove: "Remove image",
   photo: "Photo",
+  change: "Change",
+  alt: "Alternative text",
+  download: "Download image",
+  downloadFailed: "Could not download the image.",
+  enlarge: "Click to enlarge",
+  imageError: "This image could not be loaded.",
   noImage: "No image",
   uploading: "Uploading…",
   uploaded: "Uploaded",
   failed: "Could not attach image.",
 };
-export type AttachmentLabels = typeof attachmentLabels;
+type OptionalLabels =
+  | "list"
+  | "change"
+  | "alt"
+  | "download"
+  | "downloadFailed"
+  | "enlarge"
+  | "imageError";
+export type AttachmentLabels = Omit<typeof attachmentLabels, OptionalLabels> &
+  Partial<Pick<typeof attachmentLabels, OptionalLabels>>;
 export type AttachmentStatus = "idle" | "uploading" | "error" | "done";
+
+const emptyPreview = <ImageIcon aria-hidden="true" />;
 
 // Image composition from shadcn/ui Base Attachment, sized for a cover field.
 export function Attachment({
   name,
+  fileDetails,
   caption,
   description,
   state,
@@ -75,6 +116,7 @@ export function Attachment({
   actions,
 }: {
   name: string;
+  fileDetails?: ReactNode;
   caption?: ReactNode;
   description?: string;
   state: AttachmentStatus;
@@ -82,6 +124,7 @@ export function Attachment({
   removeAction?: ReactNode;
   actions?: ReactNode;
 }) {
+  const hasPreview = Boolean(media || actions || removeAction);
   return (
     <div
       data-slot="attachment"
@@ -89,15 +132,27 @@ export function Attachment({
       data-orientation="vertical"
       className="group/attachment relative flex w-full min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-2 text-card-foreground focus-within:ring-1 focus-within:ring-ring/50 data-[state=error]:border-destructive/50 data-[state=idle]:border-dashed"
     >
-      {removeAction && <div className="flex items-start justify-end px-1 py-1">{removeAction}</div>}
-      {(media || actions || removeAction) && (
+      {(fileDetails || hasPreview) && (
+        <div className="flex min-h-12 items-start gap-2 px-1 py-1 md:min-h-11">
+          {fileDetails && (
+            <div data-slot="attachment-file" className="min-w-0 flex-1">
+              <div data-slot="attachment-file-name" className="text-sm font-medium">
+                <AttachmentName name={name} />
+              </div>
+              <div className="text-xs text-muted-foreground">{fileDetails}</div>
+            </div>
+          )}
+          {removeAction && <div className="ml-auto shrink-0">{removeAction}</div>}
+        </div>
+      )}
+      {hasPreview && (
         <div className="relative">
           <div
             data-slot="attachment-media"
             data-variant="image"
             className="relative flex aspect-video max-h-48 w-full items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground"
           >
-            {media ?? <ImageIcon aria-hidden="true" />}
+            {media ?? emptyPreview}
           </div>
           {actions && (
             <div data-slot="attachment-actions" className="absolute right-2 bottom-2 flex gap-1">
@@ -106,14 +161,20 @@ export function Attachment({
           )}
         </div>
       )}
-      <div data-slot="attachment-content" className="min-w-0 px-1 text-sm leading-tight">
+      <div
+        data-slot="attachment-content"
+        className="grid min-h-5 min-w-0 grid-cols-[auto_minmax(0,max-content)] items-center gap-x-2 px-1 text-sm leading-tight"
+      >
         <span
           data-slot="attachment-title"
-          className="block truncate font-medium group-data-[state=uploading]/attachment:motion-safe:animate-pulse"
+          className="min-w-0 truncate font-medium group-data-[state=uploading]/attachment:motion-safe:animate-pulse"
         >
           {caption ?? name}
         </span>
-        <div data-slot="attachment-description" className="text-xs text-muted-foreground">
+        <div
+          data-slot="attachment-description"
+          className="flex min-w-0 items-center text-xs wrap-anywhere text-muted-foreground"
+        >
           {description && state === "uploading" ? (
             <LoadingBadge label={description} />
           ) : description && state === "error" ? (
@@ -128,14 +189,25 @@ export function Attachment({
 }
 
 export interface AttachmentsProps {
+  /** The selected image, using a URL the current viewer may access. */
+  image?: { name: string; src: string; size?: number; uploadedAt?: string };
+  /** Ordered images available from this preview, including the selected image. */
+  previewImages?: readonly LightboxCollectionImage[];
+  alt?: string;
+  onAltChange?: (value: string) => void;
+  locale?: string;
+  /** Defaults to true for a selected image. Supply a scope to discard stale downloads. */
+  download?: boolean | { scope?: unknown; onError: () => void };
   label: string;
   name?: string;
+  fileDetails?: ReactNode;
   caption?: ReactNode;
   media?: ReactNode;
   description?: string;
   state?: AttachmentStatus;
   labels?: Partial<AttachmentLabels>;
   library: AttachmentLibrary;
+  actions?: ReactNode;
   onPick: (item: AttachmentEntry) => void;
   onFile?: (file: File) => void;
   onRemove?: () => void;
@@ -146,14 +218,22 @@ export interface AttachmentsProps {
 }
 
 export function Attachments({
+  image,
+  previewImages,
+  alt = "",
+  onAltChange,
+  locale,
+  download = true,
   label,
-  name,
+  name = image?.name,
+  fileDetails,
   caption,
   media,
   description,
   state = name ? "done" : "idle",
   labels: overrides,
   library,
+  actions,
   onPick,
   onFile,
   onRemove,
@@ -163,8 +243,8 @@ export function Attachments({
   inputLabel,
 }: AttachmentsProps) {
   const labels = { ...attachmentLabels, ...overrides };
+  const pickerLabel = image ? labels.change : labels.photo;
   const input = useRef<HTMLInputElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
   const legend = useRef<HTMLLegendElement>(null);
   const [dialog] = useState(() => Dialog.createHandle());
   const [open, setOpen] = useState(false);
@@ -220,16 +300,44 @@ export function Attachments({
         </legend>
         <Attachment
           name={name || labels.noImage}
-          caption={caption}
-          media={
-            canUpload ? (
-              <>
-                {media ?? <ImageIcon aria-hidden="true" />}
-                {dragTarget === "field" && <UploadDropOverlay label={labels.uploadNew} />}
-              </>
+          fileDetails={fileDetails ?? (image && <AttachmentMetadata {...image} locale={locale} />)}
+          caption={
+            caption ??
+            (onAltChange ? (
+              <AttachmentAltText
+                label={label + " · " + labels.alt}
+                placeholder={labels.alt}
+                value={alt}
+                disabled={!!(disabled || readOnly)}
+                onChange={onAltChange}
+              />
             ) : (
-              media
-            )
+              alt || undefined
+            ))
+          }
+          media={
+            <>
+              {image?.src ? (
+                <Lightbox
+                  src={image.src}
+                  alt={alt}
+                  images={previewImages}
+                  previousLabel={labels.previous}
+                  nextLabel={labels.next}
+                  closeLabel={labels.close}
+                  enlargeLabel={labels.enlarge}
+                  imageErrorLabel={labels.imageError}
+                  className="size-full"
+                >
+                  {media ?? <Image src={image.src} alt={alt} fill className="object-contain" />}
+                </Lightbox>
+              ) : (
+                (media ?? emptyPreview)
+              )}
+              {canUpload && dragTarget === "field" && (
+                <UploadDropOverlay label={labels.uploadNew} />
+              )}
+            </>
           }
           state={state}
           description={description}
@@ -249,15 +357,26 @@ export function Attachments({
           actions={
             !readOnly && (
               <>
+                {image?.src && download && (
+                  <AttachmentDownload
+                    key={image.src}
+                    image={image}
+                    label={labels.download + " — " + label}
+                    errorLabel={labels.downloadFailed}
+                    disabled={disabled}
+                    options={download}
+                  />
+                )}
+                {actions}
                 <Dialog.Trigger
                   handle={dialog}
-                  render={<Button ref={trigger} />}
+                  render={<Button />}
                   className="focus-visible:border-muted-foreground enabled:hover:border-muted-foreground"
                   disabled={disabled}
-                  aria-label={labels.photo + " — " + label}
+                  aria-label={pickerLabel + " — " + label}
                 >
                   <UploadIcon aria-hidden="true" />
-                  {labels.photo}
+                  {pickerLabel}
                 </Dialog.Trigger>
               </>
             )
@@ -293,9 +412,7 @@ export function Attachments({
           <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/40" />
           <Dialog.Popup
             {...dropTargetProps("library")}
-            finalFocus={() =>
-              trigger.current?.matches(":disabled") ? legend.current : trigger.current
-            }
+            finalFocus={disabled || readOnly ? legend : undefined}
             className="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[min(32rem,calc(100%-2rem))] -translate-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-lg"
           >
             <header className="flex shrink-0 items-center justify-between gap-2 px-5 pt-5">
@@ -308,6 +425,7 @@ export function Attachments({
               {open && (
                 <LibraryContents
                   library={library}
+                  locale={locale}
                   labels={labels}
                   onUpload={canUpload ? () => input.current?.click() : undefined}
                   onChoose={(item) => {
@@ -327,6 +445,121 @@ export function Attachments({
   );
 }
 
+function AttachmentAltText({
+  label,
+  placeholder,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  disabled: boolean;
+  onChange: (text: string) => void;
+}) {
+  // Render the initial text on the server. Let the browser manage the caret while editing.
+  const [initialText] = useState(value);
+  const syncText = useCallback(
+    (element: HTMLSpanElement | null) => {
+      if (element && element.textContent !== value) element.textContent = value;
+    },
+    [value],
+  );
+
+  function update(element: HTMLSpanElement) {
+    const text = element.textContent ? element.innerText.replace(/[\r\n]+/g, " ") : "";
+    const next = text.length <= 1000 ? text : value;
+    if (element.textContent !== next || element.childElementCount) {
+      element.textContent = next;
+      element.ownerDocument.getSelection()?.collapse(element, element.childNodes.length);
+    }
+    onChange(next);
+  }
+
+  return (
+    <span className="flex items-baseline gap-1">
+      <span aria-hidden="true" className="shrink-0 text-muted-foreground">
+        alt:
+      </span>
+      <span
+        ref={syncText}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Expose the inline editable caption as a named field.
+        role="textbox"
+        aria-label={label}
+        aria-placeholder={placeholder}
+        aria-disabled={disabled}
+        tabIndex={disabled ? undefined : 0}
+        contentEditable={disabled ? false : "plaintext-only"}
+        suppressContentEditableWarning
+        className="min-h-[1lh] min-w-0 flex-1 wrap-anywhere whitespace-pre-wrap outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(aria-placeholder)] focus-visible:underline focus-visible:decoration-dotted focus-visible:underline-offset-4"
+        onInput={(event) => {
+          if (!(event.nativeEvent as InputEvent).isComposing) update(event.currentTarget);
+        }}
+        onCompositionEnd={(event) => update(event.currentTarget)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
+        }}
+      >
+        {initialText}
+      </span>
+    </span>
+  );
+}
+
+function AttachmentDownload({
+  image,
+  label,
+  errorLabel,
+  disabled,
+  options,
+}: {
+  image: NonNullable<AttachmentsProps["image"]>;
+  label: string;
+  errorLabel: string;
+  disabled?: boolean;
+  options: NonNullable<AttachmentsProps["download"]>;
+}) {
+  const action = useMutationAction(typeof options === "object" ? options.scope : undefined);
+  async function download() {
+    const completed = await action.run(
+      async () => {
+        const response = await fetch(image.src);
+        if (!response.ok) throw new Error();
+        const blob = await response.blob();
+        if (!blob.size || !blob.type.startsWith("image/")) throw new Error();
+        return blob;
+      },
+      (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = image.name;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+    );
+    if (!completed && action.isCurrent() && typeof options === "object") options.onError();
+  }
+  return (
+    <>
+      {action.error && typeof options !== "object" && <ErrorBadge polite>{errorLabel}</ErrorBadge>}
+      <IconButton
+        label={label}
+        disabled={disabled || action.pending}
+        aria-busy={action.pending}
+        onClick={() => void download()}
+      >
+        {action.pending ? (
+          <LoaderCircleIcon className="motion-safe:animate-spin" aria-hidden="true" />
+        ) : (
+          <DownloadIcon aria-hidden="true" />
+        )}
+      </IconButton>
+    </>
+  );
+}
+
 function UploadDropOverlay({ label }: { label: string }) {
   return (
     <div
@@ -342,18 +575,20 @@ function UploadDropOverlay({ label }: { label: string }) {
 
 function LibraryContents({
   library,
+  locale,
   labels,
   onUpload,
   onChoose,
 }: {
   library: AttachmentLibrary;
-  labels: AttachmentLabels;
+  locale?: string;
+  labels: typeof attachmentLabels;
   onUpload?: () => void;
   onChoose: (entry: AttachmentEntry) => void;
 }) {
   const [path, setPath] = useState(library.initialPath);
   const [search, setSearch] = useState("");
-  const [gallery, setGallery] = useState(false);
+  const [gallery, setGallery] = useState(true);
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [retry, setRetry] = useState(0);
   const cursor = cursors.at(-1);
@@ -439,13 +674,12 @@ function LibraryContents({
             }}
           />
           <IconButton
-            label={labels.gallery}
-            aria-pressed={gallery}
-            variant={gallery ? "primary" : "outline"}
+            label={gallery ? labels.list : labels.gallery}
+            variant="outline"
             className="size-10 md:size-10"
             onClick={() => setGallery((current) => !current)}
           >
-            <LayoutGridIcon aria-hidden="true" />
+            {gallery ? <ListIcon aria-hidden="true" /> : <LayoutGridIcon aria-hidden="true" />}
           </IconButton>
         </div>
       </div>
@@ -474,6 +708,14 @@ function LibraryContents({
               {labels.uploadNew}
             </Button>
           )}
+          {!page &&
+            !failed &&
+            [0, 1, 2].map((row) => (
+              <LoadingSkeleton
+                key={row}
+                className={gallery ? "aspect-square w-full rounded-xl" : "h-10 w-full"}
+              />
+            ))}
           {page?.items.map((item) => (
             <Button
               key={item.id}
@@ -487,26 +729,16 @@ function LibraryContents({
             >
               {gallery ? (
                 <>
-                  <LibraryThumbnail item={item} />
                   <span className="flex min-w-0 flex-col gap-1 px-1">
-                    <span className="truncate" title={item.name}>
-                      {item.name}
-                    </span>
-                    {item.contentType && item.size !== undefined && (
-                      <span aria-hidden="true" className="truncate text-xs text-muted-foreground">
-                        {item.contentType === "image/jpeg"
-                          ? "JPG"
-                          : item.contentType.split("/").at(-1)?.toUpperCase()}
-                        {" · "}
-                        {formatLibrarySize(item.size)}
-                      </span>
-                    )}
+                    <AttachmentName name={item.name} folder={item.folder} />
+                    <AttachmentMetadata {...item} locale={locale} />
                   </span>
+                  <LibraryThumbnail item={item} />
                 </>
               ) : (
                 <>
                   {item.folder ? <Folder aria-hidden="true" /> : <ImageIcon aria-hidden="true" />}
-                  <span className="truncate">{item.name}</span>
+                  <AttachmentName name={item.name} folder={item.folder} />
                 </>
               )}
             </Button>
@@ -530,14 +762,66 @@ function LibraryContents({
   );
 }
 
-function formatLibrarySize(bytes: number) {
+function AttachmentName({ name, folder }: { name: string; folder?: boolean }) {
+  const dot = name.lastIndexOf(".");
+  const hasExtension = !folder && dot > 0 && dot < name.length - 1;
+  return (
+    <span className="flex min-w-0" title={name}>
+      <span className="sr-only">{name}</span>
+      <span aria-hidden="true" className="truncate">
+        {hasExtension ? name.slice(0, dot) : name}
+      </span>
+      {hasExtension && (
+        <span aria-hidden="true" className="shrink-0 whitespace-nowrap">
+          {name.slice(dot)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function AttachmentMetadata({
+  size: bytes,
+  uploadedAt,
+  locale,
+}: {
+  size?: number;
+  uploadedAt?: string;
+  locale?: string;
+}) {
+  const size = bytes === undefined ? undefined : formatLibrarySize(bytes, locale);
+  const timestamp = uploadedAt && Date.parse(uploadedAt);
+  const date =
+    typeof timestamp === "number" && Number.isFinite(timestamp)
+      ? new Intl.DateTimeFormat(locale, {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          timeZone: "UTC",
+        }).format(timestamp)
+      : undefined;
+  if (!size && !date) return null;
+  return (
+    <span className="text-xs whitespace-normal text-muted-foreground">
+      {size}
+      {size && date && " · "}
+      {date && (
+        <time dateTime={uploadedAt} className="whitespace-nowrap">
+          {date}
+        </time>
+      )}
+    </span>
+  );
+}
+
+function formatLibrarySize(bytes: number, locale?: string) {
   const [size, unit]: [number, string] =
     bytes >= 1_000_000
       ? [bytes / 1_000_000, "megabyte"]
       : bytes >= 1_000
         ? [bytes / 1_000, "kilobyte"]
         : [bytes, "byte"];
-  return size.toLocaleString(undefined, { style: "unit", unit, maximumFractionDigits: 1 });
+  return size.toLocaleString(locale, { style: "unit", unit, maximumFractionDigits: 1 });
 }
 
 function LibraryThumbnail({ item }: { item: AttachmentLibraryItem }) {

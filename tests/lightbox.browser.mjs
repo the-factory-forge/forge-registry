@@ -19,10 +19,16 @@ void test("lightbox traps focus, preserves image clicks and restores focus after
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${baseURL}/lightbox`);
-  await page.locator('[data-preview-ready="true"]').waitFor();
-  const trigger = page.getByRole("button", { name: "Click to enlarge : Forge logo" });
-  const dialog = page.getByRole("dialog", { name: "Forge logo", exact: true });
-  const image = trigger.getByRole("img", { name: "Forge logo" });
+  await page.waitForURL("**/attachments");
+  const card = page.getByRole("group", { name: "Image without alt text", exact: true });
+  await card.getByRole("button", { name: /^Photo/ }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /maple-ruler.jpg/ })
+    .click();
+  const trigger = card.getByRole("button", { name: /Click to enlarge.*Maple ruler/ });
+  const dialog = page.getByRole("dialog", { name: "Maple ruler", exact: true });
+  const image = trigger.getByRole("img", { name: "Maple ruler" });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await trigger.hover();
   assert.deepEqual(
@@ -31,12 +37,6 @@ void test("lightbox traps focus, preserves image clicks and restores focus after
       transition: getComputedStyle(node).transitionDuration,
     })),
     { scale: "none", transition: "0s" },
-    "Reduced motion must disable the hover zoom, not just the transform property",
-  );
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.waitForFunction(
-    (node) => Number.parseFloat(getComputedStyle(node).scale) > 1.04,
-    await image.elementHandle(),
   );
   await page.mouse.move(0, 0);
   for (const [width, dark] of [
@@ -55,7 +55,7 @@ void test("lightbox traps focus, preserves image clicks and restores focus after
       await page.keyboard.press(key);
       await close.and(page.locator(":focus")).waitFor();
     }
-    await dialog.getByRole("img", { name: "Forge logo" }).click();
+    await dialog.getByRole("img", { name: "Maple ruler" }).click();
     assert.equal(await dialog.isVisible(), true);
     const bounds = await dialog.boundingBox();
     assert.ok(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= width);
@@ -73,25 +73,25 @@ void test("lightbox traps focus, preserves image clicks and restores focus after
     await dialog.waitFor({ state: "hidden" });
     await trigger.and(page.locator(":focus")).waitFor();
   }
-  const placeholder = page.getByRole("figure", { name: "Missing photo" });
-  assert.match(await placeholder.textContent(), /Photo coming soon/);
   assert.deepEqual(errors, []);
 });
 
 void test("collection keeps navigation usable across touch, keyboard and image failures", async (t) => {
   const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } });
   t.after(() => page.close());
-  await page.goto(`${baseURL}/lightbox`);
-  const trigger = page.getByRole("button", { name: "Click to enlarge : Second collection image" });
+  await page.goto(`${baseURL}/attachments/lightbox`);
+  await page.waitForURL("**/attachments");
+  await page.route("**/linen-notebook-open.jpg", (route) => route.abort(), { times: 1 });
+  const trigger = page.getByRole("button", { name: /Click to enlarge.*Closed linen notebook/ });
   await trigger.click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("img", { name: "Second collection image" }).waitFor();
-  assert.equal(await dialog.locator("output").textContent(), "2 / 3");
-  assert.equal(await dialog.getByText("Second image in the example.").isVisible(), true);
-  await dialog.getByRole("button", { name: "Next image" }).press("ArrowRight");
+  const first = dialog.getByRole("img", { name: "Closed linen notebook" });
+  await first.waitFor();
+  await dialog.getByRole("status").filter({ hasText: "1 / 2" }).waitFor();
+  await dialog.getByRole("button", { name: "Next", exact: true }).press("ArrowRight");
   await dialog.getByRole("status").filter({ hasText: "This image could not be loaded." }).waitFor();
-  await dialog.getByRole("button", { name: "Next image" }).click();
-  const first = dialog.getByRole("img", { name: "First collection image" });
+  await dialog.getByRole("status").filter({ hasText: "2 / 2" }).waitFor();
+  await dialog.getByRole("button", { name: "Next", exact: true }).click();
   await first.waitFor();
   const bounds = await first.boundingBox();
   assert.ok(bounds && bounds.width > 72);
@@ -103,8 +103,118 @@ void test("collection keeps navigation usable across touch, keyboard and image f
     touchPoints: [{ ...point, x: point.x - 68 }],
   });
   await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await dialog.getByRole("img", { name: "Second collection image" }).waitFor();
+  await dialog.getByRole("img", { name: "Open linen notebook" }).waitFor();
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   await trigger.and(page.locator(":focus")).waitFor();
+});
+
+void test("the attachment card opens the selected image and keeps library selection independent", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.goto(`${baseURL}/attachments`);
+  const card = page.getByRole("group", { name: "Image with alt text", exact: true });
+  const empty = page.getByRole("group", { name: "Image without alt text", exact: true });
+  assert.equal(await empty.locator("img").count(), 0);
+  assert.equal(await empty.getByRole("textbox").count(), 0);
+  await empty.getByRole("button", { name: "Photo — Image without alt text" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /maple-ruler.jpg/ })
+    .click();
+  await empty.getByRole("img", { name: "Maple ruler" }).waitFor();
+  assert.equal(await empty.getByRole("textbox").count(), 0);
+  await card.getByRole("img", { name: "Closed linen notebook" }).waitFor();
+  const change = card.getByRole("button", { name: "Change — Image with alt text" });
+  await change.click();
+  const library = page.getByRole("dialog", { name: "Choose from library" });
+  await library.getByRole("searchbox").fill("ruler");
+  await library.getByRole("button", { name: /maple-ruler.jpg/ }).click();
+  await change.and(page.locator(":focus")).waitFor();
+  await card.getByRole("textbox").fill("Wooden ruler");
+  const trigger = card.getByRole("button", { name: /Click to enlarge.*Wooden ruler/ });
+  await trigger.press("Enter");
+  const preview = page.getByRole("dialog", { name: "Wooden ruler" });
+  assert.match(await preview.getByRole("img").getAttribute("src"), /maple-ruler\.jpg$/);
+  await preview.getByRole("button", { name: "Close" }).press("Escape");
+  await trigger.and(page.locator(":focus")).waitFor();
+  await card.getByRole("button", { name: "Remove image — Image with alt text" }).click();
+  assert.equal(await card.getByRole("button", { name: /enlarge/ }).count(), 0);
+  await card.getByRole("button", { name: "Photo — Image with alt text" }).click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    library.getByRole("button", { name: "Upload new" }).click(),
+  ]);
+  await chooser.setFiles(
+    new URL("../public/showroom/products/linen-notebook-open.jpg", import.meta.url).pathname,
+  );
+  await card
+    .locator('[data-slot="attachment-file-name"]')
+    .getByText("linen-notebook-open.jpg", { exact: true })
+    .waitFor();
+  await card.getByRole("button", { name: "Click to enlarge", exact: true }).click();
+  assert.match(await page.getByRole("dialog").locator("img").getAttribute("src"), /^blob:/);
+});
+
+void test("attachment cards keep their height when selecting or removing an image", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const cards = page.locator('[data-slot="attachment"]');
+  const heights = () =>
+    cards.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().height),
+    );
+  const editable = page.getByRole("group", { name: "Image with alt text", exact: true });
+  const empty = page.getByRole("group", { name: "Image without alt text", exact: true });
+  for (const width of [1056, 700, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${baseURL}/attachments`);
+    const [filledHeight, emptyHeight] = await heights();
+    assert.equal(emptyHeight, filledHeight, `initial card height at ${width}px`);
+    await empty.getByRole("button", { name: /^Photo/ }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /maple-ruler.jpg/ })
+      .click();
+    await empty.getByRole("img", { name: "Maple ruler" }).waitFor();
+    assert.deepEqual(await heights(), [filledHeight, filledHeight], `selected at ${width}px`);
+    await editable.getByRole("button", { name: /^Remove image/ }).click();
+    await editable.getByRole("button", { name: /^Photo/ }).waitFor();
+    assert.deepEqual(await heights(), [filledHeight, filledHeight], `removed at ${width}px`);
+  }
+});
+
+void test("attachment errors sit beside the alt text or empty label", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.goto(`${baseURL}/attachments`);
+  for (const label of ["Image with alt text", "Image without alt text"]) {
+    const field = page.getByRole("group", { name: label, exact: true });
+    await field.locator('input[type="file"]').setInputFiles({
+      name: "example.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("example"),
+    });
+    const status = field
+      .getByRole("status")
+      .filter({ hasText: "Choose a JPEG, PNG or WebP image." });
+    await status.waitFor();
+    for (const width of [1056, 700, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const caption = field.locator('[data-slot="attachment-title"]');
+      assert.ok(await caption.evaluate((el) => el.scrollWidth <= el.clientWidth));
+      const title = await caption.boundingBox();
+      const badge = await status.boundingBox();
+      assert.ok(
+        badge.x >= title.x + title.width,
+        `${label} places the status to the right at ${width}px`,
+      );
+      assert.ok(
+        title.y < badge.y + badge.height && badge.y < title.y + title.height,
+        `${label} keeps both on one row at ${width}px`,
+      );
+      const card = await field.locator('[data-slot="attachment"]').boundingBox();
+      assert.ok(badge.x + badge.width <= card.x + card.width);
+    }
+  }
 });

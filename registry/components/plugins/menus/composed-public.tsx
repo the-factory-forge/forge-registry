@@ -1,10 +1,10 @@
 "use client";
 import { useState, type ComponentType } from "react";
 
+import { Lightbox } from "@/components/attachments/lightbox";
 import { Button } from "@/components/buttons";
 import type { ImageProps } from "@/components/image";
 import { ImageWithFallback } from "@/components/image-with-fallback";
-import { Lightbox } from "@/components/lightbox";
 import { cn } from "@/components/utils/cn";
 
 import { MenuLabelBadge } from "./label-badge";

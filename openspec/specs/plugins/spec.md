@@ -1905,11 +1905,15 @@ omission under the recovery contract.
 
 ### Requirement: Blog editor photo selection
 
-The Photo action on thumbnail and banner fields SHALL open the library directly.
-The library SHALL offer existing images and permitted new uploads. The attachment SHALL show the current
-image, upload state and recoverable failure. Its borderless caption SHALL let
-editors change the alternative text for the current language inline. An empty
-caption SHALL show the filename as a placeholder and keep the alternative text empty. Removing a cover clears its article reference.
+The thumbnail and banner fields SHALL open the library directly using Photo on
+an empty field or Change when an image is present. The library SHALL offer existing
+images and permitted new uploads. The attachment SHALL show the current
+image, upload state and recoverable failure. Above the image it SHALL show the
+filename, file size and the date the image was added to the article’s library
+when that metadata is available. Its borderless caption SHALL let editors change
+the alternative text for the current language inline. An empty caption SHALL
+show the translated Alternative text placeholder and keep the alternative text
+empty. Removing a cover clears its article reference.
 
 #### Scenario: Selecting a source
 
@@ -1917,12 +1921,24 @@ caption SHALL show the filename as a placeholder and keep the alternative text e
 - **WHEN** an editor uploads a new cover, the configured crop precedes upload and a failed replacement preserves the previous selection.
 - **WHEN** the editor has upload permission, the first library item starts a new cover upload. Dragging a file over the cover field or library dialog shows an Upload new overlay, and dropping it follows the same upload and selection flow.
 
+#### Scenario: Previewing the current cover
+
+- **WHEN** a viewer activates the thumbnail or banner image
+- **THEN** a lightbox displays the full image and Escape returns focus to its preview
+- **AND** the viewer can preview a read-only cover
+
+#### Scenario: Downloading the current thumbnail
+
+- **WHEN** an editor has a thumbnail with a usable image URL
+- **THEN** an icon button beside Change downloads the current thumbnail through the existing authorized image URL
+- **AND** a failed request reports an error and leaves the thumbnail available for retry
+
 #### Scenario: Switching library views
 
-- **WHEN** an editor switches from List to Gallery in the cover library
-- **THEN** the same folder, search results and page appear as selectable cards with image previews where available.
+- **WHEN** an editor opens the cover library
+- **THEN** it starts in Gallery view with selectable cards and image previews where available.
 - **AND** unavailable previews retain a selectable filename and fallback icon.
-- **AND** switching back restores the list without changing the selection or results.
+- **AND** switching between Gallery and List preserves the folder, search results, page and selection.
 
 #### Scenario: Selecting from Drive
 

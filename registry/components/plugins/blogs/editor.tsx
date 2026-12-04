@@ -16,7 +16,6 @@ import {
   Quote,
 } from "lucide-react";
 import {
-  useCallback,
   useId,
   useEffect,
   useRef,
@@ -394,68 +393,6 @@ function BlogDetailsCard({
 
 export const blogHistoryPreferenceKey = viewPreferenceKey("blogs", "editor", "history");
 
-function CoverAltText({
-  label,
-  placeholder,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  placeholder: string;
-  value: string;
-  disabled: boolean;
-  onChange: (text: string) => void;
-}) {
-  // Render the initial text on the server. Let the browser manage the caret while editing.
-  const [initialText] = useState(value);
-  const syncText = useCallback(
-    (element: HTMLSpanElement | null) => {
-      if (element && element.textContent !== value) element.textContent = value;
-    },
-    [value],
-  );
-
-  function update(element: HTMLSpanElement) {
-    const text = element.textContent ? element.innerText.replace(/[\r\n]+/g, " ") : "";
-    const next = text.length <= 1000 ? text : value;
-    if (element.textContent !== next || element.childElementCount) {
-      element.textContent = next;
-      element.ownerDocument.getSelection()?.collapse(element, element.childNodes.length);
-    }
-    onChange(next);
-  }
-
-  return (
-    <span className="flex items-baseline gap-1">
-      <span aria-hidden="true" className="shrink-0 text-muted-foreground">
-        alt:
-      </span>
-      <span
-        ref={syncText}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Expose the inline editable caption as a named field.
-        role="textbox"
-        aria-label={label}
-        aria-placeholder={placeholder}
-        aria-disabled={disabled}
-        tabIndex={disabled ? undefined : 0}
-        contentEditable={disabled ? false : "plaintext-only"}
-        suppressContentEditableWarning
-        className="min-h-[1lh] min-w-0 flex-1 wrap-anywhere whitespace-pre-wrap outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(aria-placeholder)] focus-visible:underline focus-visible:decoration-dotted focus-visible:underline-offset-4"
-        onInput={(event) => {
-          if (!(event.nativeEvent as InputEvent).isComposing) update(event.currentTarget);
-        }}
-        onCompositionEnd={(event) => update(event.currentTarget)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
-        }}
-      >
-        {initialText}
-      </span>
-    </span>
-  );
-}
-
 function EditorForm({
   backLink,
   client,
@@ -569,6 +506,9 @@ function EditorForm({
     ...attachmentLabels,
     noImage: labels.noImage,
     photo: labels.photo ?? blogsLabels.photo,
+    change: labels.changePhoto ?? blogsLabels.changePhoto,
+    alt: labels.alt,
+    download: labels.downloadImage ?? blogsLabels.downloadImage,
     remove: labels.removeImage,
     uploading: labels.uploading,
     ...attachmentOverrides,
@@ -707,9 +647,10 @@ function EditorForm({
     label: string,
   ) {
     const imageId = shared[target];
-    const preview = imageId ? (
+    const imageUrl = imageId ? safeAssetUrl(assetUrl(imageId)) : "";
+    const preview = imageUrl ? (
       <BlogImage
-        src={safeAssetUrl(assetUrl(imageId))}
+        src={imageUrl}
         alt={content[alt]}
         className="aspect-video max-h-48 w-full rounded-2xl object-cover"
       />
@@ -721,18 +662,23 @@ function EditorForm({
       <Attachments
         label={label}
         labels={mediaLabels}
+        locale={locale}
         readOnly={readOnly}
         disabled={pending}
         media={preview}
         name={name}
-        caption={
-          <CoverAltText
-            label={`${label} · ${labels.alt}`}
-            placeholder={name}
-            value={content[alt]}
-            disabled={pending || readOnly}
-            onChange={(text) => field(alt, text)}
-          />
+        image={
+          imageId
+            ? { name, src: imageUrl, size: current?.size, uploadedAt: current?.createdAt }
+            : undefined
+        }
+        alt={content[alt]}
+        onAltChange={(text) => field(alt, text)}
+        download={
+          target === "thumbnailId" && {
+            scope: client,
+            onError: () => addToast({ title: labels.error, type: "error" }),
+          }
         }
         state={active?.state ?? (imageId ? "done" : "idle")}
         description={
@@ -1083,7 +1029,7 @@ function EditorForm({
                   publicPath: getPublicPath?.(locale, { id: base.id, slug: content.slug }),
                 }}
               />
-              <fieldset disabled={pending || readOnly} className={cn(cardClass, "space-y-5")}>
+              <fieldset className={cn(cardClass, "space-y-5")}>
                 <legend className="sr-only">{labels.shared}</legend>
                 <h2 id="factory-blog-post-settings" className="text-lg font-semibold">
                   {labels.shared}
@@ -1096,6 +1042,8 @@ function EditorForm({
                     {...fields.field(`${id}-author`)}
                     value={shared.author?.id ?? ""}
                     disabled={
+                      pending ||
+                      readOnly ||
                       !capabilities.changeAuthor ||
                       !authors.length ||
                       (!!origin && !shared.author && !capabilities.reviewLegacyAuthor)
@@ -1134,7 +1082,7 @@ function EditorForm({
                   {imageField("thumbnailId", "thumbnailAlt", labels.thumbnail)}
                   {imageField("bannerId", "bannerAlt", labels.banner)}
                 </div>
-                <fieldset className="space-y-3">
+                <fieldset disabled={pending || readOnly} className="space-y-3">
                   <legend className="mb-3 text-sm font-medium">
                     <span className="inline-flex items-center gap-2">
                       {labels.categories}

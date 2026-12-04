@@ -45,6 +45,8 @@ import { Route as LocaleIntranetRouteImport } from './routes/$locale.intranet'
 import { Route as LocaleIntranetSidebarRouteImport } from './routes/$locale.intranet-sidebar'
 import { Route as LocaleLoginRouteImport } from './routes/$locale.login'
 import { Route as LocaleResetPasswordRouteImport } from './routes/$locale.reset-password'
+import { Route as AttachmentsIndexRouteImport } from './routes/attachments/index'
+import { Route as AttachmentsLightboxRouteImport } from './routes/attachments/lightbox'
 import { Route as ConnectorsConnectorRouteImport } from './routes/connectors.$connector'
 import { Route as MailingSplatRouteImport } from './routes/mailing.$'
 import { Route as TimeChar123SectionChar125RouteImport } from './routes/time.{-$section}'
@@ -242,6 +244,16 @@ const LocaleResetPasswordRoute = LocaleResetPasswordRouteImport.update({
   path: '/$locale/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AttachmentsIndexRoute = AttachmentsIndexRouteImport.update({
+  id: '/attachments/',
+  path: '/attachments/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AttachmentsLightboxRoute = AttachmentsLightboxRouteImport.update({
+  id: '/attachments/lightbox',
+  path: '/attachments/lightbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConnectorsConnectorRoute = ConnectorsConnectorRouteImport.update({
   id: '/connectors/$connector',
   path: '/connectors/$connector',
@@ -398,9 +410,11 @@ export interface FileRoutesByFullPath {
   '/$locale/intranet-sidebar': typeof LocaleIntranetSidebarRoute
   '/$locale/login': typeof LocaleLoginRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
+  '/attachments/lightbox': typeof AttachmentsLightboxRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
   '/time/{-$section}': typeof TimeChar123SectionChar125Route
+  '/attachments/': typeof AttachmentsIndexRoute
   '/$locale/legal/$document': typeof LocaleLegalDocumentRoute
   '/$locale/time-tracking': typeof PluginsLocaleTimeTrackingRoute
   '/$locale/products': typeof ProductsLocaleProductsRoute
@@ -452,9 +466,11 @@ export interface FileRoutesByTo {
   '/$locale/intranet-sidebar': typeof LocaleIntranetSidebarRoute
   '/$locale/login': typeof LocaleLoginRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
+  '/attachments/lightbox': typeof AttachmentsLightboxRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
   '/time/{-$section}': typeof TimeChar123SectionChar125Route
+  '/attachments': typeof AttachmentsIndexRoute
   '/$locale/legal/$document': typeof LocaleLegalDocumentRoute
   '/$locale/time-tracking': typeof PluginsLocaleTimeTrackingRoute
   '/$locale/products': typeof ProductsLocaleProductsRoute
@@ -513,9 +529,11 @@ export interface FileRoutesById {
   '/$locale/intranet-sidebar': typeof LocaleIntranetSidebarRoute
   '/$locale/login': typeof LocaleLoginRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
+  '/attachments/lightbox': typeof AttachmentsLightboxRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
   '/time/{-$section}': typeof TimeChar123SectionChar125Route
+  '/attachments/': typeof AttachmentsIndexRoute
   '/$locale/legal/$document': typeof LocaleLegalDocumentRoute
   '/_plugins/$locale/time-tracking': typeof PluginsLocaleTimeTrackingRoute
   '/_products/$locale/products': typeof ProductsLocaleProductsRoute
@@ -569,9 +587,11 @@ export interface FileRouteTypes {
     | '/$locale/intranet-sidebar'
     | '/$locale/login'
     | '/$locale/reset-password'
+    | '/attachments/lightbox'
     | '/connectors/$connector'
     | '/mailing/$'
     | '/time/{-$section}'
+    | '/attachments/'
     | '/$locale/legal/$document'
     | '/$locale/time-tracking'
     | '/$locale/products'
@@ -623,9 +643,11 @@ export interface FileRouteTypes {
     | '/$locale/intranet-sidebar'
     | '/$locale/login'
     | '/$locale/reset-password'
+    | '/attachments/lightbox'
     | '/connectors/$connector'
     | '/mailing/$'
     | '/time/{-$section}'
+    | '/attachments'
     | '/$locale/legal/$document'
     | '/$locale/time-tracking'
     | '/$locale/products'
@@ -683,9 +705,11 @@ export interface FileRouteTypes {
     | '/$locale/intranet-sidebar'
     | '/$locale/login'
     | '/$locale/reset-password'
+    | '/attachments/lightbox'
     | '/connectors/$connector'
     | '/mailing/$'
     | '/time/{-$section}'
+    | '/attachments/'
     | '/$locale/legal/$document'
     | '/_plugins/$locale/time-tracking'
     | '/_products/$locale/products'
@@ -744,9 +768,11 @@ export interface RootRouteChildren {
   LocaleIntranetSidebarRoute: typeof LocaleIntranetSidebarRoute
   LocaleLoginRoute: typeof LocaleLoginRoute
   LocaleResetPasswordRoute: typeof LocaleResetPasswordRoute
+  AttachmentsLightboxRoute: typeof AttachmentsLightboxRoute
   ConnectorsConnectorRoute: typeof ConnectorsConnectorRoute
   MailingSplatRoute: typeof MailingSplatRoute
   TimeChar123SectionChar125Route: typeof TimeChar123SectionChar125Route
+  AttachmentsIndexRoute: typeof AttachmentsIndexRoute
   LocaleLegalDocumentRoute: typeof LocaleLegalDocumentRoute
 }
 
@@ -1002,6 +1028,20 @@ declare module '@tanstack/react-router' {
       path: '/$locale/reset-password'
       fullPath: '/$locale/reset-password'
       preLoaderRoute: typeof LocaleResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/attachments/': {
+      id: '/attachments/'
+      path: '/attachments'
+      fullPath: '/attachments/'
+      preLoaderRoute: typeof AttachmentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/attachments/lightbox': {
+      id: '/attachments/lightbox'
+      path: '/attachments/lightbox'
+      fullPath: '/attachments/lightbox'
+      preLoaderRoute: typeof AttachmentsLightboxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connectors/$connector': {
@@ -1293,9 +1333,11 @@ const rootRouteChildren: RootRouteChildren = {
   LocaleIntranetSidebarRoute: LocaleIntranetSidebarRoute,
   LocaleLoginRoute: LocaleLoginRoute,
   LocaleResetPasswordRoute: LocaleResetPasswordRoute,
+  AttachmentsLightboxRoute: AttachmentsLightboxRoute,
   ConnectorsConnectorRoute: ConnectorsConnectorRoute,
   MailingSplatRoute: MailingSplatRoute,
   TimeChar123SectionChar125Route: TimeChar123SectionChar125Route,
+  AttachmentsIndexRoute: AttachmentsIndexRoute,
   LocaleLegalDocumentRoute: LocaleLegalDocumentRoute,
 }
 export const routeTree = rootRouteImport

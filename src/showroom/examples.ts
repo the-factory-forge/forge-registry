@@ -109,11 +109,13 @@ export const examples = (
       keywords: ["status", "badge", "count", "dot", "indicator", "picker", "toggle"],
     },
     {
-      href: "/lightbox",
+      href: "/attachments",
       category: "Component",
-      title: "Lightbox",
-      description: "Image enlargement with keyboard navigation and accessible image placeholders.",
-      keywords: ["image", "photo", "lightbox", "preview", "fallback"],
+      title: "Attachments",
+      description:
+        "Choose or upload an image, edit its alternative text, and preview it at full size.",
+      tags: ["Library", "Upload", "Download", "Alt text", "Lightbox"],
+      keywords: ["attachment", "file", "image", "photo", "gallery", "preview", "fallback"],
     },
     {
       href: "/mailing",

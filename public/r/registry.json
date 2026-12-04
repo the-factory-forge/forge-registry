@@ -689,27 +689,6 @@
       "registryDependencies": ["@forge/cn", "@forge/ui-shims"]
     },
     {
-      "name": "lightbox",
-      "type": "registry:ui",
-      "title": "Lightbox",
-      "description": "Image enlargement and optional collection navigation with keyboard and touch support.",
-      "files": [
-        {
-          "path": "registry/components/lightbox.tsx",
-          "type": "registry:component",
-          "target": "@components/lightbox.tsx"
-        }
-      ],
-      "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": [
-        "@forge/cn",
-        "@forge/ui-shims",
-        "@forge/icon-tooltip",
-        "@forge/buttons",
-        "@forge/status"
-      ]
-    },
-    {
       "name": "cta-button",
       "type": "registry:ui",
       "title": "CTA Button",
@@ -2085,7 +2064,7 @@
         "@forge/loading-indicator",
         "@forge/image-with-fallback",
         "@forge/image-crop",
-        "@forge/lightbox",
+        "@forge/attachments",
         "@forge/table-sort",
         "@forge/buttons",
         "@forge/dialog-close-button",
@@ -2674,14 +2653,28 @@
       "name": "attachments",
       "type": "registry:ui",
       "title": "Attachments",
-      "description": "Single image attachment with upload states and a browsable library.",
+      "description": "Image attachment card with a library picker, inline alternative text, download and lightbox preview.",
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": ["@forge/buttons", "@forge/dialog-close-button", "@forge/status"],
+      "registryDependencies": [
+        "@forge/buttons",
+        "@forge/dialog-close-button",
+        "@forge/loading-indicator",
+        "@forge/status",
+        "@forge/optimistic-action",
+        "@forge/cn",
+        "@forge/ui-shims",
+        "@forge/icon-tooltip"
+      ],
       "files": [
         {
           "path": "registry/components/attachments.tsx",
           "type": "registry:ui",
           "target": "@components/attachments.tsx"
+        },
+        {
+          "path": "registry/components/attachments/lightbox.tsx",
+          "type": "registry:component",
+          "target": "@components/attachments/lightbox.tsx"
         }
       ]
     },

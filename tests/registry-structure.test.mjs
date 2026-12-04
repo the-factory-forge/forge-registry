@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
-import { assertRegistryDistribution } from "./registry-distribution.mjs";
+import { assertRegistryDistribution, componentDirectories } from "./registry-distribution.mjs";
 
 const componentsUrl = new URL("../registry/components/", import.meta.url);
 const manifestUrl = new URL("../registry/registry.json", import.meta.url);
@@ -14,7 +14,7 @@ await test("every registry item ships complete portable source and current gener
     .map((entry) => entry.name)
     .sort();
 
-  assert.deepEqual(directories, ["connectors", "layouts", "pages", "plugins", "utils"]);
+  assert.deepEqual(directories, componentDirectories);
 
   await assertRegistryDistribution(new URL("../", import.meta.url));
 });

@@ -55,6 +55,7 @@ export function Lightbox({
 }: LightboxProps) {
   const [selectedId, setSelectedId] = useState<string>();
   const [failedSrc, setFailedSrc] = useState<string>();
+  const dialog = useRef<Dialog.Root.Actions>(null);
   const gesture = useRef<{ x: number; y: number } | null>(null);
   const lastWheel = useRef(0);
   const collection = images?.length ? images : [{ id: src, src, alt }];
@@ -75,6 +76,7 @@ export function Lightbox({
     "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-dark-foreground/10 text-dark-foreground hover:bg-dark-foreground/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-foreground";
   return (
     <Dialog.Root
+      actionsRef={dialog}
       onOpenChange={(open) => {
         if (open) {
           setSelectedId(first.id);
@@ -103,7 +105,7 @@ export function Lightbox({
           />
         )}
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-foreground/0 transition-colors group-hover/lightbox:bg-foreground/10">
-          <span className="rounded-full bg-foreground/50 px-3 py-1.5 text-xs font-medium text-background opacity-0 backdrop-blur-sm transition-opacity group-hover/lightbox:opacity-100">
+          <span className="rounded-full bg-foreground/50 px-3 py-1.5 text-xs font-medium text-background opacity-0 backdrop-blur-sm group-hover/lightbox:opacity-100 group-focus-visible/lightbox:opacity-100 motion-safe:transition-opacity">
             {enlargeLabel}
           </span>
         </span>
@@ -114,7 +116,13 @@ export function Lightbox({
         <Dialog.Viewport className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <Dialog.Popup
             className="w-max max-w-full outline-none"
-            onKeyDown={(event) => {
+            onKeyDownCapture={(event) => {
+              // Escape also closes the viewer while its close-button tooltip is open.
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                dialog.current?.close();
+                return;
+              }
               if (!canBrowse || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
               event.preventDefault();
               move(event.key === "ArrowLeft" ? -1 : 1);

@@ -345,7 +345,7 @@ void test("a late library selection cannot replace the cover after the blog clie
   const field = page.getByRole("group", { name: "Thumbnail", exact: true });
   const original = await field.locator("img").getAttribute("src");
   await page.evaluate(() => window.draftTest.hold("upload", true));
-  await field.getByRole("button", { name: "Photo — Thumbnail", exact: true }).click();
+  await field.getByRole("button", { name: "Change — Thumbnail", exact: true }).click();
   const library = page.getByRole("dialog", { name: "Choose from library" });
   await library.getByRole("button", { name: /coffee-mug/ }).click();
   await calls(page, "upload", 1);

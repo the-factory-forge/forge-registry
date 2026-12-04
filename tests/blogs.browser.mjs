@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { before, after, test, suite } from "node:test";
 
 import { actionToast } from "./action-toast-helpers.mjs";
@@ -686,9 +687,7 @@ await suite("Blogs browser", async () => {
         const toggle = page.shell.getByRole("button", { name: "Dark mode", exact: true });
         if ((await toggle.getAttribute("aria-pressed")) !== String(theme === "Dark"))
           await toggle.click();
-        for (const image of await page
-          .locator('article img[src^="https://assets.the-corner.swiss/images/"]')
-          .all()) {
+        for (const image of await page.locator('article img[src^="/showroom/blogs/"]').all()) {
           await image.scrollIntoViewIfNeeded();
           await image.evaluate((node) => node.decode());
           const state = await image.evaluate((node) => ({
@@ -871,15 +870,36 @@ await suite("Blogs browser", async () => {
       0,
     );
   });
-  await test("cover captions edit alternative text inline and use filenames only as placeholders", async (t) => {
+  await test("cover cards show file details above the preview and edit alternative text below it", async (t) => {
     const page = await preview(t, `/en/admin/blogs/${existing}`);
     const thumbnail = page.getByRole("group", { name: "Thumbnail", exact: true });
     const caption = thumbnail.getByRole("textbox", { name: "Thumbnail · Alternative text" });
     const prefix = thumbnail.getByText("alt:", { exact: true });
-    assert.equal(await prefix.evaluate((el) => el.isContentEditable), false);
     const banner = page.getByRole("textbox", { name: "Banner · Alternative text" });
+    const fileDetails = thumbnail.locator('[data-slot="attachment-file"]');
+    const title = fileDetails.locator('[data-slot="attachment-file-name"]');
     const filename = "the_corner-illustration_lightbulb.webp";
+    await title.locator(`[title="${filename}"]`).waitFor();
+    const suffix = title.getByText(".webp", { exact: true });
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const titleBox = await title.boundingBox();
+      const suffixBox = await suffix.boundingBox();
+      assert.equal(titleBox.height, suffixBox.height);
+      assert.ok(suffixBox.x + suffixBox.width <= titleBox.x + titleBox.width + 1);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await fileDetails.getByText(/44\.4 kB/).waitFor();
+    assert.equal(
+      await fileDetails.locator("time").getAttribute("datetime"),
+      "2026-09-16T09:00:00Z",
+    );
+    const image = thumbnail.locator("img");
+    assert.ok((await fileDetails.boundingBox()).y < (await image.boundingBox()).y);
+    assert.ok((await caption.boundingBox()).y > (await image.boundingBox()).y);
     assert.equal(await caption.textContent(), await thumbnail.locator("img").getAttribute("alt"));
+    assert.equal(await prefix.evaluate((el) => el.isContentEditable), false);
+    assert.ok((await prefix.boundingBox()).x < (await caption.boundingBox()).x);
     await caption.click();
     assert.equal(await caption.evaluate((el) => el.isContentEditable), true);
     await caption.press("ControlOrMeta+A");
@@ -888,7 +908,7 @@ await suite("Blogs browser", async () => {
     assert.equal(await prefix.isVisible(), true);
     assert.equal(
       await caption.evaluate((el) => getComputedStyle(el, "::before").content),
-      JSON.stringify(filename),
+      JSON.stringify("Alternative text"),
     );
     assert.equal(await thumbnail.locator("img").getAttribute("alt"), "");
     await banner.fill("pencils");
@@ -900,30 +920,80 @@ await suite("Blogs browser", async () => {
     await page.getByRole("link", { name: "Table", exact: true }).click();
     await page.getByRole("link", { name: "Make room for better ideas", exact: true }).click();
     assert.equal(await caption.textContent(), "");
-    assert.equal(await caption.getAttribute("aria-placeholder"), filename);
+    assert.equal(await caption.getAttribute("aria-placeholder"), "Alternative text");
     assert.equal(await banner.textContent(), "Four pencils");
     await page.getByLabel("Read-only", { exact: true }).check();
     assert.equal(await banner.evaluate((el) => el.isContentEditable), false);
+    const enlarge = thumbnail.getByRole("button", { name: "Click to enlarge", exact: true });
+    await enlarge.press("Enter");
+    const lightbox = page.getByRole("dialog", { name: "Click to enlarge", exact: true });
+    assert.match(await lightbox.locator("img").getAttribute("src"), /lightbulb\.webp$/);
+    await lightbox.getByRole("button", { name: "Close" }).press("Escape");
+    await enlarge.and(page.locator(":focus")).waitFor();
+  });
+  await test("the thumbnail downloads by keyboard and can retry after a failed request", async (t) => {
+    const page = await preview(t, `/en/admin/blogs/${existing}`);
+    const thumbnail = page.getByRole("group", { name: "Thumbnail", exact: true });
+    const change = thumbnail.getByRole("button", { name: "Change — Thumbnail" });
+    const button = thumbnail.getByRole("button", { name: "Download image — Thumbnail" });
+    const filename = "the_corner-illustration_lightbulb.webp";
+    const image = thumbnail.getByRole("img");
+    const url = "**/showroom/blogs/" + filename;
+
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const downloadBox = await button.boundingBox();
+      const photoBox = await change.boundingBox();
+      assert.ok(photoBox.x - downloadBox.x - downloadBox.width >= 4);
+      assert.equal(downloadBox.y, photoBox.y);
+    }
+
+    await image.evaluate((element) => element.decode());
+    await page.route(url, (route) => route.fulfill({ status: 403 }));
+    await button.press("Enter");
+    await actionToast(page, "Something went wrong. Please try again.");
+    await page.unroute(url);
+
+    const [download] = await Promise.all([page.waitForEvent("download"), button.press("Enter")]);
+    assert.equal(download.suggestedFilename(), filename);
+    assert.deepEqual(
+      await readFile(await download.path()),
+      await readFile(new URL("../public/showroom/blogs/" + filename, import.meta.url)),
+    );
+    assert.equal(new URL(page.url()).pathname, `/en/admin/blogs/${existing}`);
+    await page.getByLabel("Read-only", { exact: true }).check();
+    assert.equal(await button.count(), 0);
+    await page.getByLabel("Read-only", { exact: true }).uncheck();
+    await thumbnail.getByRole("button", { name: "Remove image — Thumbnail" }).click();
+    assert.equal(await button.count(), 0);
+    const photo = thumbnail.getByRole("button", { name: "Photo — Thumbnail", exact: true });
+    assert.equal(await photo.innerText(), "Photo");
+    const library = page.getByRole("dialog", { name: "Choose from library" });
+    await photo.press("Enter");
+    await library.waitFor();
+    await library.getByRole("searchbox").press("Escape");
+    await library.waitFor({ state: "hidden" });
+    await photo.and(page.locator(":focus")).waitFor();
+    await photo.click();
+    await library.getByRole("button", { name: /coffee-mug/ }).click();
+    assert.equal(await change.innerText(), "Change");
   });
   await test("cover uploads work from the library tile, dialog drop, and field drop", async (t) => {
     const page = await preview(t, `/en/admin/blogs/${existing}`);
-    const image = Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6f4sAAAAASUVORK5CYII=",
-      "base64",
+    const image = await readFile(
+      new URL("../public/showroom/blogs/the_corner-illustration_lightbulb.webp", import.meta.url),
     );
     const thumbnail = page.getByRole("group", { name: "Thumbnail", exact: true });
     const banner = page.getByRole("group", { name: "Banner", exact: true });
     const dialog = page.getByRole("dialog", { name: "Choose from library" });
 
     async function openLibrary(field, label) {
-      await field.getByRole("button", { name: `Photo — ${label}` }).click();
+      await field.getByRole("button", { name: `Change — ${label}` }).click();
       await dialog.getByRole("button", { name: /coffee-mug/ }).waitFor();
     }
 
     await page.setViewportSize({ width: 390, height: 900 });
     await openLibrary(thumbnail, "Thumbnail");
-    assert.equal(await dialog.getByRole("heading").innerText(), "Library");
-    await dialog.getByRole("button", { name: "Gallery view" }).click();
     const tile = dialog.getByRole("button", { name: "Upload new", exact: true });
     const tileBox = await tile.boundingBox();
     const firstImage = await dialog.getByRole("button", { name: /coffee-mug/ }).boundingBox();
@@ -931,12 +1001,12 @@ await suite("Blogs browser", async () => {
     assert.ok(tileBox.x < firstImage.x);
 
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), tile.press("Enter")]);
-    await chooser.setFiles({ name: "library-upload.png", mimeType: "image/png", buffer: image });
+    await chooser.setFiles({ name: "library-upload.webp", mimeType: "image/webp", buffer: image });
     await dialog.waitFor({ state: "hidden" });
     const crop = page.getByRole("dialog", { name: "Crop image" });
     await crop.getByRole("button", { name: "Use image" }).click();
     await crop.waitFor({ state: "hidden" });
-    await thumbnail.locator('[aria-placeholder="library-upload.webp"]').waitFor();
+    await thumbnail.getByText("library-upload.webp", { exact: true }).waitFor();
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByLabel("Crop new blog images (1200 × 675)", { exact: true }).uncheck();
@@ -945,7 +1015,7 @@ await suite("Blogs browser", async () => {
       (bytes) => {
         const data = new DataTransfer();
         data.items.add(
-          new File([new Uint8Array(bytes)], "library-drop.png", { type: "image/png" }),
+          new File([new Uint8Array(bytes)], "library-drop.webp", { type: "image/webp" }),
         );
         return data;
       },
@@ -967,13 +1037,13 @@ await suite("Blogs browser", async () => {
     );
     await search.dispatchEvent("drop", { dataTransfer: transfer });
     await dialog.waitFor({ state: "hidden" });
-    await banner.locator('[aria-placeholder="library-drop.png"]').waitFor();
+    await banner.getByText("library-drop.webp", { exact: true }).waitFor();
 
     const caption = thumbnail.getByRole("textbox", { name: "Thumbnail · Alternative text" });
     await transfer.evaluate((data) => {
       const [file] = data.files;
       data.items.clear();
-      data.items.add(new File([file], "field-drop.png", { type: file.type }));
+      data.items.add(new File([file], "field-drop.webp", { type: file.type }));
     });
     const fieldDropTarget = thumbnail.locator("..");
     const fieldOverlay = fieldDropTarget.locator('[data-slot="attachment-drop-overlay"]');
@@ -989,12 +1059,12 @@ await suite("Blogs browser", async () => {
     await caption.dispatchEvent("drop", { dataTransfer: transfer });
     await transfer.dispose();
     await fieldOverlay.waitFor({ state: "hidden" });
-    await thumbnail.locator('[aria-placeholder="field-drop.png"]').waitFor();
+    await thumbnail.getByText("field-drop.webp", { exact: true }).waitFor();
   });
   await test("image upload failure/retry, Markdown insertion, keyboard toolbar, deletion focus and read-only", async (t) => {
     const page = await preview(t, `/en/admin/blogs/${existing}`);
-    const thumbnailPhoto = page.getByRole("button", { name: "Photo — Thumbnail", exact: true });
-    const bannerPhoto = page.getByRole("button", { name: "Photo — Banner", exact: true });
+    const thumbnailPhoto = page.getByRole("button", { name: "Change — Thumbnail", exact: true });
+    const bannerPhoto = page.getByRole("button", { name: "Change — Banner", exact: true });
     const uploaded = page.getByText("Image uploaded.", { exact: true });
     assert.equal(await uploaded.count(), 0);
     const previews = [
@@ -1027,16 +1097,33 @@ await suite("Blogs browser", async () => {
     await thumbnailPhoto.click();
     const library = page.getByRole("dialog", { name: "Choose from library" });
     await library.getByText("blogs", { exact: true }).waitFor();
-    const gallery = library.getByRole("button", { name: "Gallery view", exact: true });
+    const showList = library.getByRole("button", { name: "List view", exact: true });
+    const showGallery = library.getByRole("button", { name: "Gallery view", exact: true });
     const coffee = library.getByRole("button", { name: /coffee-mug/ });
     await coffee.waitFor();
-    assert.equal(await gallery.getAttribute("aria-pressed"), "false");
-    assert.equal(await coffee.locator("img").count(), 0);
-    await gallery.press("Enter");
-    assert.equal(await gallery.getAttribute("aria-pressed"), "true");
+    assert.equal(await showList.locator(".lucide-list").count(), 1);
+    assert.equal(await showList.getAttribute("aria-pressed"), null);
+    assert.doesNotMatch(await showList.getAttribute("class"), /\bbg-primary\b/);
     const coffeePreview = coffee.locator("img");
     await coffeePreview.waitFor();
     await coffeePreview.evaluate((image) => image.decode());
+    const filename = coffee.locator('[title="the_corner-illustration_coffee-mug.webp"]');
+    const stem = filename.locator(".truncate");
+    const extension = filename.getByText(".webp", { exact: true });
+    const uploadDate = coffee.locator("time");
+    assert.equal(await uploadDate.getAttribute("datetime"), "2026-09-16T09:00:00Z");
+    assert.doesNotMatch(await coffee.innerText(), /WEBP ·/);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const titleBox = await filename.boundingBox();
+      const dateBox = await uploadDate.boundingBox();
+      const thumbnailBox = await coffeePreview.boundingBox();
+      const suffixBox = await extension.boundingBox();
+      assert.ok(titleBox.y < dateBox.y && dateBox.y < thumbnailBox.y);
+      assert.ok(suffixBox.x + suffixBox.width <= titleBox.x + titleBox.width + 1);
+      assert.ok(await stem.evaluate((node) => node.scrollWidth > node.clientWidth));
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
     await library.getByRole("button", { name: "Media", exact: true }).click();
     await library.getByRole("button", { name: "blogs", exact: true }).click();
     await library.getByRole("button", { name: "Drive", exact: true }).click();
@@ -1047,16 +1134,20 @@ await suite("Blogs browser", async () => {
     await page.setViewportSize({ width: 390, height: 900 });
     await plantPreview.waitFor();
     await plantPreview.evaluate((image) => image.decode());
-    await gallery.click();
+    await showList.press("Enter");
+    assert.equal(await showGallery.locator(".lucide-layout-grid").count(), 1);
+    assert.equal(await showGallery.getAttribute("aria-pressed"), null);
+    assert.doesNotMatch(await showGallery.getAttribute("class"), /\bbg-primary\b/);
     await plant.waitFor();
     assert.equal(await search.inputValue(), "plant-rounded");
     assert.equal(await plantPreview.count(), 0);
-    await gallery.click();
+    await showGallery.click();
     await plant.click();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page
       .getByRole("group", { name: "Thumbnail", exact: true })
-      .locator('[data-state="done"] [aria-placeholder*="plant-rounded"]')
+      .locator('[data-slot="attachment-file-name"]')
+      .filter({ hasText: "plant-rounded" })
       .waitFor();
     await bannerPhoto.press("Enter");
     const [chooser] = await Promise.all([
@@ -1091,7 +1182,7 @@ await suite("Blogs browser", async () => {
     await actionToast(page, "Image uploaded.");
     await page
       .getByRole("group", { name: "Thumbnail", exact: true })
-      .locator('[aria-placeholder="upload.png"]')
+      .getByText("upload.png", { exact: true })
       .waitFor();
     assert.equal(await uploaded.count(), 0);
     const text = page.getByRole("textbox", { name: "Markdown", exact: true });

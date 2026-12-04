@@ -246,7 +246,7 @@ void test("Blog thumbnail and banner uploads crop by default, preserve canceled 
   await page.setViewportSize(viewport);
   assert.notEqual(await field.locator("img").getAttribute("src"), previous);
   assert.match(
-    await field.getByRole("textbox").getAttribute("aria-placeholder"),
+    await field.locator('[data-slot="attachment-file-name"] [title]').getAttribute("title"),
     /landscape.*\.webp/,
   );
   assert.equal(await page.evaluate(() => window.cropExports), 1);
@@ -261,7 +261,7 @@ void test("Blog thumbnail and banner uploads crop by default, preserve canceled 
   await page.getByRole("dialog", { name: "Crop image" }).waitFor({ state: "hidden" });
   assert.notEqual(await banner.locator("img").getAttribute("src"), previousBanner);
   assert.match(
-    await banner.getByRole("textbox").getAttribute("aria-placeholder"),
+    await banner.locator('[data-slot="attachment-file-name"] [title]').getAttribute("title"),
     /landscape.*\.webp/,
   );
   assert.equal(await page.evaluate(() => window.cropExports), 2);

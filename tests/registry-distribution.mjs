@@ -4,6 +4,15 @@ import { posix } from "node:path";
 
 import { parseSync } from "vite";
 
+export const componentDirectories = [
+  "attachments",
+  "connectors",
+  "layouts",
+  "pages",
+  "plugins",
+  "utils",
+];
+
 const prefix = "registry/components/";
 const framework = /^(?:next(?:\/|@|$)|@tanstack\/react-(?:router|start))/;
 
@@ -67,7 +76,7 @@ export async function assertRegistryDistribution(root) {
       const [directory] = relative.split("/");
       if (relative.includes("/"))
         assert.ok(
-          ["connectors", "layouts", "pages", "plugins", "utils"].includes(directory),
+          componentDirectories.includes(directory),
           `${item.name}: unsupported directory ${directory}`,
         );
       if (directory === "pages") {

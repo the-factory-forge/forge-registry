@@ -72,9 +72,11 @@ export const blogsLabels = {
   noImage: "No image",
   upload: "Upload image",
   photo: "Photo",
+  changePhoto: "Change",
   uploading: "Uploading…",
   uploaded: "Image uploaded.",
   removeImage: "Remove image",
+  downloadImage: "Download image",
   shared: "Post settings",
   sharedHint:
     "These settings belong to this language. Publishing leaves other languages unchanged.",
@@ -194,6 +196,8 @@ export type BlogsLabels = Omit<
   | "createAction"
   | "loadingStatus"
   | "photo"
+  | "changePhoto"
+  | "downloadImage"
 > & {
   slugLink?: SlugLinkLabels;
   filterByStatus?: string;
@@ -201,6 +205,8 @@ export type BlogsLabels = Omit<
 
   loadingStatus?: string;
   photo?: string;
+  changePhoto?: string;
+  downloadImage?: string;
   clearCategory?: string;
   close?: string;
   createAction?: string;

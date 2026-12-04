@@ -89,9 +89,11 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
     noImage: "Aucune image",
     upload: "Importer une image",
     photo: "Photo",
+    changePhoto: "Changer",
     uploading: "Import en cours…",
     uploaded: "Image importée.",
     removeImage: "Retirer l’image",
+    downloadImage: "Télécharger l’image",
     shared: "Paramètres de l’article",
     sharedHint:
       "Ces paramètres concernent cette langue. Publier ne modifie pas les autres langues.",

@@ -75,17 +75,17 @@ function seed() {
     },
   ];
   const assets: BlogAsset[] = [
-    { name: "the_corner-illustration_lightbulb.webp", postId: key(1) },
-    { name: "the_corner-illustration_coffee-mug.webp", postId: key(2) },
-    { name: "the_corner-illustration_plant-rounded.webp", postId: key(3) },
-    { name: "the_corner-illustration_pencil-cup.webp", postId: key(1) },
-    { name: "the_corner-illustration_desk-lamp.webp", postId: key(2) },
-    { name: "the_corner-illustration_plant-tall.webp", postId: key(3) },
+    { name: "the_corner-illustration_lightbulb.webp", postId: key(1), size: 44360 },
+    { name: "the_corner-illustration_coffee-mug.webp", postId: key(2), size: 38376 },
+    { name: "the_corner-illustration_plant-rounded.webp", postId: key(3), size: 52662 },
+    { name: "the_corner-illustration_pencil-cup.webp", postId: key(1), size: 49300 },
+    { name: "the_corner-illustration_desk-lamp.webp", postId: key(2), size: 41460 },
+    { name: "the_corner-illustration_plant-tall.webp", postId: key(3), size: 50338 },
   ].map((asset, index) => ({
     ...asset,
     id: key(101 + index),
     contentType: "image/webp",
-    size: 1024,
+    createdAt: "2026-09-16T09:00:00Z",
   }));
   const articles = [
     {
@@ -211,7 +211,8 @@ export function createBlogsMock() {
       kind: "file" as const,
       state: "ready" as const,
       updatedAt: "2026-09-16T09:00:00Z",
-      url: `https://assets.the-corner.swiss/images/${asset.name}`,
+      uploadedAt: "2026-09-16T09:00:00Z",
+      url: `/showroom/blogs/${asset.name}`,
     })),
   ]);
   const versions = new Map<string, BlogHistoryVersion[]>();
@@ -284,9 +285,7 @@ export function createBlogsMock() {
     revision = 0,
     readOnly = false,
     failUpload = false;
-  const urls = new Map(
-    initial.assets.map((a) => [a.id, `https://assets.the-corner.swiss/images/${a.name}`]),
-  );
+  const urls = new Map(initial.assets.map((a) => [a.id, `/showroom/blogs/${a.name}`]));
   const listeners = new Set<() => void>();
   const requests = new Map<string, { fingerprint: string; result: unknown }>();
   const emit = () => {

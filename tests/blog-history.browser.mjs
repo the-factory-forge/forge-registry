@@ -1034,7 +1034,7 @@ void test("missing illustrations require explicit omission, failures remain retr
     .getByRole("button", { name: /^v2\b/ })
     .getByText("Live", { exact: true })
     .waitFor();
-  await page.route("https://assets.the-corner.swiss/images/**", (route) => route.abort());
+  await page.route("**/showroom/blogs/**", (route) => route.abort());
   await select(page, 1);
   await page.getByText(/Set aside ten minutes to sketch out the problem/).waitFor();
   await page.getByText("Image unavailable", { exact: true }).first().waitFor();

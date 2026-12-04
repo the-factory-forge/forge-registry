@@ -80,7 +80,7 @@ function findBlogCategory(categories: BlogCategory[], locale: string, identifier
 }
 
 const previewClassName =
-  "showroom-page [&_img[src^='https://assets.the-corner.swiss/images/']]:object-contain [&_img[src^='https://assets.the-corner.swiss/images/']]:mix-blend-multiply dark:[&_img[src^='https://assets.the-corner.swiss/images/']]:mix-blend-screen dark:[&_img[src^='https://assets.the-corner.swiss/images/']]:invert";
+  "showroom-page [&_img[src^='/showroom/blogs/']]:object-contain [&_img[src^='/showroom/blogs/']]:mix-blend-multiply dark:[&_img[src^='/showroom/blogs/']]:mix-blend-screen dark:[&_img[src^='/showroom/blogs/']]:invert";
 
 function usePreview() {
   const { blogsMock: mock } = useRouteContext({ from: "/_blogs" });
@@ -503,10 +503,13 @@ export function BlogsAdminPreview() {
           routeLocale === "fr"
             ? {
                 library: "Choisir dans la bibliothèque",
+                enlarge: "Agrandir l’image",
+                imageError: "Impossible de charger l’image.",
                 uploadNew: "Importer une image",
                 root: "Bibliothèque",
                 search: "Rechercher",
                 gallery: "Vue galerie",
+                list: "Vue liste",
                 empty: "Aucune image trouvée.",
                 loading: "Chargement…",
                 failure: "Impossible de charger les images.",
