@@ -85,7 +85,9 @@ export function TableStatusFilter<Status extends string>({
           }
         >
           <DropdownMenuRadioItem value="" closeOnClick className="min-h-10 rounded-md md:min-h-8">
-            {allLabel}
+            <span className={cn(tableStatusBadgeClass, "bg-muted text-foreground")}>
+              {allLabel}
+            </span>
           </DropdownMenuRadioItem>
           {options.map((option) => (
             <DropdownMenuRadioItem
