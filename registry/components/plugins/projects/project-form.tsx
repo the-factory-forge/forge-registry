@@ -94,7 +94,11 @@ function ProjectFormContent({
   }
   function error(name: keyof ProjectFormValues) {
     return errors[name] ? (
-      <p id={`${id}-${name}-error`} role="alert" className="text-sm text-destructive">
+      <p
+        id={`${id}-${name}-error`}
+        role="alert"
+        className={name === "name" ? "sr-only" : "text-sm text-destructive"}
+      >
         {errors[name]}
       </p>
     ) : null;

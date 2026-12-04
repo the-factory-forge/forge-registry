@@ -72,9 +72,20 @@ await suite("Projects browser", async () => {
     const page = await preview(t, "/en/projects/new");
     const submit = page.getByRole("button", { name: "Create", exact: true });
     await submit.click();
-    await page.getByRole("alert").filter({ hasText: "Enter a project name" }).waitFor();
-    await page.getByLabel("Name *", { exact: true }).fill("   ");
+    const name = page.getByLabel("Name *", { exact: true });
+    const invalidName = page.locator('input[name="name"][aria-invalid="true"]:focus');
+    await invalidName.waitFor();
+    const requiredError = page.getByRole("alert").filter({ hasText: "Enter a project name" });
+    assert.ok(
+      await requiredError.evaluate(
+        (message) =>
+          getComputedStyle(message).clipPath !== "none" ||
+          getComputedStyle(message).clip !== "auto",
+      ),
+    );
+    await name.fill("   ");
     await submit.click();
+    await invalidName.waitFor();
     await assertBasicFields(page);
     await page.getByLabel("Name *", { exact: true }).fill("Fresh project");
     await submit.click();
