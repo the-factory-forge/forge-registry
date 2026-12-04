@@ -256,7 +256,7 @@ export const examples = (
       ],
     },
     {
-      href: "/en/time/categories",
+      href: "/categories",
       category: "Component",
       title: "Category editor",
       description: "Manage two-level categories with translated names and confirmed deletion.",
