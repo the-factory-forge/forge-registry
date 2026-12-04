@@ -242,6 +242,59 @@ void test("combined table demo supports discovery, search, pagination and stable
   assert.deepEqual(errors, []);
 });
 
+void test("the shared status menu filters posts before paging and restores the view from the URL", async (t) => {
+  const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(
+    `${baseURL}/table-pagination?q=e&postStatus=unknown&postPage=2&sort=title&direction=asc&cursor=1#posts`,
+  );
+  const posts = page.getByRole("region", { name: "Blog posts", exact: true });
+  const nav = posts.getByRole("navigation", { name: "Blog post pages" });
+  const filter = posts.getByRole("button", { name: "Filter by status", exact: true });
+  const active = posts.getByRole("button", { name: "Filter by status: Unpublished changes" });
+  const option = (name) => page.getByRole("menuitemradio", { name, exact: true });
+  await nav.getByText("2/3", { exact: true }).waitFor();
+  await posts.getByRole("checkbox", { name: "Select all posts on this page" }).check();
+  await filter.press("Enter");
+  assert.equal(await option("All statuses").getAttribute("aria-checked"), "true");
+  await option("Unpublished changes").press("Enter");
+  await active.waitFor();
+  const url = new URL(page.url());
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    q: "e",
+    postStatus: "changed",
+    sort: "title",
+    direction: "asc",
+    cursor: "1",
+  });
+  assert.equal(url.hash, "#posts");
+  assert.match(await nav.innerText(), /2 posts[\s\S]*1\/1/);
+  assert.deepEqual(await posts.locator("tbody tr td:nth-child(2)").allTextContents(), [
+    "Notes from our workbench",
+    "Small improvements",
+  ]);
+  await posts.getByRole("button", { name: "Delete selected posts (0)" }).waitFor();
+  const search = posts.getByRole("searchbox", { name: "Search blog posts" });
+  await search.fill("a");
+  await nav.getByText("1 post", { exact: true }).waitFor();
+  assert.deepEqual(await posts.locator("tbody tr td:nth-child(2)").allTextContents(), [
+    "Small improvements",
+  ]);
+  await search.fill("e");
+  await nav.getByText("2 posts", { exact: true }).waitFor();
+  await page.reload();
+  await active.click();
+  assert.equal(await option("Unpublished changes").getAttribute("aria-checked"), "true");
+  await option("All statuses").click();
+  await nav.getByText("7 posts", { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.has("postStatus"), false);
+  await page.goBack();
+  await nav.getByText("2 posts", { exact: true }).waitFor();
+  await page.goForward();
+  await filter.waitFor();
+});
+
 void test("post actions are illustrative and the URL restores navigation", async (t) => {
   const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL });
   t.after(() => browser.close());

@@ -6,11 +6,14 @@ import { z } from "zod";
 import { IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { NativeSelect } from "@/components/native-select";
-import { blogDefaultSort } from "@/components/plugins/blogs/types";
+import { blogsLabels } from "@/components/plugins/blogs/labels";
+import { blogDefaultSort, blogStatuses } from "@/components/plugins/blogs/types";
+import { blogStatusClass } from "@/components/plugins/blogs/ui";
 import { TablePagination } from "@/components/table-pagination";
 import { matchesTableSearch, TableSearch } from "@/components/table-search";
 import { TableSelectionCheckbox, useTableSelection } from "@/components/table-selection";
 import { TableSortHeader, useTableSort } from "@/components/table-sort";
+import { TableStatusFilter, tableStatusBadgeClass } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { initialSortDirection, sortTableRows } from "@/components/utils/table-sort-state";
 import {
@@ -26,20 +29,28 @@ import { ShowroomLink as Link } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
-const posts = [
-  "Make room for better ideas",
-  "A quieter kind of productivity",
-  "Notes from our workbench",
-  "An idea for tomorrow",
-  "Working together",
-  "A fresh perspective",
-  "Small improvements",
-].map((title, index) => ({
+const statusOptions = blogStatuses.map((value) => ({
+  value,
+  label: blogsLabels[value],
+  className: blogStatusClass[value],
+}));
+
+const posts = (
+  [
+    ["Make room for better ideas", "published"],
+    ["A quieter kind of productivity", "draft"],
+    ["Notes from our workbench", "changed"],
+    ["An idea for tomorrow", "draft"],
+    ["Working together", "published"],
+    ["A fresh perspective", "draft"],
+    ["Small improvements", "changed"],
+  ] as const
+).map(([title, status], index) => ({
   id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
   title,
   author: ["Alex Morgan", "Zoë Martin", "Sam Rivera"][index % 3],
   category: ["Ideas", "Studio notes", "Working together"][index % 3],
-  status: index % 2 === 0 ? "Published" : "Draft",
+  status,
   updatedAt: `2026-09-${String(10 - index).padStart(2, "0")}T00:00:00.000Z`,
 }));
 
@@ -57,6 +68,7 @@ const postSortQuery = z.object({
 });
 const searchSchema = z.object({
   q: z.string().optional().catch(undefined),
+  postStatus: z.enum(blogStatuses).optional().catch(undefined),
   postPage: z.number().int().min(1).optional().catch(undefined),
   cursor: z.number().int().min(0).max(2).optional().catch(undefined),
 });
@@ -64,6 +76,7 @@ const searchSchema = z.object({
 function TablePaginationExample() {
   const {
     q: search = "",
+    postStatus,
     postPage: requestedPage = 1,
     cursor = 0,
     sort: field,
@@ -103,9 +116,14 @@ function TablePaginationExample() {
   const [state, setState] = useState("ready");
   const disabled = state === "loading" || state === "error";
   const orderedPosts = sortTableRows(
-    state === "empty" ? [] : posts.filter((post) => matchesTableSearch(search, post.title)),
+    state === "empty"
+      ? []
+      : posts.filter(
+          (post) =>
+            (!postStatus || post.status === postStatus) && matchesTableSearch(search, post.title),
+        ),
     headers.value ?? blogDefaultSort,
-    (post, column) => post[column],
+    (post, column) => (column === "status" ? blogsLabels[post.status] : post[column]),
     (post) => post.id,
   );
   const total = orderedPosts.length;
@@ -114,7 +132,7 @@ function TablePaginationExample() {
   const pagePosts = orderedPosts.slice((page - 1) * 3, page * 3);
   const selection = useTableSelection(
     pagePosts,
-    JSON.stringify([search, page, headers.value ?? blogDefaultSort, state]),
+    JSON.stringify([search, postStatus, page, headers.value ?? blogDefaultSort, state]),
   );
   return (
     <ShowroomPreview
@@ -139,9 +157,10 @@ function TablePaginationExample() {
       }
     >
       <div className="space-y-6">
-        <ShowroomIntro title="Table search, sorting & pagination">
-          Posts start with the most recently updated. Search or sort to return to the first page.
-          Selection applies to the current page. Post actions are shown for illustration.
+        <ShowroomIntro title="Table search, filtering, sorting & pagination">
+          Posts start with the most recently updated. Searching, filtering or sorting returns to the
+          first page. Selection applies to the current page. Post actions are shown for
+          illustration.
         </ShowroomIntro>
         <section
           className={tablePanelClass}
@@ -152,23 +171,35 @@ function TablePaginationExample() {
             <h2 ref={returnFocus} tabIndex={-1} className="font-semibold">
               Blog posts
             </h2>
-            <TableSearch
-              value={search}
-              onValueChange={(value) => {
-                void navigate({
-                  search: (previous) => ({
-                    ...previous,
-                    q: value || undefined,
-                    postPage: undefined,
-                  }),
-                  replace: true,
-                  hash: true,
-                  resetScroll: false,
-                });
-              }}
-              label="Search blog posts"
-              className="ml-auto"
-            />
+            <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+              <TableSearch
+                value={search}
+                onValueChange={(value) => {
+                  void navigate({
+                    search: (previous) => ({
+                      ...previous,
+                      q: value || undefined,
+                      postPage: undefined,
+                    }),
+                    replace: true,
+                    hash: true,
+                    resetScroll: false,
+                  });
+                }}
+                label="Search blog posts"
+              />
+              <TableStatusFilter
+                status={postStatus}
+                options={statusOptions}
+                onChange={(value) => {
+                  void navigate({
+                    search: (previous) => ({ ...previous, postStatus: value, postPage: undefined }),
+                    hash: true,
+                    resetScroll: false,
+                  });
+                }}
+              />
+            </div>
           </header>
           <section
             className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
@@ -242,14 +273,12 @@ function TablePaginationExample() {
                   <td className={tableCellClass}>
                     <span
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium whitespace-nowrap",
-                        post.status === "Published"
-                          ? "bg-status-success text-status-success-foreground"
-                          : "bg-status-not-started text-status-not-started-foreground",
+                        tableStatusBadgeClass,
+                        "whitespace-nowrap",
+                        blogStatusClass[post.status],
                       )}
                     >
-                      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-                      {post.status}
+                      {blogsLabels[post.status]}
                     </span>
                   </td>
                   <td className={cn(tableCellClass, "whitespace-nowrap")}>
@@ -289,7 +318,7 @@ function TablePaginationExample() {
             )}
           </div>
           <TablePagination
-            summary={`${total} posts`}
+            summary={`${total} ${total === 1 ? "post" : "posts"}`}
             page={page}
             pageCount={pageCount}
             label="Blog post pages"
@@ -346,9 +375,9 @@ export const Route = createFileRoute("/table-pagination")({
   },
   head: ({ match }) =>
     showroomHead({
-      title: "React table search, sorting and pagination demo",
+      title: "React table search, filtering, sorting and pagination demo",
       description:
-        "Sort React table columns, search posts and page through results with keyboard controls and numbered or cursor navigation.",
+        "Search posts, filter by status, sort columns and page through results using numbered or cursor navigation.",
       path: match.pathname,
       noIndex: match.status !== "success",
     }),

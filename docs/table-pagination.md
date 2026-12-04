@@ -37,10 +37,13 @@ The component uses Tailwind 4 utilities and installs `cn` and `table-styles`;
 it does not depend on showroom CSS or change host data or authorization.
 
 The [showroom example](https://registry.the-corner.swiss/table-pagination) includes
-a [sortable post table](./plugins.md#table-sorting) with page-scoped selection, sticky edit/delete actions,
+a [sortable post table](./plugins.md#table-sorting) with title search and the same
+`@forge/table-status-filter` menu used by Blogs. Choosing a status resets the post
+page and preserves the search, sorting and file cursor. The URL restores the filter
+on reload and browser Back/Forward.
+
+The example also shows page-scoped selection, illustrative edit/delete actions,
 numbered and cursor paging, and loading, empty and error states. Scroll the table horizontally on a
 narrow screen: the Actions heading and row controls stay pinned at the right edge.
 Use `tableActionHeaderClass` and `tableActionCellClass` from
 `@/components/utils/table-styles` for this behavior at every viewport width.
-Sample edits and confirmed deletions reset on reload. Regenerate the
-registry and review a source install to update an existing consumer.

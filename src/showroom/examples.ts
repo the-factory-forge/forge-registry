@@ -143,9 +143,8 @@ export const examples = (
       href: "/table-pagination",
       category: "Component",
       title: "Table",
-      description:
-        "Search and sort table rows, then page through the results with keyboard or pointer controls.",
-      tags: ["Search", "Sorting", "Pagination"],
+      description: "Search rows, filter by status, sort columns and page through the results.",
+      tags: ["Search", "Filtering", "Sorting", "Pagination"],
       keywords: [
         "search",
         "table",
