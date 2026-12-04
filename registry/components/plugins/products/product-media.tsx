@@ -1,11 +1,14 @@
 "use client";
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import {
+  Attachments,
+  type AttachmentLibrary,
+  type AttachmentLibraryItem,
+} from "@/components/attachments";
 import { Button, IconButton } from "@/components/buttons";
-import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
-import { PhotoPicker } from "@/components/photo-picker";
 import {
   maxProductPhotos,
   productImageSource,
@@ -13,29 +16,47 @@ import {
   type ProductPhoto,
 } from "@/components/plugins/products/model";
 import { productsLabels } from "@/components/plugins/products/presentation";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import type { ProductFormProps } from "@/components/plugins/products/product-form";
 import type { useEditorValidation } from "@/components/utils/editor-form";
 
 type Labels = typeof productsLabels;
 type ImageUrl = (src: string) => string;
 type Slot = "banner" | "thumbnail" | number;
 const emptyPhoto = { src: "", alt: "" };
+export type ProductPhotoDetails = Pick<AttachmentLibraryItem, "name" | "size" | "uploadedAt">;
+
+function photoFilename(src: string, fallback: string) {
+  const path = src.startsWith("/") ? src.split(/[?#]/, 1)[0] : new URL(src).pathname;
+  const name = path.split("/").at(-1);
+  if (!name) return fallback;
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+}
 
 export function ProductMediaFields({
   media,
   onChange,
   uploadImage,
   imageUrl,
+  imageDetails,
+  attachmentLabels,
+  locale,
+  disabled,
   onUploading,
   labels,
   prefix,
   inputClass,
   validation,
-}: {
+}: Pick<
+  ProductFormProps,
+  "uploadImage" | "imageUrl" | "imageDetails" | "attachmentLabels" | "locale"
+> & {
+  disabled: boolean;
   media: ProductMedia;
   onChange: (media: ProductMedia) => void;
-  uploadImage?: (file: File) => Promise<string>;
-  imageUrl?: ImageUrl;
   onUploading: (busy: boolean) => void;
   labels: Labels;
   prefix: string;
@@ -45,6 +66,31 @@ export function ProductMediaFields({
   const [busy, setBusy] = useState<Slot>();
   const [failure, setFailure] = useState<{ slot: Slot; message: string }>();
   const gallery = media.gallery ?? [];
+  const [initialMedia] = useState(media);
+  const [uploads, setUploads] = useState(() => new Map<string, ProductPhotoDetails>());
+  const photos = new Map<string, ProductPhoto>();
+  for (const src of uploads.keys()) photos.set(src, { src, alt: "" });
+  for (const source of [initialMedia, media]) {
+    for (const photo of [source.banner, source.thumbnail, ...(source.gallery ?? [])]) {
+      if (photo && productImageSource.safeParse(photo.src).success) photos.set(photo.src, photo);
+    }
+  }
+  function details(src: string) {
+    return imageDetails?.(src) ?? uploads.get(src) ?? { name: photoFilename(src, labels.product) };
+  }
+  const library: AttachmentLibrary = {
+    initialPath: [],
+    list: async ({ search }) => {
+      const query = search.trim().toLocaleLowerCase();
+      return {
+        items: Array.from(photos.keys(), (src) => ({
+          id: src,
+          ...details(src),
+          preview: imageUrl?.(src) ?? src,
+        })).filter((item) => item.name.toLocaleLowerCase().includes(query)),
+      };
+    },
+  };
   function change(slot: Slot, photo?: ProductPhoto) {
     setFailure(undefined);
     if (typeof slot !== "number") {
@@ -57,7 +103,7 @@ export function ProductMediaFields({
     }
   }
   async function upload(file: File, slot: Slot) {
-    if (!uploadImage || busy !== undefined) return;
+    if (!uploadImage || disabled || busy !== undefined) return;
     if (
       !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
       !file.size ||
@@ -71,6 +117,8 @@ export function ProductMediaFields({
     onUploading(true);
     try {
       const src = productImageSource.parse(await uploadImage(file));
+      const uploaded = { name: file.name, size: file.size };
+      setUploads((previous) => new Map(previous).set(src, uploaded));
       change(slot, { src, alt: "" });
     } catch {
       setFailure({ slot, message: labels.uploadError });
@@ -79,81 +127,74 @@ export function ProductMediaFields({
       onUploading(false);
     }
   }
-  function status(slot: Slot) {
-    if (busy === slot) return <LoadingBadge label={labels.uploading} />;
-    if (failure?.slot === slot) return <ErrorBadge>{failure.message}</ErrorBadge>;
-  }
   function field(slot: Slot, title: string, photo?: ProductPhoto) {
     const id = `${prefix}-photo-${slot}`;
-    const validSrc = productImageSource.safeParse(photo?.src);
-    const preview = validSrc.success && (
-      <Image
-        src={imageUrl?.(validSrc.data) ?? validSrc.data}
-        alt=""
-        width={160}
-        height={108}
-        className="h-16 w-24 shrink-0 rounded-md object-cover"
-      />
-    );
+    const src = productImageSource.safeParse(photo?.src);
+    const error = failure?.slot === slot ? failure.message : undefined;
     return (
-      <fieldset key={slot} className="min-w-0 space-y-2">
-        <legend className="mb-1 text-sm font-medium">{title}</legend>
-        <div className="flex flex-wrap items-center gap-2">
-          {uploadImage ? (
-            <PhotoPicker
-              preview={preview}
-              inputLabel={title}
-              buttonLabel={labels.choosePhoto}
-              buttonAriaLabel={`${labels.choosePhoto} — ${title}`}
-              onSelect={(file) => void upload(file, slot)}
-            />
-          ) : (
-            <>
-              {preview}
-              <label className="min-w-0 flex-1 text-sm">
-                {labels.imageUrl}
-                <input
-                  {...validation.field(id)}
-                  className={inputClass}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  maxLength={2048}
-                  value={photo?.src ?? ""}
-                  onChange={(e) => {
-                    change(slot, { ...emptyPhoto, ...photo, src: e.target.value });
-                    validation.clear(id);
-                  }}
-                />
-                {validation.message(id)}
-              </label>
-            </>
-          )}
-          {(photo?.src || typeof slot === "number") && (
-            <IconTooltip label={labels.removePhoto}>
-              <Button
-                variant="destructive"
-                className="min-h-10 rounded-lg py-2 md:min-h-10"
-                aria-label={`${labels.removePhoto} — ${title}`}
-                onClick={() => change(slot)}
-              >
-                <Trash2Icon aria-hidden="true" />
-              </Button>
-            </IconTooltip>
-          )}
-        </div>
-        {photo?.src && (
+      <div key={slot} className="min-w-0 space-y-2">
+        <Attachments
+          label={title}
+          inputLabel={title}
+          labels={{
+            photo: labels.choosePhoto,
+            alt: labels.imageAlt,
+            remove: labels.removePhoto,
+            close: labels.close,
+            ...attachmentLabels,
+          }}
+          locale={locale}
+          image={
+            src.success
+              ? { ...details(src.data), src: imageUrl?.(src.data) ?? src.data }
+              : undefined
+          }
+          alt={photo?.alt}
+          altMaxLength={500}
+          onAltChange={photo?.src ? (alt) => change(slot, { ...photo, alt }) : undefined}
+          disabled={disabled}
+          state={busy === slot ? "uploading" : error ? "error" : undefined}
+          description={busy === slot ? labels.uploading : error}
+          library={library}
+          onFile={uploadImage ? (file) => void upload(file, slot) : undefined}
+          onPick={({ id: selectedSrc }) => {
+            const selected = photo?.src === selectedSrc ? photo : photos.get(selectedSrc);
+            if (selected) {
+              change(slot, selected);
+              validation.clear(id);
+            }
+          }}
+          onRemove={
+            photo
+              ? () => {
+                  change(slot);
+                  validation.clear(id);
+                }
+              : undefined
+          }
+        />
+        {!uploadImage && (
           <label className="grid gap-1 text-sm">
-            {labels.imageAlt}
+            <span>
+              {labels.imageUrl}
+              <span className="sr-only"> — {title}</span>
+            </span>
             <input
+              {...validation.field(id)}
               className={inputClass}
-              maxLength={500}
-              value={photo.alt}
-              onChange={(e) => change(slot, { ...photo, alt: e.target.value })}
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={2048}
+              value={photo?.src ?? ""}
+              onChange={(e) => {
+                change(slot, { src: e.target.value, alt: photo?.alt ?? "" });
+                validation.clear(id);
+              }}
             />
+            {validation.message(id)}
           </label>
         )}
-        {status(slot)}
-      </fieldset>
+      </div>
     );
   }
   return (
@@ -164,25 +205,18 @@ export function ProductMediaFields({
       </div>
       <fieldset className="min-w-0 space-y-3">
         <legend className="mb-1 font-medium">{labels.gallery}</legend>
-        {gallery.map((photo, index) => field(index, labels.photo(index + 1), photo))}
-        {gallery.length < maxProductPhotos &&
-          (uploadImage ? (
-            <PhotoPicker
-              preview={null}
-              inputLabel={labels.addPhoto}
-              buttonLabel={labels.addPhoto}
-              onSelect={(file) => void upload(file, gallery.length)}
-            />
-          ) : (
-            <Button
-              className="min-h-10 rounded-lg py-2 md:min-h-10"
-              onClick={() => change(gallery.length, emptyPhoto)}
-            >
-              <PlusIcon aria-hidden="true" />
-              {labels.addPhoto}
-            </Button>
-          ))}
-        {status(gallery.length)}
+        <div className="grid items-start gap-4 @md:grid-cols-2">
+          {gallery.map((photo, index) => field(index, labels.photo(index + 1), photo))}
+          {gallery.length < maxProductPhotos &&
+            (uploadImage ? (
+              field(gallery.length, labels.addPhoto)
+            ) : (
+              <Button className="w-fit" onClick={() => change(gallery.length, emptyPhoto)}>
+                <PlusIcon aria-hidden="true" />
+                {labels.addPhoto}
+              </Button>
+            ))}
+        </div>
       </fieldset>
     </div>
   );

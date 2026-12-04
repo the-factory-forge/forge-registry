@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { chromium } from "./showroom-browser.mjs";
@@ -364,22 +365,46 @@ await test("Product photos can be uploaded, removed and browsed on a phone", asy
   await stage.getByRole("link", { name: "Linen notebook" }).click();
   const banner = stage.getByRole("group", { name: "Banner image", exact: true });
   const gallery = stage.getByRole("group", { name: "Product photos", exact: true });
+  const coverFile = await readFile(
+    new URL("../public/showroom/products/linen-notebook.jpg", import.meta.url),
+  );
+  const downloadButton = banner.getByRole("button", { name: "Download image — Banner image" });
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    downloadButton.press("Enter"),
+  ]);
+  assert.equal(download.suggestedFilename(), "linen-notebook.jpg");
+  assert.deepEqual(await readFile(await download.path()), coverFile);
+
+  await banner.getByRole("button", { name: "Change — Banner image" }).click();
+  const library = page.getByRole("dialog", { name: "Choose from library" });
+  await library.getByRole("searchbox").fill("notebook-open");
+  await library.getByRole("button", { name: /linen-notebook-open.jpg/ }).click();
+  const enlarge = banner.getByRole("button", { name: /Click to enlarge/ });
+  await enlarge.press("Enter");
+  const preview = page.getByRole("dialog");
+  assert.match(await preview.getByRole("img").getAttribute("src"), /linen-notebook-open.jpg$/);
+  await preview.getByRole("button", { name: "Close" }).press("Escape");
+  await enlarge.and(page.locator(":focus")).waitFor();
+
   await banner.locator("input[type=file]").setInputFiles({
     name: "broken.jpg",
     mimeType: "image/jpeg",
     buffer: Buffer.from("invalid image"),
   });
-  await banner.getByRole("alert").waitFor();
-  assert.match(await banner.locator("img").getAttribute("src"), /linen-notebook.jpg$/);
+  await banner.getByRole("status").filter({ hasText: "Could not upload" }).waitFor();
+  assert.match(await banner.locator("img").getAttribute("src"), /linen-notebook-open.jpg$/);
   await banner.getByRole("button", { name: "Remove photo — Banner image" }).click();
   await gallery.getByRole("button", { name: "Remove photo — Photo 2" }).click();
   await gallery
     .getByLabel("Add photo", { exact: true })
-    .setInputFiles("public/showroom/products/linen-notebook.jpg");
-  await gallery
-    .getByRole("group", { name: "Photo 2" })
-    .getByRole("textbox", { name: "Image description" })
-    .fill("Replacement cover");
+    .setInputFiles({ name: "replacement.jpg", mimeType: "image/jpeg", buffer: coverFile });
+  const replacement = gallery.getByRole("group", { name: "Photo 2", exact: true });
+  await replacement.getByText("replacement.jpg", { exact: true }).waitFor();
+  const caption = replacement.getByRole("textbox", { name: "Photo 2 · Image description" });
+  await caption.fill("a".repeat(501));
+  assert.equal(await caption.textContent(), "");
+  await caption.fill("Replacement cover");
   await stage.getByRole("button", { name: "Save", exact: true }).click();
   await stage.getByRole("link", { name: "Create" }).waitFor();
   const settings = page.getByRole("button", { name: "Settings", exact: true });

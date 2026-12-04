@@ -89,6 +89,38 @@ await test("Products status badges expose a toggle only when the host supplies p
   assert.doesNotMatch(readOnly, /aria-pressed=|aria-label="Publish"/);
 });
 
+await test("product editors without an uploader keep URL entry and preview existing images", async (t) => {
+  const server = await createServer({
+    configFile: false,
+    root: fileURLToPath(new URL("..", import.meta.url)),
+    resolve: { tsconfigPaths: true },
+    server: { middlewareMode: true, ws: false, watch: null },
+    appType: "custom",
+  });
+  t.after(() => server.close());
+  const { ProductForm } = await server.ssrLoadModule(
+    "/registry/components/plugins/products/product-form.tsx",
+  );
+  const src = "/images/linen%20notebook.jpg?version=2";
+  const html = renderToStaticMarkup(
+    createElement(ProductForm, {
+      product: {
+        ...productInputSchema.parse({ name: "Notebook", media: { banner: { src } } }),
+        id: "notebook",
+        version: 1,
+        published: false,
+      },
+      currency: "CHF",
+      client: {},
+      backHref: "/products",
+    }),
+  );
+  assert.match(html, /title="linen notebook.jpg"/);
+  assert.match(html, /aria-label="Download image — Banner image"/);
+  assert.match(html, /<input[^>]*value="\/images\/linen%20notebook.jpg\?version=2"/);
+  assert.doesNotMatch(html, /type="file"/);
+});
+
 await test("An empty gallery takes no space and one photo needs no controls", async (t) => {
   const server = await createServer({
     configFile: false,

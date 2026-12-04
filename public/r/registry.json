@@ -1951,7 +1951,7 @@
         "@forge/action-toast",
         "@forge/back-link",
         "@forge/icon-tooltip",
-        "@forge/photo-picker",
+        "@forge/attachments",
         "@forge/ui-shims",
         "@forge/loading-indicator",
         "@forge/status-toggle",

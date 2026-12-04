@@ -197,6 +197,7 @@ export interface AttachmentsProps {
   previewImages?: readonly LightboxCollectionImage[];
   alt?: string;
   onAltChange?: (value: string) => void;
+  altMaxLength?: number;
   locale?: string;
   /** Defaults to true for a selected image. Supply a scope to discard stale downloads. */
   download?: boolean | { scope?: unknown; onError: () => void };
@@ -225,6 +226,7 @@ export function Attachments({
   previewImages,
   alt = "",
   onAltChange,
+  altMaxLength = 1000,
   locale,
   download = true,
   label,
@@ -311,6 +313,7 @@ export function Attachments({
                 label={label + " · " + labels.alt}
                 placeholder={labels.alt}
                 value={alt}
+                maxLength={altMaxLength}
                 disabled={!!(disabled || readOnly)}
                 onChange={onAltChange}
               />
@@ -453,12 +456,14 @@ export function Attachments({
 function AttachmentAltText({
   label,
   placeholder,
+  maxLength,
   value,
   disabled,
   onChange,
 }: {
   label: string;
   placeholder: string;
+  maxLength: number;
   value: string;
   disabled: boolean;
   onChange: (text: string) => void;
@@ -474,7 +479,7 @@ function AttachmentAltText({
 
   function update(element: HTMLSpanElement) {
     const text = element.textContent ? element.innerText.replace(/[\r\n]+/g, " ") : "";
-    const next = text.length <= 1000 ? text : value;
+    const next = text.length <= maxLength ? text : value;
     if (element.textContent !== next || element.childElementCount) {
       element.textContent = next;
       element.ownerDocument.getSelection()?.collapse(element, element.childNodes.length);

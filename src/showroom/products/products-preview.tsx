@@ -36,6 +36,7 @@ import {
   createProductsPreviewActions,
   getProductsPreviewStore,
   previewProductImageUrl,
+  previewProductImageDetails,
   uploadPreviewPhoto,
   type PreviewClient,
 } from "./products-store";
@@ -208,6 +209,7 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
           locale={locale}
           locales={productLocales}
           uploadImage={uploadPreviewPhoto}
+          imageDetails={previewProductImageDetails}
           imageUrl={previewProductImageUrl}
           client={client}
           backHref={adminHref}

@@ -4,6 +4,7 @@ import { PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useId, useRef, useState, type ComponentType, type FormEvent } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
+import type { AttachmentLabels } from "@/components/attachments";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import type { LinkProps } from "@/components/link";
@@ -24,7 +25,10 @@ import {
 } from "@/components/plugins/products/model";
 import { productsLabels, type ProductsLabels } from "@/components/plugins/products/presentation";
 import { ProductCategoryTree } from "@/components/plugins/products/product-categories";
-import { ProductMediaFields } from "@/components/plugins/products/product-media";
+import {
+  ProductMediaFields,
+  type ProductPhotoDetails,
+} from "@/components/plugins/products/product-media";
 import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
@@ -50,6 +54,9 @@ export interface ProductFormProps {
   /** Store the file and return its durable HTTPS URL or site-relative path. */
   uploadImage?: (file: File) => Promise<string>;
   imageUrl?: (src: string) => string;
+  /** Known file metadata for an existing product image. */
+  imageDetails?: (src: string) => ProductPhotoDetails | undefined;
+  attachmentLabels?: Partial<AttachmentLabels>;
   client: Pick<ProductsClient, "save" | "create">;
   onSaved?: (record: Product) => void;
   backHref: string;
@@ -88,6 +95,8 @@ function Editor({
   labels: overrides,
   uploadImage,
   imageUrl,
+  imageDetails,
+  attachmentLabels,
   onSaved,
   backHref,
   linkComponent,
@@ -346,7 +355,7 @@ function Editor({
         onKeyDownCapture={submitFormOnShortcut}
         className="@container space-y-5"
       >
-        <fieldset disabled={action.pending || loading || uploading} className="min-w-0 space-y-4">
+        <fieldset disabled={action.pending || loading} className="min-w-0 space-y-4">
           {locales.length > 1 ? (
             <Tabs.Root value={language} onValueChange={(value: string) => setLanguage(value)}>
               <Tabs.List
@@ -426,7 +435,18 @@ function Editor({
             media={media}
             onChange={setMedia}
             onUploading={setUploading}
-            {...{ uploadImage, imageUrl, labels, prefix, inputClass, validation }}
+            disabled={action.pending || loading || uploading}
+            {...{
+              uploadImage,
+              imageUrl,
+              imageDetails,
+              attachmentLabels,
+              labels,
+              locale,
+              prefix,
+              inputClass,
+              validation,
+            }}
           />
         </fieldset>
         <div className={editorActionsClass}>

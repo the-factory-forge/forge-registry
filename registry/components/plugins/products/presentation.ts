@@ -34,7 +34,7 @@ export const productsLabels = {
   gallery: "Product photos",
   photo: (number: number) => `Photo ${number}`,
   addPhoto: "Add photo",
-  choosePhoto: "Choose photo",
+  choosePhoto: "Photo",
   removePhoto: "Remove photo",
   imageUrl: "Image URL",
   imageAlt: "Image description",

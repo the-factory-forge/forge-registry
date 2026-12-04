@@ -30,7 +30,9 @@ pnpm dlx shadcn@4.22.1 add @forge/products-storage
 
 The editor accepts a site-relative path (such as `/images/notebook.jpg`) or an HTTPS image URL and an optional image description. A product can have one thumbnail, one banner and up to 24 gallery photos. Gallery photos appear in their saved order. Visitors can swipe or use the previous and next buttons. One photo displays on its own. Images are shared across content languages.
 
-For file selection, supply `uploadImage(file)` to `ProductForm`. The adapter returns a durable image path or HTTPS URL after the upload succeeds. The picker accepts JPEG, PNG and WebP up to 10 MiB per photo. If the host uses protected media, pass the same `imageUrl(src)` resolver to the form, catalog and detail components. Store stable references and resolve temporary delivery URLs at read time.
+Banner, thumbnail and gallery fields use the shared Attachments card. Open an image for a full-size preview or use **Download** to save it. **Photo** or **Change** opens a library of this product’s photos. Edit the image description beneath the preview. Translate the picker through `attachmentLabels`.
+
+For file selection, supply `uploadImage(file)` to `ProductForm`. The adapter returns a durable image path or HTTPS URL after the upload succeeds. The picker accepts JPEG, PNG and WebP up to 10 MiB per photo. If the host uses protected media, pass the same `imageUrl(src)` resolver to the form, catalog and detail components. Store stable references and resolve temporary delivery URLs at read time. Supply `imageDetails(src)` when the host knows the filename, byte size or upload date for a saved image. Otherwise the editor takes the filename from the stored path.
 
 The host owns file storage, authorization and cleanup. Validate the file contents on the server, scope uploads to the site and Products, and authorize private previews and public image reads against current publication. Clean up abandoned or removed uploads once no saved product references them. The storage companion saves image references and descriptions in PostgreSQL. On update, omitting `media` preserves it; passing `media: {}` clears it.
 

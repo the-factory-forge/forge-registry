@@ -147,6 +147,8 @@ Products SHALL supply a staff directory, a shared create/edit form, a public cat
 - **THEN** the catalog shows the thumbnail and the detail page shows the banner and gallery when supplied
 - **AND** visitors can swipe or use keyboard-operable controls to browse multiple photos. A single photo has no navigation controls and an empty gallery takes no space.
 - **AND** removing images does not change publication or translated content. A name-only product can still be created and published.
+- **AND** the editor uses the shared attachment field for banner, thumbnail and gallery photos. Staff can preview or download a selected image, edit its description, remove it or choose another photo from the product.
+- **AND** hosts with an upload adapter support file selection and drop. Hosts without one retain validated URL entry.
 - **AND** failed photo uploads retain the previous image and the rest of the draft for retry
 
 #### Scenario: Publishing and maintaining a product
