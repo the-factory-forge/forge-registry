@@ -105,6 +105,40 @@ await suite("Customers browser", async () => {
     await page.getByRole("alert").filter({ hasText: "Enter a valid email" }).waitFor();
   });
 
+  await test("contact fields follow the same visual and keyboard order on desktop and mobile", async (t) => {
+    for (const [width, route] of [
+      [1024, "/sam"],
+      [390, "/new"],
+    ]) {
+      const page = await preview(t, route, { viewport: { width, height: 900 } });
+      const contact = page.getByRole("region", { name: "Contact person", exact: true });
+      assert.equal(
+        await contact.getByText("The primary person to contact about this customer.").count(),
+        0,
+      );
+      const fields = ["name", "companyName", "email", "phoneNumber"].map((name) =>
+        page.locator(`form input[name="${name}"]`),
+      );
+      const [name, company, email, phone] = await Promise.all(
+        fields.map((field) => field.boundingBox()),
+      );
+      if (width === 1024) {
+        assert.equal(name.y, company.y);
+        assert.equal(email.y, phone.y);
+        assert.ok(company.x > name.x && phone.x > email.x && email.y > name.y);
+      } else {
+        assert.equal(new Set([name.x, company.x, email.x, phone.x]).size, 1);
+        assert.ok(name.y < company.y && company.y < email.y && email.y < phone.y);
+      }
+      assert.equal(await page.getByRole("heading", { name: "Company", exact: true }).count(), 0);
+      await fields[0].focus();
+      for (const field of fields.slice(1)) {
+        await page.keyboard.press("Tab");
+        assert.ok(await field.evaluate((input) => input === document.activeElement));
+      }
+    }
+  });
+
   await test("creation avatar follows draft initials without saving or shifting the form", async (t) => {
     const page = await preview(t, "/new");
     const header = page.locator("form header");

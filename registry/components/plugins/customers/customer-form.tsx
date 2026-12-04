@@ -170,14 +170,12 @@ function CustomerFormContent({
       )}
       <fieldset disabled={pending} className="min-w-0 space-y-6">
         <section aria-labelledby={`${id}-contact`} className={cn(cardClass, "space-y-5")}>
-          <div className="space-y-1.5">
-            <h2 id={`${id}-contact`} className="font-semibold">
-              {labels.contactTitle}
-            </h2>
-            <p className="text-sm text-muted-foreground">{labels.contactDescription}</p>
-          </div>
+          <h2 id={`${id}-contact`} className="font-semibold">
+            {labels.contactTitle}
+          </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {field("name", { required: true, autoComplete: "name" })}
+            {field("companyName", { autoComplete: "organization" })}
             {field("email", {
               type: "email",
               autoComplete: "email",
@@ -192,37 +190,26 @@ function CustomerFormContent({
           </div>
         </section>
         {!loading && (
-          <>
-            <section aria-labelledby={`${id}-company`} className={cn(cardClass, "space-y-5")}>
-              <div className="space-y-1.5">
-                <h2 id={`${id}-company`} className="font-semibold">
-                  {labels.companyTitle}
-                </h2>
-                <p className="text-sm text-muted-foreground">{labels.companyDescription}</p>
-              </div>
-              {field("companyName", { autoComplete: "organization" })}
-            </section>
-            <section aria-labelledby={`${id}-billing`} className={cn(cardClass, "space-y-5")}>
-              <h2 id={`${id}-billing`} className="font-semibold">
-                {labels.billingTitle}
-              </h2>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {field("street", {
-                  full: true,
-                  autoComplete: "address-line1",
-                  placeholder: labels.streetPlaceholder,
-                })}
-                {field("city", {
-                  autoComplete: "address-level2",
-                  placeholder: labels.cityPlaceholder,
-                })}
-                {field("addressComplement", {
-                  autoComplete: "address-line2",
-                  placeholder: labels.addressPlaceholder,
-                })}
-              </div>
-            </section>
-          </>
+          <section aria-labelledby={`${id}-billing`} className={cn(cardClass, "space-y-5")}>
+            <h2 id={`${id}-billing`} className="font-semibold">
+              {labels.billingTitle}
+            </h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {field("street", {
+                full: true,
+                autoComplete: "address-line1",
+                placeholder: labels.streetPlaceholder,
+              })}
+              {field("city", {
+                autoComplete: "address-level2",
+                placeholder: labels.cityPlaceholder,
+              })}
+              {field("addressComplement", {
+                autoComplete: "address-line2",
+                placeholder: labels.addressPlaceholder,
+              })}
+            </div>
+          </section>
         )}
       </fieldset>
       {!loading && (

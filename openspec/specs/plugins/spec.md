@@ -1113,6 +1113,12 @@ the optimistic mutation isolation requirement.
   Verified/unverified indicators SHALL use success/pending colors; disabled access
   SHALL use canceled colors.
 
+#### Scenario: Entering customer contact details
+
+- **WHEN** staff open the creation form or About editor
+- **THEN** Full name and Company name share the first row, followed by Email and Phone number
+- **AND** narrow layouts stack the fields in that same reading and keyboard order
+
 #### Scenario: Previewing a customer avatar during creation
 
 - **WHEN** staff type or clear company, contact name or email fields before saving
