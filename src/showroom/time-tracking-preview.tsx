@@ -2,12 +2,17 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { Activity } from "react";
 
 import { NativeSelect } from "@/components/native-select";
-import { TimeTracking, TimeCategoriesPage } from "@/components/plugins/time-tracking";
+import {
+  TimeTracking,
+  TimeCategoriesPage,
+  TeamTimeDashboard,
+} from "@/components/plugins/time-tracking";
+import { summarizeTeamTime } from "@/components/plugins/time-tracking/dashboard-model";
 import { fieldStyle } from "@/components/plugins/time-tracking/fields";
 import { timeLabels } from "@/components/plugins/time-tracking/labels";
 import { EmployeeVacation, PublicHolidays } from "@/components/plugins/time-tracking/leave";
 import { vacationInput } from "@/components/plugins/time-tracking/leave/model";
-import { entryVersion } from "@/components/plugins/time-tracking/model";
+import { entryVersion, type EntryDetails } from "@/components/plugins/time-tracking/model";
 import { useRunningClock } from "@/components/plugins/time-tracking/time-entries";
 import { TrackerBar } from "@/components/plugins/time-tracking/tracker-bar";
 import { CategoryError, validateCategory } from "@/components/utils/named-category";
@@ -20,7 +25,7 @@ import { ShowroomLink } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { timeSections, type PreviewRole, type TimeSection } from "@/showroom/time-routing";
 import { useTimeEntriesPreview, changeTimeData as change } from "@/showroom/time-tracking-data";
-import { leaveFr, timeCategoryFr } from "@/showroom/time-tracking-labels";
+import { dashboardFr, leaveFr, timeCategoryFr } from "@/showroom/time-tracking-labels";
 
 const staff = [
   { id: "user", name: "Sam Rivera" },
@@ -45,7 +50,7 @@ export function TimePreview({
   onRole: (v: PreviewRole) => void;
 }) {
   const viewerId = role === "employee" ? "user" : role;
-  const id = role === "admin" ? (employeeId ?? viewerId) : viewerId;
+  const id = role === "admin" && section !== "dashboard" ? (employeeId ?? viewerId) : viewerId;
   const canLog = id === viewerId;
   const { data, today, categories, running, entryList } = useTimeEntriesPreview(
     id,
@@ -65,12 +70,14 @@ export function TimePreview({
   const backHref = `/${locale}/time/tracking${suffix}`;
   const titles = isFrench
     ? {
+        dashboard: "Tableau de bord",
         tracking: "Suivi du temps",
         vacations: "Vacances",
         "public-holidays": "Jours fériés",
         categories: "Catégories",
       }
     : {
+        dashboard: "Dashboard",
         tracking: "Tracking",
         vacations: "Vacations",
         "public-holidays": "Public holidays",
@@ -121,6 +128,15 @@ export function TimePreview({
           </Link>
         ))}
       </nav>
+      {section === "dashboard" && (
+        <PreviewDashboard
+          key={viewerId}
+          viewerId={viewerId}
+          entries={data.entries}
+          entryList={entryList}
+          running={running}
+        />
+      )}
       <Activity mode={section === "tracking" ? "visible" : "hidden"}>
         <TimeTracking
           key={id + role + week}
@@ -289,31 +305,7 @@ function PreviewTimer({
         labels={labels}
         pending={action.pending}
         onTimer={async (projectId, expected, details) => {
-          await action.run(async () =>
-            change((d) => {
-              if (details?.categoryId && !d.categories.some((c) => c.id === details.categoryId))
-                throw new CategoryError("INVALID");
-              const old = d.entries.find((e) => e.employeeId === employeeId && e.end === null);
-              if ((old ? entryVersion(old) : null) !== expected) throw new Error("STALE_ENTRY");
-              const now = Date.now();
-              if (old) {
-                if (now === old.start) d.entries = d.entries.filter((e) => e.id !== old.id);
-                else {
-                  old.end = now;
-                  if (!projectId) Object.assign(old, details);
-                }
-              }
-              if (projectId)
-                d.entries.push({
-                  id: crypto.randomUUID(),
-                  employeeId,
-                  projectId,
-                  ...details,
-                  start: now,
-                  end: null,
-                });
-            }),
-          );
+          await action.run(async () => previewTimer(employeeId, projectId, expected, details));
         }}
       />
       {!!action.error && (
@@ -322,5 +314,68 @@ function PreviewTimer({
         </p>
       )}
     </div>
+  );
+}
+
+function previewTimer(
+  employeeId: string,
+  projectId: string | null,
+  expected: string | null,
+  details?: EntryDetails,
+) {
+  return change((d) => {
+    if (details?.categoryId && !d.categories.some((c) => c.id === details.categoryId))
+      throw new CategoryError("INVALID");
+    const old = d.entries.find((e) => e.employeeId === employeeId && e.end === null);
+    if ((old ? entryVersion(old) : null) !== expected) throw new Error("STALE_ENTRY");
+    const now = Date.now();
+    if (old) {
+      if (now === old.start) d.entries = d.entries.filter((e) => e.id !== old.id);
+      else {
+        old.end = now;
+        if (!projectId) Object.assign(old, details);
+      }
+    }
+    if (projectId)
+      d.entries.push({
+        id: crypto.randomUUID(),
+        employeeId,
+        projectId,
+        ...details,
+        start: now,
+        end: null,
+      });
+  });
+}
+
+function PreviewDashboard({
+  viewerId,
+  entries,
+  entryList,
+  running,
+}: Pick<ReturnType<typeof useTimeEntriesPreview>, "entryList" | "running"> & {
+  viewerId: string;
+  entries: ReturnType<typeof useTimeEntriesPreview>["data"]["entries"];
+}) {
+  const now = useRunningClock(
+    entries,
+    entries.some((e) => e.end === null),
+  );
+  const { projects, zone, locale } = entryList;
+  const data = summarizeTeamTime(entries, entries, { employees: staff, projects }, zone, now);
+  return (
+    <TeamTimeDashboard
+      data={data}
+      locale={locale}
+      zone={zone}
+      running={running}
+      labels={locale === "fr" ? dashboardFr : undefined}
+      trackableProjectIds={projects.map((p) => p.id)}
+      onStart={async (projectId, taskName, expected) => {
+        const project = projects.find((p) => p.id === projectId);
+        if (!project) throw new Error("FORBIDDEN");
+        previewTimer(viewerId, projectId, expected, { taskName, billable: project.allowBillable });
+      }}
+    />
   );
 }

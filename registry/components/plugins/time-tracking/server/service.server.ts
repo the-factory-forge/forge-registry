@@ -4,6 +4,12 @@ import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, or } from "drizzle-or
 import { z } from "zod";
 
 import {
+  dashboardPeriod,
+  recentEntryLimit,
+  summarizeTeamTime,
+  type DashboardScope,
+} from "@/components/plugins/time-tracking/dashboard-model";
+import {
   entryDetails,
   entryInput,
   type EntryDetails,
@@ -30,6 +36,8 @@ interface Options<C> {
   zone: string;
   /** Resolve fresh staff membership; return null for customers or missing sessions. */
   staff(this: void, context: C): Promise<{ id: string; admin: boolean } | null>;
+  /** Staff and readable projects on this site, resolved on the server. */
+  dashboardScope?(this: void, context: C): Promise<DashboardScope>;
   canUseProject(this: void, context: C, projectId: string): Promise<boolean>;
   canMarkBillable?(this: void, context: C, projectId: string): Promise<boolean>;
   isEmployee(this: void, id: string): Promise<boolean>;
@@ -39,6 +47,7 @@ export function createTimeTrackingService<C>({
   schema,
   zone,
   staff,
+  dashboardScope,
   canUseProject,
   canMarkBillable,
   isEmployee,
@@ -113,6 +122,39 @@ export function createTimeTrackingService<C>({
         if (!row) throw new CategoryError("CONFLICT");
       });
     },
+    async dashboard(context: C) {
+      const viewer = await actor(context);
+      if (!dashboardScope) throw new Error("FORBIDDEN");
+      const scope = await dashboardScope(context);
+      if (!scope.employees.some((e) => e.id === viewer.id)) throw new Error("FORBIDDEN");
+      const now = Date.now();
+      if (!scope.projects.length) return summarizeTeamTime([], [], scope, zone, now);
+      const { first } = dashboardPeriod(zone, now);
+      const from = first.toZonedDateTime(zone).epochMilliseconds;
+      const visible = and(
+        inArray(
+          t.employeeId,
+          scope.employees.map((e) => e.id),
+        ),
+        inArray(
+          t.projectId,
+          scope.projects.map((p) => p.id),
+        ),
+        lte(t.start, now),
+      );
+      const recentIds = db
+        .select({ id: t.id })
+        .from(t)
+        .where(visible)
+        .orderBy(desc(t.start), desc(t.id))
+        .limit(recentEntryLimit);
+      const rows = await db
+        .select()
+        .from(t)
+        .where(and(visible, or(isNull(t.end), gt(t.end, from), inArray(t.id, recentIds))))
+        .orderBy(desc(t.start), desc(t.id));
+      return summarizeTeamTime(rows, rows.slice(0, recentEntryLimit), scope, zone, now);
+    },
     async sheet(context: C, date: string, employeeId?: string): Promise<TimeSheet> {
       const person = await actor(context);
       const id = employeeId ?? person.id;
@@ -152,6 +194,7 @@ export function createTimeTrackingService<C>({
       projectId: string | null,
       expectedRunning: string | null,
       details?: EntryDetails,
+      mode?: "new-entry",
     ) {
       const { id } = await actor(context);
       const value = entryDetails.parse(details ?? {});
@@ -167,7 +210,7 @@ export function createTimeTrackingService<C>({
           .where(and(eq(t.employeeId, id), isNull(t.end)));
         if ((running ? entryVersion(running) : null) !== expectedRunning)
           throw new Error("STALE_ENTRY");
-        if (running?.projectId === projectId) return;
+        if (running?.projectId === projectId && mode !== "new-entry") return;
         const now = Date.now();
         if (running) {
           if (projectId === null && !running.billable && value.billable)

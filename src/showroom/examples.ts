@@ -240,11 +240,11 @@ export const examples = (
       keywords: ["timesheet", "employee profile", "project hours"],
     },
     {
-      href: "/en/time/tracking",
+      href: "/en/time/dashboard",
       category: "Plugin",
       title: "Time tracking",
       icon: pluginIcons.timeTracking,
-      description: "Record project time, compare weekly hours and request vacation.",
+      description: "Track project time, review team activity and compare total and billable hours.",
       tags: ["Timers", "Timesheets", "Overtime", "Vacation", "Categories"],
       keywords: ["employee time", "work hours", "holidays", "leave approvals"],
     },

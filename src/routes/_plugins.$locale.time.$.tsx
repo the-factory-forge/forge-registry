@@ -6,6 +6,7 @@ import { timeSearch, timeSection } from "@/showroom/time-routing";
 import { TimePreview } from "@/showroom/time-tracking-preview";
 
 const titles = {
+  dashboard: "Team time dashboard",
   tracking: "Employee time tracking",
   vacations: "Vacations",
   "public-holidays": "Public holidays",
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/_plugins/$locale/time/$")({
     if (!params._splat)
       throw redirect({
         to: "/$locale/time/$",
-        params: { locale: params.locale, _splat: "tracking" },
+        params: { locale: params.locale, _splat: "dashboard" },
         search,
         hash: location.hash,
         replace: true,

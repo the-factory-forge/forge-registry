@@ -46,7 +46,31 @@ const empty: Demo = {
   allowances: {},
   holidays: [],
 };
-const read = () => localStorage.getItem(key) ?? "";
+// Seed only a new showroom session. Existing browser records are authoritative.
+let initialSnapshot: string | undefined;
+function read() {
+  const saved = localStorage.getItem(key);
+  if (saved !== null) return saved;
+  if (initialSnapshot === undefined) {
+    const hour = 3600000;
+    const anchor = Math.floor(Date.now() / hour) * hour;
+    const entries = [0, 4, 25, 48, 196, 360, 510, 720, 1000, 1300, 1650].map((offset, i) => {
+      const billable = i % 3 !== 1;
+      const end = anchor - offset * hour;
+      return {
+        id: "sample-time-" + i,
+        employeeId: i === 3 ? "user" : i < 4 ? "manager" : "admin",
+        projectId: billable ? "website" : "team-meetings",
+        taskName: billable ? (i % 2 ? "Design review" : "Homepage updates") : "Weekly planning",
+        billable,
+        start: end - (1 + (i % 3)) * hour,
+        end,
+      };
+    });
+    initialSnapshot = JSON.stringify({ ...empty, entries });
+  }
+  return initialSnapshot;
+}
 const parse = (raw: string): Demo =>
   raw ? { ...structuredClone(empty), ...JSON.parse(raw) } : structuredClone(empty);
 export function changeTimeData<T>(write: (data: Demo) => T) {

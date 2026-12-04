@@ -1,6 +1,6 @@
 # Employee time tracking
 
-Install `@forge/time-tracking` for the timesheet and `@forge/time-tracking-storage` for its PostgreSQL service. Add `@forge/time-tracking-leave` and `@forge/time-tracking-leave-storage` for vacation requests and the public holiday calendar. The vacation components can also be installed independently. [Showroom](https://registry.the-corner.swiss/en/time/tracking)
+Install `@forge/time-tracking` for the team dashboard and timesheet. Install `@forge/time-tracking-storage` for its PostgreSQL service. Add `@forge/time-tracking-leave` and `@forge/time-tracking-leave-storage` for vacation requests and the public holiday calendar. The vacation components can also be installed independently. [Showroom](https://registry.the-corner.swiss/en/time/dashboard)
 
 ## Host setup
 
@@ -27,6 +27,7 @@ const time = createTimeTrackingService({
   staff: resolveStaff,
   canUseProject,
   isEmployee,
+  dashboardScope: resolveDashboardScope,
 });
 const leave = createLeaveService({
   db,
@@ -38,11 +39,21 @@ const leave = createLeaveService({
 
 `resolveStaff(context)` obtains the current employee ID and permissions from a fresh server session. Return null for guests and customer accounts. Supply the explicit `canApprove` permission for managers. `isEmployee(id)` verifies staff membership before admin access to another employee. `canUseProject(context, projectId)` checks the actual project and its persisted owner. Keep these callbacks, transports and migrations in the host. Map validation, permission and stale-write errors to safe localized responses.
 
+## Team dashboard
+
+Open Time on `/{locale}/time/dashboard`. The Dashboard tab comes first. Keep direct links to `/{locale}/time/tracking` for the personal timesheet. Mount the shared tracker above the navigation so its draft survives tab changes.
+
+Supply the optional server-side `dashboardScope(context)` callback when adopting the dashboard. Return `{ employees, projects }`, two lists of `{ id, name }` for staff and readable projects on the viewer’s site. Resolve both lists from trusted host data. The showroom treats all employee roles as one team with access to every project. The service checks that the signed-in employee belongs to the configured scope before reading team data. Existing hosts can adopt the dashboard without a schema migration.
+
+Call `time.dashboard(context)` and pass the result to `TeamTimeDashboard` as `data`, with the same business `zone`, the viewer’s `locale`, their own `running` entry, and `trackableProjectIds`. The four most recent entries include employee and project names. The last seven days, 12-week activity graph and Monday–Sunday report share a cutoff for running entries. Expand a project in the weekly table for total and billable time by task.
+
+Wire `onStart(projectId, taskName, expectedRunning)` to `time.timer(context, projectId, expectedRunning, { taskName }, "new-entry")`. The service uses the current employee, checks project eligibility, and applies the project’s billable default. The dashboard confirms before switching a running timer, including a switch within one project. Refresh the dashboard and viewer’s timer after a write, on a stale timer error and periodically while displaying live data. Key the view by signed-in employee when switching sessions.
+
 ## Employee workspace
 
 Load `time.sheet(context, date)` and pass its result to `TimeTracking` with the authorized project options, locale, IANA business timezone and Monday of the selected week. Include display names for previously used projects. Bind the week to the URL. The component’s `onTimer` and `onSave` callbacks call `time.timer` and `time.save`; reload the sheet after a successful write. Key the component by employee and week when changing scope.
 
-The showroom mounts the same `TrackerBar` above the four Time section links. The timer keeps its draft across navigation. The week picker, totals and entries belong to Tracking.
+The showroom mounts the same `TrackerBar` above the Time section links. The timer keeps its draft across navigation. The week picker, totals and entries belong to Tracking.
 
 Pass project names and optional customer names to the searchable picker. The timer and manual form accept an optional task name. New entries on eligible projects start with Billable selected. Employees can turn it off for an entry. The service applies the same project default when creating an entry without an explicit flag. Existing entries default to an empty task name and non-billable when the host applies the additive `task_name` and `billable` migration. Forward the third `onTimer` argument to `time.timer(context, projectId, expectedRunning, details)`. Starting or switching saves the details on the new entry. Stopping saves any edits to the active entry. Use `allowBillable: false` for internal project choices and enforce the same policy with the service’s `canMarkBillable(context, projectId)` callback. The flag classifies time for later use.
 

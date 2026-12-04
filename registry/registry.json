@@ -3443,7 +3443,7 @@
       "name": "time-tracking",
       "type": "registry:block",
       "title": "Time tracking",
-      "description": "Employee project timers, manual timesheets and weekly targets.",
+      "description": "Team time dashboard, employee timers, manual timesheets and weekly targets.",
       "dependencies": ["lucide-react@1.60.0"],
       "registryDependencies": [
         "@forge/time-entries",
@@ -3461,6 +3461,16 @@
           "path": "registry/components/plugins/time-tracking/tracker-bar.tsx",
           "type": "registry:component",
           "target": "@components/plugins/time-tracking/tracker-bar.tsx"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/dashboard.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/time-tracking/dashboard.tsx"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/dashboard-model.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/time-tracking/dashboard-model.ts"
         }
       ]
     },

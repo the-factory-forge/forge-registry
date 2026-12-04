@@ -3789,6 +3789,16 @@ The separately installable Swiss QR capability SHALL append a Swiss payment sect
 
 Employees SHALL record their own project time using a timer or manually entered start and end times. Customer and internal projects use the existing project identity. The host SHALL authorize staff membership and project access. Admins alone maintain time targets and holiday settings. Time tracking SHALL work independently of Accounting.
 
+#### Scenario: Opening the team time dashboard
+
+- **WHEN** an employee opens Time
+- **THEN** Dashboard opens first and shows recent team entries with employee, task, project and elapsed time within the host’s staff and project scope
+- **AND** the rolling seven daily totals, current Monday–Sunday chart and activity graph for the current week and preceding eleven use business dates and one cutoff for active timers
+- **AND** the current week’s report shows total and billable hours by project and task
+- **WHEN** the viewer starts time from a recent entry on a project they may track
+- **THEN** a new entry belongs to the viewer and uses that project and task
+- **AND** switching an active timer requires confirmation against its reviewed revision, including within one project; cancellation preserves the active timer
+
 #### Scenario: Recording a task and its billable status
 
 - **WHEN** an employee starts a timer or saves a manual entry
@@ -3817,7 +3827,7 @@ Employees SHALL record their own project time using a timer or manually entered 
 #### Scenario: Navigating Time and managing categories
 
 - **WHEN** a staff member visits Time
-- **THEN** tracking, vacations, public holidays and categories each have a localized, linkable path under `/time`
+- **THEN** dashboard, tracking, vacations, public holidays and categories each have a localized, linkable path under `/time`
 - **AND** employees can use their timer above the section links and keep an unfinished timer draft when switching sections
 - **AND** previous tracker and holiday bookmarks preserve their context on redirect
 - **WHEN** an admin manages time categories

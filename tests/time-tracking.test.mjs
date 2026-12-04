@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { summarizeTeamTime } from "../registry/components/plugins/time-tracking/dashboard-model.ts";
 import {
   vacationBalance,
   vacationInput,
@@ -127,4 +128,57 @@ await test("daily totals split overnight work at local midnight including the DS
       ["2026-03-28", 1, false],
     ],
   );
+});
+
+await test("team days, week and project/task totals agree across a week boundary and a DST change", () => {
+  const zone = "Europe/Zurich";
+  const now = fromLocal("2026-10-26T00:30", zone);
+  const minute = 60000;
+  const scope = {
+    employees: [
+      { id: "a", name: "Alex" },
+      { id: "b", name: "Sam" },
+    ],
+    projects: [{ id: "p", name: "Website" }],
+  };
+  const overnight = {
+    id: "a1",
+    employeeId: "a",
+    projectId: "p",
+    taskName: "Review",
+    billable: true,
+    start: now - 60 * minute,
+    end: null,
+  };
+  const rows = [
+    overnight,
+    { ...overnight, id: "b1", employeeId: "b", billable: false, end: now },
+    {
+      ...overnight,
+      id: "dst",
+      start: fromLocal("2026-10-25T01:00", zone),
+      end: fromLocal("2026-10-25T04:00", zone),
+    },
+    { ...overnight, id: "private", projectId: "other" },
+    { ...overnight, id: "outsider", employeeId: "other" },
+  ];
+  const report = summarizeTeamTime(rows, rows, scope, zone, now);
+  assert.equal(report.days.length, 84);
+  assert.equal(report.days.at(-7).duration, 60 * minute);
+  assert.equal(report.days.at(-8).duration, 5 * 60 * minute);
+  assert.ok(report.days.slice(-6).every((day) => day.duration === 0));
+  assert.deepEqual(report.projects, [
+    {
+      id: "p",
+      name: "Website",
+      duration: 60 * minute,
+      billable: 30 * minute,
+      tasks: [{ name: "Review", duration: 60 * minute, billable: 30 * minute }],
+    },
+  ]);
+  assert.deepEqual(
+    report.recent.map((row) => row.id),
+    ["b1", "a1", "dst"],
+  );
+  assert.equal(report.recent[0].employee, "Sam");
 });

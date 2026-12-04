@@ -3,12 +3,18 @@ import { z } from "zod";
 
 import { monday } from "@/components/plugins/time-tracking/model";
 
-export const timeSections = ["tracking", "vacations", "public-holidays", "categories"] as const;
+export const timeSections = [
+  "dashboard",
+  "tracking",
+  "vacations",
+  "public-holidays",
+  "categories",
+] as const;
 export type TimeSection = (typeof timeSections)[number];
 export type PreviewRole = "employee" | "manager" | "admin";
 
 export function timeSection(segment?: string): TimeSection {
-  const section = z.enum(timeSections).safeParse(segment ?? "tracking");
+  const section = z.enum(timeSections).safeParse(segment ?? "dashboard");
   if (!section.success) throw notFound();
   return section.data;
 }

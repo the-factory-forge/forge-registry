@@ -24,6 +24,7 @@ import {
 import { TrackerBar } from "@/components/plugins/time-tracking/tracker-bar";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
+export { TeamTimeDashboard } from "@/components/plugins/time-tracking/dashboard";
 export { CategoryEditorPage as TimeCategoriesPage } from "@/components/category-editor-page";
 export {
   TimeEntries,

@@ -11,11 +11,11 @@ await test("employees switch projects, confirm trimmed time and request manager-
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
   await page.goto(base + "/time?week=2020-05-18");
-  await page.waitForURL("**/en/time/tracking?week=2020-05-18");
+  await page.waitForURL("**/en/time/dashboard?week=2020-05-18");
   await page.locator('[data-preview-ready="true"]').waitFor();
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
   const timeNav = page.getByRole("navigation", { name: "Time", exact: true });
-  assert.equal(await timeNav.getByRole("link").count(), 4);
+  assert.equal(await timeNav.getByRole("link").count(), 5);
   assert.equal(await timeNav.evaluate((nav) => nav.scrollWidth <= nav.clientWidth), true);
   const bar = page.getByRole("form", { name: "Time tracking" });
   async function chooseProject(container, query, name) {
@@ -281,4 +281,76 @@ await test("Time categories use the shared editor and can be assigned to time en
   await frTree.getByRole("button", { name: "Relecture" }).click();
   assert.equal(await page.getByRole("button", { name: "Enregistrer", exact: true }).count(), 0);
   assert.equal(await page.getByRole("button", { name: "Créer", exact: true }).count(), 0);
+});
+
+await test("team dashboard reports shared hours and confirms switching a personal timer on the same project", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const now = Date.parse("2026-12-03T12:00:00Z"),
+    hour = 3600000;
+  await page.clock.install({ time: now });
+  await page.addInitScript(
+    ({ now, hour }) => {
+      if (localStorage.getItem("forge-demo-time-v1")) return;
+      const entries = [
+        {
+          id: "shared",
+          employeeId: "manager",
+          projectId: "website",
+          taskName: "Review",
+          start: now - 3 * hour,
+          end: now - hour,
+          billable: true,
+        },
+        {
+          id: "mine",
+          employeeId: "user",
+          projectId: "website",
+          taskName: "Design",
+          start: now - hour,
+          end: null,
+          billable: false,
+        },
+      ];
+      localStorage.setItem("forge-demo-time-v1", JSON.stringify({ entries }));
+    },
+    { now, hour },
+  );
+  await page.goto((process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100") + "/en/time");
+  await page.waitForURL("**/en/time/dashboard");
+  await page.locator('[data-preview-ready="true"]').waitFor();
+  await page.getByRole("button", { name: "Accept all", exact: true }).click();
+  const dashboard = page.getByRole("region", { name: "Dashboard", exact: true });
+  const report = dashboard.getByRole("table", { name: "This week · Project / task" });
+  await report.getByRole("row", { name: /Total 3 hr 2 hr/ }).waitFor();
+  await report.getByRole("button", { name: "Studio website" }).click();
+  await report.getByRole("row", { name: /Review 2 hr 2 hr/ }).waitFor();
+  const play = dashboard.getByRole("button", {
+    name: /Start my timer · Review · Studio website · Jordan Lee/,
+  });
+  await play.click();
+  const dialog = page.getByRole("dialog", { name: "Switch your timer?" });
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  const snapshot = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries);
+  assert.equal((await snapshot()).length, 2);
+  await play.click();
+  await dialog.getByRole("button", { name: "Switch timer", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  const entries = await snapshot();
+  assert.equal(entries.length, 3);
+  assert.equal(entries.find((e) => e.id === "shared").end, now - hour);
+  assert.equal(entries.at(-1).employeeId, "user");
+  assert.equal(entries.at(-1).taskName, "Review");
+  assert.equal(entries.at(-1).start, entries.find((e) => e.id === "mine").end);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(await dashboard.evaluate((e) => e.scrollWidth <= e.clientWidth));
+  }
+  await page.getByRole("link", { name: "Tracking", exact: true }).click();
+  await page.goBack();
+  await dashboard.waitFor();
+  await page.reload();
+  await dashboard.getByRole("button", { name: /Review · Studio website · Sam Rivera/ }).waitFor();
 });

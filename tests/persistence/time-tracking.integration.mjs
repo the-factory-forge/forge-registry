@@ -54,6 +54,13 @@ await test("employee time and leave survive reads, enforce permissions and seria
     ...options,
     schema,
     zone: "UTC",
+    dashboardScope: async () => ({
+      employees: [
+        { id: "a", name: "A" },
+        { id: "b", name: "B" },
+      ],
+      projects: [{ id: "client", name: "Client" }],
+    }),
     canMarkBillable: async (_, id) => id !== "internal",
     canUseProject: async (_, id) => ["client", "internal"].includes(id),
   });
@@ -61,6 +68,17 @@ await test("employee time and leave survive reads, enforce permissions and seria
   const date = "2026-11-25",
     start = Date.parse(date + "T09:00Z"),
     hour = 3600000;
+  await time.timer("manager", "client", null, { taskName: "First" });
+  const original = (await time.sheet("manager", date)).running;
+  await time.timer("manager", "client", entryVersion(original), { taskName: "Next" }, "new-entry");
+  const switched = (await time.sheet("manager", date)).running;
+  assert.notEqual(switched.id, original.id);
+  assert.equal(switched.taskName, "Next");
+  await assert.rejects(
+    time.timer("manager", "client", entryVersion(original), { taskName: "Stale" }, "new-entry"),
+    /STALE_ENTRY/,
+  );
+  await time.timer("manager", null, entryVersion(switched));
   const rootInput = { name: "Client work", parentId: null };
   await assert.rejects(time.categories("guest"), /FORBIDDEN/);
   await assert.rejects(time.saveCategory("manager", rootInput), /FORBIDDEN/);
@@ -95,6 +113,11 @@ await test("employee time and leave survive reads, enforce permissions and seria
   await assert.rejects(time.save("a", { ...input, projectId: "secret" }), /FORBIDDEN/);
   await time.save("a", input);
   await time.save("b", { ...input, billable: false });
+  await time.save("admin", input);
+  await assert.rejects(time.dashboard("guest"), /FORBIDDEN/);
+  await assert.rejects(time.dashboard("manager"), /FORBIDDEN/);
+  const dashboard = await time.dashboard("a");
+  assert.deepEqual(dashboard.recent.map((row) => row.employee).sort(), ["A", "B"]);
   const meeting = { projectId: "internal", start: start + hour, end: start + 1.5 * hour };
   await assert.rejects(time.save("a", { ...meeting, billable: true }), /FORBIDDEN/);
   const review = await time.save("a", meeting);

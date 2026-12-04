@@ -1,4 +1,5 @@
 import type { TimeLabels } from "@/components/plugins/time-tracking";
+import type { DashboardLabels } from "@/components/plugins/time-tracking/dashboard";
 import type { EmployeeLeaveProps } from "@/components/plugins/time-tracking/leave";
 
 export const timeFr: TimeLabels = {
@@ -105,4 +106,30 @@ export const timeCategoryFr = {
   parentCategory: "Catégorie parente",
   save: "Enregistrer",
   saveError: "Échec de l’enregistrement. Réessayez.",
+};
+
+export const dashboardFr: DashboardLabels = {
+  dashboard: "Tableau de bord",
+  day: "Jour",
+  recent: "Saisies récentes",
+  lastSeven: "7 derniers jours",
+  activity: "Activité de l’équipe",
+  thisWeek: "Cette semaine",
+  twelveWeeks: "12 dernières semaines",
+  today: "Aujourd’hui",
+  yesterday: "Hier",
+  projectTask: "Projet / tâche",
+  totalHours: "Heures totales",
+  billableHours: "Heures facturables",
+  total: "Total",
+  untitled: "Tâche sans nom",
+  emptyRecent: "Aucune saisie.",
+  emptyWeek: "Aucune heure saisie cette semaine.",
+  play: "Démarrer mon minuteur",
+  switchTitle: "Changer de tâche ?",
+  switchMessage: "Votre minuteur actuel s’arrêtera et la tâche sélectionnée commencera.",
+  cancel: "Annuler",
+  confirm: "Changer de tâche",
+  close: "Fermer",
+  error: "Impossible de démarrer le minuteur. Actualisez la page et réessayez.",
 };
