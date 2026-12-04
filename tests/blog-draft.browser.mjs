@@ -222,7 +222,7 @@ void test("clients without history retain direct publication and edit sessions r
   });
   assert.equal(await title(page).inputValue(), "Local edit");
   await page.getByRole("tab", { name: "Français", exact: true }).click();
-  await leave(page).getByRole("button", { name: "Cancel", exact: true }).click();
+  await leave(page).getByRole("button", { name: "Close", exact: true }).click();
   assert.equal(await title(page).inputValue(), "Local edit");
   await page.getByRole("tab", { name: "Français", exact: true }).click();
   await leave(page).getByRole("button", { name: "Discard changes", exact: true }).click();
@@ -244,7 +244,7 @@ void test("category navigation protects drafts and preserves keyboard access", a
   await page.keyboard.press("Escape");
   await title(page).fill("Keep this category draft");
   await link.click();
-  await leave(page).getByRole("button", { name: "Cancel", exact: true }).click();
+  await leave(page).getByRole("button", { name: "Close", exact: true }).click();
   assert.equal(await title(page).inputValue(), "Keep this category draft");
   assert.equal(new URL(page.url()).hash, "");
   await link.click();

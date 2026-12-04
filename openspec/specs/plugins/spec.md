@@ -1825,7 +1825,7 @@ with chronological history and detailed comparison.
 #### Scenario: Keeping an editor draft safe during navigation and refresh
 
 - **WHEN** staff leave an unsaved draft for another language or history version
-- **THEN** the editor offers save, discard and cancel; a failed save retains the draft and pending navigation
+- **THEN** the editor offers save, discard and a top-right close control that retains the draft; a failed save retains the draft and pending navigation
 - **AND** retrying unchanged input retains its request ID and navigation continues only after a successful save
 - **AND** explicit article refresh adopts the latest version while retaining dirty content, settings and history origin
 - **AND** obsolete history responses cannot replace the current client's headers or selected version
@@ -1850,8 +1850,8 @@ with chronological history and detailed comparison.
 #### Scenario: Browser history leaves an unsaved blog draft
 
 - **WHEN** a host router blocks Back or Forward away from a dirty blog editor
-- **THEN** the existing save, discard and cancel dialog resolves the original transition
-- **AND** cancel preserves the current language, URL and draft; discard leaves without saving
+- **THEN** the dialog offers Save draft, Discard changes and a top-right close control
+- **AND** closing the dialog preserves the current language, URL and draft; discard leaves without saving
 - **AND** save persists the current language and shared settings before leaving; invalid fields cancel navigation and failures retain the draft for retry
 - **AND** pending operations reject new route changes, and replaced editors cannot resume an earlier save's navigation
 - **AND** clean navigation and confirmed deletion return normally, without synthetic history entries
@@ -1860,8 +1860,8 @@ with chronological history and detailed comparison.
 #### Scenario: Browser history leaves an unsaved blog category
 
 - **WHEN** a host router blocks Back or Forward away from an edited or new category
-- **THEN** the category editor offers Save category, Discard changes and Cancel
-- **AND** Cancel retains all translations, slugs and parent selection; Discard resumes the original transition without saving
+- **THEN** the category editor offers Save category, Discard changes and a top-right close control
+- **AND** closing the dialog retains all translations, slugs and parent selection; Discard resumes the original transition without saving
 - **AND** Save persists before resuming the transition, while errors retain the draft and dialog for retry
 - **AND** pending saves reject new route changes, and native unload warns while dirty or pending
 

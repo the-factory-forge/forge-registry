@@ -16,7 +16,7 @@ after(async () => {
 });
 const title = (page) => page.getByRole("textbox", { name: "Title", exact: true });
 const dialog = (page) => page.getByRole("dialog", { name: "Keep your changes?", exact: true });
-const cancel = (page) => dialog(page).getByRole("button", { name: "Cancel", exact: true });
+const cancel = (page) => dialog(page).getByRole("button", { name: "Close", exact: true });
 const save = (page) => page.getByRole("button", { name: "Save", exact: true });
 const list = (page) => page.getByRole("heading", { name: "Blog posts", exact: true });
 async function editor(t) {
@@ -37,6 +37,8 @@ void test("browser Back cancel preserves the blog draft and discard preserves Fo
   const page = await editor(t);
   await title(page).fill("Unsaved blog draft");
   await page.shell.evaluate(() => history.back());
+  await cancel(page).waitFor();
+  assert.equal(await dialog(page).getByRole("button", { name: "Cancel", exact: true }).count(), 0);
   await cancel(page).click();
   await dialog(page).waitFor({ state: "hidden" });
   assert.equal(new URL(page.url()).pathname, editPath);

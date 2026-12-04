@@ -315,9 +315,11 @@ function BlogLeaveDialog({
             data-dialog-footer
             className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-2 bg-card px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-card/80"
           >
-            <Dialog.Close className={outlineButtonClass} disabled={pending}>
-              {labels.cancel}
-            </Dialog.Close>
+            {!onSave && (
+              <Dialog.Close className={outlineButtonClass} disabled={pending}>
+                {labels.cancel}
+              </Dialog.Close>
+            )}
             <Button variant="destructive" disabled={pending} onClick={onDiscard}>
               {discardLabel ?? labels.discardChanges}
             </Button>

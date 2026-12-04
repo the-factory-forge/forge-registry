@@ -1106,7 +1106,7 @@ await suite("Blogs browser", async () => {
     await english.click();
     const leave = page.getByRole("dialog", { name: "Keep your changes?", exact: true });
     await leave.waitFor();
-    await leave.getByRole("button", { name: "Cancel", exact: true }).click();
+    await leave.getByRole("button", { name: "Close", exact: true }).click();
     assert.equal(await french.getAttribute("aria-selected"), "true");
     await page.getByRole("checkbox", { name: "As draft", exact: true }).check();
     await page.getByLabel("Simulate action failures", { exact: true }).check();

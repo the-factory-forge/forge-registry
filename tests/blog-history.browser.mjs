@@ -142,7 +142,7 @@ void test("editor deep links restore the selected version, comparison and langua
   await workingDraft.fill("Unsaved edits before Back");
   await page.shell.evaluate(() => history.back());
   const leave = page.getByRole("dialog", { name: "Keep your changes?", exact: true });
-  await leave.getByRole("button", { name: "Cancel", exact: true }).click();
+  await leave.getByRole("button", { name: "Close", exact: true }).click();
   assert.equal(await workingDraft.inputValue(), "Unsaved edits before Back");
   assert.equal(params().has("version"), false);
   await page.shell.evaluate(() => history.back());
@@ -616,7 +616,7 @@ void test("inspection preserves the working draft; dirty work offers save, disca
     .getByRole("button", { name: /^v18\b/ })
     .click();
   const leave = page.getByRole("dialog", { name: "Keep your changes?", exact: true });
-  await leave.getByRole("button", { name: "Cancel", exact: true }).click();
+  await leave.getByRole("button", { name: "Close", exact: true }).click();
   assert.equal(
     await page.getByRole("textbox", { name: "Title", exact: true }).inputValue(),
     "Unsaved title",

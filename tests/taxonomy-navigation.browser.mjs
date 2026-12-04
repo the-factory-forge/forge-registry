@@ -12,7 +12,8 @@ after(async () => {
   await browser?.close();
 });
 const leave = (page) => page.getByRole("dialog", { name: "Keep your changes?", exact: true });
-const cancel = (page) => leave(page).getByRole("button", { name: "Cancel", exact: true }).last();
+const cancel = (page, config) =>
+  leave(page).getByRole("button", { name: config.cancel, exact: true }).last();
 const labelEditor = (page) => page.getByRole("dialog", { name: /^(Edit|New) label$/ });
 const cases = [
   {
@@ -23,6 +24,7 @@ const cases = [
     heading: "Blog posts",
     original: "Ideas & practice",
     save: "Save category",
+    cancel: "Close",
     open: async (page, create) => {
       await page
         .getByRole("button", { name: create ? "Create" : "Ideas & practice", exact: true })
@@ -42,6 +44,7 @@ const cases = [
     heading: "Menu items",
     original: "Vegetarian",
     save: "Save",
+    cancel: "Cancel",
     open: async (page, create) => {
       if (create)
         await page
@@ -85,7 +88,7 @@ for (const config of cases) {
     const page = await editor(t, config);
     await config.input(page).fill("Unsaved taxonomy");
     await page.shell.evaluate(() => history.back());
-    await cancel(page).click();
+    await cancel(page, config).click();
     await leave(page).waitFor({ state: "hidden" });
     assert.equal(new URL(page.url()).pathname, config.route);
     assert.equal(await config.input(page).inputValue(), "Unsaved taxonomy");
@@ -111,7 +114,7 @@ for (const config of cases) {
           .selectOption("dietary");
       await page.shell.evaluate(() => history.back());
       await leave(page).getByRole("button", { name: config.save, exact: true }).click();
-      assert.equal(await cancel(page).isDisabled(), true);
+      assert.equal(await cancel(page, config).isDisabled(), true);
       await page.keyboard.press("Escape");
       assert.equal(await leave(page).isVisible(), true);
       await page.getByRole("heading", { name: config.heading, exact: true }).waitFor();
@@ -126,7 +129,7 @@ for (const config of cases) {
     await page.shell.evaluate(() => history.back());
     await leave(page).getByRole("button", { name: config.save, exact: true }).click();
     await leave(page).getByRole("alert").waitFor();
-    await cancel(page).click();
+    await cancel(page, config).click();
     await leave(page).waitFor({ state: "hidden" });
     assert.equal(new URL(page.url()).pathname, config.route);
     assert.equal(await config.input(page).inputValue(), "Keep failed taxonomy");
