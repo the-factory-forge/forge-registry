@@ -194,7 +194,7 @@ function IntranetExample() {
             ? (toggle) => (
                 <nav
                   aria-label="Workspace toolbar"
-                  className="showroom-sticky z-30 flex h-12 items-center gap-3 border-b border-border bg-background px-4 backdrop-blur-sm supports-backdrop-filter:bg-background/80 print:hidden"
+                  className="showroom-sticky z-30 flex h-12 items-center gap-3 border-b border-border bg-background backdrop-blur-sm supports-backdrop-filter:bg-background/80 print:hidden"
                 >
                   {toggle}
                   <span className="font-semibold">Customer portal</span>
