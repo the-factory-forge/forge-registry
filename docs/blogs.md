@@ -340,8 +340,8 @@ Click the caption beneath a cover to edit its alternative
 text for the current language. An empty caption shows the translated **Alternative text**
 placeholder. Above the preview, the editor shows the filename, size and date
 added to the article’s image library when that date is available.
-The card shows upload progress and errors. The download icon saves the current
-thumbnail using the configured image URL. Use a same-origin URL or an image host
+The card shows upload progress and errors. The download icon beside **Change** saves
+the selected thumbnail or banner using its configured image URL. Use a same-origin URL or an image host
 that allows cross-origin requests from your editor. Removing a cover detaches it from
 this language. Without a connector, the library lists this
 article’s existing images. Translate the picker with `attachmentLabels`.

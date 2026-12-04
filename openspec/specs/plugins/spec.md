@@ -1927,11 +1927,11 @@ empty. Removing a cover clears its article reference.
 - **THEN** a lightbox displays the full image and Escape returns focus to its preview
 - **AND** the viewer can preview a read-only cover
 
-#### Scenario: Downloading the current thumbnail
+#### Scenario: Downloading a cover image
 
-- **WHEN** an editor has a thumbnail with a usable image URL
-- **THEN** an icon button beside Change downloads the current thumbnail through the existing authorized image URL
-- **AND** a failed request reports an error and leaves the thumbnail available for retry
+- **WHEN** a thumbnail or banner has a usable image URL in the editable form
+- **THEN** the download button beside Change saves that field’s image through its authorized URL with its filename
+- **AND** a failed request reports an error and leaves the image available for retry
 
 #### Scenario: Switching library views
 

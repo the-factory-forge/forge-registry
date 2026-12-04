@@ -43,7 +43,6 @@ import {
 } from "@/components/category-manager";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
-import { Image } from "@/components/image";
 import { ImageCropDialog, type ImageCropSize, type ImageCropLabels } from "@/components/image-crop";
 import {
   ContentSidebarLayout,
@@ -413,7 +412,7 @@ function EditorForm({
   formatDate = (iso: string) => new Date(iso).toLocaleString(),
   labels: overrides,
   assetUrl,
-  imageComponent: BlogImage = Image,
+  imageComponent,
   linkComponent: BlogLink = Link,
   maxImageBytes = MAX_IMAGE_BYTES,
   maxMarkdownBytes = MAX_MARKDOWN_BYTES,
@@ -648,13 +647,6 @@ function EditorForm({
   ) {
     const imageId = shared[target];
     const imageUrl = imageId ? safeAssetUrl(assetUrl(imageId)) : "";
-    const preview = imageUrl ? (
-      <BlogImage
-        src={imageUrl}
-        alt={content[alt]}
-        className="aspect-video max-h-48 w-full rounded-2xl object-cover"
-      />
-    ) : null;
     const current = assets.find((asset) => asset.id === imageId);
     const active = attempt?.target === target ? attempt : null;
     const name = current?.name ?? (imageId ? label : (active?.source.name ?? mediaLabels.noImage));
@@ -665,7 +657,7 @@ function EditorForm({
         locale={locale}
         readOnly={readOnly}
         disabled={pending}
-        media={preview}
+        imageComponent={imageComponent}
         name={name}
         image={
           imageId
@@ -674,12 +666,10 @@ function EditorForm({
         }
         alt={content[alt]}
         onAltChange={(text) => field(alt, text)}
-        download={
-          target === "thumbnailId" && {
-            scope: client,
-            onError: () => addToast({ title: labels.error, type: "error" }),
-          }
-        }
+        download={{
+          scope: client,
+          onError: () => addToast({ title: labels.error, type: "error" }),
+        }}
         state={active?.state ?? (imageId ? "done" : "idle")}
         description={
           active
@@ -950,7 +940,7 @@ function EditorForm({
                   labels={labels}
                   categories={categories}
                   assetUrl={assetUrl}
-                  imageComponent={BlogImage}
+                  imageComponent={imageComponent}
                   linkComponent={BlogLink}
                   formatDate={formatDate}
                   disabled={pending}
@@ -1220,7 +1210,7 @@ function EditorForm({
                       markdown={content.markdown}
                       assetIds={assets.map((a) => a.id)}
                       assetUrl={assetUrl}
-                      imageComponent={BlogImage}
+                      imageComponent={imageComponent}
                       linkComponent={BlogLink}
                     />
                   </section>

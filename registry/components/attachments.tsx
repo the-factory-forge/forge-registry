@@ -18,6 +18,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type DragEvent,
   type ReactNode,
 } from "react";
@@ -25,7 +26,7 @@ import {
 import { Lightbox, type LightboxCollectionImage } from "@/components/attachments/lightbox";
 import { Button, IconButton } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
-import { Image } from "@/components/image";
+import { Image, type ImageProps } from "@/components/image";
 import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { ErrorBadge } from "@/components/status";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -191,6 +192,7 @@ export function Attachment({
 export interface AttachmentsProps {
   /** The selected image, using a URL the current viewer may access. */
   image?: { name: string; src: string; size?: number; uploadedAt?: string };
+  imageComponent?: ComponentType<ImageProps>;
   /** Ordered images available from this preview, including the selected image. */
   previewImages?: readonly LightboxCollectionImage[];
   alt?: string;
@@ -219,6 +221,7 @@ export interface AttachmentsProps {
 
 export function Attachments({
   image,
+  imageComponent: PreviewImage = Image,
   previewImages,
   alt = "",
   onAltChange,
@@ -329,7 +332,9 @@ export function Attachments({
                   imageErrorLabel={labels.imageError}
                   className="size-full"
                 >
-                  {media ?? <Image src={image.src} alt={alt} fill className="object-contain" />}
+                  {media ?? (
+                    <PreviewImage src={image.src} alt={alt} fill className="object-contain" />
+                  )}
                 </Lightbox>
               ) : (
                 (media ?? emptyPreview)

@@ -931,53 +931,57 @@ await suite("Blogs browser", async () => {
     await lightbox.getByRole("button", { name: "Close" }).press("Escape");
     await enlarge.and(page.locator(":focus")).waitFor();
   });
-  await test("the thumbnail downloads by keyboard and can retry after a failed request", async (t) => {
-    const page = await preview(t, `/en/admin/blogs/${existing}`);
-    const thumbnail = page.getByRole("group", { name: "Thumbnail", exact: true });
-    const change = thumbnail.getByRole("button", { name: "Change — Thumbnail" });
-    const button = thumbnail.getByRole("button", { name: "Download image — Thumbnail" });
-    const filename = "the_corner-illustration_lightbulb.webp";
-    const image = thumbnail.getByRole("img");
-    const url = "**/showroom/blogs/" + filename;
+  for (const [field, filename] of [
+    ["Thumbnail", "the_corner-illustration_lightbulb.webp"],
+    ["Banner", "the_corner-illustration_pencil-cup.webp"],
+  ]) {
+    await test(`${field} downloads by keyboard and can retry after a failed request`, async (t) => {
+      const page = await preview(t, `/en/admin/blogs/${existing}`);
+      const cover = page.getByRole("group", { name: field, exact: true });
+      const change = cover.getByRole("button", { name: `Change — ${field}` });
+      const button = cover.getByRole("button", { name: `Download image — ${field}` });
+      const image = cover.getByRole("img");
+      const url = "**/showroom/blogs/" + filename;
 
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      const downloadBox = await button.boundingBox();
-      const photoBox = await change.boundingBox();
-      assert.ok(photoBox.x - downloadBox.x - downloadBox.width >= 4);
-      assert.equal(downloadBox.y, photoBox.y);
-    }
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const downloadBox = await button.boundingBox();
+        const photoBox = await change.boundingBox();
+        assert.ok(photoBox.x - downloadBox.x - downloadBox.width >= 4);
+        assert.equal(downloadBox.y, photoBox.y);
+      }
 
-    await image.evaluate((element) => element.decode());
-    await page.route(url, (route) => route.fulfill({ status: 403 }));
-    await button.press("Enter");
-    await actionToast(page, "Something went wrong. Please try again.");
-    await page.unroute(url);
+      await image.evaluate((element) => element.decode());
+      await page.route(url, (route) => route.fulfill({ status: 403 }));
+      await button.press("Enter");
+      await actionToast(page, "Something went wrong. Please try again.");
+      await page.unroute(url);
 
-    const [download] = await Promise.all([page.waitForEvent("download"), button.press("Enter")]);
-    assert.equal(download.suggestedFilename(), filename);
-    assert.deepEqual(
-      await readFile(await download.path()),
-      await readFile(new URL("../public/showroom/blogs/" + filename, import.meta.url)),
-    );
-    assert.equal(new URL(page.url()).pathname, `/en/admin/blogs/${existing}`);
-    await page.getByLabel("Read-only", { exact: true }).check();
-    assert.equal(await button.count(), 0);
-    await page.getByLabel("Read-only", { exact: true }).uncheck();
-    await thumbnail.getByRole("button", { name: "Remove image — Thumbnail" }).click();
-    assert.equal(await button.count(), 0);
-    const photo = thumbnail.getByRole("button", { name: "Photo — Thumbnail", exact: true });
-    assert.equal(await photo.innerText(), "Photo");
-    const library = page.getByRole("dialog", { name: "Choose from library" });
-    await photo.press("Enter");
-    await library.waitFor();
-    await library.getByRole("searchbox").press("Escape");
-    await library.waitFor({ state: "hidden" });
-    await photo.and(page.locator(":focus")).waitFor();
-    await photo.click();
-    await library.getByRole("button", { name: /coffee-mug/ }).click();
-    assert.equal(await change.innerText(), "Change");
-  });
+      const [download] = await Promise.all([page.waitForEvent("download"), button.press("Enter")]);
+      assert.equal(download.suggestedFilename(), filename);
+      assert.deepEqual(
+        await readFile(await download.path()),
+        await readFile(new URL("../public/showroom/blogs/" + filename, import.meta.url)),
+      );
+      assert.equal(new URL(page.url()).pathname, `/en/admin/blogs/${existing}`);
+      await page.getByLabel("Read-only", { exact: true }).check();
+      assert.equal(await button.count(), 0);
+      await page.getByLabel("Read-only", { exact: true }).uncheck();
+      await cover.getByRole("button", { name: `Remove image — ${field}` }).click();
+      assert.equal(await button.count(), 0);
+      const photo = cover.getByRole("button", { name: `Photo — ${field}`, exact: true });
+      assert.equal(await photo.innerText(), "Photo");
+      const library = page.getByRole("dialog", { name: "Choose from library" });
+      await photo.press("Enter");
+      await library.waitFor();
+      await library.getByRole("searchbox").press("Escape");
+      await library.waitFor({ state: "hidden" });
+      await photo.and(page.locator(":focus")).waitFor();
+      await photo.click();
+      await library.getByRole("button", { name: /coffee-mug/ }).click();
+      assert.equal(await change.innerText(), "Change");
+    });
+  }
   await test("cover uploads work from the library tile, dialog drop, and field drop", async (t) => {
     const page = await preview(t, `/en/admin/blogs/${existing}`);
     const image = await readFile(
