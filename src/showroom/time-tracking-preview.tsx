@@ -12,7 +12,11 @@ import { fieldStyle } from "@/components/plugins/time-tracking/fields";
 import { timeLabels } from "@/components/plugins/time-tracking/labels";
 import { EmployeeVacation, PublicHolidays } from "@/components/plugins/time-tracking/leave";
 import { vacationInput } from "@/components/plugins/time-tracking/leave/model";
-import { entryVersion, type EntryDetails } from "@/components/plugins/time-tracking/model";
+import {
+  entryVersion,
+  minimumEntryDuration,
+  type EntryDetails,
+} from "@/components/plugins/time-tracking/model";
 import { useRunningClock } from "@/components/plugins/time-tracking/time-entries";
 import { TrackerBar } from "@/components/plugins/time-tracking/tracker-bar";
 import { CategoryError, validateCategory } from "@/components/utils/named-category";
@@ -330,7 +334,9 @@ function previewTimer(
     if ((old ? entryVersion(old) : null) !== expected) throw new Error("STALE_ENTRY");
     const now = Date.now();
     if (old) {
-      if (now === old.start) d.entries = d.entries.filter((e) => e.id !== old.id);
+      if (now < old.start) throw new Error("INVALID_TIME");
+      if (now - old.start < minimumEntryDuration)
+        d.entries = d.entries.filter((e) => e.id !== old.id);
       else {
         old.end = now;
         if (!projectId) Object.assign(old, details);

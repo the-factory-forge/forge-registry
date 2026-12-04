@@ -3825,6 +3825,17 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **THEN** only the overlapping portions of their existing entries are replaced, with both sides preserved if split
 - **AND** a conflict changed since review requires a fresh review
 
+#### Scenario: Ignoring time under one minute
+
+- **WHEN** an employee stops or switches a timer before one minute has elapsed
+- **THEN** the previous entry is discarded and any requested new timer starts normally
+- **WHEN** an employee saves a valid manual interval shorter than one minute
+- **THEN** the save succeeds silently without changing existing entries or requesting overlap confirmation
+- **AND** an edit under one minute leaves its original entry unchanged
+- **WHEN** a confirmed manual save trims existing entries
+- **THEN** completed fragments shorter than one minute are discarded, while running tails and fragments of at least one minute remain
+- **AND** completed entries of exactly one minute are saved
+
 #### Scenario: Overtime and vacation
 
 - **WHEN** staff view a selected business week

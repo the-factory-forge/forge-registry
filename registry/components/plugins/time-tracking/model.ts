@@ -1,6 +1,8 @@
 import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
+export const minimumEntryDuration = 60_000;
+
 export const entryDetails = z.object({
   categoryId: z.uuid().nullish(),
   taskName: z.string().trim().max(250).optional(),
@@ -74,6 +76,8 @@ export function planEntry(
   const previous = original && rows.find((row) => row.id === original.id);
   if (original && (!previous || entryVersion(previous) !== entryVersion(original)))
     throw new Error("STALE_ENTRY");
+  if (end - start < minimumEntryDuration)
+    return { saved: true as const, remove: [], replacements: [] };
   const conflicts = rows
     .filter(
       (row) => row.id !== original?.id && row.start < end && (row.end === null || row.end > start),
@@ -112,7 +116,9 @@ export function planEntry(
   return {
     saved: true as const,
     remove: [...conflicts.map((row) => row.id), ...(original ? [original.id] : [])],
-    replacements,
+    replacements: replacements.filter(
+      (row) => row.end === null || row.end - row.start >= minimumEntryDuration,
+    ),
   };
 }
 

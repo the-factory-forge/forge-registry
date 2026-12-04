@@ -14,6 +14,7 @@ import {
   entryInput,
   type EntryDetails,
   entryVersion,
+  minimumEntryDuration,
   monday,
   planEntry,
   weekBounds,
@@ -216,7 +217,8 @@ export function createTimeTrackingService<C>({
           if (projectId === null && !running.billable && value.billable)
             await resolveBillable(context, running.projectId, value.billable);
           if (now < running.start) throw new Error("INVALID_TIME");
-          if (now === running.start) await tx.delete(t).where(eq(t.id, running.id));
+          if (now - running.start < minimumEntryDuration)
+            await tx.delete(t).where(eq(t.id, running.id));
           else
             await tx
               .update(t)
@@ -257,13 +259,14 @@ export function createTimeTrackingService<C>({
         if (!result.saved) return result;
         if (result.remove.length)
           await tx.delete(t).where(and(eq(t.employeeId, id), inArray(t.id, result.remove)));
-        await tx.insert(t).values(
-          result.replacements.map((row) => ({
-            ...row,
-            id: row.id ?? randomUUID(),
-            employeeId: id,
-          })),
-        );
+        if (result.replacements.length)
+          await tx.insert(t).values(
+            result.replacements.map((row) => ({
+              ...row,
+              id: row.id ?? randomUUID(),
+              employeeId: id,
+            })),
+          );
         return { saved: true };
       });
     },

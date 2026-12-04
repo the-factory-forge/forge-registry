@@ -65,6 +65,31 @@ await test("employee time and leave survive reads, enforce permissions and seria
     canUseProject: async (_, id) => ["client", "internal"].includes(id),
   });
   const leave = createLeaveService({ ...options, schema: leaveSchema });
+  await t.test(
+    "timer stops and switches discard less than a minute and retain the exact boundary",
+    async (t) => {
+      let now = Date.parse("2026-11-24T12:00Z");
+      t.mock.method(Date, "now", () => now);
+      for (const duration of [0, 1, 59999, 60000, 60001]) {
+        for (const destination of [null, "internal", "client"]) {
+          await time.timer("manager", "client", null);
+          const running = (await time.sheet("manager", "2026-11-24")).running;
+          now += duration;
+          await time.timer("manager", destination, entryVersion(running), undefined, "new-entry");
+          const closed = await pool`select * from time_entry where id = ${running.id}`;
+          assert.equal(closed.length, duration < 60000 ? 0 : 1);
+          if (closed.length)
+            assert.equal(Number(closed[0].ended_at_ms) - Number(closed[0].started_at_ms), duration);
+          const next = (await time.sheet("manager", "2026-11-24")).running;
+          assert.equal(next?.projectId ?? null, destination);
+          if (next) {
+            assert.equal(next.start, now);
+            await time.timer("manager", null, entryVersion(next));
+          }
+        }
+      }
+    },
+  );
   const date = "2026-11-25",
     start = Date.parse(date + "T09:00Z"),
     hour = 3600000;
@@ -114,6 +139,21 @@ await test("employee time and leave survive reads, enforce permissions and seria
   await time.save("a", input);
   await time.save("b", { ...input, billable: false });
   await time.save("admin", input);
+  const beforeShortSave = (await time.sheet("a", date)).entries;
+  const short = { ...input, start: start + hour, end: start + hour + 59999 };
+  assert.deepEqual(await time.save("a", short), { saved: true });
+  assert.deepEqual(await time.save("a", { ...short, original: beforeShortSave[0] }), {
+    saved: true,
+  });
+  assert.deepEqual((await time.sheet("a", date)).entries, beforeShortSave);
+  const exactMinute = { projectId: "client", start: start - 60000, end: start };
+  assert.deepEqual(await time.save("manager", exactMinute), { saved: true });
+  assert.equal(
+    (await time.sheet("manager", date)).entries.some(
+      (e) => e.start === exactMinute.start && e.end === exactMinute.end,
+    ),
+    true,
+  );
   await assert.rejects(time.dashboard("guest"), /FORBIDDEN/);
   await assert.rejects(time.dashboard("manager"), /FORBIDDEN/);
   const dashboard = await time.dashboard("a");
@@ -212,10 +252,12 @@ await test("employee time and leave survive reads, enforce permissions and seria
       time.timer("a", null, entryVersion(next), { billable: true }),
       /FORBIDDEN/,
     );
+  const clock = t.mock.method(Date, "now", () => next.start + 60000);
   await time.timer("a", null, entryVersion(next), {
     taskName: "Finished follow-up",
     billable: false,
   });
+  clock.mock.restore();
   const [closed] = await pool`select task_name, billable from time_entry where id = ${next.id}`;
   assert.deepEqual({ ...closed }, { task_name: "Finished follow-up", billable: false });
   const inputLeave = { from: date, through: date, days: 0.5 };

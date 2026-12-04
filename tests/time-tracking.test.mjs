@@ -13,43 +13,53 @@ import {
   workedHours,
   fromLocal,
 } from "../registry/components/plugins/time-tracking/model.ts";
+const minute = 60000;
 const entry = {
   id: "a",
   taskName: "Workshop",
   billable: true,
   projectId: "client",
-  start: 10,
-  end: 50,
+  start: 10 * minute,
+  end: 50 * minute,
 };
-const input = { taskName: "Planning", billable: false, projectId: "internal", start: 20, end: 30 };
+const input = {
+  taskName: "Planning",
+  billable: false,
+  projectId: "internal",
+  start: 20 * minute,
+  end: 30 * minute,
+};
 await test("an overlap must be reviewed; a split retains both sides and a changed overlap needs review", () => {
-  const review = planEntry([entry], input, 80);
+  const review = planEntry([entry], input, 80 * minute);
   assert.equal(review.saved, false);
-  assert.deepEqual(planEntry([entry], input, 80, review.token).replacements, [
-    { ...entry, end: 20 },
-    { ...entry, id: undefined, start: 30 },
+  assert.deepEqual(planEntry([entry], input, 80 * minute, review.token).replacements, [
+    { ...entry, end: 20 * minute },
+    { ...entry, id: undefined, start: 30 * minute },
     { ...input, id: undefined },
   ]);
-  assert.equal(planEntry([{ ...entry, start: 11 }], input, 80, review.token).saved, false);
-  assert.equal(planEntry([{ ...entry, end: 20 }], input, 80).saved, true);
-  assert.throws(() => planEntry([], { ...input, original: entry }, 80), /STALE_ENTRY/);
-  assert.throws(() => planEntry([], input, 25), /INVALID_TIME/);
+  assert.equal(
+    planEntry([{ ...entry, start: 11 * minute }], input, 80 * minute, review.token).saved,
+    false,
+  );
+  assert.equal(planEntry([{ ...entry, end: 20 * minute }], input, 80 * minute).saved, true);
+  assert.throws(() => planEntry([], { ...input, original: entry }, 80 * minute), /STALE_ENTRY/);
+  assert.throws(() => planEntry([], input, 25 * minute), /INVALID_TIME/);
 });
 await test("a save can crop several entries, replace a covered one and preserve a running tail", () => {
   const rows = [
-    { ...entry, end: 21 },
-    { ...entry, id: "b", start: 21, end: 25 },
-    { ...entry, id: "c", start: 28, end: null },
+    { ...entry, end: 21 * minute },
+    { ...entry, id: "b", start: 21 * minute, end: 25 * minute },
+    { ...entry, id: "c", start: 28 * minute, end: null },
   ];
-  const review = planEntry(rows, input, 80);
-  const saved = planEntry(rows, input, 80, review.token);
+  const review = planEntry(rows, input, 80 * minute);
+  const saved = planEntry(rows, input, 80 * minute, review.token);
   assert.deepEqual(saved.remove, ["a", "b", "c"]);
   assert.deepEqual(
     saved.replacements.map((r) => [r.start, r.end]),
     [
-      [10, 20],
-      [30, null],
-      [20, 30],
+      [10 * minute, 20 * minute],
+      [30 * minute, null],
+      [20 * minute, 30 * minute],
     ],
   );
 });
@@ -100,22 +110,25 @@ await test("approved future vacation is reserved, taken days use completed reque
 
 await test("metadata edits invalidate stale versions and historical entries keep their original details", () => {
   const fresh = { projectId: entry.projectId, start: entry.start, end: entry.end };
-  assert.equal(planEntry([], fresh, 80).replacements[0].billable, true);
+  assert.equal(planEntry([], fresh, 80 * minute).replacements[0].billable, true);
   const edit = { ...fresh, original: entry };
-  assert.equal(planEntry([entry], edit, 80).replacements[0].taskName, "Workshop");
-  assert.equal(planEntry([entry], edit, 80).replacements[0].billable, true);
-  assert.throws(() => planEntry([{ ...entry, billable: false }], edit, 80), /STALE_ENTRY/);
-  const review = planEntry([entry], input, 80);
+  assert.equal(planEntry([entry], edit, 80 * minute).replacements[0].taskName, "Workshop");
+  assert.equal(planEntry([entry], edit, 80 * minute).replacements[0].billable, true);
+  assert.throws(() => planEntry([{ ...entry, billable: false }], edit, 80 * minute), /STALE_ENTRY/);
+  const review = planEntry([entry], input, 80 * minute);
   assert.equal(
-    planEntry([{ ...entry, taskName: "Revised" }], input, 80, review.token).saved,
+    planEntry([{ ...entry, taskName: "Revised" }], input, 80 * minute, review.token).saved,
     false,
   );
-  const legacy = { id: "legacy", projectId: "client", start: 4, end: 8 };
-  assert.deepEqual(planEntry([legacy], { ...legacy, original: legacy }, 80).replacements[0], {
-    ...legacy,
-    taskName: "",
-    billable: false,
-  });
+  const legacy = { id: "legacy", projectId: "client", start: 4 * minute, end: 8 * minute };
+  assert.deepEqual(
+    planEntry([legacy], { ...legacy, original: legacy }, 80 * minute).replacements[0],
+    {
+      ...legacy,
+      taskName: "",
+      billable: false,
+    },
+  );
 });
 await test("daily totals split overnight work at local midnight including the DST day", () => {
   const start = Date.parse("2026-03-28T22:00:00Z"),
@@ -181,4 +194,56 @@ await test("team days, week and project/task totals agree across a week boundary
     ["b1", "a1", "dst"],
   );
   assert.equal(report.recent[0].employee, "Sam");
+});
+
+await test("manual entries under one minute are ignored without changing existing time", () => {
+  for (const duration of [1, 59999]) {
+    const short = { ...input, end: input.start + duration };
+    assert.deepEqual(planEntry([entry], short, entry.end), {
+      saved: true,
+      remove: [],
+      replacements: [],
+    });
+    assert.deepEqual(planEntry([entry], { ...short, original: entry }, entry.end), {
+      saved: true,
+      remove: [],
+      replacements: [],
+    });
+  }
+  for (const duration of [60000, 60001]) {
+    const valid = { ...input, end: input.start + duration };
+    assert.equal(planEntry([], valid, entry.end).replacements[0].end, valid.end);
+  }
+  const short = { ...input, end: input.start + 1 };
+  assert.throws(() => planEntry([], { ...short, original: entry }, entry.end), /STALE_ENTRY/);
+  assert.throws(() => planEntry([], short, input.start), /INVALID_TIME/);
+});
+
+await test("overlap trimming drops sub-minute fragments but keeps full minutes and running tails", () => {
+  for (const duration of [59999, 60000]) {
+    const row = { ...entry, start: input.start - duration, end: input.end + duration };
+    const review = planEntry([row], input, row.end);
+    assert.equal(review.saved, false);
+    const result = planEntry([row], input, row.end, review.token);
+    assert.deepEqual(result.remove, [row.id]);
+    assert.deepEqual(
+      result.replacements.map((r) => [r.start, r.end]),
+      duration < minute
+        ? [[input.start, input.end]]
+        : [
+            [row.start, input.start],
+            [input.end, row.end],
+            [input.start, input.end],
+          ],
+    );
+  }
+  const running = { ...entry, start: input.start - 1, end: null };
+  const review = planEntry([running], input, input.end);
+  assert.deepEqual(
+    planEntry([running], input, input.end, review.token).replacements.map((r) => [r.start, r.end]),
+    [
+      [input.end, null],
+      [input.start, input.end],
+    ],
+  );
 });

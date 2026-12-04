@@ -177,6 +177,17 @@ await test("employees switch projects, confirm trimmed time and request manager-
   await page.reload();
   assert.equal(await timerBillable.getAttribute("aria-pressed"), "true");
   await bar.getByRole("button", { name: "Stop timer" }).click();
+  await bar.getByRole("button", { name: "Start timer" }).waitFor();
+  assert.equal(
+    await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries.some(
+        (entry) =>
+          entry.employeeId === "user" &&
+          ["Client workshop", "Weekly sync"].includes(entry.taskName),
+      ),
+    ),
+    false,
+  );
   const manual = page.getByRole("dialog", { name: "Manual entry", exact: true });
   const addEntry = page.getByRole("button", { name: "Add time entry" });
   assert.equal(await manual.count(), 0);
@@ -202,7 +213,21 @@ await test("employees switch projects, confirm trimmed time and request manager-
     .getByRole("alert")
     .getByText(/end after the start/)
     .waitFor();
-  await manual.getByLabel("End").fill("12:00:00");
+  await manual.getByLabel("End").fill("09:00:59");
+  await manual.getByLabel("Task name").fill("Ignore short entry");
+  await manual.getByRole("button", { name: "Save", exact: true }).click();
+  await manual.waitFor({ state: "hidden" });
+  await page.reload();
+  assert.equal(
+    await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries.some(
+        (entry) => entry.taskName === "Ignore short entry",
+      ),
+    ),
+    false,
+  );
+  await addEntry.click();
+  await fill("website", "09:00", "12:00");
   await manual.getByLabel("Task name").fill("Design review");
   const manualBillable = manual.getByRole("button", { name: "Billable" });
   assert.equal(await manualBillable.getAttribute("aria-pressed"), "true");
