@@ -6,14 +6,14 @@ import { Temporal } from "temporal-polyfill";
 
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
-import { useLoadingActivity } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingBadge } from "@/components/loading-indicator";
 import type { ReservationLabels } from "@/components/plugins/reservations/labels";
 import {
   ReservationError,
   type Reservation,
   type ReservationSlot,
 } from "@/components/plugins/reservations/types";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { tableStatusBadgeClass } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";

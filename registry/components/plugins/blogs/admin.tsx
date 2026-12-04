@@ -18,7 +18,7 @@ import { CategoryManager } from "@/components/category-manager";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
-import { useLoadingActivity } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingBadge, LoadingTableRows } from "@/components/loading-indicator";
 import {
   type BlogCategoryEditorProps,
   BlogCategoryEditor,
@@ -60,7 +60,6 @@ import {
 import { languageTabClass, blogStatusClass } from "@/components/plugins/blogs/ui";
 import { sortBlogItems } from "@/components/plugins/blogs/utils";
 import { hasUnpublishedChanges } from "@/components/plugins/blogs/utils";
-import { LoadingBadge } from "@/components/status";
 import { StatusToggle, statusBadgeClass } from "@/components/status-toggle";
 import { TableSearch } from "@/components/table-search";
 import {
@@ -369,24 +368,28 @@ function BlogsPageContent({
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             beforeRows={
-              ((error && !loading) || matchingItems.length === 0) && (
-                <tr>
-                  <td colSpan={7 + (showDelete ? 1 : 0)} className={cn(tableCellClass, "py-8")}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {loading ? (
-                        <LoadingBadge label={labels.loading} />
-                      ) : (
-                        <Feedback message={error || labels.empty} error={!!error} />
-                      )}
-                      {error && !loading && onRetry && (
-                        <Button variant="secondary" onClick={onRetry}>
-                          <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                          {labels.retry}
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
+              loading && !matchingItems.length && !error ? (
+                <LoadingTableRows columns={7 + (showDelete ? 1 : 0)} label={labels.loading} />
+              ) : (
+                ((error && !loading) || matchingItems.length === 0) && (
+                  <tr>
+                    <td colSpan={7 + (showDelete ? 1 : 0)} className={cn(tableCellClass, "py-8")}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {loading ? (
+                          <LoadingBadge label={labels.loading} />
+                        ) : (
+                          <Feedback message={error || labels.empty} error={!!error} />
+                        )}
+                        {error && !loading && onRetry && (
+                          <Button variant="secondary" onClick={onRetry}>
+                            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+                            {labels.retry}
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
               )
             }
           >

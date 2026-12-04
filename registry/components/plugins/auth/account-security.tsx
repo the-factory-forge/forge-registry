@@ -3,11 +3,11 @@ import { LogOutIcon, RefreshCwIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/buttons";
-import { useLoadingActivity } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { securityLabels, type SecurityLabels } from "@/components/plugins/auth/account-labels";
 import { accountCardClass, accountDate } from "@/components/plugins/auth/account-styles";
 import { passwordLabels, type PasswordLabels } from "@/components/plugins/auth/password-labels";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 export interface AccountSecurityData {
@@ -85,7 +85,13 @@ export function AccountSecurity({
             </div>
           )}
           {!data ? (
-            !error && <LoadingBadge label={labels.loadingSecurity} />
+            !error && (
+              <div className="space-y-3">
+                <LoadingBadge label={labels.loadingSecurity} />
+                <LoadingSkeleton className="h-12 w-full" />
+                <LoadingSkeleton className="h-12 w-full" />
+              </div>
+            )
           ) : (
             <>
               <p className="text-muted-foreground">
@@ -154,9 +160,13 @@ export function AccountSecurity({
         <div className="mt-4 min-h-24" aria-busy={loading}>
           {!data ? (
             error ? (
-              <ErrorBadge>{labels.sessionsUnavailable}</ErrorBadge>
+              <output>{labels.sessionsUnavailable}</output>
             ) : (
-              <LoadingBadge label={labels.loadingSecurity} />
+              <div className="space-y-3">
+                <LoadingBadge label={labels.loadingSecurity} />
+                <LoadingSkeleton className="h-16 w-full" />
+                <LoadingSkeleton className="h-16 w-full" />
+              </div>
             )
           ) : (
             <ul className="divide-y divide-border">

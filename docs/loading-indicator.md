@@ -50,7 +50,29 @@ Consumers place the provider and indicator once in their own app shell and wire
 any host-owned loading states; registry source does not import a framework router.
 Existing installed copies and deployed sites require a reviewed source update.
 
-## Inline status
+## Progressive loading
 
-Use the gray `LoadingBadge` for pending reads. Display the failure message in the
-shared [ErrorBadge](./status.md) beside its retry control in the affected region.
+Render the screen’s known layout immediately: headers, cards, table columns, field
+labels, tabs and section headings. Keep navigation and independently available
+sections interactive once their access is known. A pending main request must not
+block Back, public navigation or an authorized sibling panel.
+
+Use `LoadingBadge` with translated text in the existing status position, normally
+top right. Its gray status tokens distinguish fetching from a record’s business
+status. The app-wide bar remains shared feedback. Use `LoadingSkeleton` for
+unknown values, avatars or content; `LoadingTableRows` reserves initial table
+cells under real column headings. Respect reduced motion and mark the loading
+data region `aria-busy`; decorative placeholders stay hidden from assistive
+technology.
+
+Keep already authorized content and drafts mounted during background refreshes.
+Disable only controls that depend on unavailable values or permissions. Unknown
+permissions must never reveal restricted content or enable mutations. Do not
+fill placeholders with invented names, roles, totals or statuses. Show the failure message in the shared [ErrorBadge](./status.md) beside its
+retry control, within the affected region. Show empty states only after the read completes.
+
+Verify initial loading, slow refresh, success, error and empty results at desktop
+and mobile widths in both themes. Check navigation and keyboard focus while a
+request is pending, and confirm authorization still holds. Hosts loading route
+data must render these shells before awaiting the main record and load independent
+panels separately. Existing installations need regenerated source adoption.

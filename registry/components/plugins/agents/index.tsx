@@ -44,7 +44,7 @@ import {
 import { IconTooltip } from "@/components/icon-tooltip";
 import { ImageCropDialog, type ImageCropLabels } from "@/components/image-crop";
 import { Link } from "@/components/link";
-import { useLoadingActivity } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import { agentsLabels, type AgentsLabels } from "@/components/plugins/agents/labels";
 import type {
@@ -61,7 +61,7 @@ import type {
   AgentsSettingsClient,
 } from "@/components/plugins/agents/types";
 import { safeAgentResultHref } from "@/components/plugins/agents/types";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { pluginIcons } from "@/components/utils/plugin-icons";
@@ -1220,7 +1220,11 @@ function AgentsContent({
             )}
           >
             {loading ? (
-              <LoadingBadge label={labels.loading} />
+              <div className="space-y-3">
+                <LoadingBadge label={labels.loading} />
+                <LoadingSkeleton className="h-20 w-3/4" />
+                <LoadingSkeleton className="h-20 w-3/4" />
+              </div>
             ) : !started ? (
               operations.length ? (
                 <Questionnaire.Root

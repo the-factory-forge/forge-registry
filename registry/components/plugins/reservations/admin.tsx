@@ -16,6 +16,7 @@ import { Temporal } from "temporal-polyfill";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
+import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import {
   getReservationLabels,
@@ -28,7 +29,11 @@ import {
   previewReservationMove,
   reservationDayCounts,
 } from "@/components/plugins/reservations/model";
-import { BookingForm, RescheduleDialog } from "@/components/plugins/reservations/public";
+import {
+  BookingFormSkeleton,
+  BookingForm,
+  RescheduleDialog,
+} from "@/components/plugins/reservations/public";
 import type {
   Reservation,
   ReservationAdminRecord,
@@ -58,7 +63,7 @@ import {
   useReservationLoad,
 } from "@/components/plugins/reservations/ui";
 import { ReservationYearView } from "@/components/plugins/reservations/year";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableStatusFilter } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
@@ -293,7 +298,7 @@ export function ReservationsCalendar({
           <IconButton label={labels.refresh} onClick={refresh}>
             <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
           </IconButton>
-          {config.value && (
+          {
             <TableStatusFilter
               status={status}
               onChange={(status) => changeFilters({ ...filters, status })}
@@ -307,7 +312,7 @@ export function ReservationsCalendar({
                 }),
               )}
             />
-          )}
+          }
           {settingsHref && (
             <HostLink className={buttonClass} href={settingsHref}>
               <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
@@ -329,19 +334,20 @@ export function ReservationsCalendar({
         </div>
       </div>
       <ErrorNotice error={config.error ?? data.error ?? action.error} labels={labels} />
-      {config.value && (
+      {
         <>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={labels.resource}>
               <NativeSelect
                 className={fieldClass}
                 value={resourceId ?? ""}
+                disabled={!config.value}
                 onChange={(e) =>
                   changeFilters({ ...filters, resourceId: e.target.value || undefined })
                 }
               >
                 <option value="">{labels.all}</option>
-                {config.value.resources.map((r) => (
+                {(config.value?.resources ?? []).map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.name}
                   </option>
@@ -352,12 +358,13 @@ export function ReservationsCalendar({
               <NativeSelect
                 className={fieldClass}
                 value={serviceId ?? ""}
+                disabled={!config.value}
                 onChange={(e) =>
                   changeFilters({ ...filters, serviceId: e.target.value || undefined })
                 }
               >
                 <option value="">{labels.all}</option>
-                {config.value.services.map((s) => (
+                {(config.value?.services ?? []).map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
@@ -365,13 +372,29 @@ export function ReservationsCalendar({
               </NativeSelect>
             </Field>
           </div>
-          <p className="text-sm text-muted-foreground">
-            {labels.timeZone}: {config.value.settings.timeZone}
-          </p>
+          <div className="text-sm text-muted-foreground">
+            {labels.timeZone}:{" "}
+            {config.value?.settings.timeZone ?? (
+              <LoadingSkeleton className="inline-block h-4 w-24 align-middle" />
+            )}
+          </div>
         </>
-      )}
+      }
       {((!data.value && !listView) || !config.value) && !data.error && !config.error && (
-        <LoadingBadge label={labels.loading} />
+        <div
+          aria-busy="true"
+          className="reservations-calendar min-w-0 space-y-4 rounded-xl border border-border p-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <LoadingSkeleton className="h-8 w-40" />
+            <LoadingBadge label={labels.loading} />
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {Array.from({ length: 35 }, (_, index) => (
+              <LoadingSkeleton key={index} className="h-12 sm:h-20" />
+            ))}
+          </div>
+        </div>
       )}
       {mounted && config.value && (
         <div className="reservations-calendar min-w-0 overflow-x-auto rounded-xl border border-border p-3">
@@ -758,7 +781,7 @@ export function ReservationNewPage({
           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
         </IconButton>
       ) : !config.value ? (
-        <LoadingBadge label={labels.loading} />
+        <BookingFormSkeleton labels={labels} />
       ) : !catalog(config.value).services.length ? (
         <output className="block">{labels.emptyServices}</output>
       ) : (

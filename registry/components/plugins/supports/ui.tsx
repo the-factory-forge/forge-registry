@@ -3,6 +3,7 @@ import { Markdown } from "@tanstack/markdown/react";
 import { useEffect, useState } from "react";
 
 import { Button, buttonStyles } from "@/components/buttons";
+import { LoadingBadge } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import type { SupportsLabels, supportsLabels } from "@/components/plugins/supports/labels";
 import { supportPrioritySchema, supportStatusSchema } from "@/components/plugins/supports/schema";
@@ -13,7 +14,7 @@ import type {
   SupportType,
   SupportsClient,
 } from "@/components/plugins/supports/types";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { TableStatusFilter, tableStatusBadgeClass } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 

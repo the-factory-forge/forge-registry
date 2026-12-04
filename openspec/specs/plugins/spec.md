@@ -413,6 +413,14 @@ semantic background/foreground pairs independent of customer brand colors.
 - **THEN** familiar actions retain their icons, accessible names, spacing and cursors
 - **AND** statuses retain their meaning and readable text in both themes
 
+#### Scenario: Progressive loading across plugin screens
+
+- **WHEN** a plugin reads its initial data or refreshes an authorized record
+- **THEN** known containers, headings, labels and table columns render immediately with a translated gray loading status and placeholders only for unknown values
+- **AND** Back, permitted tabs and independent sections remain usable while the main read is pending
+- **AND** refreshes retain authorized data and drafts, while controls requiring unavailable data or unresolved permissions remain disabled or withheld
+- **AND** placeholders respect reduced motion, remain hidden from assistive technology, and do not imply a role, business status or access grant
+
 #### Scenario: Sharing loading feedback
 
 - **WHEN** a host mounts the shared loading provider and indicator beneath its navbar

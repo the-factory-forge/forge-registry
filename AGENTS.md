@@ -97,6 +97,10 @@ buttons. Reuse `destructiveActionClass` from `@forge/destructive-action` for
 buttons, or the destructive menu variant. Verify the color at rest, on hover
 and on keyboard focus. Keep disabled table actions neutral.
 
+## Progressive loading
+
+For every asynchronous screen, follow [progressive loading](docs/loading-indicator.md#progressive-loading): render known structure and labels immediately, keep permitted navigation usable, and use a gray loading status with placeholders only for unknown data. Preserve authorization and loaded content during refreshes.
+
 ## Validation
 
 Follow [CONTRIBUTING.md](CONTRIBUTING.md#formatting-and-validation) for implementation

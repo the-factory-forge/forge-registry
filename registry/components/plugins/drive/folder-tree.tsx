@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
+import { LoadingBadge } from "@/components/loading-indicator";
 import type { DriveLabels } from "@/components/plugins/drive/labels";
 import type {
   DriveBrowserProps,
@@ -14,7 +15,7 @@ import type {
 import { DriveFolderIcon, messageFor } from "@/components/plugins/drive/ui";
 import { useDriveFolderListing } from "@/components/plugins/drive/use-listing";
 import { sidebarNavActiveClass, sidebarNavItemClass } from "@/components/sidebar-navigation";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 type FolderTreeProps = Pick<DriveBrowserProps, "client" | "scope" | "getFolderHref"> & {

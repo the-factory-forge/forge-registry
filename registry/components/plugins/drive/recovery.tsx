@@ -8,6 +8,7 @@ import { useActionToast } from "@/components/action-toast";
 import { Button, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { DialogCloseButton } from "@/components/dialog-close-button";
+import { LoadingTableRows, LoadingBadge } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import { DriveBulkDelete } from "@/components/plugins/drive/bulk-delete";
 import type { DriveLabels } from "@/components/plugins/drive/labels";
@@ -33,7 +34,6 @@ import {
 } from "@/components/plugins/drive/ui";
 import { useDriveListing, useDriveTableOrder } from "@/components/plugins/drive/use-listing";
 import { errorCode, scopeKey, validName } from "@/components/plugins/drive/utils";
-import { LoadingBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
 import { TableSelectionCheckbox, useTableSelection } from "@/components/table-selection";
@@ -371,15 +371,18 @@ function TrashRecovery({
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             beforeRows={
-              (!!error || !data?.items.length) && (
-                <tr>
-                  <td
-                    colSpan={5 + (capabilities?.delete ? 1 : 0)}
-                    className={cn(tableCellClass, "py-8")}
-                  >
-                    {loading && !error ? (
-                      <LoadingBadge label={labels.loading} />
-                    ) : (
+              loading && !data?.items.length && !error ? (
+                <LoadingTableRows
+                  columns={5 + (capabilities?.delete ? 1 : 0)}
+                  label={labels.loading}
+                />
+              ) : (
+                (!!error || !data?.items.length) && (
+                  <tr>
+                    <td
+                      colSpan={5 + (capabilities?.delete ? 1 : 0)}
+                      className={cn(tableCellClass, "py-8")}
+                    >
                       <DriveFeedback
                         message={
                           error
@@ -390,9 +393,9 @@ function TrashRecovery({
                         }
                         error={!!error}
                       />
-                    )}
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
+                )
               )
             }
           >
@@ -673,7 +676,7 @@ function RestoreDialog({
                   ))}
               </NativeSelect>
               <div className="min-h-10">
-                {loading ? (
+                {loading && !folderError ? (
                   <LoadingBadge label={labels.loading} />
                 ) : (
                   <DriveFeedback message={folderError} error={!!folderError} />

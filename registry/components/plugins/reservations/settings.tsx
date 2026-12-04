@@ -8,6 +8,7 @@ import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
+import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import {
   getReservationLabels,
@@ -37,7 +38,6 @@ import {
   useReservationAction,
   useReservationLoad,
 } from "@/components/plugins/reservations/ui";
-import { LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
@@ -149,7 +149,53 @@ function ReservationSettingsPageContent({
           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
         </IconButton>
       ) : !config ? (
-        <LoadingBadge label={labels.loading} />
+        <div aria-busy="true" className="space-y-6">
+          <div className="flex justify-end">
+            <LoadingBadge label={labels.loading} />
+          </div>
+          {editor ? (
+            <section className={cn(panelClass, "space-y-4")}>
+              {[labels.name, labels.description].map((label) => (
+                <Field key={label} label={label}>
+                  <input className={fieldClass} disabled />
+                </Field>
+              ))}
+              <LoadingSkeleton className="h-32 w-full" />
+              <Button variant="primary" disabled>
+                {labels.save}
+              </Button>
+            </section>
+          ) : (
+            <>
+              <section className={cn(panelClass, "space-y-4")}>
+                <h2 className="text-xl font-semibold">{labels.business}</h2>
+                <Field label={labels.timeZone}>
+                  <input className={fieldClass} disabled />
+                </Field>
+                <LoadingSkeleton className="h-24 w-full" />
+              </section>
+              {(["service", "resource"] as const).map((kind) => (
+                <section key={kind} className={cn(panelClass, "space-y-4")}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="text-xl font-semibold">
+                      {kind === "service" ? labels.services : labels.resources}
+                    </h2>
+                    <HostLink
+                      className={buttonClass}
+                      href={kind === "service" ? getServiceHref("new") : getResourceHref("new")}
+                    >
+                      <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
+                      {labels.createAction ??
+                        (kind === "service" ? labels.newService : labels.newResource)}
+                    </HostLink>
+                  </div>
+                  <LoadingSkeleton className="h-12 w-full" />
+                  <LoadingSkeleton className="h-12 w-full" />
+                </section>
+              ))}
+            </>
+          )}
+        </div>
       ) : editor ? (
         editor.id !== "new" && !item ? (
           <p role="alert">{labels.invalid}</p>

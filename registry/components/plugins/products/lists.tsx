@@ -10,7 +10,12 @@ import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
 import { Link, type LinkProps } from "@/components/link";
-import { LoadingBadge, useLoadingActivity } from "@/components/loading-indicator";
+import {
+  LoadingBadge,
+  useLoadingActivity,
+  LoadingTableRows,
+  LoadingSkeleton,
+} from "@/components/loading-indicator";
 import {
   productCategoryName,
   productCategoryNames,
@@ -264,7 +269,6 @@ export function ProductCatalog({
         <div className="min-w-0 space-y-5">
           <ListState {...{ loading, error, onRetry, labels }} />
           {!error &&
-            !loading &&
             (products.length ? (
               <ul className="grid gap-4 sm:grid-cols-2">
                 {products.map((p) => (
@@ -302,6 +306,19 @@ export function ProductCatalog({
                   </li>
                 ))}
               </ul>
+            ) : loading ? (
+              <div aria-busy="true" className="grid gap-4 sm:grid-cols-2">
+                {[0, 1].map((item) => (
+                  <div
+                    key={item}
+                    className="space-y-3 rounded-2xl border border-border bg-card p-5"
+                  >
+                    <LoadingSkeleton className="aspect-3/2 w-full" />
+                    <LoadingSkeleton className="h-7 w-3/4" />
+                    <LoadingSkeleton className="h-16 w-full" />
+                  </div>
+                ))}
+              </div>
             ) : (
               <output>{search || categoryId ? labels.searchEmpty : labels.catalogEmpty}</output>
             ))}
@@ -597,18 +614,22 @@ function ProductDirectoryContent({
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             beforeRows={
-              (error || !deletion.items.length) && (
-                <tr>
-                  <td colSpan={categories ? 5 : 4} className={cn(tableCellClass, "py-8")}>
-                    {error || loading ? (
-                      <ListState {...{ loading, error, onRetry, labels }} />
-                    ) : (
-                      <p className="text-muted-foreground">
-                        {search.trim() || status ? labels.searchEmpty : labels.empty}
-                      </p>
-                    )}
-                  </td>
-                </tr>
+              loading && !deletion.items.length && !error ? (
+                <LoadingTableRows columns={categories ? 5 : 4} label={labels.loading} />
+              ) : (
+                (error || !deletion.items.length) && (
+                  <tr>
+                    <td colSpan={categories ? 5 : 4} className={cn(tableCellClass, "py-8")}>
+                      {error || loading ? (
+                        <ListState {...{ loading, error, onRetry, labels }} />
+                      ) : (
+                        <p className="text-muted-foreground">
+                          {search.trim() || status ? labels.searchEmpty : labels.empty}
+                        </p>
+                      )}
+                    </td>
+                  </tr>
+                )
               )
             }
           >

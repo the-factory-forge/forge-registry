@@ -21,14 +21,19 @@ after(async () => {
   await browser?.close();
   await server?.close();
 });
-async function fixture(t, options = {}) {
+async function fixture(t, options = {}, name = "loading-indicator") {
   const page = await browser.newPage(options);
   t.after(() => page.close());
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   t.after(() => assert.deepEqual(errors, []));
-  await page.goto(`${base}tests/fixtures/loading-indicator.html`);
-  await page.getByRole("button", { name: "Refresh", exact: true }).waitFor();
+  await page.goto(`${base}tests/fixtures/${name}.html`);
+  await page
+    .getByRole("button", {
+      name: name === "loading-indicator" ? "Refresh" : "Finish loading",
+      exact: true,
+    })
+    .waitFor();
   return page;
 }
 void test("nested providers share one indicator and fast success retains feedback without shifting content", async (t) => {
@@ -142,5 +147,65 @@ void test("the loader grows from a fixed left edge and fills before hiding", asy
     assert.equal(await bar.isVisible(), true);
     await page.clock.runFor(1);
     await bar.waitFor({ state: "hidden" });
+  }
+});
+
+void test("employee loading preserves permitted navigation, tab selection and drafts without granting access", async (t) => {
+  for (const width of [1440, 390]) {
+    for (const theme of ["light", "dark"]) {
+      const page = await fixture(
+        t,
+        { viewport: { width, height: 844 }, reducedMotion: "reduce" },
+        "progressive-loading",
+      );
+      await page.evaluate((theme) => (document.documentElement.className = theme), theme);
+      const editor = page.getByRole("region", { name: "Edit employee" });
+      assert.equal(
+        await editor.getByRole("link", { name: "Employees", exact: true }).isVisible(),
+        true,
+      );
+      assert.equal(
+        await editor.getByRole("heading", { name: "Employee details" }).isVisible(),
+        true,
+      );
+      assert.equal(
+        await editor.getByRole("textbox", { name: "Name", exact: true }).isDisabled(),
+        true,
+      );
+      assert.equal(await editor.getByRole("button", { name: "Save changes" }).isDisabled(), true);
+      assert.equal(await editor.getByRole("button", { name: "Website", exact: true }).count(), 0);
+      const status = editor.getByRole("status").filter({ hasText: "Loading employees" });
+      assert.equal(await status.isVisible(), true);
+      assert.ok((await status.getAttribute("class")).includes("bg-status-not-started"));
+      assert.equal(
+        await status.locator("svg").evaluate((el) => getComputedStyle(el).animationName),
+        "none",
+      );
+      await page.screenshot({
+        path: `/tmp/forge-progressive-loading-${width}-${theme}.png`,
+        fullPage: true,
+      });
+      await editor.getByRole("tab", { name: "Time", exact: true }).click();
+      await editor.getByRole("link", { name: "Timesheet", exact: true }).click();
+      assert.equal(new URL(page.url()).hash, "#timesheet");
+      await page.getByRole("button", { name: "Finish loading", exact: true }).click();
+      await editor.getByRole("heading", { name: "Sam Rivera" }).waitFor();
+      assert.equal(
+        await editor.getByRole("tab", { name: "Time", exact: true }).getAttribute("aria-selected"),
+        "true",
+      );
+      await editor.getByRole("tab", { name: "About", exact: true }).click();
+      await editor.getByRole("textbox", { name: "Name", exact: true }).fill("Unsaved name");
+      await page.getByRole("button", { name: "Refresh data", exact: true }).click();
+      assert.equal(await editor.getByRole("heading", { name: "Sam Rivera" }).isVisible(), true);
+      assert.equal(
+        await editor.getByRole("textbox", { name: "Name", exact: true }).inputValue(),
+        "Unsaved name",
+      );
+      assert.equal(await editor.getByRole("button", { name: "Save changes" }).isDisabled(), true);
+      await page.getByRole("button", { name: "Remove access", exact: true }).click();
+      await editor.waitFor({ state: "hidden" });
+      await page.close();
+    }
   }
 });

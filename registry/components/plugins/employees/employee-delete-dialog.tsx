@@ -7,11 +7,11 @@ import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
-import { useLoadingActivity } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingBadge } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import { employeeLabels, type EmployeeLabels } from "@/components/plugins/employees/labels";
 import { outlineButtonClass, dialogClass, inputClass } from "@/components/plugins/employees/styles";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 export interface EmployeeDeletionGroup {

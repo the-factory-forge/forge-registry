@@ -10,10 +10,10 @@ import type {
   BexioContactType,
   BexioImportPreview,
 } from "@/components/connectors/customers-bexio/contracts";
-import { useLoadingActivity } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import type { Customer } from "@/components/plugins/customers";
 import { inputClass } from "@/components/plugins/customers/ui";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { statusBadgeClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
@@ -342,7 +342,11 @@ function ContactSection({
             {results.isError ? (
               <ErrorBadge>{labels.readError}</ErrorBadge>
             ) : results.isFetching && !results.data ? (
-              <LoadingBadge label={labels.loading} />
+              <div className="space-y-3">
+                <LoadingBadge label={labels.loading} />
+                <LoadingSkeleton className="h-12 w-full" />
+                <LoadingSkeleton className="h-12 w-full" />
+              </div>
             ) : results.data?.length ? (
               <ul className="divide-y divide-border">
                 {results.data.map((contact) => (

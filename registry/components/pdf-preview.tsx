@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { IconButton } from "@/components/buttons";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
+import { ErrorBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { cn } from "@/components/utils/cn";
 
@@ -143,6 +144,9 @@ function PdfDocument({
           if (page instanceof HTMLElement) setPageNumber(Number(page.dataset.pdfPage));
         }}
       >
+        {!error && pages.length === 0 && (
+          <LoadingSkeleton className="mx-auto aspect-[1/1.414] w-full max-w-2xl" />
+        )}
         {!error &&
           pages.map((page, index) => (
             <PdfPage

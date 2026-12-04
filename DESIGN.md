@@ -225,6 +225,13 @@ are the visual reference for controls, status indicators, layout, and navigation
 
 ### Loading feedback
 
+Render the destination’s known containers, headings, field labels and navigation
+immediately. Use the existing gray `LoadingBadge` in its status position and
+`LoadingSkeleton` only for unknown values. Keep authorized content visible during
+refreshes; independently available sections remain usable. Reserve unknown access
+without exposing restricted content or actions. Follow
+[progressive loading](docs/loading-indicator.md#progressive-loading).
+
 Use one 4px primary loading bar directly beneath the navbar. It overlays content
 without changing layout or focus. Real loading states share its activity queue;
 show it immediately and hide 300ms after the final activity settles. New work

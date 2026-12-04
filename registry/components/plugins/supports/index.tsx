@@ -11,7 +11,12 @@ import { DataTable, tableColumn } from "@/components/data-table";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
-import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
+import {
+  LoadingBadge,
+  LoadingSkeleton,
+  useLoadingActivity,
+  LoadingTableRows,
+} from "@/components/loading-indicator";
 import { SupportComposer } from "@/components/plugins/supports/composer";
 import {
   supportTypeShortLabels,
@@ -209,6 +214,7 @@ function SupportsContent({
         <header className="flex flex-wrap items-center gap-x-2 gap-y-4">
           <div className="flex min-w-0 flex-1 basis-64 items-center justify-between gap-4">
             <h1 className="font-sans text-base font-semibold wrap-anywhere">{labels.title}</h1>
+            {loading && <LoadingBadge label={labels.loading} />}
             <TableSearch
               className="min-w-10 shrink md:min-w-8"
               value={search}
@@ -298,16 +304,24 @@ function SupportsContent({
                     </td>
                   </tr>
                 )}
-                {!tickets.length && !error && (
-                  <tr>
-                    <td
-                      colSpan={client.setPriority ? 6 : 5}
-                      className="p-8 text-center text-muted-foreground"
-                    >
-                      loading ? <LoadingBadge label={labels.loading} /> :{" "}
-                      <output>{labels.empty}</output>
-                    </td>
-                  </tr>
+                {loading && !tickets.length && !error ? (
+                  <LoadingTableRows columns={client.setPriority ? 6 : 5} label={labels.loading} />
+                ) : (
+                  !tickets.length &&
+                  !error && (
+                    <tr>
+                      <td
+                        colSpan={client.setPriority ? 6 : 5}
+                        className="p-8 text-center text-muted-foreground"
+                      >
+                        {loading ? (
+                          <LoadingBadge label={labels.loading} />
+                        ) : (
+                          <output>{labels.empty}</output>
+                        )}
+                      </td>
+                    </tr>
+                  )
                 )}
               </>
             }

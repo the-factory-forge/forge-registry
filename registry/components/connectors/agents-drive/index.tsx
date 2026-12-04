@@ -4,10 +4,11 @@ import { ChevronLeftIcon, FileIcon, FolderIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/buttons";
+import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { driveLabels, type DriveLabels } from "@/components/plugins/drive/labels";
 import type { DriveClient, DriveEntry, DriveScope } from "@/components/plugins/drive/types";
 import { useDriveListing } from "@/components/plugins/drive/use-listing";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
 
@@ -37,12 +38,17 @@ export function AgentDrivePicker({
   const download = useRef<AbortController | null>(null);
   const folder = path.at(-1);
   const cursor = cursors.at(-1);
+  const queryKey = JSON.stringify([folder, cursor, search]);
   const load = useCallback(
-    async (signal: AbortSignal): Promise<{ items: Item[]; nextCursor?: string }> => {
+    async (
+      signal: AbortSignal,
+    ): Promise<{ client: typeof client; queryKey: string; items: Item[]; nextCursor?: string }> => {
       const query = { search, cursor, signal };
       if (!folder) {
         const { items, nextCursor } = await client.listSpaces(query);
         return {
+          client,
+          queryKey,
           items: items.map(({ scope, name }) => ({
             name,
             folder: { scope, parentId: null, name },
@@ -56,6 +62,8 @@ export function AgentDrivePicker({
         parentId: folder.parentId,
       });
       return {
+        client,
+        queryKey,
         items: result.items
           .filter((entry) => entry.state === "ready")
           .map((entry) =>
@@ -69,9 +77,10 @@ export function AgentDrivePicker({
         nextCursor: result.nextCursor,
       };
     },
-    [client, cursor, folder, search],
+    [client, cursor, folder, search, queryKey],
   );
-  const { data, loading, error } = useDriveListing(load, revision);
+  const { data: result, loading, error } = useDriveListing(load, revision);
+  const data = result?.client === client && result.queryKey === queryKey ? result : undefined;
   useEffect(() => () => download.current?.abort(), [client]);
 
   function navigate(next: Folder[]) {
@@ -126,8 +135,12 @@ export function AgentDrivePicker({
         }}
       />
       <div aria-busy={loading || reading} className="min-h-20">
-        {loading ? (
-          <LoadingBadge label={labels.loading} />
+        {loading && !data ? (
+          <div className="space-y-3">
+            <LoadingBadge label={labels.loading} />
+            <LoadingSkeleton className="h-9 w-full" />
+            <LoadingSkeleton className="h-9 w-full" />
+          </div>
         ) : error ? (
           <div className="flex flex-wrap items-center gap-2">
             <ErrorBadge>{labels.error}</ErrorBadge>
@@ -147,6 +160,7 @@ export function AgentDrivePicker({
                     variant="secondary"
                     className="w-full justify-start text-left hover:bg-accent"
                     disabled={
+                      loading ||
                       reading ||
                       ("file" in item && (!item.downloadable || item.file.size > maxFileBytes))
                     }

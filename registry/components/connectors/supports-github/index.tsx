@@ -10,12 +10,13 @@ import type {
   SupportsGithubClient,
   SupportsGithubConnection,
 } from "@/components/connectors/supports-github/contracts";
+import { LoadingBadge } from "@/components/loading-indicator";
 import {
   buttonClass,
   primaryClass,
   supportStatusBadgeClass,
 } from "@/components/plugins/supports/ui";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { statusBadgeTargetClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";

@@ -7,6 +7,7 @@ import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
+import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import {
   getReservationLabels,
@@ -40,7 +41,6 @@ import {
   useReservationAction,
   useReservationLoad,
 } from "@/components/plugins/reservations/ui";
-import { LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
@@ -75,7 +75,7 @@ export function ReservationBookingPage({
           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
         </IconButton>
       ) : !data.value ? (
-        <LoadingBadge label={labels.loading} />
+        <BookingFormSkeleton labels={labels} />
       ) : receipt ? (
         <div className={cn(panelClass, "space-y-5")}>
           <output className="block">{labels.booked}</output>
@@ -98,6 +98,46 @@ export function ReservationBookingPage({
         />
       )}
     </section>
+  );
+}
+
+export function BookingFormSkeleton({ labels }: { labels: ReservationLabels }) {
+  return (
+    <div aria-busy="true" className="space-y-5">
+      <div className="flex justify-end">
+        <LoadingBadge label={labels.loading} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {[labels.service, labels.resource].map((label) => (
+          <Field key={label} label={label}>
+            <NativeSelect className={fieldClass} disabled>
+              <option value="">{labels.loading}</option>
+            </NativeSelect>
+          </Field>
+        ))}
+      </div>
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className={cn(panelClass, "space-y-4")}>
+          <p className="font-medium">{labels.date}</p>
+          <LoadingSkeleton className="h-64 w-full" />
+        </div>
+        <div className={cn(panelClass, "space-y-4")}>
+          <p className="font-medium">{labels.time}</p>
+          <LoadingSkeleton className="h-10 w-full" />
+          <LoadingSkeleton className="h-10 w-full" />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[labels.name, labels.email, labels.phone].map((label) => (
+          <Field key={label} label={label}>
+            <input className={fieldClass} disabled />
+          </Field>
+        ))}
+      </div>
+      <Button variant="primary" disabled>
+        {labels.review}
+      </Button>
+    </div>
   );
 }
 
@@ -281,7 +321,11 @@ export function BookingForm({
                   <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
                 </IconButton>
               ) : !slots.value ? (
-                <LoadingBadge label={labels.loading} />
+                <div aria-busy="true" className="space-y-4">
+                  <LoadingBadge label={labels.loading} />
+                  <LoadingSkeleton className="h-10 w-full" />
+                  <LoadingSkeleton className="h-10 w-full" />
+                </div>
               ) : (
                 <SlotPicker
                   slots={slots.value}
@@ -442,7 +486,28 @@ export function ReservationManagePage({
           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
         </IconButton>
       ) : !r ? (
-        <LoadingBadge label={labels.loading} />
+        <div aria-busy="true" className={cn(panelClass, "space-y-5")}>
+          <div className="flex justify-end">
+            <LoadingBadge label={labels.loading} />
+          </div>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            {[
+              labels.service,
+              labels.resource,
+              labels.date,
+              labels.time,
+              labels.name,
+              labels.email,
+            ].map((label) => (
+              <div key={label} className="space-y-2">
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd>
+                  <LoadingSkeleton className="h-5 w-40 max-w-full" />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       ) : (
         <div className={cn(panelClass, "space-y-5")}>
           <ReservationSummary reservation={r} locale={locale} labels={labels} />

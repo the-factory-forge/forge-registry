@@ -5,10 +5,12 @@ import { z } from "zod";
 
 import { IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
+import { LoadingBadge } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import { blogsLabels } from "@/components/plugins/blogs/labels";
 import { blogDefaultSort, blogStatuses } from "@/components/plugins/blogs/types";
 import { blogStatusClass } from "@/components/plugins/blogs/ui";
+import { ErrorBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { matchesTableSearch, TableSearch } from "@/components/table-search";
 import { TableSelectionCheckbox, useTableSelection } from "@/components/table-selection";
@@ -299,12 +301,10 @@ function TablePaginationExample() {
             </DataTable>
           </section>
           <div className="min-h-12 pt-2 text-sm">
-            {state === "loading" && <output>Loading posts…</output>}
+            {state === "loading" && <LoadingBadge label="Loading posts…" />}
             {state === "error" && (
               <div className="flex flex-wrap items-center gap-2">
-                <p role="alert" className="text-destructive">
-                  Could not load posts.
-                </p>
+                <ErrorBadge>Could not load posts.</ErrorBadge>
                 <IconButton
                   label="Reload posts"
                   onClick={() => {

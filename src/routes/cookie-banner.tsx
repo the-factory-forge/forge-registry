@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/buttons";
 import { CookieBanner, type ConsentState } from "@/components/cookie-banner";
+import { LoadingBadge } from "@/components/loading-indicator";
 import { ManageCookiesButton } from "@/components/manage-cookies-button";
 import { ErrorBadge } from "@/components/status";
 import { createConsentAnalytics } from "@/components/utils/consent-analytics";
@@ -84,14 +85,16 @@ function CookieBannerPage() {
           simulation and sends no requests to Google.
         </p>
 
-        <output
+        <div
           aria-label="Applied cookie preferences"
           className="mt-4 block text-sm text-muted-foreground"
         >
-          {appliedConsent
-            ? `Analytics: ${appliedConsent.analytics ? "granted" : "denied"}; marketing: ${appliedConsent.marketing ? "granted" : "denied"}`
-            : "Loading saved preferences…"}
-        </output>
+          {appliedConsent ? (
+            `Analytics: ${appliedConsent.analytics ? "granted" : "denied"}; marketing: ${appliedConsent.marketing ? "granted" : "denied"}`
+          ) : (
+            <LoadingBadge label="Loading saved preferences…" />
+          )}
+        </div>
         <ManageCookiesButton
           label="Open cookie banner"
           className="mt-5 rounded-lg border border-border px-4 py-2 font-semibold text-foreground hover:bg-muted hover:text-foreground"

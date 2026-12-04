@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { LoadingBadge } from "@/components/loading-indicator";
 import { PdfPreview } from "@/components/pdf-preview";
 import { ErrorBadge } from "@/components/status";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
@@ -49,7 +50,7 @@ export function SwissQrPreview() {
         ) : content ? (
           <PdfPreview content={content} title="Swiss QR invoice example" />
         ) : (
-          <output>Loading PDF…</output>
+          <LoadingBadge label="Loading PDF…" />
         )}
       </div>
     </ShowroomPreview>

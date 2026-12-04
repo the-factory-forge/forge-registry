@@ -54,7 +54,7 @@ import {
   useContentSidebarPreference,
 } from "@/components/layouts/content-sidebar-layout";
 import { Link } from "@/components/link";
-import { useLoadingActivity } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingBadge } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import {
   BlogHistoryPanel,
@@ -102,7 +102,6 @@ import {
   safeAssetUrl,
 } from "@/components/plugins/blogs/utils";
 import { emptyContent } from "@/components/plugins/blogs/utils";
-import { LoadingBadge } from "@/components/status";
 import { statusBadgeClass, StatusToggle } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
@@ -178,13 +177,7 @@ function Editor({
         className="flex gap-1 overflow-x-auto border-b border-border"
       >
         {props.locales.map((l) => (
-          <Tabs.Tab
-            key={l.code}
-            type="button"
-            value={l.code}
-            disabled={props.article === null}
-            className={languageTabClass}
-          >
+          <Tabs.Tab key={l.code} type="button" value={l.code} className={languageTabClass}>
             {l.name}
           </Tabs.Tab>
         ))}
@@ -992,7 +985,7 @@ function EditorForm({
         >
           {viewingHistory && (
             <div className="flex min-h-80 flex-1 flex-col" aria-busy={bodyLoading}>
-              {bodyLoading && <Feedback message={labels.loading} />}
+              {bodyLoading && <LoadingBadge label={labels.loading} />}
               {bodyError && (
                 <div className="space-y-3">
                   <Feedback message={bodyError} error />

@@ -26,6 +26,7 @@ import {
   contentSidebarCardClass,
   contentSidebarHeadingClass,
 } from "@/components/layouts/content-sidebar-layout";
+import { LoadingBadge } from "@/components/loading-indicator";
 import { blogTextDiff } from "@/components/plugins/blogs/history-diff";
 import { blogHistoryLabel, type BlogsLabels } from "@/components/plugins/blogs/labels";
 import { BlogMarkdown } from "@/components/plugins/blogs/public";
@@ -340,7 +341,7 @@ export function BlogHistoryPanel<T = void>({
       {(loading || error) && (
         <div>
           <Feedback message={error} error />
-          {loading && <Feedback message={labels.loading} />}
+          {loading && <LoadingBadge label={labels.loading} />}
           {error && (
             <Button onClick={onRetry} disabled={loading}>
               {labels.retry}

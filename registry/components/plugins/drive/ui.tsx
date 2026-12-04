@@ -19,6 +19,7 @@ import { Button, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
+import { LoadingBadge } from "@/components/loading-indicator";
 import type { DriveLabels } from "@/components/plugins/drive/labels";
 import type {
   DriveBrowserProps,
@@ -30,7 +31,7 @@ import type {
 import { useDriveDeletion } from "@/components/plugins/drive/use-deletion";
 import type { useUploads } from "@/components/plugins/drive/use-uploads";
 import { errorCode, validName } from "@/components/plugins/drive/utils";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
 import { useActionLifetime } from "@/components/utils/use-optimistic-action";

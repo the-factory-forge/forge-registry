@@ -43,6 +43,7 @@ import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link as DefaultLink, type LinkProps } from "@/components/link";
+import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import {
   localized,
@@ -305,7 +306,11 @@ function WorkspaceContent(props: MenuWorkspaceProps) {
           </div>
         )}
         {(menus.isPending || categories.isPending) && (
-          <output className="block text-muted-foreground">{copy("Loading menus…")}</output>
+          <div className="space-y-4" aria-busy="true">
+            <LoadingBadge label={copy("Loading menus…")} />
+            <LoadingSkeleton className="h-16 w-full" />
+            <LoadingSkeleton className="h-16 w-full" />
+          </div>
         )}
         {menus.data?.length === 0 && (
           <p className="text-muted-foreground">
@@ -336,7 +341,10 @@ function WorkspaceContent(props: MenuWorkspaceProps) {
               <span className="text-sm font-normal text-muted-foreground">{unassigned.length}</span>
             </summary>
             {dishes.isPending ? (
-              <output>{copy("Loading dishes…")}</output>
+              <div className="space-y-3">
+                <LoadingBadge label={copy("Loading dishes…")} />
+                <LoadingSkeleton className="h-10 w-full" />
+              </div>
             ) : dishes.isError ? (
               <div className="flex flex-wrap items-center gap-2">
                 <ErrorBadge>{copy("Could not load the dishes.")}</ErrorBadge>
@@ -457,7 +465,12 @@ function DeleteCategoryDialog({
         );
       }}
     >
-      {snapshot.isFetching && <output className="block text-sm">{copy("Loading dishes…")}</output>}
+      {snapshot.isFetching && (
+        <div className="space-y-3">
+          <LoadingBadge label={copy("Loading dishes…")} />
+          <LoadingSkeleton className="h-10 w-full" />
+        </div>
+      )}
       {(snapshot.isError || mutation.error) && (
         <IconButton
           label={copy("Refresh")}
@@ -547,7 +560,10 @@ function UnassignedDishes({ categories }: { categories: MenuCategory[] }) {
               <Button onClick={() => void items.refetch()}>{copy("Retry")}</Button>
             </div>
           ) : items.isPending ? (
-            <output>{copy("Loading dishes…")}</output>
+            <div className="space-y-3">
+              <LoadingBadge label={copy("Loading dishes…")} />
+              <LoadingSkeleton className="h-10 w-full" />
+            </div>
           ) : shown.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {copy(unassignedSearch ? "No matching dishes." : "No unassigned dishes.")}
@@ -1656,9 +1672,10 @@ function MenuWorkspaceSection({
                   )}
                   <div className="relative mt-4 flex flex-col border-l border-border pl-3 sm:pl-5">
                     {items.isPending ? (
-                      <output className="block py-5 text-sm text-muted-foreground">
-                        {copy("Loading dishes…")}
-                      </output>
+                      <div className="space-y-3">
+                        <LoadingBadge label={copy("Loading dishes…")} />
+                        <LoadingSkeleton className="h-10 w-full" />
+                      </div>
                     ) : dishes.length === 0 ? (
                       <p className="py-5 text-sm text-muted-foreground">
                         {copy(searching ? "No matching dishes." : "No dishes in this category.")}

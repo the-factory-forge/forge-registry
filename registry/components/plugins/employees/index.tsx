@@ -11,7 +11,7 @@ import { ActionToastProvider } from "@/components/action-toast";
 import { Button } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
-import { useLoadingActivity } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingBadge, LoadingTableRows } from "@/components/loading-indicator";
 import {
   EmployeeTableActionCells,
   type EmployeeActionCallbacks,
@@ -26,7 +26,7 @@ import {
   sortEmployees,
   type EmployeeSort,
 } from "@/components/plugins/employees/schema";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
 export { EmployeeDeleteDialog } from "@/components/plugins/employees/employee-delete-dialog";
 export type {
@@ -326,20 +326,24 @@ function EmployeesPageContent({
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             afterRows={
-              ((error && !loading) || filteredEmployees.length === 0) && (
-                <tr>
-                  <td colSpan={7} className={cn(tableCellClass, "py-8")}>
-                    {error && !loading ? (
-                      <ErrorBadge>{labels.error}</ErrorBadge>
-                    ) : loading ? (
-                      <LoadingBadge label={labels.loading} />
-                    ) : (
-                      <output className="text-muted-foreground">
-                        {search.trim() || status ? labels.noMatches : labels.empty}
-                      </output>
-                    )}
-                  </td>
-                </tr>
+              loading && !filteredEmployees.length && !error ? (
+                <LoadingTableRows columns={7} label={labels.loading} />
+              ) : (
+                ((error && !loading) || filteredEmployees.length === 0) && (
+                  <tr>
+                    <td colSpan={7} className={cn(tableCellClass, "py-8")}>
+                      {error && !loading ? (
+                        <ErrorBadge>{labels.error}</ErrorBadge>
+                      ) : loading ? (
+                        <LoadingBadge label={labels.loading} />
+                      ) : (
+                        <output className="text-muted-foreground">
+                          {search.trim() || status ? labels.noMatches : labels.empty}
+                        </output>
+                      )}
+                    </td>
+                  </tr>
+                )
               )
             }
           >

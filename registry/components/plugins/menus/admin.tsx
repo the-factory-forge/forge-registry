@@ -16,6 +16,7 @@ import { Button, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
+import { LoadingBadge, LoadingTableRows, LoadingSkeleton } from "@/components/loading-indicator";
 import {
   MenuTaxonomyEditor,
   type MenuItemEditorPageProps,
@@ -33,7 +34,6 @@ import {
 } from "@/components/plugins/menus/ui";
 import { useMenuCategoriesAndLabels } from "@/components/plugins/menus/use-categories-and-labels";
 import { useMenuItems } from "@/components/plugins/menus/use-menu-items";
-import { LoadingBadge } from "@/components/status";
 import { matchesTableSearch, TableSearch } from "@/components/table-search";
 import {
   TableBulkDelete,
@@ -374,32 +374,34 @@ function MenuItemsPageContent({
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             afterRows={
-              (error || filteredItems.length === 0) && (
-                <tr className={tableRowClass}>
-                  <td colSpan={7} className={cn(tableCellClass, "py-8")}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {error ? (
-                        <>
-                          <ErrorMessage message={labels.error} />
-                          <Button
-                            variant="secondary"
-                            onClick={items.refresh}
-                            disabled={items.pending || selection.pending}
-                          >
-                            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                            {labels.retry}
-                          </Button>
-                        </>
-                      ) : loading ? (
-                        <LoadingBadge label={labels.loading} />
-                      ) : (
-                        <output className="text-muted-foreground">
-                          {filtering ? labels.noMatches : labels.emptyItems}
-                        </output>
-                      )}
-                    </div>
-                  </td>
-                </tr>
+              loading && !filteredItems.length && !error ? (
+                <LoadingTableRows columns={7} label={labels.loading} />
+              ) : (
+                (error || filteredItems.length === 0) && (
+                  <tr className={tableRowClass}>
+                    <td colSpan={7} className={cn(tableCellClass, "py-8")}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {error ? (
+                          <>
+                            <ErrorMessage message={labels.error} />
+                            <Button
+                              variant="secondary"
+                              onClick={items.refresh}
+                              disabled={items.pending || selection.pending}
+                            >
+                              <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+                              {labels.retry}
+                            </Button>
+                          </>
+                        ) : (
+                          <output className="text-muted-foreground">
+                            {filtering ? labels.noMatches : labels.emptyItems}
+                          </output>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
               )
             }
           >
@@ -637,7 +639,22 @@ function MenuTaxonomyPageContent({
           </Button>
         </div>
       ) : null}
-      {!data && !error ? <LoadingBadge label={labels.loading} /> : null}
+      {!data && !error ? (
+        <div aria-busy="true" className="space-y-6">
+          <div className="flex justify-end">
+            <LoadingBadge label={labels.loading} />
+          </div>
+          {(labelsOnly ? [labels.labels] : [labels.categories, labels.labels]).map((heading) => (
+            <section key={heading} className="space-y-3">
+              <h2 className="text-xl font-semibold">{heading}</h2>
+              <div className="space-y-3 rounded-2xl border border-border p-4">
+                <LoadingSkeleton className="h-10 w-full" />
+                <LoadingSkeleton className="h-10 w-full" />
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : null}
       {data ? (
         <>
           {!labelsOnly && (

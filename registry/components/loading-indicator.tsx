@@ -48,6 +48,28 @@ export function LoadingSkeleton({ className }: { className?: string }) {
   );
 }
 
+/** Initial rows only; keep previously loaded rows during a refresh. */
+export function LoadingTableRows({ columns, label }: { columns: number; label: string }) {
+  return (
+    <>
+      <tr>
+        <td colSpan={columns} className="px-4 py-3">
+          <LoadingBadge label={label} />
+        </td>
+      </tr>
+      {Array.from({ length: 3 }, (_, row) => (
+        <tr key={row} aria-hidden="true">
+          {Array.from({ length: columns }, (_, column) => (
+            <td key={column} className="px-4 py-3">
+              <LoadingSkeleton className="h-5 w-full min-w-8" />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
+  );
+}
+
 /** Track imperative actions too, including promises that resolve before a render. */
 export function useLoadingTask() {
   const store = useContext(LoadingContext);

@@ -7,6 +7,7 @@ import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { CategorySidebar } from "@/components/category-sidebar";
 import { Image } from "@/components/image";
 import { Link } from "@/components/link";
+import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { blogsLabels } from "@/components/plugins/blogs/labels";
 import type {
   BlogCategory,
@@ -18,7 +19,7 @@ import type {
 import { blogStatusClass } from "@/components/plugins/blogs/ui";
 import { assetIdFromUrl, MAX_MARKDOWN_BYTES, safeAssetUrl } from "@/components/plugins/blogs/utils";
 import { PublicListingHeader } from "@/components/public-listing-header";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { viewPreferenceKey } from "@/components/utils/view-preference";
 
@@ -160,7 +161,21 @@ export function BlogIndexPage<Post extends BlogPagePost>({
           {error ? (
             <ErrorBadge>{error}</ErrorBadge>
           ) : loading && !data.items.length ? (
-            <LoadingBadge label={labels.loading} />
+            <div className="space-y-4" aria-busy="true">
+              <LoadingBadge label={labels.loading} />
+              <div className="grid gap-6 sm:grid-cols-2">
+                {[0, 1].map((item) => (
+                  <article
+                    key={item}
+                    className="space-y-4 overflow-hidden rounded-3xl border border-border p-5"
+                  >
+                    <LoadingSkeleton className="aspect-[4/3] w-full" />
+                    <LoadingSkeleton className="h-6 w-3/4" />
+                    <LoadingSkeleton className="h-16 w-full" />
+                  </article>
+                ))}
+              </div>
+            </div>
           ) : !data.items.length ? (
             <output>{labels.empty}</output>
           ) : (

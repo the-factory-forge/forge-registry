@@ -7,7 +7,7 @@ import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { Button, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { DialogCloseButton } from "@/components/dialog-close-button";
-import { useLoadingActivity } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { securityLabels, type SecurityLabels } from "@/components/plugins/auth/account-labels";
 import {
   accountCardClass,
@@ -15,7 +15,7 @@ import {
   accountDialogClass,
   accountDate,
 } from "@/components/plugins/auth/account-styles";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { statusBadgeClass } from "@/components/status-toggle";
 import { useTableSelection, type TableDeletionOptions } from "@/components/table-selection";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
@@ -240,7 +240,13 @@ function AgentKeysContent({
           </div>
         )}
         {!keys ? (
-          !error && <LoadingBadge label={labels.loadingKeys} />
+          !error && (
+            <div className="space-y-3">
+              <LoadingBadge label={labels.loadingKeys} />
+              <LoadingSkeleton className="h-12 w-full" />
+              <LoadingSkeleton className="h-12 w-full" />
+            </div>
+          )
         ) : !sortedKeys.length ? (
           <p className="py-6 text-muted-foreground">
             {status ? labels.noMatchingKeys : labels.noKeys}

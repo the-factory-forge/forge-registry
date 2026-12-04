@@ -5,7 +5,7 @@ import type { ReactNode, ComponentType } from "react";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
-import { useLoadingActivity } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingTableRows } from "@/components/loading-indicator";
 import type { OfferLabels } from "@/components/plugins/accounting/offers/labels";
 import type { OfferRow } from "@/components/plugins/accounting/offers/model";
 import { moneyFormatter } from "@/components/plugins/accounting/pricing";
@@ -139,18 +139,20 @@ export function AccountingDirectory<S extends string, F extends string>(
           }
           headerRowClassName={tableRowClass}
           afterRows={
-            (!visible.length || props.error) && (
-              <tr>
-                <td colSpan={columns.length + 1} className="p-6 text-center">
-                  {props.error ? (
-                    <ErrorBadge>{props.error}</ErrorBadge>
-                  ) : props.loading ? (
-                    <LoadingBadge label={l.loading} />
-                  ) : (
-                    <output>{l.empty}</output>
-                  )}
-                </td>
-              </tr>
+            props.loading && !visible.length && !props.error ? (
+              <LoadingTableRows columns={columns.length + 1} label={l.loading} />
+            ) : (
+              (!visible.length || props.error) && (
+                <tr>
+                  <td colSpan={columns.length + 1} className="p-6 text-center">
+                    {props.error ? (
+                      <ErrorBadge>{props.error}</ErrorBadge>
+                    ) : (
+                      <output>{l.empty}</output>
+                    )}
+                  </td>
+                </tr>
+              )
             )
           }
         >

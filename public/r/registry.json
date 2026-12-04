@@ -3171,6 +3171,7 @@
         "@forge/buttons",
         "@forge/table-search",
         "@forge/table-pagination",
+        "@forge/loading-indicator",
         "@forge/status"
       ],
       "files": [
@@ -3354,6 +3355,7 @@
         "@forge/optimistic-action",
         "@forge/cn",
         "@forge/buttons",
+        "@forge/loading-indicator",
         "@forge/status"
       ]
     },
@@ -3458,6 +3460,7 @@
         "@forge/buttons",
         "@forge/table-pagination",
         "@forge/cn",
+        "@forge/loading-indicator",
         "@forge/status"
       ]
     },

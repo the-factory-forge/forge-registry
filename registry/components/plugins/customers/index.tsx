@@ -8,7 +8,12 @@ import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
-import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
+import {
+  LoadingBadge,
+  LoadingSkeleton,
+  useLoadingActivity,
+  LoadingTableRows,
+} from "@/components/loading-indicator";
 import { CustomerForm } from "@/components/plugins/customers/customer-form";
 import { customerLabels } from "@/components/plugins/customers/labels";
 import {
@@ -270,21 +275,28 @@ function CustomersPageContent({
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             afterRows={
-              ((error && !loading) || customers.length === 0) && (
-                <tr className={tableRowClass}>
-                  <td
-                    colSpan={(syncColumn ? 5 : 4) + (onDelete ? 1 : 0)}
-                    className={cn(tableCellClass, "py-10 text-center text-muted-foreground")}
-                  >
-                    {error && !loading ? (
-                      <ErrorBadge>{error}</ErrorBadge>
-                    ) : loading ? (
-                      <LoadingBadge label={labels.loading} />
-                    ) : (
-                      <output>{labels.empty}</output>
-                    )}
-                  </td>
-                </tr>
+              loading && !customers.length && !error ? (
+                <LoadingTableRows
+                  columns={(syncColumn ? 5 : 4) + (onDelete ? 1 : 0)}
+                  label={labels.loading}
+                />
+              ) : (
+                ((error && !loading) || customers.length === 0) && (
+                  <tr className={tableRowClass}>
+                    <td
+                      colSpan={(syncColumn ? 5 : 4) + (onDelete ? 1 : 0)}
+                      className={cn(tableCellClass, "py-10 text-center text-muted-foreground")}
+                    >
+                      {error && !loading ? (
+                        <ErrorBadge>{error}</ErrorBadge>
+                      ) : loading ? (
+                        <LoadingBadge label={labels.loading} />
+                      ) : (
+                        <output>{labels.empty}</output>
+                      )}
+                    </td>
+                  </tr>
+                )
               )
             }
           >

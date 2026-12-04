@@ -19,6 +19,7 @@ import { Button, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
+import { LoadingTableRows } from "@/components/loading-indicator";
 import { DriveBulkDelete } from "@/components/plugins/drive/bulk-delete";
 import { DriveFolderMenu } from "@/components/plugins/drive/folder-menu";
 import { DriveFolderTree } from "@/components/plugins/drive/folder-tree";
@@ -173,30 +174,30 @@ export function DrivePage({
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             beforeRows={
-              (!!error || !data?.items.length) && (
-                <tr>
-                  <td colSpan={5} className={cn(tableCellClass, "py-8")}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {loading && !error ? (
-                        <LoadingBadge label={labels.loading} />
-                      ) : (
+              loading && !data?.items.length && !error ? (
+                <LoadingTableRows columns={5} label={labels.loading} />
+              ) : (
+                (!!error || !data?.items.length) && (
+                  <tr>
+                    <td colSpan={5} className={cn(tableCellClass, "py-8")}>
+                      <div className="flex flex-wrap items-center gap-2">
                         <DriveFeedback
                           message={error ? messageFor(error, labels) : labels.emptySpaces}
                           error={!!error}
                         />
-                      )}
-                      {!!error && (
-                        <Button
-                          variant="secondary"
-                          onClick={() => setRevision((value) => value + 1)}
-                        >
-                          <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                          {labels.retry}
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
+                        {!!error && (
+                          <Button
+                            variant="secondary"
+                            onClick={() => setRevision((value) => value + 1)}
+                          >
+                            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+                            {labels.retry}
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
               )
             }
           >
@@ -1009,16 +1010,19 @@ function Browser({
                     headerRowClassName={tableRowClass}
                     bodyClassName="[&_tr:last-child]:border-0"
                     beforeRows={
-                      (!!error || !data?.items.length) && (
-                        <tr>
-                          <td
-                            colSpan={5 + (capabilities?.delete ? 1 : 0)}
-                            className={cn(tableCellClass, "py-8")}
-                          >
-                            <div className="flex flex-wrap items-center gap-2">
-                              {loading && !error ? (
-                                <LoadingBadge label={labels.loading} />
-                              ) : (
+                      loading && !data?.items.length && !error ? (
+                        <LoadingTableRows
+                          columns={5 + (capabilities?.delete ? 1 : 0)}
+                          label={labels.loading}
+                        />
+                      ) : (
+                        (!!error || !data?.items.length) && (
+                          <tr>
+                            <td
+                              colSpan={5 + (capabilities?.delete ? 1 : 0)}
+                              className={cn(tableCellClass, "py-8")}
+                            >
+                              <div className="flex flex-wrap items-center gap-2">
                                 <DriveFeedback
                                   message={
                                     error
@@ -1029,16 +1033,16 @@ function Browser({
                                   }
                                   error={!!error}
                                 />
-                              )}
-                              {!!error && (
-                                <Button variant="secondary" onClick={refresh}>
-                                  <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                                  {labels.retry}
-                                </Button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
+                                {!!error && (
+                                  <Button variant="secondary" onClick={refresh}>
+                                    <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
+                                    {labels.retry}
+                                  </Button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )
                       )
                     }
                   >

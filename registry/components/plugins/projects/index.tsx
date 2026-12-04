@@ -8,7 +8,12 @@ import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
-import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
+import {
+  LoadingBadge,
+  LoadingSkeleton,
+  useLoadingActivity,
+  LoadingTableRows,
+} from "@/components/loading-indicator";
 import { cardClass, iconButtonClass, primaryButtonClass } from "@/components/plugins/customers/ui";
 import { customerDisplayName } from "@/components/plugins/customers/utils";
 import { projectLabels, projectStatusLabel } from "@/components/plugins/projects/labels";
@@ -277,21 +282,28 @@ function ProjectsListContent({
           headerRowClassName={tableRowClass}
           bodyClassName="[&_tr:last-child]:border-0"
           afterRows={
-            ((error && !loading) || deletion.items.length === 0) && (
-              <tr className={tableRowClass}>
-                <td
-                  colSpan={(customerId === undefined ? 5 : 4) + (onDelete ? 1 : 0)}
-                  className={cn(tableCellClass, "py-10 text-center text-muted-foreground")}
-                >
-                  {error && !loading ? (
-                    <ErrorBadge>{error}</ErrorBadge>
-                  ) : loading ? (
-                    <LoadingBadge label={labels.loading} />
-                  ) : (
-                    <output>{labels.empty}</output>
-                  )}
-                </td>
-              </tr>
+            loading && !deletion.items.length && !error ? (
+              <LoadingTableRows
+                columns={(customerId === undefined ? 5 : 4) + (onDelete ? 1 : 0)}
+                label={labels.loading}
+              />
+            ) : (
+              ((error && !loading) || deletion.items.length === 0) && (
+                <tr className={tableRowClass}>
+                  <td
+                    colSpan={(customerId === undefined ? 5 : 4) + (onDelete ? 1 : 0)}
+                    className={cn(tableCellClass, "py-10 text-center text-muted-foreground")}
+                  >
+                    {error && !loading ? (
+                      <ErrorBadge>{error}</ErrorBadge>
+                    ) : loading ? (
+                      <LoadingBadge label={labels.loading} />
+                    ) : (
+                      <output>{labels.empty}</output>
+                    )}
+                  </td>
+                </tr>
+              )
             )
           }
         >

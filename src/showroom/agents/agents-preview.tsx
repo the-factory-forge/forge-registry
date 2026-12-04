@@ -5,8 +5,9 @@ import { BackArrow, backLinkClass, PageBreadcrumb } from "@/components/back-link
 import { Button } from "@/components/buttons";
 import { createAgentConversationsOperation } from "@/components/connectors/agents-conversations/server";
 import { AgentDrivePicker } from "@/components/connectors/agents-drive";
+import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { AgentsPage } from "@/components/plugins/agents";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge } from "@/components/status";
 import { createAgentsMock } from "@/showroom/agents/agents-mock";
 import { McpDemoSettings } from "@/showroom/agents/mcp-demo-settings";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
@@ -157,6 +158,7 @@ function SampleRecord({
         <h1 className="text-2xl font-semibold">Sample record</h1>
       </PageBreadcrumb>
       <div className="space-y-2">
+        {record === undefined && <LoadingSkeleton className="h-5 w-40" />}
         <p className="text-sm text-muted-foreground">{record?.operation}</p>
         <p className="text-lg break-words">
           {record === undefined ? (
