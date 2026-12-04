@@ -93,7 +93,7 @@ export function Attachment({
           <div
             data-slot="attachment-media"
             data-variant="image"
-            className="flex aspect-video max-h-48 w-full items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground"
+            className="relative flex aspect-video max-h-48 w-full items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground"
           >
             {media ?? <ImageIcon aria-hidden="true" />}
           </div>
@@ -211,7 +211,7 @@ export function Attachments({
   }
 
   return (
-    <div className="relative isolate min-w-0" {...dropTargetProps("field")}>
+    <div className="isolate min-w-0" {...dropTargetProps("field")}>
       <fieldset className="min-w-0 space-y-2">
         <legend ref={legend} tabIndex={-1} className="text-sm font-medium">
           {label}
@@ -219,7 +219,16 @@ export function Attachments({
         <Attachment
           name={name || labels.noImage}
           caption={caption}
-          media={media}
+          media={
+            canUpload ? (
+              <>
+                {media ?? <ImageIcon aria-hidden="true" />}
+                {dragTarget === "field" && <UploadDropOverlay label={labels.uploadNew} />}
+              </>
+            ) : (
+              media
+            )
+          }
           state={state}
           description={description}
           removeAction={
@@ -273,7 +282,6 @@ export function Attachments({
           />
         )}
       </fieldset>
-      {canUpload && dragTarget === "field" && <UploadDropOverlay label={labels.uploadNew} />}
       <Dialog.Root
         handle={dialog}
         open={open && !readOnly && !disabled}
@@ -286,9 +294,15 @@ export function Attachments({
             finalFocus={() =>
               trigger.current?.matches(":disabled") ? legend.current : trigger.current
             }
-            className="fixed top-1/2 left-1/2 z-50 w-[min(32rem,calc(100%-2rem))] -translate-1/2 overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-lg"
+            className="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[min(32rem,calc(100%-2rem))] -translate-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-lg"
           >
-            <div className="max-h-[85dvh] scroll-pt-48 space-y-4 overflow-y-auto px-5 pb-5">
+            <header className="flex shrink-0 items-center justify-between gap-2 px-5 pt-5">
+              <Dialog.Title aria-label={labels.library} className="min-w-0 text-lg font-semibold">
+                {labels.root}
+              </Dialog.Title>
+              <DialogCloseButton label={labels.close} />
+            </header>
+            <div className="relative flex min-h-0 flex-col">
               {open && (
                 <LibraryContents
                   library={library}
@@ -300,10 +314,10 @@ export function Attachments({
                   }}
                 />
               )}
+              {canUpload && dragTarget === "library" && (
+                <UploadDropOverlay label={labels.uploadNew} />
+              )}
             </div>
-            {canUpload && dragTarget === "library" && (
-              <UploadDropOverlay label={labels.uploadNew} />
-            )}
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
@@ -384,37 +398,31 @@ function LibraryContents({
     setCursors([undefined]);
   }
   return (
-    <>
-      <header className="sticky top-0 z-10 -mx-5 space-y-4 bg-card px-5 pt-5 pb-2 backdrop-blur-sm supports-backdrop-filter:bg-card/80">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
-          <Dialog.Title aria-label={labels.library} className="text-lg font-semibold">
-            {labels.root}
-          </Dialog.Title>
-          <DialogCloseButton label={labels.close} />
-          <nav
-            aria-label={labels.library}
-            className="col-span-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"
-          >
-            {[{ id: "", name: library.rootLabel ?? labels.root }, ...path].map((folder, index) => (
-              <span key={folder.id} className="inline-flex max-w-full min-w-0 items-center gap-2">
-                {index > 0 && <ChevronRight aria-hidden="true" className="size-3 shrink-0" />}
-                {index === path.length ? (
-                  <span aria-current="page" className="font-semibold wrap-anywhere text-foreground">
-                    {folder.name}
-                  </span>
-                ) : (
-                  <Button
-                    variant="link"
-                    className="min-w-0 px-0 text-start font-normal wrap-anywhere text-muted-foreground hover:text-foreground"
-                    onClick={() => navigate(path.slice(0, index))}
-                  >
-                    {folder.name}
-                  </Button>
-                )}
-              </span>
-            ))}
-          </nav>
-        </div>
+    <div className="scroll-pt-48 space-y-4 overflow-y-auto px-5 pb-5">
+      <div className="sticky top-0 z-10 -mx-5 space-y-4 bg-card px-5 pb-2 backdrop-blur-sm supports-backdrop-filter:bg-card/80">
+        <nav
+          aria-label={labels.library}
+          className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"
+        >
+          {[{ id: "", name: library.rootLabel ?? labels.root }, ...path].map((folder, index) => (
+            <span key={folder.id} className="inline-flex max-w-full min-w-0 items-center gap-2">
+              {index > 0 && <ChevronRight aria-hidden="true" className="size-3 shrink-0" />}
+              {index === path.length ? (
+                <span aria-current="page" className="font-semibold wrap-anywhere text-foreground">
+                  {folder.name}
+                </span>
+              ) : (
+                <Button
+                  variant="link"
+                  className="min-w-0 px-0 text-start font-normal wrap-anywhere text-muted-foreground hover:text-foreground"
+                  onClick={() => navigate(path.slice(0, index))}
+                >
+                  {folder.name}
+                </Button>
+              )}
+            </span>
+          ))}
+        </nav>
         <div className="flex items-center gap-2">
           <input
             type="search"
@@ -438,7 +446,7 @@ function LibraryContents({
             <LayoutGridIcon aria-hidden="true" />
           </IconButton>
         </div>
-      </header>
+      </div>
       <div className="min-h-20 space-y-3">
         {failed ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -516,7 +524,7 @@ function LibraryContents({
           </Button>
         </div>
       )}
-    </>
+    </div>
   );
 }
 

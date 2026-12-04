@@ -957,6 +957,10 @@ await suite("Blogs browser", async () => {
     const dialogOverlay = dialog.locator('[data-slot="attachment-drop-overlay"]');
     assert.equal(await dialogOverlay.innerText(), "Upload new");
     assert.match(await dialogOverlay.evaluate((el) => getComputedStyle(el).backdropFilter), /blur/);
+    const titleBox = await dialog
+      .getByRole("heading", { name: "Choose from library" })
+      .boundingBox();
+    assert.ok((await dialogOverlay.boundingBox()).y >= titleBox.y + titleBox.height);
     assert.equal(
       await banner.locator("..").locator('[data-slot="attachment-drop-overlay"]').count(),
       0,
@@ -975,7 +979,10 @@ await suite("Blogs browser", async () => {
     const fieldOverlay = fieldDropTarget.locator('[data-slot="attachment-drop-overlay"]');
     await caption.dispatchEvent("dragover", { dataTransfer: transfer });
     assert.equal(await fieldOverlay.innerText(), "Upload new");
-    assert.deepEqual(await fieldOverlay.boundingBox(), await fieldDropTarget.boundingBox());
+    assert.deepEqual(
+      await fieldOverlay.boundingBox(),
+      await thumbnail.locator('[data-slot="attachment-media"]').boundingBox(),
+    );
     await caption.dispatchEvent("dragleave", { dataTransfer: transfer });
     await fieldOverlay.waitFor({ state: "hidden" });
     await caption.dispatchEvent("dragover", { dataTransfer: transfer });
