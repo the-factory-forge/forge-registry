@@ -22,11 +22,13 @@ import { Tabs } from "@/components/tabs";
       href: reportHref,
       indicator: { tone: "neutral", label: "Not started" },
     },
+    { value: "documents", label: "Documents", href: documentsHref, disabled: true },
   ]}
 />;
 ```
 
-Pass only permitted sections. Omit the indicator while its value is unknown.
+Pass only permitted sections. Set `disabled: true` to show an unavailable section.
+It is skipped during keyboard navigation. Omit the indicator while its value is unknown.
 A count of zero stays visible. A status dot exposes its description to assistive
 technology and shows it on hover and keyboard focus.
 

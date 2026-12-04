@@ -9,7 +9,7 @@ await test("section tabs keep the current link, indicators and content in sync w
   const browser = await chromium.launch();
   t.after(() => browser.close());
   for (const [width, theme] of [
-    [390, "light"],
+    [320, "light"],
     [1280, "dark"],
   ]) {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
@@ -23,12 +23,18 @@ await test("section tabs keep the current link, indicators and content in sync w
     assert.equal(await current.textContent(), "Overview");
     const visits = nav.getByRole("link", { name: "Visits 0" });
     const report = nav.getByRole("link", { name: "Report", exact: true });
+    const documents = nav.getByRole("link", { name: "Documents" });
+    assert.equal(await nav.getByRole("link").count(), 4);
+    assert.equal(await documents.isDisabled(), true);
+    assert.equal(await documents.getAttribute("href"), null);
+    await documents.click({ force: true });
+    assert.equal(await current.textContent(), "Overview");
     const badge = visits.getByText("0", { exact: true });
     await badge.waitFor();
     const bounds = await badge.boundingBox();
     await badge.click({ position: { x: bounds.width - 2, y: bounds.height / 2 } });
     await page.getByRole("region", { name: "Visits" }).waitFor();
-    assert.equal(await nav.evaluate((el) => el.scrollWidth > el.clientWidth), width === 390);
+    assert.equal(await nav.evaluate((el) => el.scrollWidth > el.clientWidth), width === 320);
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       true,
@@ -48,6 +54,12 @@ await test("section tabs keep the current link, indicators and content in sync w
     await page.getByRole("region", { name: "Visits" }).waitFor();
     await page.goForward();
     await page.getByRole("region", { name: "Report" }).waitFor();
+    await report.focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await documents.evaluate((el) => el === document.activeElement), false);
+    await page.goto(base + "/tabs?section=documents");
+    await page.getByRole("region", { name: "Overview" }).waitFor();
+    assert.equal(await current.textContent(), "Overview");
     await page.close();
   }
 });
@@ -65,7 +77,7 @@ await test("the underline slides between link bounds and snaps with reduced moti
         return { left, width };
       };
       const start = bounds(nav.querySelector('[aria-current="page"]'));
-      const target = nav.querySelector('a[href$="section=delivery"]');
+      const target = nav.querySelector('a[href$="section=report"]');
       const line = target.querySelector('[data-slot="tabs-underline"]');
       return new Promise((resolve) => {
         const observer = new MutationObserver(() => {
@@ -96,7 +108,7 @@ await test("the underline slides between link bounds and snaps with reduced moti
       assert.ok(Math.abs(frames.first.left - frames.start.left) < 1);
       assert.ok(Math.abs(frames.first.width - frames.start.width) < 1);
       assert.ok(frames.middle.left > frames.start.left && frames.middle.left < frames.end.left);
-      assert.ok(frames.middle.width > frames.start.width && frames.middle.width < frames.end.width);
+      assert.ok(frames.middle.width < frames.start.width && frames.middle.width > frames.end.width);
     }
     await page.close();
   }

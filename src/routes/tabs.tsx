@@ -6,7 +6,7 @@ import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
-const sections = [
+const sections: readonly (Omit<TabsItem, "href"> & { content?: string })[] = [
   { value: "overview", label: "Overview", content: "Project summary and contact details." },
   { value: "visits", label: "Visits", indicator: { count: 0 }, content: "No visits scheduled." },
   {
@@ -15,25 +15,13 @@ const sections = [
     indicator: { tone: "neutral", label: "Not started" },
     content: "The report is awaiting a first draft.",
   },
-  {
-    value: "services",
-    label: "Services",
-    indicator: { tone: "neutral", label: "Not reviewed" },
-    content: "No services reviewed yet.",
-  },
-  {
-    value: "delivery",
-    label: "Client delivery",
-    indicator: { tone: "neutral", label: "Not sent" },
-    content: "No documents sent to the client.",
-  },
-  { value: "documents", label: "Documents", content: "No documents attached." },
-] as const satisfies readonly (Omit<TabsItem, "href"> & { content: string })[];
+  { value: "documents", label: "Documents", disabled: true },
+];
 
 function TabsExample() {
   const router = useRouter();
   const { section } = Route.useSearch();
-  const active = sections.find((item) => item.value === section) ?? sections[0];
+  const active = sections.find((item) => item.value === section && !item.disabled) ?? sections[0];
   const items = sections.map((item) => ({
     ...item,
     href: router.buildLocation({
