@@ -85,7 +85,7 @@ export const examples = (
       keywords: ["navigation", "sections", "tabs", "counts", "status dots"],
     },
     {
-      href: "/child-header",
+      href: "/headers",
       category: "Component",
       title: "Headers",
       description:

@@ -18,10 +18,10 @@ import { Route as ReservationsRouteRouteImport } from './routes/_reservations/ro
 import { Route as SupportsRouteImport } from './routes/_supports'
 import { Route as ActionToastRouteImport } from './routes/action-toast'
 import { Route as ButtonsRouteImport } from './routes/buttons'
-import { Route as ChildHeaderRouteImport } from './routes/child-header'
 import { Route as ContentSidebarLayoutRouteImport } from './routes/content-sidebar-layout'
 import { Route as CookieBannerRouteImport } from './routes/cookie-banner'
 import { Route as CopyEmailButtonRouteImport } from './routes/copy-email-button'
+import { Route as HeadersRouteImport } from './routes/headers'
 import { Route as IconTooltipRouteImport } from './routes/icon-tooltip'
 import { Route as ImageCropRouteImport } from './routes/image-crop'
 import { Route as LightboxRouteImport } from './routes/lightbox'
@@ -110,11 +110,6 @@ const ButtonsRoute = ButtonsRouteImport.update({
   path: '/buttons',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ChildHeaderRoute = ChildHeaderRouteImport.update({
-  id: '/child-header',
-  path: '/child-header',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ContentSidebarLayoutRoute = ContentSidebarLayoutRouteImport.update({
   id: '/content-sidebar-layout',
   path: '/content-sidebar-layout',
@@ -128,6 +123,11 @@ const CookieBannerRoute = CookieBannerRouteImport.update({
 const CopyEmailButtonRoute = CopyEmailButtonRouteImport.update({
   id: '/copy-email-button',
   path: '/copy-email-button',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HeadersRoute = HeadersRouteImport.update({
+  id: '/headers',
+  path: '/headers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IconTooltipRoute = IconTooltipRouteImport.update({
@@ -389,10 +389,10 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
-  '/child-header': typeof ChildHeaderRoute
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
   '/copy-email-button': typeof CopyEmailButtonRoute
+  '/headers': typeof HeadersRoute
   '/icon-tooltip': typeof IconTooltipRoute
   '/image-crop': typeof ImageCropRoute
   '/lightbox': typeof LightboxRoute
@@ -446,10 +446,10 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
-  '/child-header': typeof ChildHeaderRoute
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
   '/copy-email-button': typeof CopyEmailButtonRoute
+  '/headers': typeof HeadersRoute
   '/icon-tooltip': typeof IconTooltipRoute
   '/image-crop': typeof ImageCropRoute
   '/lightbox': typeof LightboxRoute
@@ -510,10 +510,10 @@ export interface FileRoutesById {
   '/_supports': typeof SupportsRouteWithChildren
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
-  '/child-header': typeof ChildHeaderRoute
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
   '/copy-email-button': typeof CopyEmailButtonRoute
+  '/headers': typeof HeadersRoute
   '/icon-tooltip': typeof IconTooltipRoute
   '/image-crop': typeof ImageCropRoute
   '/lightbox': typeof LightboxRoute
@@ -569,10 +569,10 @@ export interface FileRouteTypes {
     | '/'
     | '/action-toast'
     | '/buttons'
-    | '/child-header'
     | '/content-sidebar-layout'
     | '/cookie-banner'
     | '/copy-email-button'
+    | '/headers'
     | '/icon-tooltip'
     | '/image-crop'
     | '/lightbox'
@@ -626,10 +626,10 @@ export interface FileRouteTypes {
     | '/'
     | '/action-toast'
     | '/buttons'
-    | '/child-header'
     | '/content-sidebar-layout'
     | '/cookie-banner'
     | '/copy-email-button'
+    | '/headers'
     | '/icon-tooltip'
     | '/image-crop'
     | '/lightbox'
@@ -689,10 +689,10 @@ export interface FileRouteTypes {
     | '/_supports'
     | '/action-toast'
     | '/buttons'
-    | '/child-header'
     | '/content-sidebar-layout'
     | '/cookie-banner'
     | '/copy-email-button'
+    | '/headers'
     | '/icon-tooltip'
     | '/image-crop'
     | '/lightbox'
@@ -753,10 +753,10 @@ export interface RootRouteChildren {
   SupportsRoute: typeof SupportsRouteWithChildren
   ActionToastRoute: typeof ActionToastRoute
   ButtonsRoute: typeof ButtonsRoute
-  ChildHeaderRoute: typeof ChildHeaderRoute
   ContentSidebarLayoutRoute: typeof ContentSidebarLayoutRoute
   CookieBannerRoute: typeof CookieBannerRoute
   CopyEmailButtonRoute: typeof CopyEmailButtonRoute
+  HeadersRoute: typeof HeadersRoute
   IconTooltipRoute: typeof IconTooltipRoute
   ImageCropRoute: typeof ImageCropRoute
   LightboxRoute: typeof LightboxRoute
@@ -854,13 +854,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ButtonsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/child-header': {
-      id: '/child-header'
-      path: '/child-header'
-      fullPath: '/child-header'
-      preLoaderRoute: typeof ChildHeaderRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/content-sidebar-layout': {
       id: '/content-sidebar-layout'
       path: '/content-sidebar-layout'
@@ -880,6 +873,13 @@ declare module '@tanstack/react-router' {
       path: '/copy-email-button'
       fullPath: '/copy-email-button'
       preLoaderRoute: typeof CopyEmailButtonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/headers': {
+      id: '/headers'
+      path: '/headers'
+      fullPath: '/headers'
+      preLoaderRoute: typeof HeadersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/icon-tooltip': {
@@ -1326,10 +1326,10 @@ const rootRouteChildren: RootRouteChildren = {
   SupportsRoute: SupportsRouteWithChildren,
   ActionToastRoute: ActionToastRoute,
   ButtonsRoute: ButtonsRoute,
-  ChildHeaderRoute: ChildHeaderRoute,
   ContentSidebarLayoutRoute: ContentSidebarLayoutRoute,
   CookieBannerRoute: CookieBannerRoute,
   CopyEmailButtonRoute: CopyEmailButtonRoute,
+  HeadersRoute: HeadersRoute,
   IconTooltipRoute: IconTooltipRoute,
   ImageCropRoute: ImageCropRoute,
   LightboxRoute: LightboxRoute,

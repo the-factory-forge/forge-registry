@@ -10,7 +10,7 @@ await test("Child header keeps its breadcrumb and divider with or without option
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.goto(base);
-  const example = page.locator('main a[href="/child-header"]');
+  const example = page.locator('main a[href="/headers"]');
   await example.waitFor();
   await page.getByRole("button", { name: "Component", exact: true }).click();
   await example.getByText("Component", { exact: true }).waitFor();

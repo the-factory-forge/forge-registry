@@ -44,13 +44,13 @@ await suite("Public pages browser", async () => {
     await page.locator('[data-preview-ready="true"]').waitFor();
     for (const category of ["All", "Component"]) {
       await page.getByRole("button", { name: category, exact: true }).click();
-      assert.equal(await page.locator('main a[href="/child-header"]').count(), 1);
+      assert.equal(await page.locator('main a[href="/headers"]').count(), 1);
       assert.equal(await page.locator('main a[href="/page-hero"]').count(), 0);
     }
     await page.goto(baseURL + "/page-hero");
     assert.equal(
       new URL(page.url()).pathname + new URL(page.url()).hash,
-      "/child-header#factory-page-header",
+      "/headers#factory-page-header",
     );
     await page.getByRole("heading", { level: 1, name: "Page header", exact: true }).waitFor();
     const preview = page.getByRole("figure", { name: "Page header", exact: true });

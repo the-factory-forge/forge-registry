@@ -8,7 +8,7 @@ items remain available separately. Preview the complete pages at `/en/faq` and
 
 ## Shared page header
 
-Preview it in the showroom’s **Headers** example at `/child-header#factory-page-header`. It includes the breadcrumb,
+Preview it in the showroom’s **Headers** example at `/headers#factory-page-header`. It includes the breadcrumb,
 optional eyebrow, title, and optional subtitle. Both complete pages pass their
 `hero` props to this same component, so header changes apply to both.
 

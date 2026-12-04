@@ -130,7 +130,7 @@ function HeadersPreview() {
             }
             homeLabel="All components"
             homeHref="/"
-            breadcrumbs={[{ label: "Page header", href: "/child-header#factory-page-header" }]}
+            breadcrumbs={[{ label: "Page header", href: "/headers#factory-page-header" }]}
             linkComponent={ShowroomLink}
           />
         </HeaderPreview>
@@ -141,7 +141,7 @@ function HeadersPreview() {
                 homeLabel: "All examples",
                 items: [
                   { label: "Components", href: "/?category=Component" },
-                  { label: "Site visit", href: "/child-header" },
+                  { label: "Site visit", href: "/headers" },
                 ],
                 linkComponent: ShowroomLink,
               }}
@@ -188,7 +188,7 @@ function HeadersPreview() {
   );
 }
 
-export const Route = createFileRoute("/child-header")({
+export const Route = createFileRoute("/headers")({
   head: ({ match }) =>
     showroomHead({
       title: "Headers",
