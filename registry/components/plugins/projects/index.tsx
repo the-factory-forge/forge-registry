@@ -29,10 +29,9 @@ import type {
 import {
   ProjectAvatar,
   ProjectStatusBadge,
-  projectStatusClass,
+  getProjectStatusOptions,
 } from "@/components/plugins/projects/ui";
 import { projectFormValues } from "@/components/plugins/projects/utils";
-import { projectStatuses } from "@/components/plugins/projects/utils";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { TableSearch } from "@/components/table-search";
 import {
@@ -202,11 +201,7 @@ function ProjectsListContent({
             {...statusFilter}
             label={labels.filterByStatus}
             allLabel={labels.allStatuses}
-            options={projectStatuses.map((value) => ({
-              value,
-              label: labels[value],
-              className: projectStatusClass[value],
-            }))}
+            options={getProjectStatusOptions(labels)}
           />
           {createHref && (
             <ProjectLink href={createHref} className={primaryButtonClass}>

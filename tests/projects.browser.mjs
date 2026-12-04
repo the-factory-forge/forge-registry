@@ -339,6 +339,24 @@ await suite("Projects browser", async () => {
     const tableBadge = row.getByRole("button", { name: /Change status/ });
     assert.match(await tableBadge.innerText(), /Prospect/);
     await tableBadge.click();
+    for (const [label, tone] of [
+      ["Requested", "not-started"],
+      ["Prospect", "info"],
+      ["Under construction", "pending"],
+      ["Production", "success"],
+    ]) {
+      const option = page.getByRole("menuitemradio", { name: label, exact: true });
+      assert.equal(await option.getAttribute("aria-checked"), String(label === "Prospect"));
+      const preview = option.getByText(label, { exact: true });
+      assert.ok(
+        await preview.evaluate(
+          (el, tone) =>
+            el.classList.contains("bg-status-" + tone) &&
+            getComputedStyle(el, "::before").width === "6px",
+          tone,
+        ),
+      );
+    }
     await page.getByRole("menuitemradio", { name: "Production", exact: true }).click();
     await actionToast(page, "Project updated");
     await row.getByRole("link", { name: "Studio website", exact: true }).click();

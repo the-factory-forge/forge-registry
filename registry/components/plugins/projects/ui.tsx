@@ -40,6 +40,14 @@ export const projectStatusClass = {
   requested: "bg-status-not-started text-status-not-started-foreground",
 } satisfies Record<ProjectStatus, string>;
 
+export function getProjectStatusOptions(labels: ProjectsLabels) {
+  return projectStatuses.map((value) => ({
+    value,
+    label: labels[value],
+    className: projectStatusClass[value],
+  }));
+}
+
 export function ProjectStatusBadge({
   status,
   name,
@@ -57,8 +65,7 @@ export function ProjectStatusBadge({
     <StatusBadge
       value={status}
       label={labels.changeStatus(name)}
-      options={projectStatuses.map((value) => ({ value, label: labels[value] }))}
-      className={projectStatusClass[status]}
+      options={getProjectStatusOptions(labels)}
       onChange={onChange}
       disabled={disabled}
       errorMessage={labels.actionError}

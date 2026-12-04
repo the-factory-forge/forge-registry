@@ -28,6 +28,7 @@ import {
   CustomerActionButton,
   CustomerAvatar,
   CustomerStatusBadge,
+  getCustomerStatusOptions,
   iconButtonClass,
   primaryButtonClass,
 } from "@/components/plugins/customers/ui";
@@ -187,18 +188,7 @@ function CustomersPageContent({
               {...statusFilter}
               label={labels.filterByStatus}
               allLabel={labels.allStatuses}
-              options={[
-                {
-                  value: "verified",
-                  label: labels.verified,
-                  className: "bg-status-success text-status-success-foreground",
-                },
-                {
-                  value: "unverified",
-                  label: labels.unverified,
-                  className: "bg-status-pending text-status-pending-foreground",
-                },
-              ]}
+              options={getCustomerStatusOptions(labels)}
             />
             <CustomerLink href={createHref} className={primaryButtonClass}>
               <PlusIcon className="size-4 shrink-0" aria-hidden="true" />

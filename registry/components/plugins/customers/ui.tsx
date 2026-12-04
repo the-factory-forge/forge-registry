@@ -149,9 +149,9 @@ export function DeleteCustomer({
 
 export interface StatusBadgeProps<T extends string> {
   value: T;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; className?: string }[];
   label: string;
-  className: string;
+  className?: string;
   disabled?: boolean;
   onChange?: (value: T) => Promise<void>;
   errorMessage: string;
@@ -170,8 +170,9 @@ export function StatusBadge<T extends string>({
 }: StatusBadgeProps<T>) {
   const [open, setOpen] = useState(false);
   const action = useCustomerAction(errorMessage);
-  const badgeClass = cn(tableStatusBadgeClass, className);
-  const text = options.find((option) => option.value === value)?.label;
+  const selected = options.find((option) => option.value === value);
+  const badgeClass = cn(tableStatusBadgeClass, selected?.className, className);
+  const text = selected?.label;
   if (!onChange) return <span className={badgeClass}>{text}</span>;
   return (
     <DropdownMenu
@@ -218,7 +219,7 @@ export function StatusBadge<T extends string>({
               disabled={disabled || action.pending}
               className="min-h-10 rounded-md md:min-h-8"
             >
-              {option.label}
+              <span className={cn(tableStatusBadgeClass, option.className)}>{option.label}</span>
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
@@ -230,6 +231,21 @@ export function StatusBadge<T extends string>({
       </DropdownMenuContent>
     </DropdownMenu>
   );
+}
+
+export function getCustomerStatusOptions(labels: CustomersLabels) {
+  return [
+    {
+      value: "verified",
+      label: labels.verified,
+      className: "bg-status-success text-status-success-foreground",
+    },
+    {
+      value: "unverified",
+      label: labels.unverified,
+      className: "bg-status-pending text-status-pending-foreground",
+    },
+  ] as const;
 }
 
 export function CustomerStatusBadge({
@@ -246,16 +262,8 @@ export function CustomerStatusBadge({
   return (
     <StatusBadge
       value={customer.emailVerified ? "verified" : "unverified"}
-      options={[
-        { value: "verified", label: labels.verified },
-        { value: "unverified", label: labels.unverified },
-      ]}
+      options={getCustomerStatusOptions(labels)}
       label={labels.verification(customerDisplayName(customer))}
-      className={
-        customer.emailVerified
-          ? "bg-status-success text-status-success-foreground"
-          : "bg-status-pending text-status-pending-foreground"
-      }
       disabled={disabled}
       onChange={onChange ? (value) => onChange(value === "verified") : undefined}
       errorMessage={labels.actionError}
