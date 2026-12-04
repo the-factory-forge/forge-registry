@@ -2611,11 +2611,7 @@
       "title": "Attachments",
       "description": "Single image attachment with upload states and a browsable library.",
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": [
-        "@forge/buttons",
-        "@forge/dropdown-menu",
-        "@forge/dialog-close-button"
-      ],
+      "registryDependencies": ["@forge/buttons", "@forge/dialog-close-button"],
       "files": [
         {
           "path": "registry/components/attachments.tsx",

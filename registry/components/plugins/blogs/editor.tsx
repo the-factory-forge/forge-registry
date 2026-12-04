@@ -433,26 +433,31 @@ function CoverAltText({
   }
 
   return (
-    <span
-      ref={syncText}
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Expose the inline editable caption as a named field.
-      role="textbox"
-      aria-label={label}
-      aria-placeholder={placeholder}
-      aria-disabled={disabled}
-      tabIndex={disabled ? undefined : 0}
-      contentEditable={disabled ? false : "plaintext-only"}
-      suppressContentEditableWarning
-      className="block min-h-[1lh] wrap-anywhere whitespace-pre-wrap outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(aria-placeholder)] focus-visible:underline focus-visible:decoration-dotted focus-visible:underline-offset-4"
-      onInput={(event) => {
-        if (!(event.nativeEvent as InputEvent).isComposing) update(event.currentTarget);
-      }}
-      onCompositionEnd={(event) => update(event.currentTarget)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
-      }}
-    >
-      {initialText}
+    <span className="flex items-baseline gap-1">
+      <span aria-hidden="true" className="shrink-0 text-muted-foreground">
+        alt:
+      </span>
+      <span
+        ref={syncText}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Expose the inline editable caption as a named field.
+        role="textbox"
+        aria-label={label}
+        aria-placeholder={placeholder}
+        aria-disabled={disabled}
+        tabIndex={disabled ? undefined : 0}
+        contentEditable={disabled ? false : "plaintext-only"}
+        suppressContentEditableWarning
+        className="min-h-[1lh] min-w-0 flex-1 wrap-anywhere whitespace-pre-wrap outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(aria-placeholder)] focus-visible:underline focus-visible:decoration-dotted focus-visible:underline-offset-4"
+        onInput={(event) => {
+          if (!(event.nativeEvent as InputEvent).isComposing) update(event.currentTarget);
+        }}
+        onCompositionEnd={(event) => update(event.currentTarget)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
+        }}
+      >
+        {initialText}
+      </span>
     </span>
   );
 }

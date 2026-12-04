@@ -1883,8 +1883,8 @@ omission under the recovery contract.
 
 ### Requirement: Blog editor photo selection
 
-The thumbnail and banner fields SHALL offer library selection and permitted new
-uploads through a single Photo action. The attachment SHALL show the current
+The Photo action on thumbnail and banner fields SHALL open the library directly.
+The library SHALL offer existing images and permitted new uploads. The attachment SHALL show the current
 image, upload state and recoverable failure. Its borderless caption SHALL let
 editors change the alternative text for the current language inline. An empty
 caption SHALL show the filename as a placeholder and keep the alternative text empty. Removing a cover clears its article reference.
@@ -1893,6 +1893,7 @@ caption SHALL show the filename as a placeholder and keep the alternative text e
 
 - **WHEN** an editor chooses an existing image, the editor SHALL associate it without cropping.
 - **WHEN** an editor uploads a new cover, the configured crop precedes upload and a failed replacement preserves the previous selection.
+- **WHEN** the editor has upload permission, the first library item starts a new cover upload. Dragging a file over the cover field or library dialog shows an Upload new overlay, and dropping it follows the same upload and selection flow.
 
 #### Scenario: Switching library views
 

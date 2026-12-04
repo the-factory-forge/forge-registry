@@ -331,8 +331,10 @@ unnecessary because transfers use the host endpoint.
 
 ## Crop new thumbnail and banner uploads
 
-Both cover fields use `@forge/attachments`. **Photo** opens **Choose from library**
-and, for editors with upload permission, **Upload new**. Click the caption beneath a cover to edit its alternative
+Both cover fields use `@forge/attachments`. **Photo** opens the library directly.
+With upload permission, use the **Upload new** tile or drop a file over the
+cover field or library dialog. A translucent overlay marks the drop target.
+Click the caption beneath a cover to edit its alternative
 text for the current language. An empty caption shows the filename as a placeholder.
 The card shows upload progress and errors. Removing a cover detaches it from
 this language. Without a connector, the library lists this

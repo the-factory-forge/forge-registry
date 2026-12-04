@@ -9,17 +9,10 @@ import {
   Trash2Icon,
   UploadIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 
 import { Button, IconButton } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/dropdown-menu";
-
 export interface AttachmentEntry {
   id: string;
   name: string;
@@ -93,6 +86,7 @@ export function Attachment({
       data-orientation="vertical"
       className="group/attachment relative flex w-full min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-2 text-card-foreground focus-within:ring-1 focus-within:ring-ring/50 data-[state=error]:border-destructive/50 data-[state=idle]:border-dashed"
     >
+      {removeAction && <div className="flex items-start justify-end px-1 py-1">{removeAction}</div>}
       {(media || actions || removeAction) && (
         <div className="relative">
           <div
@@ -102,9 +96,6 @@ export function Attachment({
           >
             {media ?? <ImageIcon aria-hidden="true" />}
           </div>
-          {removeAction && (
-            <div className="absolute top-2 right-2 rounded-md bg-card">{removeAction}</div>
-          )}
           {actions && (
             <div data-slot="attachment-actions" className="absolute right-2 bottom-2 flex gap-1">
               {actions}
@@ -169,109 +160,175 @@ export function Attachments({
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const legend = useRef<HTMLLegendElement>(null);
+  const [dialog] = useState(() => Dialog.createHandle());
   const [open, setOpen] = useState(false);
+  const [dragTarget, setDragTarget] = useState<"field" | "library" | null>(null);
+  const canUpload = !!onFile && !readOnly && !disabled;
+
+  function changeLibraryOpen(next: boolean) {
+    setOpen(next);
+    if (!next) setDragTarget(null);
+  }
+
+  function selectFile(file?: File) {
+    if (!file || !canUpload) return;
+    changeLibraryOpen(false);
+    onFile?.(file);
+  }
+
+  function dropTargetProps(target: "field" | "library") {
+    return {
+      "data-dragging": canUpload && dragTarget === target ? "" : undefined,
+      onDragOver(event: DragEvent<HTMLElement>) {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = canUpload ? "copy" : "none";
+        setDragTarget(canUpload ? target : null);
+      },
+      onDragLeave(event: DragEvent<HTMLElement>) {
+        event.stopPropagation();
+        if (
+          !(
+            event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
+          )
+        ) {
+          setDragTarget((current) => (current === target ? null : current));
+        }
+      },
+      onDrop(event: DragEvent<HTMLElement>) {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setDragTarget(null);
+        selectFile(event.dataTransfer.files[0]);
+      },
+    };
+  }
+
   return (
-    <fieldset className="min-w-0 space-y-2">
-      <legend ref={legend} tabIndex={-1} className="text-sm font-medium">
-        {label}
-      </legend>
-      <Attachment
-        name={name || labels.noImage}
-        caption={caption}
-        media={media}
-        state={state}
-        description={description}
-        removeAction={
-          !readOnly &&
-          onRemove && (
-            <IconButton
-              variant="destructive"
-              label={labels.remove + " — " + label}
-              disabled={disabled}
-              onClick={onRemove}
-            >
-              <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-            </IconButton>
-          )
-        }
-        actions={
-          !readOnly && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                ref={trigger}
-                render={<Button />}
-                className="focus-visible:border-muted-foreground enabled:hover:border-muted-foreground"
+    <div className="relative isolate min-w-0" {...dropTargetProps("field")}>
+      <fieldset className="min-w-0 space-y-2">
+        <legend ref={legend} tabIndex={-1} className="text-sm font-medium">
+          {label}
+        </legend>
+        <Attachment
+          name={name || labels.noImage}
+          caption={caption}
+          media={media}
+          state={state}
+          description={description}
+          removeAction={
+            !readOnly &&
+            onRemove && (
+              <IconButton
+                variant="destructive"
+                label={labels.remove + " — " + label}
                 disabled={disabled}
-                aria-label={labels.photo + " — " + label}
+                onClick={onRemove}
               >
-                <UploadIcon aria-hidden="true" />
-                {labels.photo}
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-max">
-                <DropdownMenuItem onClick={() => setOpen(true)}>{labels.library}</DropdownMenuItem>
-                {onFile && (
-                  <DropdownMenuItem onClick={() => input.current?.click()}>
-                    {labels.uploadNew}
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )
-        }
-      />
-      {onRetry && !readOnly && (
-        <Button disabled={disabled} onClick={onRetry}>
-          {labels.retry}
-        </Button>
-      )}
-      {onFile && !readOnly && (
-        <input
-          ref={input}
-          className="hidden"
-          type="file"
-          disabled={disabled}
-          accept="image/jpeg,image/png,image/webp"
-          aria-label={inputLabel ?? labels.uploadNew}
-          onChange={(e) => {
-            const file = e.currentTarget.files?.[0];
-            e.currentTarget.value = "";
-            if (file) onFile(file);
-          }}
+                <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+              </IconButton>
+            )
+          }
+          actions={
+            !readOnly && (
+              <>
+                <Dialog.Trigger
+                  handle={dialog}
+                  render={<Button ref={trigger} />}
+                  className="focus-visible:border-muted-foreground enabled:hover:border-muted-foreground"
+                  disabled={disabled}
+                  aria-label={labels.photo + " — " + label}
+                >
+                  <UploadIcon aria-hidden="true" />
+                  {labels.photo}
+                </Dialog.Trigger>
+              </>
+            )
+          }
         />
-      )}
-      <Dialog.Root open={open && !readOnly && !disabled} onOpenChange={setOpen}>
+        {onRetry && !readOnly && (
+          <Button disabled={disabled} onClick={onRetry}>
+            {labels.retry}
+          </Button>
+        )}
+        {onFile && !readOnly && (
+          <input
+            ref={input}
+            className="hidden"
+            type="file"
+            disabled={disabled}
+            accept="image/jpeg,image/png,image/webp"
+            aria-label={inputLabel ?? labels.uploadNew}
+            onChange={(e) => {
+              const file = e.currentTarget.files?.[0];
+              e.currentTarget.value = "";
+              selectFile(file);
+            }}
+          />
+        )}
+      </fieldset>
+      {canUpload && dragTarget === "field" && <UploadDropOverlay label={labels.uploadNew} />}
+      <Dialog.Root
+        handle={dialog}
+        open={open && !readOnly && !disabled}
+        onOpenChange={changeLibraryOpen}
+      >
         <Dialog.Portal>
           <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/40" />
           <Dialog.Popup
+            {...dropTargetProps("library")}
             finalFocus={() =>
               trigger.current?.matches(":disabled") ? legend.current : trigger.current
             }
-            className="fixed top-1/2 left-1/2 z-50 max-h-[85dvh] w-[min(32rem,calc(100%-2rem))] -translate-1/2 scroll-pt-48 space-y-4 overflow-y-auto rounded-2xl border border-border bg-card px-5 pb-5 text-card-foreground shadow-lg"
+            className="fixed top-1/2 left-1/2 z-50 w-[min(32rem,calc(100%-2rem))] -translate-1/2 overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-lg"
           >
-            {open && (
-              <LibraryContents
-                library={library}
-                labels={labels}
-                onChoose={(item) => {
-                  setOpen(false);
-                  onPick(item);
-                }}
-              />
+            <div className="max-h-[85dvh] scroll-pt-48 space-y-4 overflow-y-auto px-5 pb-5">
+              {open && (
+                <LibraryContents
+                  library={library}
+                  labels={labels}
+                  onUpload={canUpload ? () => input.current?.click() : undefined}
+                  onChoose={(item) => {
+                    changeLibraryOpen(false);
+                    onPick(item);
+                  }}
+                />
+              )}
+            </div>
+            {canUpload && dragTarget === "library" && (
+              <UploadDropOverlay label={labels.uploadNew} />
             )}
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
-    </fieldset>
+    </div>
+  );
+}
+
+function UploadDropOverlay({ label }: { label: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      data-slot="attachment-drop-overlay"
+      className="pointer-events-none absolute inset-0 z-20 m-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-card/65 text-sm font-medium text-foreground backdrop-blur-xs"
+    >
+      <UploadIcon className="size-4" />
+      {label}
+    </div>
   );
 }
 
 function LibraryContents({
   library,
   labels,
+  onUpload,
   onChoose,
 }: {
   library: AttachmentLibrary;
   labels: AttachmentLabels;
+  onUpload?: () => void;
   onChoose: (entry: AttachmentEntry) => void;
 }) {
   const [path, setPath] = useState(library.initialPath);
@@ -325,24 +382,35 @@ function LibraryContents({
   return (
     <>
       <header className="sticky top-0 z-10 -mx-5 space-y-4 bg-card px-5 pt-5 pb-2 backdrop-blur-sm supports-backdrop-filter:bg-card/80">
-        <div className="flex items-center justify-between gap-2">
-          <Dialog.Title className="text-lg font-semibold">{labels.library}</Dialog.Title>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
+          <Dialog.Title aria-label={labels.library} className="text-lg font-semibold">
+            {labels.root}
+          </Dialog.Title>
           <DialogCloseButton label={labels.close} />
+          <nav
+            aria-label={labels.library}
+            className="col-span-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"
+          >
+            {[{ id: "", name: library.rootLabel ?? labels.root }, ...path].map((folder, index) => (
+              <span key={folder.id} className="inline-flex max-w-full min-w-0 items-center gap-2">
+                {index > 0 && <ChevronRight aria-hidden="true" className="size-3 shrink-0" />}
+                {index === path.length ? (
+                  <span aria-current="page" className="font-semibold wrap-anywhere text-foreground">
+                    {folder.name}
+                  </span>
+                ) : (
+                  <Button
+                    variant="link"
+                    className="min-w-0 px-0 text-start font-normal wrap-anywhere text-muted-foreground hover:text-foreground"
+                    onClick={() => navigate(path.slice(0, index))}
+                  >
+                    {folder.name}
+                  </Button>
+                )}
+              </span>
+            ))}
+          </nav>
         </div>
-        <nav aria-label={labels.library} className="flex flex-wrap items-center gap-1 text-sm">
-          {[{ id: "", name: library.rootLabel ?? labels.root }, ...path].map((folder, index) => (
-            <span key={folder.id} className="inline-flex items-center gap-1">
-              {index > 0 && <ChevronRight aria-hidden="true" className="size-3" />}
-              {index === path.length ? (
-                <span aria-current="page">{folder.name}</span>
-              ) : (
-                <Button variant="link" onClick={() => navigate(path.slice(0, index))}>
-                  {folder.name}
-                </Button>
-              )}
-            </span>
-          ))}
-        </nav>
         <div className="flex items-center gap-2">
           <input
             type="search"
@@ -367,56 +435,68 @@ function LibraryContents({
           </IconButton>
         </div>
       </header>
-      <div className="min-h-20 space-y-1">
+      <div className="min-h-20 space-y-3">
         {failed ? (
           <div role="alert">
             {labels.failure} <Button onClick={() => setRetry((v) => v + 1)}>{labels.retry}</Button>
           </div>
         ) : !page ? (
-          <output>{labels.loading}</output>
+          <output className="text-sm text-muted-foreground">{labels.loading}</output>
         ) : page.items.length === 0 ? (
           <output>{labels.empty}</output>
-        ) : (
-          <div className={gallery ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : "space-y-1"}>
-            {page.items.map((item) => (
-              <Button
-                key={item.id}
-                variant={gallery ? "outline" : "secondary"}
-                className={
-                  gallery
-                    ? "min-w-0 flex-col items-stretch justify-start rounded-xl p-2 text-start"
-                    : "w-full justify-start text-left"
-                }
-                onClick={() => (item.folder ? navigate([...path, item]) : onChoose(item))}
-              >
-                {gallery ? (
-                  <>
-                    <LibraryThumbnail item={item} />
-                    <span className="flex min-w-0 flex-col gap-1 px-1">
-                      <span className="truncate" title={item.name}>
-                        {item.name}
-                      </span>
-                      {item.contentType && item.size !== undefined && (
-                        <span aria-hidden="true" className="truncate text-xs text-muted-foreground">
-                          {item.contentType === "image/jpeg"
-                            ? "JPG"
-                            : item.contentType.split("/").at(-1)?.toUpperCase()}
-                          {" · "}
-                          {formatLibrarySize(item.size)}
-                        </span>
-                      )}
+        ) : null}
+        <div className={gallery ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : "space-y-1"}>
+          {onUpload && (
+            <Button
+              className={
+                gallery
+                  ? "min-h-32 min-w-0 flex-col rounded-xl border-dashed p-2 wrap-anywhere"
+                  : "w-full justify-start border-dashed text-start"
+              }
+              onClick={onUpload}
+            >
+              <UploadIcon aria-hidden="true" />
+              {labels.uploadNew}
+            </Button>
+          )}
+          {page?.items.map((item) => (
+            <Button
+              key={item.id}
+              variant={gallery ? "outline" : "secondary"}
+              className={
+                gallery
+                  ? "min-w-0 flex-col items-stretch justify-start rounded-xl p-2 text-start"
+                  : "w-full justify-start text-left"
+              }
+              onClick={() => (item.folder ? navigate([...path, item]) : onChoose(item))}
+            >
+              {gallery ? (
+                <>
+                  <LibraryThumbnail item={item} />
+                  <span className="flex min-w-0 flex-col gap-1 px-1">
+                    <span className="truncate" title={item.name}>
+                      {item.name}
                     </span>
-                  </>
-                ) : (
-                  <>
-                    {item.folder ? <Folder aria-hidden="true" /> : <ImageIcon aria-hidden="true" />}
-                    <span className="truncate">{item.name}</span>
-                  </>
-                )}
-              </Button>
-            ))}
-          </div>
-        )}
+                    {item.contentType && item.size !== undefined && (
+                      <span aria-hidden="true" className="truncate text-xs text-muted-foreground">
+                        {item.contentType === "image/jpeg"
+                          ? "JPG"
+                          : item.contentType.split("/").at(-1)?.toUpperCase()}
+                        {" · "}
+                        {formatLibrarySize(item.size)}
+                      </span>
+                    )}
+                  </span>
+                </>
+              ) : (
+                <>
+                  {item.folder ? <Folder aria-hidden="true" /> : <ImageIcon aria-hidden="true" />}
+                  <span className="truncate">{item.name}</span>
+                </>
+              )}
+            </Button>
+          ))}
+        </div>
       </div>
       {(cursors.length > 1 || page?.nextCursor) && (
         <div className="flex gap-2">
