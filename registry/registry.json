@@ -2671,6 +2671,21 @@
       "dependencies": ["react-email@6.11.3", "@tanstack/table-core@9.3.1"]
     },
     {
+      "name": "attachment-action",
+      "type": "registry:ui",
+      "title": "Attachment action",
+      "description": "A dashed action tile with file attachment and audio note variants.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@forge/cn"],
+      "files": [
+        {
+          "path": "registry/components/attachment-action.tsx",
+          "type": "registry:ui",
+          "target": "@components/attachment-action.tsx"
+        }
+      ]
+    },
+    {
       "name": "attachments",
       "type": "registry:ui",
       "title": "Attachments",

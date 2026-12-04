@@ -135,8 +135,8 @@ export const examples = (
       category: "Component",
       title: "Attachments",
       description:
-        "Choose or upload an image, edit its alternative text, and preview it at full size.",
-      tags: ["Library", "Upload", "Download", "Alt text", "Lightbox"],
+        "Preview file and audio actions, image uploads, alternative text and the lightbox.",
+      tags: ["Library", "Upload", "Audio note", "Alt text", "Lightbox"],
       keywords: ["attachment", "file", "image", "photo", "gallery", "preview", "fallback"],
     },
     {

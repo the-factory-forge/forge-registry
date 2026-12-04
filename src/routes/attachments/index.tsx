@@ -1,8 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { Attachments, type AttachmentLibrary } from "@/components/attachments";
+import { AttachmentAction } from "@/components/attachment-action";
+import {
+  AttachmentLibraryPicker,
+  Attachments,
+  type AttachmentLibrary,
+} from "@/components/attachments";
+import { Button } from "@/components/buttons";
 import { showroomHead } from "@/showroom/seo";
+import { ShowroomItemPreview } from "@/showroom/showroom-item-preview";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
 const photos = [
@@ -15,6 +22,19 @@ const photos = [
   uploadedAt: "2026-09-16",
 }));
 
+function createPhotoLibrary(items: typeof photos): AttachmentLibrary {
+  return {
+    initialPath: [],
+    list: async ({ search }) => ({
+      items: items
+        .filter((photo) => photo.name.toLowerCase().includes(search.trim().toLowerCase()))
+        .map((photo) => ({ ...photo, preview: photo.src })),
+    }),
+  };
+}
+
+const samplePhotoLibrary = createPhotoLibrary(photos);
+
 function AttachmentExample({ empty = false }: { empty?: boolean }) {
   const [items, setItems] = useState(photos);
   const [selected, setSelected] = useState<(typeof photos)[number] | undefined>(
@@ -26,17 +46,7 @@ function AttachmentExample({ empty = false }: { empty?: boolean }) {
     const urls = uploads.current;
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, []);
-  const library = useMemo<AttachmentLibrary>(
-    () => ({
-      initialPath: [],
-      list: async ({ search }) => ({
-        items: items
-          .filter((photo) => photo.name.toLowerCase().includes(search.trim().toLowerCase()))
-          .map((photo) => ({ ...photo, preview: photo.src })),
-      }),
-    }),
-    [items],
-  );
+  const library = useMemo(() => createPhotoLibrary(items), [items]);
 
   function select(photo?: (typeof photos)[number]) {
     setError("");
@@ -91,15 +101,103 @@ function AttachmentExample({ empty = false }: { empty?: boolean }) {
   );
 }
 
+function AttachmentActionExample() {
+  const [status, setStatus] = useState("");
+
+  function selectFiles(selected: readonly File[]) {
+    if (selected.length === 0) return;
+    if (selected.some((file) => file.size > 500_000_000)) {
+      setStatus("Choose files that are 500 MB or smaller.");
+      return;
+    }
+    setStatus(`Selected: ${selected.map((file) => file.name).join(", ")}`);
+  }
+
+  return (
+    <div className="px-4 pt-6 pb-4 sm:px-8 sm:pt-8 sm:pb-6">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <AttachmentLibraryPicker
+          library={samplePhotoLibrary}
+          onPick={(item) => setStatus(`Selected: ${item.name}`)}
+          onFile={(file) => selectFiles([file])}
+          trigger={
+            <AttachmentAction
+              kind="file"
+              description="Maximum 500 MB per file."
+              onDragOver={(event) => {
+                if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                selectFiles(Array.from(event.dataTransfer.files));
+              }}
+            />
+          }
+        />
+        <AttachmentAction
+          kind="audio"
+          description="Maximum duration: 1 min."
+          onClick={() =>
+            setStatus("Recording simulated. This preview does not access the microphone.")
+          }
+        />
+      </div>
+      <output className="mt-2 block min-h-5 text-sm wrap-anywhere text-muted-foreground">
+        {status}
+      </output>
+    </div>
+  );
+}
+
+function GalleryPickerExample() {
+  const [selectedName, setSelectedName] = useState("");
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 px-4 py-6 sm:px-8 sm:py-8">
+      <AttachmentLibraryPicker
+        library={samplePhotoLibrary}
+        trigger={<Button>Open gallery</Button>}
+        onPick={({ name }) => setSelectedName(name)}
+        onFile={({ name }) => setSelectedName(name)}
+      />
+      <output className="min-w-0 text-sm wrap-anywhere text-muted-foreground">
+        {selectedName && `Selected: ${selectedName}`}
+      </output>
+    </div>
+  );
+}
+
 function AttachmentsPage() {
   return (
     <ShowroomPreview>
       <ShowroomIntro title="Attachments">
-        Choose an image from the library or upload one. Open the image for a full-size preview.
+        Choose files, try the audio note action, or open an image for a full-size preview.
       </ShowroomIntro>
-      <div className="grid max-w-4xl items-start gap-6 sm:grid-cols-2">
-        <AttachmentExample />
-        <AttachmentExample empty />
+      <div className="clear-both max-w-4xl space-y-10">
+        <ShowroomItemPreview
+          id="factory-attachment-actions"
+          title="Attachment actions"
+          item="@forge/attachment-action"
+        >
+          <AttachmentActionExample />
+        </ShowroomItemPreview>
+        <ShowroomItemPreview
+          id="factory-image-attachments"
+          title="Image attachments"
+          item="@forge/attachments"
+        >
+          <div className="grid items-start gap-6 px-4 py-6 sm:grid-cols-2 sm:px-8 sm:py-8">
+            <AttachmentExample />
+            <AttachmentExample empty />
+          </div>
+        </ShowroomItemPreview>
+        <ShowroomItemPreview
+          id="factory-gallery-picker"
+          title="Gallery picker"
+          item="@forge/attachments"
+        >
+          <GalleryPickerExample />
+        </ShowroomItemPreview>
       </div>
     </ShowroomPreview>
   );
@@ -109,7 +207,8 @@ export const Route = createFileRoute("/attachments/")({
   head: () =>
     showroomHead({
       title: "Attachments",
-      description: "An image attachment card with a library picker and full-size preview.",
+      description:
+        "File and audio action tiles and image attachment cards with a library picker and lightbox.",
       path: "/attachments",
     }),
   component: AttachmentsPage,

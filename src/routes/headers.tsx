@@ -1,62 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ContactRoundIcon, MapPinIcon, TerminalIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ContactRoundIcon, MapPinIcon } from "lucide-react";
+import { useState } from "react";
 
 import { buttonStyles } from "@/components/buttons";
-import { CopyButton } from "@/components/copy-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { ChildHeader } from "@/components/layouts/child-header";
 import { PageHero } from "@/components/pages/page-hero";
 import { StatusPicker } from "@/components/status-picker";
 import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
+import { ShowroomItemPreview } from "@/showroom/showroom-item-preview";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
 const statuses = [
   { value: "planned", label: "Planned", tone: "info" },
   { value: "completed", label: "Completed", tone: "success" },
 ] as const;
-const installPrefix = "pnpm dlx shadcn add";
-
-function HeaderPreview({
-  id,
-  title,
-  item,
-  children,
-}: {
-  id: string;
-  title: string;
-  item: string;
-  children: ReactNode;
-}) {
-  return (
-    <section>
-      <h2
-        id={id}
-        className="mb-3 scroll-mt-[calc(var(--showroom-header-height)+1rem)] text-lg font-semibold"
-      >
-        {title}
-      </h2>
-      <figure aria-labelledby={id} className="rounded-xl border border-border bg-card">
-        <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-t-xl border-b border-border bg-secondary/40 px-4 py-2 sm:px-8">
-          <span className="text-sm font-medium">Live preview</span>
-          <div className="ms-auto flex max-w-full min-w-0 items-center gap-2 rounded-lg bg-primary/5 px-2 py-1">
-            <TerminalIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            <code className="min-w-0 text-xs select-all">
-              {installPrefix} <span className="inline-block">{item}</span>
-            </code>
-            <CopyButton
-              value={`${installPrefix} ${item}`}
-              label={`Copy install command for ${title}`}
-              copiedLabel="Install command copied."
-            />
-          </div>
-        </figcaption>
-        {children}
-      </figure>
-    </section>
-  );
-}
 
 function PreviewOption({
   label,
@@ -112,7 +71,7 @@ function HeadersPreview() {
         Use the page header for public pages and the child header for record details.
       </ShowroomIntro>
       <div className="clear-both space-y-10">
-        <HeaderPreview id="factory-page-header" title="Page header" item="@forge/page-hero">
+        <ShowroomItemPreview id="factory-page-header" title="Page header" item="@forge/page-hero">
           <PageHero
             className="rounded-b-xl"
             title="Page header"
@@ -127,8 +86,12 @@ function HeadersPreview() {
             breadcrumbs={[{ label: "Page header", href: "/headers#factory-page-header" }]}
             linkComponent={ShowroomLink}
           />
-        </HeaderPreview>
-        <HeaderPreview id="factory-child-header" title="Child header" item="@forge/child-header">
+        </ShowroomItemPreview>
+        <ShowroomItemPreview
+          id="factory-child-header"
+          title="Child header"
+          item="@forge/child-header"
+        >
           <div className="px-4 py-6 sm:px-8 sm:py-8">
             <ChildHeader
               breadcrumb={{
@@ -176,7 +139,7 @@ function HeadersPreview() {
               }
             />
           </div>
-        </HeaderPreview>
+        </ShowroomItemPreview>
       </div>
     </ShowroomPreview>
   );

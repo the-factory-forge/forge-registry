@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "attachment-action",
+  "title": "Attachment action",
+  "description": "A dashed action tile with file attachment and audio note variants.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@forge/cn"
+  ],
+  "files": [
+    {
+      "path": "registry/components/attachment-action.tsx",
+      "content": "import { MicIcon, PlusIcon } from \"lucide-react\";\nimport { useId, type ComponentPropsWithRef } from \"react\";\n\nimport { cn } from \"@/components/utils/cn\";\n\nexport type AttachmentActionProps = Omit<ComponentPropsWithRef<\"button\">, \"children\" | \"type\"> & {\n  kind: \"file\" | \"audio\";\n  label?: string;\n  description?: string;\n};\n\nexport function AttachmentAction({\n  kind,\n  label = kind === \"file\" ? \"Attachments\" : \"Audio note\",\n  description,\n  className,\n  \"aria-describedby\": describedBy,\n  ...props\n}: AttachmentActionProps) {\n  const labelId = `factory-attachment-action-label-${useId()}`;\n  const descriptionId = `factory-attachment-action-description-${useId()}`;\n  const Icon = kind === \"file\" ? PlusIcon : MicIcon;\n\n  return (\n    <button\n      type=\"button\"\n      aria-labelledby={labelId}\n      aria-describedby={\n        description ? [descriptionId, describedBy].filter(Boolean).join(\" \") : describedBy\n      }\n      className={cn(\n        \"flex min-h-28 w-full items-center gap-4 rounded-xl border border-dashed border-primary/50 bg-primary/5 p-4 text-start text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none enabled:cursor-pointer enabled:hover:border-primary enabled:hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-colors\",\n        className,\n      )}\n      {...props}\n    >\n      <span className=\"flex size-12 shrink-0 items-center justify-center rounded-lg border border-border bg-background\">\n        <Icon className=\"size-6\" aria-hidden=\"true\" />\n      </span>\n      <span className=\"min-w-0 space-y-1 wrap-anywhere\">\n        <span id={labelId} className=\"block font-semibold\">\n          {label}\n        </span>\n        {description && (\n          <span id={descriptionId} className=\"block text-xs text-muted-foreground\">\n            {description}\n          </span>\n        )}\n      </span>\n    </button>\n  );\n}\n",
+      "type": "registry:ui",
+      "target": "@components/attachment-action.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}
