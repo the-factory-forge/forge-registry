@@ -153,8 +153,7 @@ Selection updates immediately, disables competing saves while pending and rolls
 back on rejection. Errors appear in the menu for retry; successful changes show
 the existing toast. Unsaved contact fields remain intact. Hosts must authorize
 verification writes and reject failed requests. The `verification(name)` label
-provides the translated accessible name. The dropdown dependency installs with
-Customers and is also used by Projects.
+provides the translated accessible name. The shared [status picker](./status.md#status-picker) installs with Customers and Projects.
 
 ## Optional persistence companion
 

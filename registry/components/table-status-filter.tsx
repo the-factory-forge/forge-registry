@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/dropdown-menu";
 import { IconTooltip } from "@/components/icon-tooltip";
-import { statusBadgeClass } from "@/components/status-toggle";
+import { tableStatusBadgeClass } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 export interface TableStatusFilterProps<Status extends string> {
@@ -31,10 +31,7 @@ export function useTableStatusFilter<Status extends string>({
   };
 }
 
-export const tableStatusBadgeClass = cn(
-  statusBadgeClass,
-  "shrink-0 before:size-1.5 before:shrink-0 before:rounded-full before:bg-current",
-);
+export { tableStatusBadgeClass };
 
 export function TableStatusFilter<Status extends string>({
   status,

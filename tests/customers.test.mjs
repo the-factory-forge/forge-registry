@@ -35,7 +35,7 @@ await test("customers retains its dependencies and contains no website integrati
   );
   const item = manifest.items.find((entry) => entry.name === "customers");
   assert.deepEqual(item.registryDependencies, [
-    "@forge/status-toggle",
+    "@forge/status-picker",
     "@forge/table-status-filter",
     "@forge/data-table",
     "@forge/back-link",
@@ -47,7 +47,6 @@ await test("customers retains its dependencies and contains no website integrati
     "@forge/optimistic-action",
     "@forge/icon-tooltip",
     "@forge/editor-form",
-    "@forge/dropdown-menu",
     "@forge/table-selection",
     "@forge/record-deletion",
     "@forge/loading-indicator",

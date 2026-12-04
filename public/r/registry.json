@@ -389,7 +389,7 @@
       "description": "A funnel menu that filters records by one status and shows the active choice.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
-        "@forge/status-toggle",
+        "@forge/status",
         "@forge/buttons",
         "@forge/dropdown-menu",
         "@forge/icon-tooltip",
@@ -1319,7 +1319,7 @@
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
       "registryDependencies": [
-        "@forge/status-toggle",
+        "@forge/status-picker",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/back-link",
@@ -1331,7 +1331,6 @@
         "@forge/optimistic-action",
         "@forge/icon-tooltip",
         "@forge/editor-form",
-        "@forge/dropdown-menu",
         "@forge/table-selection",
         "@forge/record-deletion",
         "@forge/loading-indicator",
@@ -1612,6 +1611,7 @@
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
       "registryDependencies": [
+        "@forge/status-picker",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/back-link",

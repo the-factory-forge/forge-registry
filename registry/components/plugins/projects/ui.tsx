@@ -3,12 +3,12 @@
 import { Avatar } from "@base-ui/react/avatar";
 import type { RefObject } from "react";
 
-import { StatusBadge } from "@/components/plugins/customers/ui";
 import { customerInitials } from "@/components/plugins/customers/utils";
 import { projectStatusLabel, type ProjectsLabels } from "@/components/plugins/projects/labels";
 import type { Project, ProjectStatus } from "@/components/plugins/projects/types";
 import { projectStatuses } from "@/components/plugins/projects/utils";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
+import { StatusPicker } from "@/components/status-picker";
 import { cn } from "@/components/utils/cn";
 
 export function ProjectAvatar({
@@ -62,7 +62,7 @@ export function ProjectStatusBadge({
   disabled?: boolean;
 }) {
   return (
-    <StatusBadge
+    <StatusPicker
       value={status}
       label={labels.changeStatus(name)}
       options={getProjectStatusOptions(labels)}

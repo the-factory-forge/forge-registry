@@ -62,8 +62,8 @@ fields. Supply the record and its callbacks when the request succeeds.
 
 ## Change status from a badge
 
-Click a status badge in the detail header or table to choose Requested, Prospect,
-Under construction or Production. Selection updates immediately and rolls back on
+The detail header and table use the shared [status picker](./status.md#status-picker)
+to choose Draft, Pending, Done or Canceled. Selection updates immediately and rolls back on
 failure. The menu reports errors and permits retry; success closes it and shows
 the existing confirmation toast. Loading and pending operations disable mutations.
 

@@ -8,7 +8,6 @@ import { CtaLink } from "@/components/cta-button";
 import { ContentSidebarToggle } from "@/components/layouts/content-sidebar-layout";
 import { AgentConversationRow, agentsLabels } from "@/components/plugins/agents";
 import { ShareButton } from "@/components/share-button";
-import { StatusToggle } from "@/components/status-toggle";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
@@ -21,6 +20,7 @@ const variants = [
 ] as const satisfies ReadonlyArray<readonly [string, string, ButtonVariant]>;
 
 const controls = [
+  ["Status toggle", "/status"],
   ["Copy email", "/copy-email-button"],
   ["Cookie preferences", "/cookie-banner"],
   ["Photo picker and crop", "/image-crop"],
@@ -39,7 +39,6 @@ const controls = [
 
 function ButtonsExample() {
   const [actionsOpen, setActionsOpen] = useState(false);
-  const [published, setPublished] = useState(false);
   const [conversation, setConversation] = useState("projects");
   const [filter, setFilter] = useState("");
   const query = filter.trim().toLowerCase();
@@ -133,21 +132,6 @@ function ButtonsExample() {
           <h2 id="factory-button-custom-controls" className="text-lg font-semibold">
             Custom controls
           </h2>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-muted-foreground">Plain</span>
-            <StatusToggle
-              label="Publication status"
-              pressed={published}
-              onPressedChange={setPublished}
-              className={
-                published
-                  ? "bg-status-success text-status-success-foreground"
-                  : "bg-muted text-muted-foreground"
-              }
-            >
-              {published ? "Published" : "Draft"}
-            </StatusToggle>
-          </div>
           <ShareButton title="Registry buttons" text="Buttons catalog" />
           <ul className="grid gap-2 text-sm sm:grid-cols-2">
             {controls.map(([name, href]) => (

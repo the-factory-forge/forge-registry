@@ -1,24 +1,15 @@
 "use client";
 import { Avatar } from "@base-ui/react/avatar";
-import { ChevronDownIcon } from "lucide-react";
-import { useState, type ReactNode, type RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { useActionToast } from "@/components/action-toast";
 import { IconButton, buttonStyles } from "@/components/buttons";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/dropdown-menu";
 import type { CustomersLabels } from "@/components/plugins/customers/labels";
 import type { Customer } from "@/components/plugins/customers/types";
 import { customerDisplayName, customerInitials } from "@/components/plugins/customers/utils";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { ErrorBadge } from "@/components/status";
-import { statusBadgeTargetClass } from "@/components/status-toggle";
-import { tableStatusBadgeClass } from "@/components/table-status-filter";
+import { StatusPicker, type StatusPickerProps } from "@/components/status-picker";
 import { cn } from "@/components/utils/cn";
 import { editorInvalidClass } from "@/components/utils/editor-form";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -144,90 +135,11 @@ export function DeleteCustomer({
   );
 }
 
-export interface StatusBadgeProps<T extends string> {
-  value: T;
-  options: readonly { value: T; label: string; className?: string }[];
-  label: string;
-  className?: string;
-  disabled?: boolean;
+export { StatusPicker as StatusBadge };
+export interface StatusBadgeProps<T extends string> extends StatusPickerProps<T> {
   onChange?: (value: T) => Promise<void>;
   errorMessage: string;
   successMessage: string;
-}
-
-export function StatusBadge<T extends string>({
-  value,
-  options,
-  label,
-  className,
-  disabled,
-  onChange,
-  errorMessage,
-  successMessage,
-}: StatusBadgeProps<T>) {
-  const [open, setOpen] = useState(false);
-  const action = useCustomerAction(errorMessage);
-  const selected = options.find((option) => option.value === value);
-  const badgeClass = cn(tableStatusBadgeClass, selected?.className, className);
-  const text = selected?.label;
-  if (!onChange) return <span className={badgeClass}>{text}</span>;
-  return (
-    <DropdownMenu
-      open={open}
-      onOpenChange={(next) => {
-        if (!action.pending) setOpen(next);
-      }}
-    >
-      <DropdownMenuTrigger
-        aria-label={`${label}: ${text}`}
-        disabled={disabled || action.pending}
-        aria-busy={action.pending}
-        className={cn(
-          badgeClass,
-          "outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-          statusBadgeTargetClass,
-        )}
-      >
-        {text}
-        <ChevronDownIcon className="size-3 shrink-0" aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="w-max max-w-[calc(100vw-2rem)] min-w-48 rounded-xl"
-      >
-        <DropdownMenuRadioGroup
-          value={value}
-          aria-label={label}
-          onValueChange={(next) => {
-            const option = options.find((entry) => entry.value === next);
-            if (!option || option.value === value || disabled || action.pending) return;
-            void action.run(
-              () => onChange(option.value),
-              successMessage,
-              () => setOpen(false),
-            );
-          }}
-        >
-          {options.map((option) => (
-            <DropdownMenuRadioItem
-              key={option.value}
-              value={option.value}
-              closeOnClick={false}
-              disabled={disabled || action.pending}
-              className="min-h-10 rounded-md md:min-h-8"
-            >
-              <span className={cn(tableStatusBadgeClass, option.className)}>{option.label}</span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        {action.feedback && (
-          <div className="max-w-64 px-2">
-            <Feedback feedback={action.feedback} />
-          </div>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
 }
 
 export function getCustomerStatusOptions(labels: CustomersLabels) {
@@ -257,7 +169,7 @@ export function CustomerStatusBadge({
   disabled?: boolean;
 }) {
   return (
-    <StatusBadge
+    <StatusPicker
       value={customer.emailVerified ? "verified" : "unverified"}
       options={getCustomerStatusOptions(labels)}
       label={labels.verification(customerDisplayName(customer))}

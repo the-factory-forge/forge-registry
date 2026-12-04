@@ -38,6 +38,7 @@ await test("projects installs customers without creating a reverse dependency or
   const item = manifest.items.find((entry) => entry.name === "projects");
   assert.equal(item.type, "registry:block");
   assert.deepEqual(item.registryDependencies, [
+    "@forge/status-picker",
     "@forge/table-status-filter",
     "@forge/data-table",
     "@forge/back-link",
