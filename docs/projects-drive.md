@@ -1,7 +1,7 @@
 # Projects–Drive connector
 
 `@forge/projects-drive` installs the optional composition of Projects and Drive.
-It embeds the existing file browser with `{ type: "project", id: project.id }`.
+The project Documents tab reads and writes the existing Drive space with `{ type: "project", id: project.id }`.
 Base Projects and Drive remain independently installable. There is no customer
 file space, new storage schema or automatic folder provisioning.
 
@@ -10,23 +10,36 @@ pnpm dlx shadcn add @forge/projects-drive
 ```
 
 ```tsx
-import { ProjectDrive } from "@/components/connectors/projects-drive";
+import { ProjectDocuments } from "@/components/connectors/projects-drive";
 
 <ProjectDetailPage
   {...projectPageProps}
   project={project}
   driveContent={
-    <ProjectDrive
+    <ProjectDocuments
       project={project}
       client={driveClient}
       parentId={folderId}
       getFolderHref={getProjectFolderHref}
+      listView={listView}
+      onListViewChange={setListView}
+      cursors={pageCursors}
+      onCursorsChange={setPageCursors}
+      manageHref={projectFileManagerHref}
       linkComponent={HostLink}
     />
   }
 />;
 ```
 
+`ProjectDocuments` provides a gallery and list, file picker with folder browsing,
+multi-file upload and a one-minute audio recorder. Staff can review and name a
+recording before saving it. The gallery uses authorized JPEG, PNG and WebP
+previews. Uploads preserve the supplied file bytes. The server listing supplies
+the upload limit and capabilities. Bind the view and cursor history to host URL
+state. The optional `manageHref` links to full folder management and trash.
+
+`ProjectDrive` continues to supply the full browser for existing hosts.
 `ProjectDriveProps` accepts the existing `DriveBrowserProps` except `scope`, plus
 `project: Pick<Project, "id">`. It preserves labels, locale, selection, upload,
 rename and navigation behavior. Changing the project remounts the browser so
@@ -44,6 +57,6 @@ grants access. Reuse `@forge/drive-storage` when suitable, following its existin
 moves no deployed objects.
 
 The [showcase](https://registry.the-corner.swiss/connectors/projects-drive) uses the
-existing in-memory Drive adapter. It demonstrates folder creation, navigation,
-read-only access and action failure recovery in a project detail. The original
+existing in-memory Drive adapter. It opens Documents with project files and a sample photo. Manage files opens the
+full browser for folder operations and recovery. The original
 Projects showroom also uses the connector. Both previews reset on reload.

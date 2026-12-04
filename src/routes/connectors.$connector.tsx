@@ -11,6 +11,10 @@ import { OffersPreview } from "@/showroom/accounting/offers-preview";
 import { SwissQrPreview } from "@/showroom/accounting/swiss-qr-preview";
 import { createCustomersBexioMock } from "@/showroom/customers-bexio-mock";
 import { createDriveMock } from "@/showroom/drive/drive-mock";
+import {
+  documentsSearch,
+  ProjectDocumentsPreview,
+} from "@/showroom/drive/project-documents-preview";
 import { PluginPreviewFrame, PluginsPreviewProvider } from "@/showroom/plugins-preview";
 import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
@@ -53,7 +57,8 @@ const connectors = {
   },
   "projects-drive": {
     title: "Projects–Drive",
-    description: "Browse a project's files through the existing Drive client and project scope.",
+    description:
+      "Attach files and audio notes to a project, preview photos and manage its Drive space.",
     adapters: [
       "DriveClient — authenticated file operations",
       "Host scope resolver — project existence and permissions",
@@ -66,10 +71,10 @@ export const Route = createFileRoute("/connectors/$connector")({
   beforeLoad: ({ params }) => {
     if (!Object.hasOwn(connectors, params.connector)) throw notFound();
   },
-  validateSearch: z.object({
+  validateSearch: documentsSearch.extend({
     person: z.string().max(200).optional().catch(undefined),
     company: z.string().max(200).optional().catch(undefined),
-    section: z.enum(["about", "details"]).optional().catch(undefined),
+    section: z.enum(["about", "details", "files"]).optional().catch(undefined),
   }),
   head: ({ match, params }) =>
     showroomHead({
@@ -249,22 +254,34 @@ function ConnectorExample({ connector }: { connector: keyof typeof connectors })
             setProject((previous) => ({ ...previous, ...values }));
           }}
           driveContent={
-            <ProjectDrive
-              project={project}
-              client={driveClient}
-              transferUpload={drive.transfer}
-              parentId={query.folder}
-              getFolderHref={(id) => `${base}${id ? `?folder=${encodeURIComponent(id)}` : ""}`}
-              linkComponent={ShowroomLink}
-              onRenameSpace={
-                readOnly
-                  ? undefined
-                  : async (name) => {
-                      if (fail) throw new Error("Simulated host failure");
-                      setProject((previous) => ({ ...previous, name }));
-                    }
-              }
-            />
+            query.section === "files" ? (
+              <ProjectDrive
+                project={project}
+                client={driveClient}
+                transferUpload={drive.transfer}
+                parentId={query.folder}
+                getFolderHref={(id) =>
+                  `${base}?section=files${id ? `&folder=${encodeURIComponent(id)}` : ""}`
+                }
+                linkComponent={ShowroomLink}
+                onRenameSpace={
+                  readOnly
+                    ? undefined
+                    : async (name) => {
+                        if (fail) throw new Error("Simulated host failure");
+                        setProject((previous) => ({ ...previous, name }));
+                      }
+                }
+              />
+            ) : (
+              <ProjectDocumentsPreview
+                project={project}
+                client={driveClient}
+                transferUpload={drive.transfer}
+                baseHref={base}
+                manageHref={`${base}?section=files`}
+              />
+            )
           }
         />
       )}

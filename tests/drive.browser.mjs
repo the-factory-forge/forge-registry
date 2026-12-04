@@ -385,8 +385,9 @@ await suite("Drive browser", async () => {
       .click();
     await page
       .getByRole("navigation", { name: "Project sections", exact: true })
-      .getByRole("link", { name: "Drive", exact: true })
+      .getByRole("link", { name: "Documents", exact: true })
       .click();
+    await page.getByRole("link", { name: "Manage files" }).click();
     await page.getByRole("link", { name: "Assets", exact: true }).click();
     await page.getByRole("link", { name: "Nested", exact: true }).waitFor();
     await directoryState(page, "Error").click();
@@ -413,9 +414,9 @@ await suite("Drive browser", async () => {
     await page.getByLabel("Projects integration", { exact: true }).check();
     await page.getByRole("link", { name: "Projects", exact: true }).click();
     await page.getByRole("link", { name: "Studio website", exact: true }).click();
-    await page.getByRole("link", { name: "Drive", exact: true }).click();
+    await page.getByRole("link", { name: "Documents", exact: true }).click();
     await page.getByRole("link", { name: "Assets", exact: true }).waitFor();
-    assert.match(page.url(), /projects\/website\/drive\?customerId=acme$/);
+    assert.match(page.url(), /projects\/website\/documents\?customerId=acme$/);
     await page.goto(`${baseURL}/en/customers/acme/drive`);
     await page.getByRole("heading", { name: "Customer page not found", exact: true }).waitFor();
     await page.goto(`${baseURL}/en/drive/customer/acme`);
@@ -1318,7 +1319,7 @@ await suite("Drive browser", async () => {
     ]);
     const portal = row(page, "Customer portal");
     assert.equal(await portal.getByRole("cell").nth(3).innerText(), "Acme Studio");
-    assert.match(await portal.getByRole("cell").nth(2).innerText(), /232.3/);
+    assert.match(await portal.getByRole("cell").nth(2).innerText(), /332 kB/);
     assert.equal(await row(page, "Team handbook").getByRole("cell").nth(3).innerText(), "—");
     assert.equal(await row(page, "Studio website").getByRole("cell").nth(1).innerText(), "—");
     const names = () => table.locator("tbody tr td:first-child a").allTextContents();
@@ -1388,20 +1389,37 @@ await suite("Drive browser", async () => {
     const files = async () =>
       (await page.locator("tbody tr td:nth-child(2)").allTextContents()).map((name) => name.trim());
     await sortBy("Modified");
-    assert.deepEqual(await files(), ["Design brief.txt", "Annual report.txt"]);
+    assert.deepEqual(await files(), [
+      "Design brief.txt",
+      "Project notebook.jpg",
+      "Annual report.txt",
+    ]);
     await sortBy("Modified");
-    assert.deepEqual(await files(), ["Annual report.txt", "Design brief.txt"]);
+    assert.deepEqual(await files(), [
+      "Annual report.txt",
+      "Project notebook.jpg",
+      "Design brief.txt",
+    ]);
     await sortBy("Size");
-    assert.deepEqual(await files(), ["Design brief.txt", "Annual report.txt"]);
+    assert.deepEqual(await files(), [
+      "Design brief.txt",
+      "Project notebook.jpg",
+      "Annual report.txt",
+    ]);
     await sortBy("Size");
-    assert.deepEqual(await files(), ["Annual report.txt", "Design brief.txt"]);
+    assert.deepEqual(await files(), [
+      "Annual report.txt",
+      "Project notebook.jpg",
+      "Design brief.txt",
+    ]);
     await page
       .getByRole("link", { name: "Open linked record: Customer portal", exact: true })
       .click();
     await page
       .getByRole("navigation", { name: "Project sections", exact: true })
-      .getByRole("link", { name: "Drive", exact: true })
+      .getByRole("link", { name: "Documents", exact: true })
       .click();
+    await page.getByRole("link", { name: "Manage files" }).click();
     await row(page, "Annual report.txt").waitFor();
     assert.equal(
       await row(page, "Annual report.txt").getByRole("cell").nth(4).innerText(),

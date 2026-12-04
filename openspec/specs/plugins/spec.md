@@ -1295,8 +1295,8 @@ the optimistic mutation isolation requirement.
   those fields. They SHALL NOT render Website URL, Owner or Assignee inputs or
   require people directories to save. The host SHALL resolve and authorize the
   customer relationship during creation and preserve existing metadata on update.
-  Site-specific editors SHALL remain in the host. Details/Drive sections SHALL accept
-  host destinations and supplied Drive content. Installing Projects UI SHALL include Customers UI without persistence or uploads.
+  Site-specific editors SHALL remain in the host. Details and Documents sections SHALL accept
+  host destinations and supplied document content through the existing Drive slot. Installing Projects UI SHALL include Customers UI without persistence or uploads.
   Hosts MAY opt into the separate `@forge/projects-storage` companion.
   Draft, Pending, Done and Canceled SHALL use the not-started, pending, success
   and canceled color pairs respectively. New projects default to Draft.
@@ -3376,6 +3376,13 @@ storage and transactional account provisioning.
 
 The connector SHALL embed Drive with a project scope, retaining the existing
 Drive client, capabilities, labels, upload and navigation contracts.
+
+#### Scenario: Viewing project documents
+
+- **WHEN** staff open Documents on a project
+- **THEN** its scoped files appear in a gallery with a list alternative and authorized image previews
+- **AND** upload permission enables file attachments and recording, reviewing and saving a one-minute audio note
+- **AND** download and deletion use the same authorized Drive operations as the full file manager
 
 #### Scenario: Switching projects
 

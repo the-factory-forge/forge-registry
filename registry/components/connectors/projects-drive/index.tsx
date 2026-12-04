@@ -3,6 +3,7 @@ import type { Project } from "@/components/plugins/projects";
 
 import { projectDriveScope } from "./scope";
 
+export { ProjectDocuments, type ProjectDocumentsProps } from "./documents";
 export { projectDriveScope } from "./scope";
 export type ProjectDriveProps = Omit<DriveBrowserProps, "scope"> & { project: Pick<Project, "id"> };
 

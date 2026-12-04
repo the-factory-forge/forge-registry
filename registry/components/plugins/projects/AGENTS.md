@@ -7,7 +7,7 @@ Projects supplies customer-owned project lists and basic editing. Read the
 ## Logic and ownership
 
 - `index.tsx` composes the full directory, embedded `ProjectsList`, creation and
-  detail pages. It reuses Customers UI and accepts host-provided Drive content.
+  detail pages. It reuses Customers UI and accepts host-provided Documents content through the existing Drive slot.
 - `project-form.tsx` submits only name, status and description. Customer ownership
   is resolved by the host at creation; an ordinary edit preserves owner, assignee
   and other host metadata. Status badges update status without saving unrelated

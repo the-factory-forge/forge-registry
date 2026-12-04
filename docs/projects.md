@@ -1,7 +1,7 @@
 # Projects
 
 `@forge/projects` provides a project directory, an embeddable list, creation,
-and Details/Drive pages. It installs source at `@components/plugins/projects`
+and Details and Documents pages. It installs source at `@components/plugins/projects`
 and requires `@forge/customers`. Installing customers alone does not install
 projects. Neither plugin contains backend or authentication code.
 
@@ -25,7 +25,7 @@ plugin directories. Updates do not synchronize deployed websites automatically.
 | ------------------- | ------------------------------------------------------- |
 | `ProjectsPage`      | Page wrapper around the searchable directory            |
 | `ProjectsList`      | Directory card suitable for a customer Projects section |
-| `ProjectDetailPage` | Project summary, Details form and Drive content         |
+| `ProjectDetailPage` | Project summary, Details form and Documents tab         |
 | `ProjectNewPage`    | Creation heading and shared form                        |
 
 Props, `Project`, `ProjectFormValues`, `ProjectAssignee`, `ProjectStatus`,
@@ -46,8 +46,8 @@ detail summaries do not display website URLs.
 Detail receives `project`, `sectionHrefs: { details, drive }`, `section` (default
 `details`), `onSave(values)`, optional `onDelete(id)`, and optional
 `onStatusChange(id, status)` and `driveContent`. Pass `backHref` to show a Projects
-breadcrumb. Drive is empty by default. Images are display-only;
-there is no upload or cropping workflow. Creation takes `backHref` and
+breadcrumb. The Documents tab renders the host’s `driveContent`. The optional
+[Projects–Drive connector](./projects-drive.md) supplies the document gallery. Project avatars are display-only. Creation takes `backHref` and
 `onCreate(values)` and has no summary, section navigation, or deletion.
 
 All mutation callbacks return `Promise<void>`: resolve after success, reject on
@@ -103,8 +103,7 @@ import { ProjectsList } from "@/components/plugins/projects";
 ```
 
 This composition belongs to the host. The customers plugin never imports
-projects. The optional [Drive plugin](./drive.md) similarly supplies `driveContent` from
-the host; there is no Drive dependency today.
+projects. Hosts compose the Documents tab through `driveContent`. Installing Projects alone keeps Drive optional.
 
 ## Form and ownership contract
 
@@ -184,7 +183,7 @@ deletion requires confirmation and supports Escape/cancellation focus return.
 ## Showroom and validation
 
 Visit `/en/projects`, `/en/projects/new`, `/en/projects/website`, and
-`/en/projects/website/drive`. The customer preview enables **Projects integration** by default to show a real
+`/en/projects/website/documents`. The customer preview enables **Projects integration** by default to show a real
 list of customer-owned sample projects. Disable it to inspect the independent
 customers plugin. Shared mock state survives client navigation
 between both directories and resets on reload; passwords are never stored.

@@ -17,6 +17,7 @@ import {
 import { PROJECT_SORT_FIELDS } from "@/components/plugins/projects/types";
 import { projectStatuses } from "@/components/plugins/projects/utils";
 import { EmbeddedDrivePreview } from "@/showroom/drive/drive-preview";
+import { ProjectDocumentsPreview } from "@/showroom/drive/project-documents-preview";
 import { previewAssignees, usePluginsPreview } from "@/showroom/plugins-preview";
 import {
   useShowroomTablePage,
@@ -115,7 +116,9 @@ export function ProjectsPreview() {
   if (!projectId) return <ProjectsPage className="showroom-page" {...listProps} />;
   if (
     (params.segments?.length ?? 0) > 2 ||
-    (projectId === "new" ? Boolean(tab) : !project || Boolean(tab && tab !== "drive"))
+    (projectId === "new"
+      ? Boolean(tab)
+      : !project || Boolean(tab && tab !== "drive" && tab !== "documents"))
   )
     return (
       <PageBreadcrumb
@@ -166,11 +169,11 @@ export function ProjectsPreview() {
   const detailAppearance = {
     ...appearance,
     className: "showroom-page",
-    section: tab === "drive" ? ("drive" as const) : ("details" as const),
+    section: tab === "drive" || tab === "documents" ? ("drive" as const) : ("details" as const),
     backHref,
     sectionHrefs: {
       details: `${base}/${project.id}${context}`,
-      drive: `${base}/${project.id}/drive${context}`,
+      drive: `${base}/${project.id}/documents${context}`,
     },
   };
   if (state.directoryState === "loading")
@@ -195,15 +198,25 @@ export function ProjectsPreview() {
           : undefined
       }
       driveContent={
-        state.showDrive ? (
+        state.showDrive && tab === "drive" ? (
           <EmbeddedDrivePreview
             scope={{ type: "project", id: project.id }}
             base={`${base}/${project.id}/drive`}
             customerId={fromCustomer ? customer?.id : undefined}
           />
+        ) : state.showDrive ? (
+          <ProjectDocumentsPreview
+            project={project}
+            locale={params.locale}
+            client={state.driveClient}
+            transferUpload={state.driveMock.transfer}
+            refreshVersion={state.agentRevision}
+            baseHref={`${base}/${project.id}/documents${context}`}
+            manageHref={`${base}/${project.id}/drive${context}`}
+          />
         ) : state.showIntegration ? (
           <p>
-            Host Drive content for {project.name}, owned by{" "}
+            Host documents for {project.name}, owned by{" "}
             {customerDisplayName(state.customers.find((entry) => entry.id === project.ownerId)!)}.
           </p>
         ) : undefined

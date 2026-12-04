@@ -374,11 +374,14 @@ export function AttachmentLibraryPicker({
   finalFocus,
   onPick,
   onFile,
+  onUpload,
 }: Pick<
   AttachmentsProps,
   "library" | "labels" | "locale" | "disabled" | "inputLabel" | "onPick" | "onFile"
 > & {
   trigger: ReactElement;
+  /** Open a host file chooser for the current library folder. */
+  onUpload?: (path: readonly AttachmentEntry[]) => void;
   finalFocus?: Dialog.Popup.Props["finalFocus"];
 }) {
   const labels = { ...attachmentLabels, ...overrides };
@@ -438,7 +441,16 @@ export function AttachmentLibraryPicker({
                   library={library}
                   locale={locale}
                   labels={labels}
-                  onUpload={onFile && !disabled ? () => input.current?.click() : undefined}
+                  onUpload={
+                    onUpload
+                      ? (path) => {
+                          setOpen(false);
+                          onUpload(path);
+                        }
+                      : onFile && !disabled
+                        ? () => input.current?.click()
+                        : undefined
+                  }
                   onChoose={(item) => {
                     setOpen(false);
                     onPick(item);
@@ -632,7 +644,7 @@ function LibraryContents({
   library: AttachmentLibrary;
   locale?: string;
   labels: typeof attachmentLabels;
-  onUpload?: () => void;
+  onUpload?: (path: readonly AttachmentEntry[]) => void;
   onChoose: (entry: AttachmentEntry) => void;
 }) {
   const [path, setPath] = useState(library.initialPath);
@@ -752,7 +764,7 @@ function LibraryContents({
                   ? "min-h-32 min-w-0 flex-col rounded-xl border-dashed p-2 wrap-anywhere"
                   : "w-full justify-start border-dashed text-start"
               }
-              onClick={onUpload}
+              onClick={() => onUpload(path)}
             >
               <UploadIcon aria-hidden="true" />
               {labels.uploadNew}

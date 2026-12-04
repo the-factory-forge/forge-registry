@@ -2950,14 +2950,36 @@
       "name": "projects-drive",
       "type": "registry:block",
       "title": "Projects–Drive connector",
-      "description": "Embed Drive with a project scope and host-owned navigation and permissions.",
-      "dependencies": [],
-      "registryDependencies": ["@forge/projects", "@forge/drive"],
+      "description": "Project documents with attachment uploads, recorded audio notes and gallery or list views over project-scoped Drive storage.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "@forge/projects",
+        "@forge/drive",
+        "@forge/attachments",
+        "@forge/attachment-action",
+        "@forge/action-toast",
+        "@forge/buttons",
+        "@forge/cn",
+        "@forge/ui-shims",
+        "@forge/optimistic-action",
+        "@forge/status",
+        "@forge/table-pagination"
+      ],
       "files": [
         {
           "path": "registry/components/connectors/projects-drive/index.tsx",
           "type": "registry:component",
           "target": "@components/connectors/projects-drive/index.tsx"
+        },
+        {
+          "path": "registry/components/connectors/projects-drive/documents.tsx",
+          "type": "registry:component",
+          "target": "@components/connectors/projects-drive/documents.tsx"
+        },
+        {
+          "path": "registry/components/connectors/projects-drive/audio-note.tsx",
+          "type": "registry:component",
+          "target": "@components/connectors/projects-drive/audio-note.tsx"
         },
         {
           "path": "registry/components/connectors/projects-drive/scope.ts",

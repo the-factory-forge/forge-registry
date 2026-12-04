@@ -15,7 +15,7 @@ export const projectLabels = {
   back: "Projects",
   sections: "Project sections",
   details: "Details",
-  drive: "Drive",
+  drive: "Documents",
   name: "Name",
   filterByStatus: "Filter by status",
   allStatuses: "All statuses",

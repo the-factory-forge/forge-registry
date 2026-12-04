@@ -24,6 +24,18 @@ export function createDriveMock(initialEntries: MockEntry[] = []) {
   const entries: MockEntry[] = [
     ...initialEntries,
     {
+      id: "20000000-0000-4000-8000-000000000003",
+      scope: { type: "project", id: "portal" },
+      parentId: null,
+      kind: "file",
+      name: "Project notebook.jpg",
+      contentType: "image/jpeg",
+      size: 99_664,
+      updatedAt: "2026-09-13T12:00:00Z",
+      url: "/showroom/products/linen-notebook-open.jpg",
+      state: "ready",
+    },
+    {
       id: "10000000-0000-4000-8000-000000000001",
       scope: { type: "workspace", id: "handbook" },
       parentId: null,

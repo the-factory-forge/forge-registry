@@ -9,7 +9,9 @@ await suite("Projects browser", async () => {
   const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
   let browser;
   before(async () => {
-    browser = await chromium.launch();
+    browser = await chromium.launch({
+      args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+    });
   });
   after(async () => {
     await browser?.close();
@@ -38,6 +40,58 @@ await suite("Projects browser", async () => {
     assert.equal(await page.getByLabel("Website URL", { exact: true }).count(), 0);
     assert.equal(await page.getByRole("button", { name: /Select an (owner|assignee)/ }).count(), 0);
   }
+
+  await test("project Documents uploads files and voice notes to the same space", async (t) => {
+    const page = await preview(t, "/en/projects/portal", { permissions: ["microphone"] });
+    await page.getByRole("link", { name: "Documents", exact: true }).click();
+    const panel = page.getByRole("region", { name: "Project documents" });
+    const photo = panel.getByRole("button", { name: /Enlarge.*Project notebook/ });
+    await photo.press("Enter");
+    await page.getByRole("dialog", { name: "Project notebook.jpg" }).waitFor();
+    await page.keyboard.press("Escape");
+    await panel.getByRole("button", { name: "List view" }).click();
+    await page.waitForURL(/view=list/);
+    await page.reload();
+    await panel.getByRole("button", { name: "Gallery view" }).waitFor();
+    assert.equal(await photo.count(), 0);
+    await page.goBack();
+    await photo.waitFor();
+    await panel.getByRole("button", { name: "Attachments", exact: true }).click();
+    const picker = page.getByRole("dialog", { name: "Attachment library" });
+    const chooser = page.waitForEvent("filechooser");
+    await picker.getByRole("button", { name: "Upload files" }).click();
+    await (
+      await chooser
+    ).setFiles({ name: "Notes.txt", mimeType: "text/plain", buffer: Buffer.from("Site visit") });
+    await panel.getByRole("heading", { name: "Notes.txt" }).waitFor();
+    const download = page.waitForEvent("download");
+    await panel.getByRole("button", { name: "Download Notes.txt" }).click();
+    assert.equal((await download).suggestedFilename(), "Notes.txt");
+    await page.clock.install();
+    await panel.getByRole("button", { name: "Audio note" }).click();
+    const stop = panel.getByRole("button", { name: "Stop" });
+    await stop.waitFor();
+    await panel.getByRole("timer").filter({ hasText: "0:01" }).waitFor();
+    await page.clock.fastForward(60_000);
+    await panel.getByLabel("Listen to audio note").waitFor();
+    await panel.getByLabel("Audio note name").fill("Visit/notes");
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    await panel.getByText("Enter a name without slashes.").waitFor();
+    await panel.getByLabel("Audio note name").fill("Site visit");
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    await panel.getByRole("heading", { name: /Site visit\.(webm|ogg|m4a)/ }).waitFor();
+    const notes = panel
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: "Notes.txt" }) });
+    await notes.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Move to trash" }).click();
+    await notes.waitFor({ state: "hidden" });
+    await panel.getByRole("link", { name: "Manage files" }).click();
+    await page
+      .getByRole("row")
+      .filter({ hasText: /Site visit\.(webm|ogg|m4a)/ })
+      .waitFor();
+  });
 
   await test("project directory search, states, links and optional actions", async (t) => {
     const page = await preview(t);
@@ -149,12 +203,12 @@ await suite("Projects browser", async () => {
     await page.getByRole("heading", { name: "Sam's project", exact: true }).waitFor();
     await assertBasicFields(page);
     await page.getByLabel("Drive integration", { exact: true }).uncheck();
-    await page.getByRole("link", { name: "Drive", exact: true }).click();
-    await page.locator('nav a[aria-current="page"]').filter({ hasText: "Drive" }).waitFor();
+    await page.getByRole("link", { name: "Documents", exact: true }).click();
+    await page.locator('nav a[aria-current="page"]').filter({ hasText: "Documents" }).waitFor();
     assert.equal(await page.locator("form").count(), 0);
-    assert.equal(await page.getByText(/Host Drive content/).count(), 0);
+    assert.equal(await page.getByText(/Host documents/).count(), 0);
     await page.getByLabel("Host integration example").check();
-    await page.getByText(/Host Drive content for Sam's project/).waitFor();
+    await page.getByText(/Host documents for Sam's project/).waitFor();
     await page.getByRole("link", { name: "Customer projects", exact: true }).click();
     await page.getByRole("row").filter({ hasText: "Sam's project" }).waitFor();
     await openShowroomPlugin(page, "Projects");
@@ -222,7 +276,8 @@ await suite("Projects browser", async () => {
     await page.getByRole("dialog").getByRole("alert").waitFor();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     // The portal has sample Drive files; delete them before removing their project.
-    await page.getByRole("link", { name: "Drive", exact: true }).click();
+    await page.getByRole("link", { name: "Documents", exact: true }).click();
+    await page.getByRole("link", { name: "Manage files" }).click();
     await page.getByRole("row").filter({ hasText: "Annual report.txt" }).waitFor();
     while (await page.getByRole("button", { name: "Delete", exact: true }).count()) {
       await page.getByRole("button", { name: "Delete", exact: true }).first().click();
@@ -242,7 +297,8 @@ await suite("Projects browser", async () => {
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("dialog").getByRole("alert").waitFor();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
-    await page.getByRole("link", { name: "Drive", exact: true }).click();
+    await page.getByRole("link", { name: "Documents", exact: true }).click();
+    await page.getByRole("link", { name: "Manage files" }).click();
     await page.getByRole("button", { name: "Trash", exact: true }).click();
     await page.locator('[aria-busy="false"] table').waitFor();
     while (
@@ -372,7 +428,7 @@ await suite("Projects browser", async () => {
     await actionToast(page, "Project updated");
     await row.getByRole("link", { name: "Studio website", exact: true }).click();
     assert.equal(await status.inputValue(), "done");
-    await page.getByRole("link", { name: "Drive", exact: true }).click();
+    await page.getByRole("link", { name: "Documents", exact: true }).click();
     await badge.click();
     await page.getByRole("menuitemradio", { name: "Draft", exact: true }).click();
     await actionToast(page, "Project updated");

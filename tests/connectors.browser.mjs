@@ -27,7 +27,7 @@ await suite("Connector showcase", async () => {
   await test("connectors are discoverable in the directory and adapter search", async (t) => {
     const page = await open(t, "/?category=Connector");
     const examples = page.getByRole("region", { name: "Examples", exact: true });
-    assert.equal(await examples.getByRole("link").count(), 3);
+    assert.equal(await examples.getByRole("link").count(), 6);
     for (const [name, slug] of [
       ["Customers–Bexio", "customers-bexio"],
       ["Projects–Drive", "projects-drive"],
@@ -39,7 +39,7 @@ await suite("Connector showcase", async () => {
       );
     }
     await page.reload();
-    assert.equal(await examples.getByRole("link").count(), 3);
+    assert.equal(await examples.getByRole("link").count(), 6);
     await page.getByRole("searchbox", { name: "Search examples" }).fill("adapter");
     assert.equal(await examples.getByRole("link").count(), 3);
     await examples.getByRole("link", { name: /Customers–Bexio/ }).click();
@@ -149,8 +149,17 @@ await suite("Connector showcase", async () => {
     assert.equal(await button.isDisabled(), true);
   });
 
-  await test("project Drive retains folder failure recovery and navigation", async (t) => {
+  await test("project documents link to file management with folder failure recovery and navigation", async (t) => {
     const page = await open(t, "/connectors/projects-drive");
+    const documents = page.getByRole("region", { name: "Project documents" });
+    await documents.getByRole("button", { name: "Audio note" }).waitFor();
+    await page.getByRole("checkbox", { name: "Read-only connection" }).check();
+    await documents.getByRole("button", { name: "Download Design brief.txt" }).waitFor();
+    assert.equal(await documents.getByRole("button", { name: "Audio note" }).count(), 0);
+    assert.equal(await documents.getByRole("button", { name: "Delete" }).count(), 0);
+    assert.equal(await documents.locator('input[type="file"]').count(), 0);
+    await page.getByRole("checkbox", { name: "Read-only connection" }).uncheck();
+    await page.getByRole("link", { name: "Manage files" }).click();
     await page.getByText("Design brief.txt", { exact: true }).waitFor();
     await page.getByRole("checkbox", { name: "Simulate action failures" }).check();
     await openDriveFolderDialog(page);
