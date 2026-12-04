@@ -78,6 +78,13 @@ export const examples = (
       keywords: ["connector", "adapter", "projects", "drive", "files", "scope"],
     },
     {
+      href: "/tabs",
+      category: "Component",
+      title: "Tabs",
+      description: "Underlined section links with counts and progress indicators.",
+      keywords: ["navigation", "sections", "tabs", "counts", "status dots"],
+    },
+    {
       href: "/content-sidebar-layout",
       category: "Layout",
       title: "Content sidebar layout",

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tabs",
+  "title": "Tabs",
+  "description": "Underlined section links with optional counts and accessible status dots.",
+  "registryDependencies": [
+    "@forge/cn",
+    "@forge/icon-tooltip",
+    "@forge/section-navigation",
+    "@forge/status",
+    "@forge/ui-shims"
+  ],
+  "files": [
+    {
+      "path": "registry/components/tabs.tsx",
+      "content": "\"use client\";\n\nimport { useLayoutEffect, useRef, type ComponentType } from \"react\";\n\nimport { IconTooltip } from \"@/components/icon-tooltip\";\nimport { Link, type LinkProps } from \"@/components/link\";\nimport { StatusCount, StatusDot, type StatusTone } from \"@/components/status\";\nimport { cn } from \"@/components/utils/cn\";\nimport {\n  sectionNavigationClass,\n  sectionNavigationLinkClass,\n} from \"@/components/utils/section-navigation\";\n\nexport interface TabsItem {\n  value: string;\n  label: string;\n  href: string;\n  indicator?: { count: number } | { tone: StatusTone; label: string };\n}\n\nexport interface TabsProps {\n  items: readonly TabsItem[];\n  value: string;\n  label?: string;\n  className?: string;\n  linkComponent?: ComponentType<LinkProps>;\n}\n\nexport function Tabs({\n  items,\n  value,\n  label = \"Sections\",\n  className,\n  linkComponent: A = Link,\n}: TabsProps) {\n  const activeLine = useRef<HTMLSpanElement>(null);\n  const previousLine = useRef<HTMLSpanElement | null>(null);\n  useLayoutEffect(() => {\n    const previous = previousLine.current;\n    const current = activeLine.current;\n    previousLine.current = current;\n    if (!previous?.isConnected || !current || current === previous) return;\n\n    // Measure the outgoing line mid-slide so rapid selections continue from its visible position.\n    const from = previous.getBoundingClientRect();\n    previous.getAnimations().forEach((animation) => animation.cancel());\n    if (window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches) return;\n\n    const to = current.getBoundingClientRect();\n    if (!from.width || !to.width) return;\n    current.animate(\n      [\n        { transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` },\n        { transform: \"none\" },\n      ],\n      { duration: 200, easing: \"ease-out\" },\n    );\n  });\n\n  return (\n    <nav aria-label={label} className={cn(sectionNavigationClass, \"min-w-0\", className)}>\n      {items.map((item) => {\n        const selected = item.value === value;\n        const indicator = item.indicator;\n        const status = indicator && \"tone\" in indicator ? indicator : undefined;\n        return (\n          <IconTooltip key={item.value} label={status?.label}>\n            <A\n              href={item.href}\n              aria-current={selected ? \"page\" : false}\n              aria-description={status?.label}\n              className={cn(\n                sectionNavigationLinkClass(selected),\n                \"relative inline-flex min-h-11 items-center border-transparent whitespace-nowrap md:min-h-9\",\n              )}\n            >\n              {item.label}\n              <span\n                ref={selected ? activeLine : undefined}\n                data-slot=\"tabs-underline\"\n                aria-hidden=\"true\"\n                className={cn(\n                  \"pointer-events-none absolute inset-x-0 -bottom-0.5 origin-left border-b-2 border-primary motion-reduce:transform-none!\",\n                  !selected && \"invisible\",\n                )}\n              />\n              {indicator && \"count\" in indicator && (\n                <StatusCount\n                  count={indicator.count}\n                  className=\"relative z-1 ms-1 -me-7 min-w-6 -translate-y-1 justify-center px-1\"\n                />\n              )}\n              {status && (\n                <StatusDot\n                  tone={status.tone}\n                  className=\"absolute end-1.5 top-1/2 -mt-1 -translate-y-1/2\"\n                />\n              )}\n            </A>\n          </IconTooltip>\n        );\n      })}\n    </nav>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "@components/tabs.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}

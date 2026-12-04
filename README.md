@@ -151,6 +151,7 @@ rewrite other helpers or remove the old dependency.
 | Name                                             | Description                                                                         |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | [image-crop](./docs/image-crop.md)               | Required crop confirmation and WebP preparation at host-supplied dimensions         |
+| [tabs](./docs/tabs.md)                           | Underlined section links with optional counts and progress dots                     |
 | [native-select](./docs/native-select.md)         | Native dropdown with consistent chevron spacing and standard form behavior          |
 | [data-table](registry/components/data-table.tsx) | TanStack Table with custom row markup and host-supplied pages                       |
 | [table-pagination](./docs/table-pagination.md)   | Shared table footer for numbered and cursor pagination                              |

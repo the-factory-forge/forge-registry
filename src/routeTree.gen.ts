@@ -34,6 +34,7 @@ import { Route as StatusRouteImport } from './routes/status'
 import { Route as SubpageSidebarRouteImport } from './routes/subpage-sidebar'
 import { Route as TablePaginationRouteImport } from './routes/table-pagination'
 import { Route as TableSearchRouteImport } from './routes/table-search'
+import { Route as TabsRouteImport } from './routes/tabs'
 import { Route as LocaleAccessDeniedRouteImport } from './routes/$locale.access-denied'
 import { Route as LocaleAccountRouteImport } from './routes/$locale.account'
 import { Route as LocaleAgentsRouteImport } from './routes/$locale.agents'
@@ -184,6 +185,11 @@ const TablePaginationRoute = TablePaginationRouteImport.update({
 const TableSearchRoute = TableSearchRouteImport.update({
   id: '/table-search',
   path: '/table-search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TabsRoute = TabsRouteImport.update({
+  id: '/tabs',
+  path: '/tabs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LocaleAccessDeniedRoute = LocaleAccessDeniedRouteImport.update({
@@ -381,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/subpage-sidebar': typeof SubpageSidebarRoute
   '/table-pagination': typeof TablePaginationRoute
   '/table-search': typeof TableSearchRoute
+  '/tabs': typeof TabsRoute
   '/$locale/access-denied': typeof LocaleAccessDeniedRoute
   '/$locale/account': typeof LocaleAccountRoute
   '/$locale/agents': typeof LocaleAgentsRoute
@@ -434,6 +441,7 @@ export interface FileRoutesByTo {
   '/subpage-sidebar': typeof SubpageSidebarRoute
   '/table-pagination': typeof TablePaginationRoute
   '/table-search': typeof TableSearchRoute
+  '/tabs': typeof TabsRoute
   '/$locale/access-denied': typeof LocaleAccessDeniedRoute
   '/$locale/account': typeof LocaleAccountRoute
   '/$locale/agents': typeof LocaleAgentsRoute
@@ -494,6 +502,7 @@ export interface FileRoutesById {
   '/subpage-sidebar': typeof SubpageSidebarRoute
   '/table-pagination': typeof TablePaginationRoute
   '/table-search': typeof TableSearchRoute
+  '/tabs': typeof TabsRoute
   '/$locale/access-denied': typeof LocaleAccessDeniedRoute
   '/$locale/account': typeof LocaleAccountRoute
   '/$locale/agents': typeof LocaleAgentsRoute
@@ -549,6 +558,7 @@ export interface FileRouteTypes {
     | '/subpage-sidebar'
     | '/table-pagination'
     | '/table-search'
+    | '/tabs'
     | '/$locale/access-denied'
     | '/$locale/account'
     | '/$locale/agents'
@@ -602,6 +612,7 @@ export interface FileRouteTypes {
     | '/subpage-sidebar'
     | '/table-pagination'
     | '/table-search'
+    | '/tabs'
     | '/$locale/access-denied'
     | '/$locale/account'
     | '/$locale/agents'
@@ -661,6 +672,7 @@ export interface FileRouteTypes {
     | '/subpage-sidebar'
     | '/table-pagination'
     | '/table-search'
+    | '/tabs'
     | '/$locale/access-denied'
     | '/$locale/account'
     | '/$locale/agents'
@@ -721,6 +733,7 @@ export interface RootRouteChildren {
   SubpageSidebarRoute: typeof SubpageSidebarRoute
   TablePaginationRoute: typeof TablePaginationRoute
   TableSearchRoute: typeof TableSearchRoute
+  TabsRoute: typeof TabsRoute
   LocaleAccessDeniedRoute: typeof LocaleAccessDeniedRoute
   LocaleAccountRoute: typeof LocaleAccountRoute
   LocaleAgentsRoute: typeof LocaleAgentsRoute
@@ -912,6 +925,13 @@ declare module '@tanstack/react-router' {
       path: '/table-search'
       fullPath: '/table-search'
       preLoaderRoute: typeof TableSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tabs': {
+      id: '/tabs'
+      path: '/tabs'
+      fullPath: '/tabs'
+      preLoaderRoute: typeof TabsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$locale/access-denied': {
@@ -1262,6 +1282,7 @@ const rootRouteChildren: RootRouteChildren = {
   SubpageSidebarRoute: SubpageSidebarRoute,
   TablePaginationRoute: TablePaginationRoute,
   TableSearchRoute: TableSearchRoute,
+  TabsRoute: TabsRoute,
   LocaleAccessDeniedRoute: LocaleAccessDeniedRoute,
   LocaleAccountRoute: LocaleAccountRoute,
   LocaleAgentsRoute: LocaleAgentsRoute,
