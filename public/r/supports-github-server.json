@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "supports-github-server",
   "title": "Supports–GitHub server",
-  "description": "Transactional private GitHub issue synchronization, signed webhooks and operator recovery.",
+  "description": "GitHub issue sync for private support tickets, with signed webhooks, queued delivery of replies and status changes, and retry recovery.",
   "dependencies": [
     "drizzle-orm@1.0.0-rc.4",
     "zod",
@@ -50,5 +50,6 @@
       "target": "@components/connectors/supports-github/server/schema.ts"
     }
   ],
+  "docs": "Configure a dedicated GitHub App for the private repository, register its webhook, migrate the connector tables and wire delivery through Supports. Add @forge/supports-github for the staff-facing status and retry card.\nhttps://github.com/the-factory-forge/forge-registry/blob/5bcad3f9e7a4a6549697ab1b686f62c7c9afdc7d/docs/supports-github.md#host-wiring",
   "type": "registry:lib"
 }

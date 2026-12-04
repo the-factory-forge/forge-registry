@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "accounting",
   "title": "Accounting",
-  "description": "Customer offers, invoices, payments and shared document pricing.",
+  "description": "Billing tools to create quotes and estimates, issue invoices and record payments.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react",
@@ -139,5 +139,6 @@
       "target": "@components/plugins/accounting/sidebar-actions.tsx"
     }
   ],
+  "docs": "Wire authorized customer and billing routes, currency, sender details and staff actions. Add @forge/accounting-storage for PostgreSQL, @forge/accounting-pdf to render PDFs for print or email, @forge/accounting-products for catalog lines, @forge/accounting-mailing for email or @forge/accounting-swiss-qr for CHF payment slips.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md",
   "type": "registry:block"
 }

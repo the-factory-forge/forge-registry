@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "agents-server",
   "title": "Agents server",
-  "description": "Provider-independent orchestration, durable approvals and PostgreSQL conversations.",
+  "description": "Chat history and approvals for a staff AI assistant, with PostgreSQL persistence, private attachments and a choice of model provider.",
   "dependencies": [
     "drizzle-orm@1.0.0-rc.4",
     "zod@4.6.7"
@@ -79,5 +79,6 @@
       "target": "@components/plugins/agents/execution.ts"
     }
   ],
+  "docs": "Apply the host Drizzle migration and supply staff sessions, streaming transport and a model runtime. Register the permitted business connectors and add @forge/agents-mcp-server for external assistants or @forge/agents-webmcp-server for browser tools.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#installation-and-composition",
   "type": "registry:component"
 }

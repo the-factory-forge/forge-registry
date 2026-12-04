@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "blogs-storage",
   "title": "Blogs storage",
-  "description": "PostgreSQL article/history snapshots and private S3 image storage for multilingual blogs.",
+  "description": "Store blog posts, translated drafts and publication history in PostgreSQL, with optional private S3 storage for article images.",
   "dependencies": [
     "drizzle-orm@1.0.0-rc.4",
     "postgres@3.4.9",
@@ -64,5 +64,6 @@
       "target": "@components/plugins/blogs/server/input.ts"
     }
   ],
+  "docs": "Register the Blogs tables and pluginLocks in Drizzle, apply the host migration, and run the readiness check before serving posts. Supply article permissions and configure scoped private S3 storage when images are used.\nhttps://github.com/the-factory-forge/forge-registry/blob/8bb30e797ef4cd444021685244fe14b56c323e31/docs/blogs.md#persistence-and-migrations",
   "type": "registry:block"
 }

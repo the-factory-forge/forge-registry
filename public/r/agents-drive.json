@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "agents-drive",
   "title": "Agents–Drive file picker",
-  "description": "Browse and search authorized Forge Drive folders to attach a file to a chat.",
+  "description": "Attach a file from Drive to a chat by browsing folders or searching for a document in the file picker.",
   "dependencies": [
     "lucide-react"
   ],
@@ -22,5 +22,6 @@
       "target": "@components/connectors/agents-drive/index.tsx"
     }
   ],
+  "docs": "Pass AgentDrivePicker to the @forge/agents composer with the user's authenticated Drive client. Add @forge/agents-drive-server if the assistant should also manage files through chat.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#page-and-navigation",
   "type": "registry:component"
 }

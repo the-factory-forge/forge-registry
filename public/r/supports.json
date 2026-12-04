@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "supports",
   "title": "Support",
-  "description": "Sortable staff ticket queue with Markdown discussions, image attachments and open, closed or canceled status. Host-owned authorization and routing.",
+  "description": "Help desk for staff to file support tickets, report bugs and request features, with priorities, image attachments and ticket discussions.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react",
@@ -70,5 +70,6 @@
       "target": "@components/plugins/supports/schema.ts"
     }
   ],
+  "docs": "Guard the ticket routes and connect a staff-authorized client. Use @forge/supports-storage for PostgreSQL and private images. Add @forge/supports-github and @forge/supports-github-server to sync tickets with a private repository.\nhttps://github.com/the-factory-forge/forge-registry/blob/7740838308e29bf3fa07bc732e493ea9a1158daf/docs/supports.md",
   "type": "registry:block"
 }

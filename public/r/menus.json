@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "menus",
   "title": "Menus",
-  "description": "Restaurant menu management with shared categories, dish photos, dietary filters, weekly menus, and web and paper previews.",
+  "description": "Restaurant menu editor for weekly menus, dishes, prices, photos and allergens. Publish online or print in A4 or A5.",
   "dependencies": [
     "@base-ui/react",
     "@tanstack/react-query",
@@ -192,5 +192,6 @@
       "target": "@components/plugins/menus/ui.tsx"
     }
   ],
+  "docs": "Add @forge/menus-storage for PostgreSQL and Drive-backed dish photos. Wire the public and staff routes, menus client, locale, currency and authorized image URLs.\nhttps://github.com/the-factory-forge/forge-registry/blob/0d62e14c696a5dc70376f07e5f857540ed780961/docs/menus.md#install-and-integrate",
   "type": "registry:block"
 }

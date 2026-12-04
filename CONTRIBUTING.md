@@ -276,6 +276,8 @@ After creating a component, add it to `registry/registry.json`:
 | `registryDependencies` | Required registry items, using `@forge/item-name` for local items                                                                                                    |
 | File `target`          | Use `@components/*`, `@components/pages/*`, `@components/layouts/*`, `@components/plugins/{name}/*`, or `@components/utils/*` according to the placement rules above |
 
+Describe plugins, connectors and their companions in the words a customer would search for, such as “file manager” or “email invoices”. Use shadcn's `docs` field to name optional items, explain what the host wires, and link the integration guide at a published commit containing the relevant instructions. Refresh the link when those instructions change. Check the customer phrase with the pinned CLI and add it to the [registry search tests](tests/registry-structure.test.mjs).
+
 Use `@/components/...`, `@/components/pages/...`, `@/components/layouts/...`, and
 `@/components/utils/...` source imports to match those installation paths. The showroom's TypeScript aliases resolve them to `registry/`;
 the shadcn CLI adapts them to each consumer's configured aliases.

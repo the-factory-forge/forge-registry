@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "agents",
   "title": "Agents",
-  "description": "Operation-based staff chat with saved conversations, attachments and per-action approvals.",
+  "description": "AI assistant for staff chat with private conversation history, file attachments and approval before each change.",
   "dependencies": [
     "lucide-react",
     "@shadcn/react@0.3.1"
@@ -49,5 +49,6 @@
       "target": "@components/utils/plugin-icons.ts"
     }
   ],
+  "docs": "Connect the chat page to an authenticated streaming client and keep the selected conversation in the host URL. Add @forge/agents-server for PostgreSQL chat history and model integration, and @forge/agents-drive if staff need a Drive file picker.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md",
   "type": "registry:component"
 }

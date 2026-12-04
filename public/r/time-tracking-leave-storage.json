@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "time-tracking-leave-storage",
   "title": "Vacation storage",
-  "description": "Authorized vacation balances, requests and public holidays.",
+  "description": "Store vacation balances, annual allowances, employee requests, manager approvals and public holidays in PostgreSQL.",
   "dependencies": [
     "drizzle-orm@1.0.0-rc.4",
     "zod@4.6.7"
@@ -19,5 +19,6 @@
       "target": "@components/plugins/time-tracking/leave/server.ts"
     }
   ],
+  "docs": "Build the leave schema with your staff identity table and apply the host migration. Resolve staff membership and manager approval rights from the current session before calling the leave service.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#host-setup",
   "type": "registry:block"
 }

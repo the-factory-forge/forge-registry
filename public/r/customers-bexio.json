@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "customers-bexio",
   "title": "Customers–Bexio connector",
-  "description": "Customer links, automatic synchronization after saving, and bulk Bexio import with reviewed identity changes.",
+  "description": "Sync Bexio contacts with customer profiles, link people and companies, or review and import contacts in bulk.",
   "dependencies": [
     "zod",
     "@tanstack/react-query",
@@ -40,5 +40,6 @@
       "target": "@components/connectors/customers-bexio/bulk-import.tsx"
     }
   ],
+  "docs": "Mount the link card in the customer Sync tab and bind authenticated actions and URL search. Add @forge/customers-bexio-server for the Bexio API client, durable contact links and account provisioning.\nhttps://github.com/the-factory-forge/forge-registry/blob/bec9468d5cc83dd8ab9a1f40208e9bdd124a3e10/docs/customers-bexio.md",
   "type": "registry:block"
 }

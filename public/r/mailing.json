@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "mailing",
   "title": "Mailing",
-  "description": "Branded transactional HTML and plain-text emails, with an optional server-only Resend transport.",
+  "description": "Transactional email templates for account invitations, password resets and reservation confirmations. Send email as branded HTML and plain text with the optional Resend transport.",
   "dependencies": [
     "react-email@6.11.3",
     "@tanstack/table-core@9.3.1"
@@ -27,5 +27,6 @@
       "target": "@components/plugins/mailing/resend.server.ts"
     }
   ],
+  "docs": "Supply branding, translated copy, trusted links and recipients from your application. For delivery through the included server-only Resend transport, configure the sender and API key on the server.\nhttps://github.com/the-factory-forge/forge-registry/blob/cd2877dde4d8d607e9a804f21d2ee0f823906283/docs/mailing.md",
   "type": "registry:block"
 }

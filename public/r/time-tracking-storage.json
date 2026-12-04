@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "time-tracking-storage",
   "title": "Time tracking storage",
-  "description": "Employee-scoped time entries and weekly targets in PostgreSQL.",
+  "description": "Store timesheets in PostgreSQL, track running project timers and billable hours, and save weekly targets and time categories for each employee.",
   "dependencies": [
     "drizzle-orm@1.0.0-rc.4",
     "zod@4.6.7"
@@ -26,5 +26,6 @@
       "target": "@components/plugins/time-tracking/server/service.server.ts"
     }
   ],
+  "docs": "Compose the time tables with host staff and project identities, include pluginLocks, and apply the Drizzle migration. Supply staff membership, project access, team dashboard scope and the business time zone.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#host-setup",
   "type": "registry:block"
 }

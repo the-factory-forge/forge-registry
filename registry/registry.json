@@ -1277,7 +1277,8 @@
       "name": "customers",
       "type": "registry:block",
       "title": "Customers",
-      "description": "Customer directory, detail sections, and creation form with host-owned actions.",
+      "description": "Client directory for CRM contacts and companies. Search customer profiles, edit contact details and add new customers.",
+      "docs": "Connect the directory to your customer routes, search and authorized profile actions. Add @forge/customers-storage for account-backed persistence or @forge/customers-bexio to sync contacts with Bexio.\nhttps://github.com/the-factory-forge/forge-registry/blob/8d8f935f5af3f873bc1f83a7fe3832493de09247/docs/customers.md",
       "files": [
         {
           "path": "registry/components/plugins/customers/index.tsx",
@@ -1338,7 +1339,8 @@
       "name": "accounting",
       "type": "registry:block",
       "title": "Accounting",
-      "description": "Customer offers, invoices, payments and shared document pricing.",
+      "description": "Billing tools to create quotes and estimates, issue invoices and record payments.",
+      "docs": "Wire authorized customer and billing routes, currency, sender details and staff actions. Add @forge/accounting-storage for PostgreSQL, @forge/accounting-pdf to render PDFs for print or email, @forge/accounting-products for catalog lines, @forge/accounting-mailing for email or @forge/accounting-swiss-qr for CHF payment slips.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md",
       "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7"],
       "registryDependencies": [
         "@forge/table-status-filter",
@@ -1458,7 +1460,8 @@
       "name": "accounting-pdf",
       "type": "registry:block",
       "title": "Accounting PDFs",
-      "description": "Printable A4 offers and invoices with matching totals.",
+      "description": "Print invoices and quotes as A4 PDF documents with the issued prices, discounts and totals.",
+      "docs": "Connect the PDF renderer to an authorized preview or download, and supply localized labels and an optional print logo. Add @forge/accounting-swiss-qr for Swiss invoice payment slips.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md#issuance-and-delivery",
       "dependencies": ["@react-pdf/renderer@4.9.2"],
       "registryDependencies": ["@forge/accounting"],
       "files": [
@@ -1478,7 +1481,8 @@
       "name": "accounting-storage",
       "type": "registry:block",
       "title": "Accounting storage",
-      "description": "PostgreSQL offers, invoices, payments and on-demand document delivery.",
+      "description": "Invoice database for quotes, offers, issued invoices and customer payments in PostgreSQL.",
+      "docs": "Compose the schema with your customer table, apply the migration and connect authorized staff handlers. Supply issuer details, currency and a PDF renderer such as @forge/accounting-pdf.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md#installation",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
       "registryDependencies": ["@forge/accounting", "@forge/customers-storage", "@forge/database"],
       "files": [
@@ -1513,7 +1517,8 @@
       "name": "accounting-products",
       "type": "registry:block",
       "title": "Accounting–Products",
-      "description": "Copy catalog descriptions and prices into offers and invoices.",
+      "description": "Add catalog products to quotes and invoices as editable line items with their descriptions and prices.",
+      "docs": "Mount AccountingProductPicker through renderProductPicker on the editor and supply authorized products in the document language and currency.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md#ui-and-routes",
       "dependencies": [],
       "registryDependencies": ["@forge/accounting", "@forge/products", "@forge/buttons"],
       "files": [
@@ -1528,7 +1533,8 @@
       "name": "accounting-mailing",
       "type": "registry:block",
       "title": "Accounting–Mailing",
-      "description": "Send an issued offer or invoice PDF to its current customer.",
+      "description": "Email invoices and quotes to customers with the issued PDF attached and branded message text.",
+      "docs": "Pass the issued PDF bytes from your renderer or @forge/accounting-pdf to the mailer. Wire the authorized send action, branding, server-side delivery and any translated message copy.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md#issuance-and-delivery",
       "dependencies": [],
       "registryDependencies": ["@forge/accounting", "@forge/mailing"],
       "files": [
@@ -1543,7 +1549,8 @@
       "name": "accounting-swiss-qr",
       "type": "registry:block",
       "title": "Accounting–Swiss QR",
-      "description": "Validate Swiss payment data and append an issued CHF invoice payment sheet.",
+      "description": "Swiss QR-bill payment slips for issued CHF invoice PDFs with a validated creditor account and payment reference.",
+      "docs": "Validate the creditor account, reference and structured addresses during issuance, then render the saved payment snapshot. Preserve the renderer's font files in the production server bundle.\nhttps://github.com/the-factory-forge/forge-registry/blob/9316409ebd13c4e282e95fbc2af25a9854271bb3/docs/accounting-swiss-qr.md",
       "dependencies": ["swissqrbill@4.4.4", "pdfkit@0.21.0", "pdf-lib@1.17.1", "zod@4.6.7"],
       "devDependencies": ["@types/pdfkit@0.17.5"],
       "registryDependencies": ["@forge/accounting-pdf"],
@@ -1569,7 +1576,8 @@
       "name": "projects",
       "type": "registry:block",
       "title": "Projects",
-      "description": "Customer-owned project directory, embeddable lists, creation, and Details/Drive sections with host-owned actions.",
+      "description": "Project management for client projects. Search the directory, create projects for a customer and update their status.",
+      "docs": "Supply routes, authorized customer ownership and project actions. Add @forge/projects-storage for PostgreSQL or @forge/projects-drive for the Documents tab.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects.md",
       "files": [
         {
           "path": "registry/components/plugins/projects/index.tsx",
@@ -1633,7 +1641,8 @@
       "name": "drive",
       "type": "registry:block",
       "title": "Drive",
-      "description": "Scoped file browser with folder-tree navigation, uploads, downloads and optional trash.",
+      "description": "File manager and document library for authorized spaces. Browse and search folders, upload and download files, or restore documents from trash.",
+      "docs": "Add @forge/drive-storage for private S3 and PostgreSQL storage. Supply the Drive client and map each file space to its host record, routes and permissions.\nhttps://github.com/the-factory-forge/forge-registry/blob/fa37e13e8ec4304a1737344e62bf44690d259aef/docs/drive.md#install-and-entrypoints",
       "dependencies": ["@base-ui/react", "lucide-react", "fflate@0.8.3"],
       "registryDependencies": [
         "@forge/data-table",
@@ -1736,7 +1745,8 @@
       "name": "drive-storage",
       "type": "registry:block",
       "title": "Drive storage",
-      "description": "Private S3 and PostgreSQL storage for entity-scoped Drive spaces.",
+      "description": "Private file storage for Drive uploads, downloads and trash, with file and folder metadata in PostgreSQL and bytes in an S3-compatible bucket.",
+      "docs": "Configure the private bucket and site-scoped prefix, register the Drive tables and pluginLocks in Drizzle, and apply the host migration. Resolve space permissions from authenticated requests and schedule storage maintenance.\nhttps://github.com/the-factory-forge/forge-registry/blob/fa37e13e8ec4304a1737344e62bf44690d259aef/docs/drive.md#database-and-storage-setup",
       "dependencies": [
         "drizzle-orm@1.0.0-rc.4",
         "postgres@3.4.9",
@@ -1792,7 +1802,8 @@
       "name": "blogs",
       "type": "registry:block",
       "title": "Blogs",
-      "description": "Multilingual Markdown articles, localized version history, category-aware administration and blog pages with permission-aware draft previews.",
+      "description": "Blog post editor for company news and multilingual articles. Publish blog posts with private drafts, version history and categories.",
+      "docs": "Add @forge/blogs-storage for PostgreSQL persistence and @forge/blogs-drive when staff select images from Drive. Supply the authenticated editor client, supported languages and routes for articles, previews and images.\nhttps://github.com/the-factory-forge/forge-registry/blob/8bb30e797ef4cd444021685244fe14b56c323e31/docs/blogs.md#install-and-compose",
       "dependencies": ["@tanstack/markdown@0.0.16", "@base-ui/react", "lucide-react", "diff@9.0.0"],
       "registryDependencies": [
         "@forge/table-status-filter",
@@ -1895,7 +1906,8 @@
       "name": "blogs-storage",
       "type": "registry:block",
       "title": "Blogs storage",
-      "description": "PostgreSQL article/history snapshots and private S3 image storage for multilingual blogs.",
+      "description": "Store blog posts, translated drafts and publication history in PostgreSQL, with optional private S3 storage for article images.",
+      "docs": "Register the Blogs tables and pluginLocks in Drizzle, apply the host migration, and run the readiness check before serving posts. Supply article permissions and configure scoped private S3 storage when images are used.\nhttps://github.com/the-factory-forge/forge-registry/blob/8bb30e797ef4cd444021685244fe14b56c323e31/docs/blogs.md#persistence-and-migrations",
       "dependencies": [
         "drizzle-orm@1.0.0-rc.4",
         "postgres@3.4.9",
@@ -1950,7 +1962,8 @@
       "name": "products",
       "type": "registry:block",
       "title": "Products",
-      "description": "Public product catalog with category filters and staff tools for managing products and their two-level categories.",
+      "description": "Public product catalog with photos, prices, category filters and staff publishing tools.",
+      "docs": "Connect public catalog routes and authorized staff actions, set the site currency and supply image storage when using uploads. Add @forge/products-storage for PostgreSQL.\nhttps://github.com/the-factory-forge/forge-registry/blob/6f75f93294657607011ce12e78b0bc2687385304/docs/products.md#install-and-connect",
       "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7"],
       "registryDependencies": [
         "@forge/category-editor",
@@ -2025,7 +2038,8 @@
       "name": "products-storage",
       "type": "registry:block",
       "title": "Products storage",
-      "description": "PostgreSQL catalog with private products, staff authorization and version-checked writes.",
+      "description": "Product database for a PostgreSQL catalog with private drafts, published listings, categories and version-checked edits.",
+      "docs": "Register the Products and plugin lock tables in Drizzle, apply the migration and connect fresh staff authorization. The host stores uploaded image bytes and refreshes public and staff data after changes.\nhttps://github.com/the-factory-forge/forge-registry/blob/6f75f93294657607011ce12e78b0bc2687385304/docs/products.md#optional-storage",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
       "registryDependencies": ["@forge/public-identifier", "@forge/products", "@forge/database"],
       "files": [
@@ -2050,7 +2064,8 @@
       "name": "menus",
       "type": "registry:block",
       "title": "Menus",
-      "description": "Restaurant menu management with shared categories, dish photos, dietary filters, weekly menus, and web and paper previews.",
+      "description": "Restaurant menu editor for weekly menus, dishes, prices, photos and allergens. Publish online or print in A4 or A5.",
+      "docs": "Add @forge/menus-storage for PostgreSQL and Drive-backed dish photos. Wire the public and staff routes, menus client, locale, currency and authorized image URLs.\nhttps://github.com/the-factory-forge/forge-registry/blob/0d62e14c696a5dc70376f07e5f857540ed780961/docs/menus.md#install-and-integrate",
       "dependencies": [
         "@base-ui/react",
         "@tanstack/react-query",
@@ -2220,7 +2235,8 @@
       "name": "menus-storage",
       "type": "registry:block",
       "title": "Menus storage",
-      "description": "Typed Drizzle service and schema for restaurant menus with size prices, spice levels and Drive-backed images.",
+      "description": "Save restaurant dishes, prices, menu categories and dietary labels in PostgreSQL, with private dish photo uploads through Drive.",
+      "docs": "Register the Menus and Drive tables with pluginLocks, then generate and apply the host migration. Authorize staff requests and menu-item file access, and install the deletion guard for selected dish photos.\nhttps://github.com/the-factory-forge/forge-registry/blob/0d62e14c696a5dc70376f07e5f857540ed780961/docs/menus.md#install-and-integrate",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
       "registryDependencies": ["@forge/menus", "@forge/drive-storage", "@forge/database"],
       "files": [
@@ -2245,7 +2261,8 @@
       "name": "auth",
       "type": "registry:block",
       "title": "Auth",
-      "description": "Sign-in and sign-out controls, password recovery and change forms, access-denied page, and auth layout with host-owned authentication. Account profile, agent keys, sign-in methods and session management with host-owned security callbacks.",
+      "description": "Login form, Google sign-in, forgot password and reset password forms, sign-out and access-denied pages. Account settings cover profiles, sessions, sign-in methods and agent keys.",
+      "docs": "Connect the login and account callbacks to your authentication provider, protect routes with server sessions, and handle recovery tokens and email delivery. Add @forge/mailing for branded verification and password reset emails.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#host-integration",
       "files": [
         {
           "path": "registry/components/plugins/auth/index.tsx",
@@ -2339,7 +2356,8 @@
       "name": "employees",
       "type": "registry:block",
       "title": "Employees",
-      "description": "Admin-only employee dashboard with a directly accessible edit page, invite and delete dialogs, verification and host-supplied website visibility. Requires the authenticated viewer's role and host server authorization.",
+      "description": "Staff directory for administrators to invite employees, edit staff profiles, verify email addresses, select team members and delete accounts.",
+      "docs": "Add @forge/employees-server for Better Auth account operations. Guard the directory and profile routes with a fresh administrator session, then supply authorized records, invitation delivery and any photo or retention callbacks.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#employee-ui",
       "files": [
         {
           "path": "registry/components/plugins/employees/employee-avatar.tsx",
@@ -2452,7 +2470,8 @@
       "name": "employees-server",
       "type": "registry:block",
       "title": "Employee server operations",
-      "description": "Validated Better Auth employee operations; requires a fresh host-authenticated administrator for each request.",
+      "description": "Staff account provisioning with Better Auth for employee invitations, profile updates, verification emails and account removal.",
+      "docs": "Create the employee service per request with the host Better Auth API, a freshly authenticated administrator and invitation delivery callbacks. When Customers is installed, supply the directory adapter to exclude customer accounts.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#server-operations",
       "files": [
         {
           "path": "registry/components/plugins/employees/server/employees.server.ts",
@@ -2507,7 +2526,8 @@
       "name": "reservations",
       "type": "registry:block",
       "title": "Reservations",
-      "description": "Guest appointments and overnight stays, dedicated staff creation, calendars and a paginated reservation list, policies, blocked dates, and private management.",
+      "description": "Booking for guest appointments and overnight stays, with private management links, staff creation, calendars, a paginated reservation list, policies and blocked dates.",
+      "docs": "For the optional PostgreSQL backend, install @forge/reservations-storage separately after other items when using shadcn 4.22.1. Follow the Reservations integration guide to configure migrations, host routes, staff authorization and email delivery.\nhttps://github.com/the-factory-forge/forge-registry/blob/89f1aaa09239a4de5ab217cefc28813b39e361c1/docs/reservations.md",
       "dependencies": [
         "@base-ui/react@1.9.0",
         "@fullcalendar/react@7.1.3",
@@ -2592,7 +2612,8 @@
       "name": "reservations-storage",
       "type": "registry:block",
       "title": "Reservations storage",
-      "description": "PostgreSQL appointment and stay scheduling, private management links, and durable email delivery.",
+      "description": "Appointment scheduling database for reservations and overnight stays, with private management links and a durable email queue in PostgreSQL.",
+      "docs": "Install this companion separately after other items with shadcn 4.22.1. Apply the host Drizzle migration, choose appointment or stay mode, and configure staff authorization, signed management links and scheduled email delivery.\nhttps://github.com/the-factory-forge/forge-registry/blob/89f1aaa09239a4de5ab217cefc28813b39e361c1/docs/reservations.md#set-up-the-host",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "postgres@3.4.9"],
       "registryDependencies": ["@forge/reservations", "@forge/mailing", "@forge/database"],
       "files": [
@@ -2651,7 +2672,8 @@
       "name": "mailing",
       "type": "registry:block",
       "title": "Mailing",
-      "description": "Branded transactional HTML and plain-text emails, with an optional server-only Resend transport.",
+      "description": "Transactional email templates for account invitations, password resets and reservation confirmations. Send email as branded HTML and plain text with the optional Resend transport.",
+      "docs": "Supply branding, translated copy, trusted links and recipients from your application. For delivery through the included server-only Resend transport, configure the sender and API key on the server.\nhttps://github.com/the-factory-forge/forge-registry/blob/cd2877dde4d8d607e9a804f21d2ee0f823906283/docs/mailing.md",
       "files": [
         {
           "path": "registry/components/plugins/mailing/index.ts",
@@ -2780,7 +2802,8 @@
       "name": "customers-storage",
       "type": "registry:block",
       "title": "Customers storage",
-      "description": "Typed customer profiles linked to the host Better Auth user table with transactional identity operations.",
+      "description": "Customer database for company and contact profiles linked to Better Auth accounts, with transactional identity changes and invitation recovery.",
+      "docs": "Connect your actual Better Auth user table and transaction-bound auth adapter, apply the host migration, and provide authorization and invitation delivery.\nhttps://github.com/the-factory-forge/forge-registry/blob/8d8f935f5af3f873bc1f83a7fe3832493de09247/docs/customers.md#optional-persistence-companion",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
       "registryDependencies": ["@forge/customers", "@forge/database"],
       "files": [
@@ -2810,7 +2833,8 @@
       "name": "projects-storage",
       "type": "registry:block",
       "title": "Projects storage",
-      "description": "Typed project persistence with required customer ownership and restricted deletion.",
+      "description": "Project database for customer-owned projects in PostgreSQL, with ownership checks and protected customer deletion.",
+      "docs": "Compose the project schema with the installed Customers profile table and apply the migration. Derive the owner from trusted host context and authorize operations against the stored project.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects.md#optional-persistence-companion",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
       "registryDependencies": ["@forge/projects", "@forge/customers-storage", "@forge/database"],
       "files": [
@@ -2840,7 +2864,8 @@
       "name": "customers-bexio",
       "type": "registry:block",
       "title": "Customers–Bexio connector",
-      "description": "Customer links, automatic synchronization after saving, and bulk Bexio import with reviewed identity changes.",
+      "description": "Sync Bexio contacts with customer profiles, link people and companies, or review and import contacts in bulk.",
+      "docs": "Mount the link card in the customer Sync tab and bind authenticated actions and URL search. Add @forge/customers-bexio-server for the Bexio API client, durable contact links and account provisioning.\nhttps://github.com/the-factory-forge/forge-registry/blob/bec9468d5cc83dd8ab9a1f40208e9bdd124a3e10/docs/customers-bexio.md",
       "dependencies": ["zod", "@tanstack/react-query", "lucide-react"],
       "registryDependencies": [
         "@forge/status-toggle",
@@ -2876,7 +2901,8 @@
       "name": "customers-bexio-server",
       "type": "registry:lib",
       "title": "Customers–Bexio server",
-      "description": "Guarded Bexio client, automatic sync, bulk import, unique contact links and transactional customer provisioning.",
+      "description": "Bexio account provisioning and contact synchronization with bulk import, unique links and recovery after failed imports.",
+      "docs": "Configure installation-scoped Bexio credentials, customer identity policy, authorization and a cross-process lock. Apply the contact-link migration and expose the service through authenticated routes.\nhttps://github.com/the-factory-forge/forge-registry/blob/bec9468d5cc83dd8ab9a1f40208e9bdd124a3e10/docs/customers-bexio.md#server-adapters",
       "dependencies": ["zod", "drizzle-orm@1.0.0-rc.4"],
       "registryDependencies": [
         "@forge/customers-bexio",
@@ -2920,7 +2946,8 @@
       "name": "blogs-drive",
       "type": "registry:block",
       "title": "Blogs and Drive",
-      "description": "Attach blog covers from Drive and upload new covers into the blogs folder.",
+      "description": "Blog image picker for finding existing Drive photos and uploading new article covers or Markdown images from the post editor.",
+      "docs": "Add @forge/blogs-drive-server for the storage integration. Provision the blogs folder in Drive and pass the authenticated Drive client, image search and attachment callbacks to the blog editor.\nhttps://github.com/the-factory-forge/forge-registry/blob/8bb30e797ef4cd444021685244fe14b56c323e31/docs/blogs-drive.md#editor",
       "dependencies": [],
       "registryDependencies": ["@forge/blogs", "@forge/drive"],
       "files": [
@@ -2935,7 +2962,8 @@
       "name": "blogs-drive-server",
       "type": "registry:block",
       "title": "Blogs and Drive storage",
-      "description": "Authorized library search and private Drive-backed blog covers.",
+      "description": "Shared blog media library for searching authorized Drive images, linking article covers and protecting files referenced by posts or retained versions.",
+      "docs": "Compose Blogs and Drive storage on one PostgreSQL database, wire authenticated image search and attachment routes, and register the Drive deletion guard. Install @forge/blogs-drive to use the library in the editor.\nhttps://github.com/the-factory-forge/forge-registry/blob/8bb30e797ef4cd444021685244fe14b56c323e31/docs/blogs-drive.md#server",
       "dependencies": ["drizzle-orm", "zod"],
       "registryDependencies": ["@forge/blogs-storage", "@forge/drive-storage"],
       "files": [
@@ -2950,7 +2978,8 @@
       "name": "projects-drive",
       "type": "registry:block",
       "title": "Projects–Drive connector",
-      "description": "Project documents with attachment uploads, recorded audio notes and gallery or list views over project-scoped Drive storage.",
+      "description": "Project files and documents with folder browsing, attachment uploads, photo galleries and recorded audio notes.",
+      "docs": "Mount ProjectDocuments in the project detail page, supply an authenticated Drive client and bind folder navigation to the URL. Verify project access on the server and use @forge/drive-storage if you need the supplied storage backend.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects-drive.md",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "@forge/projects",
@@ -2992,7 +3021,8 @@
       "name": "agents",
       "type": "registry:component",
       "title": "Agents",
-      "description": "Operation-based staff chat with saved conversations, attachments and per-action approvals.",
+      "description": "AI assistant for staff chat with private conversation history, file attachments and approval before each change.",
+      "docs": "Connect the chat page to an authenticated streaming client and keep the selected conversation in the host URL. Add @forge/agents-server for PostgreSQL chat history and model integration, and @forge/agents-drive if staff need a Drive file picker.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md",
       "dependencies": ["lucide-react", "@shadcn/react@0.3.1"],
       "registryDependencies": [
         "@forge/destructive-action",
@@ -3037,7 +3067,8 @@
       "name": "agents-server",
       "type": "registry:component",
       "title": "Agents server",
-      "description": "Provider-independent orchestration, durable approvals and PostgreSQL conversations.",
+      "description": "Chat history and approvals for a staff AI assistant, with PostgreSQL persistence, private attachments and a choice of model provider.",
+      "docs": "Apply the host Drizzle migration and supply staff sessions, streaming transport and a model runtime. Register the permitted business connectors and add @forge/agents-mcp-server for external assistants or @forge/agents-webmcp-server for browser tools.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#installation-and-composition",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
       "registryDependencies": ["@forge/agents", "@forge/database"],
       "files": [
@@ -3102,7 +3133,8 @@
       "name": "agents-mcp-server",
       "type": "registry:lib",
       "title": "Agents MCP server",
-      "description": "Optional authenticated Streamable HTTP tools and durable proposals, without a model provider. Hosts own OAuth and fresh permission checks.",
+      "description": "Connect an external assistant to intranet tools over MCP with scoped access and reviewable changes.",
+      "docs": "Mount the Streamable HTTP handler behind host OAuth and recheck the user's permissions and grant scopes on each call. Register the selected business connectors and supply private storage for optional file transfers.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#external-assistants-optional-mcp",
       "dependencies": ["@modelcontextprotocol/server@2.4.0"],
       "registryDependencies": ["@forge/agents-server"],
       "files": [
@@ -3117,7 +3149,8 @@
       "name": "agents-webmcp",
       "type": "registry:component",
       "title": "WebMCP connector",
-      "description": "Browser-session tools with explicit page context and visible write reviews.",
+      "description": "Browser assistant tools for the signed-in page, including its selected record and visible approval of proposed changes through WebMCP.",
+      "docs": "Mount the browser adapter in the signed-in layout and supply the page context and authenticated client. Add @forge/agents-webmcp-server for the server implementation and the business connectors that the host will expose.\nhttps://github.com/the-factory-forge/forge-registry/blob/9abb0f0d5afec57221fe85bb64d94a4b21e706f7/docs/webmcp.md#install-and-wire-the-host",
       "dependencies": ["@base-ui/react", "zod@4.6.7"],
       "registryDependencies": ["@forge/agents", "@forge/status"],
       "files": [
@@ -3142,7 +3175,8 @@
       "name": "agents-webmcp-server",
       "type": "registry:component",
       "title": "WebMCP server",
-      "description": "Authorized tool discovery, durable proposals and private staging using existing Agents execution.",
+      "description": "Review browser actions through WebMCP with session-bound tool discovery, saved proposals and optional private file staging.",
+      "docs": "Expose the WebMCP client methods through authenticated host endpoints. Resolve a fresh session, register the selected business connectors and supply private attachment storage to enable uploads.\nhttps://github.com/the-factory-forge/forge-registry/blob/9abb0f0d5afec57221fe85bb64d94a4b21e706f7/docs/webmcp.md#install-and-wire-the-host",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-webmcp", "@forge/agents-server"],
       "files": [
@@ -3157,7 +3191,8 @@
       "name": "agents-blogs-server",
       "type": "registry:component",
       "title": "Agents–Blogs",
-      "description": "Authorized blogs tools for Agents, using existing plugin services.",
+      "description": "Publish blog posts from chat with staff approval. Edit drafts and manage article categories through the Blogs service.",
+      "docs": "Register createBlogsAgentOperation with a freshly authorized Blogs client. Supply its history adapter if staff should review or republish saved versions.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#installation-and-composition",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/blogs-storage"],
       "files": [
@@ -3172,7 +3207,8 @@
       "name": "agents-employees-server",
       "type": "registry:component",
       "title": "Agents–Employees",
-      "description": "Authorized employees tools for Agents, using existing plugin services.",
+      "description": "Invite employees from chat, update staff profiles and review account changes using the employee administration tools.",
+      "docs": "Register createEmployeesAgentOperation with an administrator-authorized employee service, exact employee lookup and trusted invitation and verification URLs. Supply optional photo, retention or website publication adapters for those actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#installation-and-composition",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/employees-server"],
       "files": [
@@ -3187,7 +3223,8 @@
       "name": "agents-customers-server",
       "type": "registry:component",
       "title": "Agents–Customers",
-      "description": "Authorized customers tools for Agents, using existing plugin services.",
+      "description": "Update customer profiles from chat, find client records, verify email addresses and resend customer invitations.",
+      "docs": "Register createCustomersAgentOperation with the host's Customers service client for the current staff session and check access on every request.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#installation-and-composition",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/customers-storage"],
       "files": [
@@ -3202,7 +3239,8 @@
       "name": "agents-projects-server",
       "type": "registry:component",
       "title": "Agents–Projects",
-      "description": "Authorized projects tools for Agents, using existing plugin services.",
+      "description": "Change project status from chat, list a customer's projects and review project creation, edits and deletion.",
+      "docs": "Register createProjectsAgentOperation with the host's authorized Projects client. Supply the owning customer when listing or creating projects.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#installation-and-composition",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/projects-storage"],
       "files": [
@@ -3217,7 +3255,8 @@
       "name": "agents-drive",
       "type": "registry:component",
       "title": "Agents–Drive file picker",
-      "description": "Browse and search authorized Forge Drive folders to attach a file to a chat.",
+      "description": "Attach a file from Drive to a chat by browsing folders or searching for a document in the file picker.",
+      "docs": "Pass AgentDrivePicker to the @forge/agents composer with the user's authenticated Drive client. Add @forge/agents-drive-server if the assistant should also manage files through chat.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#page-and-navigation",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "@forge/drive",
@@ -3239,7 +3278,8 @@
       "name": "agents-drive-server",
       "type": "registry:component",
       "title": "Agents–Drive",
-      "description": "Authorized drive tools for Agents, using existing plugin services.",
+      "description": "Organize files from chat with Drive tools to browse folders, rename documents, restore files and prepare downloads.",
+      "docs": "Register createDriveAgentOperation with a scoped Drive client and an authorized entry lookup. Supply readFile for private file contents or a download adapter for folder archives.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#installation-and-composition",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/drive-storage"],
       "files": [
@@ -3254,7 +3294,8 @@
       "name": "agents-menus-server",
       "type": "registry:component",
       "title": "Agents–Menus",
-      "description": "Authorized menus tools for Agents, using existing plugin services.",
+      "description": "Edit menu items from chat, reorder dishes and manage categories and dietary labels through the Menus service.",
+      "docs": "Register createMenusAgentOperation with a freshly authorized Menus client. Supply a composed-menu client for menu cards and the existing menu-item Drive upload adapter for dish photos.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#installation-and-composition",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/menus-storage"],
       "files": [
@@ -3269,7 +3310,8 @@
       "name": "agents-reservations-server",
       "type": "registry:component",
       "title": "Agents–Reservations",
-      "description": "Authorized reservations tools for Agents, using existing plugin services.",
+      "description": "Reschedule appointments from chat, check availability and review new reservations or status changes with staff.",
+      "docs": "Register createReservationsAgentOperation with the authorized staff Reservations client and an exact reservation lookup that omits management secrets.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#installation-and-composition",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/reservations-storage"],
       "files": [
@@ -3284,7 +3326,8 @@
       "name": "supports",
       "type": "registry:block",
       "title": "Support",
-      "description": "Sortable staff ticket queue with Markdown discussions, image attachments and open, closed or canceled status. Host-owned authorization and routing.",
+      "description": "Help desk for staff to file support tickets, report bugs and request features, with priorities, image attachments and ticket discussions.",
+      "docs": "Guard the ticket routes and connect a staff-authorized client. Use @forge/supports-storage for PostgreSQL and private images. Add @forge/supports-github and @forge/supports-github-server to sync tickets with a private repository.\nhttps://github.com/the-factory-forge/forge-registry/blob/7740838308e29bf3fa07bc732e493ea9a1158daf/docs/supports.md",
       "files": [
         {
           "path": "registry/components/plugins/supports/index.tsx",
@@ -3346,7 +3389,8 @@
       "name": "supports-storage",
       "type": "registry:block",
       "title": "Support storage",
-      "description": "Typed PostgreSQL support tickets, retry-safe discussion and private S3 images with recoverable cleanup.",
+      "description": "Support ticket database with retry-safe replies in PostgreSQL and private image attachments in S3-compatible storage.",
+      "docs": "Apply the Drizzle migration, configure site-scoped private storage and resolve staff membership on every request. Schedule the attachment cleanup routine in the host.\nhttps://github.com/the-factory-forge/forge-registry/blob/7740838308e29bf3fa07bc732e493ea9a1158daf/docs/supports.md#server-wiring-and-authorization",
       "files": [
         {
           "path": "registry/components/plugins/supports/server/index.ts",
@@ -3387,7 +3431,8 @@
       "name": "supports-github",
       "type": "registry:block",
       "title": "Supports–GitHub",
-      "description": "GitHub issue delivery status, explicit discussion export and safe retries for Supports.",
+      "description": "Send support tickets to GitHub issues, check delivery status, export discussions and retry failed deliveries from the staff ticket page.",
+      "docs": "Mount the card in the ticket detail page and bind authorized status, export and retry actions. Add @forge/supports-github-server for private repository delivery and incoming webhooks.\nhttps://github.com/the-factory-forge/forge-registry/blob/5bcad3f9e7a4a6549697ab1b686f62c7c9afdc7d/docs/supports-github.md",
       "files": [
         {
           "path": "registry/components/connectors/supports-github/index.tsx",
@@ -3417,7 +3462,8 @@
       "name": "supports-github-server",
       "type": "registry:lib",
       "title": "Supports–GitHub server",
-      "description": "Transactional private GitHub issue synchronization, signed webhooks and operator recovery.",
+      "description": "GitHub issue sync for private support tickets, with signed webhooks, queued delivery of replies and status changes, and retry recovery.",
+      "docs": "Configure a dedicated GitHub App for the private repository, register its webhook, migrate the connector tables and wire delivery through Supports. Add @forge/supports-github for the staff-facing status and retry card.\nhttps://github.com/the-factory-forge/forge-registry/blob/5bcad3f9e7a4a6549697ab1b686f62c7c9afdc7d/docs/supports-github.md#host-wiring",
       "files": [
         {
           "path": "registry/components/connectors/supports-github/contracts.ts",
@@ -3457,7 +3503,8 @@
       "name": "agents-supports-server",
       "type": "registry:component",
       "title": "Agents–Supports",
-      "description": "Authorized supports tools for Agents, using existing plugin services.",
+      "description": "Reply to support tickets from chat, open new requests and update ticket status or priority using the staff queue.",
+      "docs": "Register createSupportsAgentOperation with a staff-authorized Supports client that enforces ticket visibility and attachment ownership. Supply its setPriority method for priority changes.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#installation-and-composition",
       "dependencies": ["zod@4.6.7"],
       "registryDependencies": ["@forge/agents-server", "@forge/supports-storage"],
       "files": [
@@ -3472,7 +3519,8 @@
       "name": "agents-conversations-server",
       "type": "registry:lib",
       "title": "Agents conversation tools",
-      "description": "Private conversation tools for MCP and WebMCP using the current user chat client.",
+      "description": "Continue a private chat from an external assistant, browse saved conversations and review pending changes through MCP or WebMCP.",
+      "docs": "Register createAgentConversationsOperation with the current user's Agents client and a fresh target-operation permission check. Expose it through @forge/agents-mcp-server or @forge/agents-webmcp-server as appropriate.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#external-assistants-optional-mcp",
       "dependencies": ["zod"],
       "registryDependencies": ["@forge/agents-server"],
       "files": [
@@ -3544,7 +3592,8 @@
       "name": "time-entries",
       "type": "registry:component",
       "title": "Time entries",
-      "description": "Weekly project time entries with optional add, edit and delete actions.",
+      "description": "Weekly time log of project hours for an employee profile or timesheet, with optional actions to add, edit and delete entries.",
+      "docs": "Pass the authorized employee's entries, week, business time zone and project options, and supply save and delete callbacks for their own time. Add @forge/time-tracking-storage for PostgreSQL-backed timesheets.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#employee-workspace",
       "dependencies": [
         "@base-ui/react",
         "temporal-polyfill@1.0.6",
@@ -3596,7 +3645,8 @@
       "name": "time-tracking",
       "type": "registry:block",
       "title": "Time tracking",
-      "description": "Team time dashboard, employee timers, manual timesheets and weekly targets.",
+      "description": "Employee timesheets and project timers. Clock in on a project, log billable hours and review weekly targets and overtime on the team dashboard.",
+      "docs": "Add @forge/time-tracking-storage for PostgreSQL and @forge/time-tracking-leave for vacation requests as needed. Wire staff sessions, authorized projects, the business time zone and timer and timesheet actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md",
       "dependencies": ["lucide-react@1.60.0"],
       "registryDependencies": [
         "@forge/time-entries",
@@ -3632,7 +3682,8 @@
       "name": "time-tracking-storage",
       "type": "registry:block",
       "title": "Time tracking storage",
-      "description": "Employee-scoped time entries and weekly targets in PostgreSQL.",
+      "description": "Store timesheets in PostgreSQL, track running project timers and billable hours, and save weekly targets and time categories for each employee.",
+      "docs": "Compose the time tables with host staff and project identities, include pluginLocks, and apply the Drizzle migration. Supply staff membership, project access, team dashboard scope and the business time zone.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#host-setup",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
       "registryDependencies": ["@forge/named-category", "@forge/time-tracking", "@forge/database"],
       "files": [
@@ -3652,7 +3703,8 @@
       "name": "time-tracking-leave",
       "type": "registry:block",
       "title": "Employee vacation",
-      "description": "Employee requests, manager approvals, public holidays and annual allowances.",
+      "description": "Time off requests for employee vacation and manager approval, with remaining leave balances, annual allowances and a public holiday calendar.",
+      "docs": "Add @forge/time-tracking-leave-storage for PostgreSQL persistence. Connect the employee, manager and administrator actions to authorized host routes and refresh balances and the holiday calendar after changes.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#vacation-and-holidays",
       "dependencies": ["@base-ui/react", "zod@4.6.7", "temporal-polyfill@1.0.6"],
       "registryDependencies": [
         "@forge/buttons",
@@ -3684,7 +3736,8 @@
       "name": "time-tracking-leave-storage",
       "type": "registry:block",
       "title": "Vacation storage",
-      "description": "Authorized vacation balances, requests and public holidays.",
+      "description": "Store vacation balances, annual allowances, employee requests, manager approvals and public holidays in PostgreSQL.",
+      "docs": "Build the leave schema with your staff identity table and apply the host migration. Resolve staff membership and manager approval rights from the current session before calling the leave service.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#host-setup",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
       "registryDependencies": ["@forge/time-tracking-leave", "@forge/database"],
       "files": [

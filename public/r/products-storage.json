@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "products-storage",
   "title": "Products storage",
-  "description": "PostgreSQL catalog with private products, staff authorization and version-checked writes.",
+  "description": "Product database for a PostgreSQL catalog with private drafts, published listings, categories and version-checked edits.",
   "dependencies": [
     "drizzle-orm@1.0.0-rc.4",
     "zod@4.6.7"
@@ -32,5 +32,6 @@
       "target": "@components/plugins/products/server/service.server.ts"
     }
   ],
+  "docs": "Register the Products and plugin lock tables in Drizzle, apply the migration and connect fresh staff authorization. The host stores uploaded image bytes and refreshes public and staff data after changes.\nhttps://github.com/the-factory-forge/forge-registry/blob/6f75f93294657607011ce12e78b0bc2687385304/docs/products.md#optional-storage",
   "type": "registry:block"
 }

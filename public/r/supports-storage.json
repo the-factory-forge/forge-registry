@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "supports-storage",
   "title": "Support storage",
-  "description": "Typed PostgreSQL support tickets, retry-safe discussion and private S3 images with recoverable cleanup.",
+  "description": "Support ticket database with retry-safe replies in PostgreSQL and private image attachments in S3-compatible storage.",
   "dependencies": [
     "drizzle-orm@1.0.0-rc.4",
     "postgres@3.4.9",
@@ -46,5 +46,6 @@
       "target": "@components/plugins/supports/server/integration.ts"
     }
   ],
+  "docs": "Apply the Drizzle migration, configure site-scoped private storage and resolve staff membership on every request. Schedule the attachment cleanup routine in the host.\nhttps://github.com/the-factory-forge/forge-registry/blob/7740838308e29bf3fa07bc732e493ea9a1158daf/docs/supports.md#server-wiring-and-authorization",
   "type": "registry:block"
 }

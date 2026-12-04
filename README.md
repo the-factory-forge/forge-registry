@@ -88,7 +88,17 @@ Add this namespace to the consuming project's existing `components.json`:
 }
 ```
 
-Then install an item from an initialized shadcn project:
+From the initialized consumer project, search by task and preview the install. This booking example uses `jq` to read the item's `docs` field from shadcn's full JSON output.
+
+```bash
+pnpm dlx shadcn@4.22.1 search @forge --query booking --json
+item_json=$(mktemp)
+pnpm dlx shadcn@4.22.1 view @forge/reservations > "$item_json"
+jq -r '.[].docs' "$item_json"
+pnpm dlx shadcn@4.22.1 add @forge/reservations --dry-run
+```
+
+Install a named item once you have reviewed its requirements.
 
 ```bash
 pnpm dlx shadcn@4.22.1 add @forge/intranet-sidebar

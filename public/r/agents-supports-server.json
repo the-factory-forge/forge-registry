@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "agents-supports-server",
   "title": "Agents–Supports",
-  "description": "Authorized supports tools for Agents, using existing plugin services.",
+  "description": "Reply to support tickets from chat, open new requests and update ticket status or priority using the staff queue.",
   "dependencies": [
     "zod@4.6.7"
   ],
@@ -18,5 +18,6 @@
       "target": "@components/connectors/agents-supports/server/index.ts"
     }
   ],
+  "docs": "Register createSupportsAgentOperation with a staff-authorized Supports client that enforces ticket visibility and attachment ownership. Supply its setPriority method for priority changes.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#installation-and-composition",
   "type": "registry:component"
 }

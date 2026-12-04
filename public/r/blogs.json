@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "blogs",
   "title": "Blogs",
-  "description": "Multilingual Markdown articles, localized version history, category-aware administration and blog pages with permission-aware draft previews.",
+  "description": "Blog post editor for company news and multilingual articles. Publish blog posts with private drafts, version history and categories.",
   "dependencies": [
     "@tanstack/markdown@0.0.16",
     "@base-ui/react",
@@ -117,5 +117,6 @@
       "target": "@components/plugins/blogs/history-diff.ts"
     }
   ],
+  "docs": "Add @forge/blogs-storage for PostgreSQL persistence and @forge/blogs-drive when staff select images from Drive. Supply the authenticated editor client, supported languages and routes for articles, previews and images.\nhttps://github.com/the-factory-forge/forge-registry/blob/8bb30e797ef4cd444021685244fe14b56c323e31/docs/blogs.md#install-and-compose",
   "type": "registry:block"
 }

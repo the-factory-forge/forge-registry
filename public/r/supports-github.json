@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "supports-github",
   "title": "Supports–GitHub",
-  "description": "GitHub issue delivery status, explicit discussion export and safe retries for Supports.",
+  "description": "Send support tickets to GitHub issues, check delivery status, export discussions and retry failed deliveries from the staff ticket page.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react"
@@ -32,5 +32,6 @@
       "target": "@components/connectors/supports-github/contracts.ts"
     }
   ],
+  "docs": "Mount the card in the ticket detail page and bind authorized status, export and retry actions. Add @forge/supports-github-server for private repository delivery and incoming webhooks.\nhttps://github.com/the-factory-forge/forge-registry/blob/5bcad3f9e7a4a6549697ab1b686f62c7c9afdc7d/docs/supports-github.md",
   "type": "registry:block"
 }

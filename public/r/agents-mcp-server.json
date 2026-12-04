@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "agents-mcp-server",
   "title": "Agents MCP server",
-  "description": "Optional authenticated Streamable HTTP tools and durable proposals, without a model provider. Hosts own OAuth and fresh permission checks.",
+  "description": "Connect an external assistant to intranet tools over MCP with scoped access and reviewable changes.",
   "dependencies": [
     "@modelcontextprotocol/server@2.4.0"
   ],
@@ -17,5 +17,6 @@
       "target": "@components/plugins/agents/server/mcp.server.ts"
     }
   ],
+  "docs": "Mount the Streamable HTTP handler behind host OAuth and recheck the user's permissions and grant scopes on each call. Register the selected business connectors and supply private storage for optional file transfers.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#external-assistants-optional-mcp",
   "type": "registry:lib"
 }

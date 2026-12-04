@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "drive",
   "title": "Drive",
-  "description": "Scoped file browser with folder-tree navigation, uploads, downloads and optional trash.",
+  "description": "File manager and document library for authorized spaces. Browse and search folders, upload and download files, or restore documents from trash.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react",
@@ -118,5 +118,6 @@
       "target": "@components/plugins/drive/bulk-delete.tsx"
     }
   ],
+  "docs": "Add @forge/drive-storage for private S3 and PostgreSQL storage. Supply the Drive client and map each file space to its host record, routes and permissions.\nhttps://github.com/the-factory-forge/forge-registry/blob/fa37e13e8ec4304a1737344e62bf44690d259aef/docs/drive.md#install-and-entrypoints",
   "type": "registry:block"
 }

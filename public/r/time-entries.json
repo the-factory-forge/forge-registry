@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "time-entries",
   "title": "Time entries",
-  "description": "Weekly project time entries with optional add, edit and delete actions.",
+  "description": "Weekly time log of project hours for an employee profile or timesheet, with optional actions to add, edit and delete entries.",
   "dependencies": [
     "@base-ui/react",
     "temporal-polyfill@1.0.6",
@@ -54,5 +54,6 @@
       "target": "@components/plugins/time-tracking/fields.tsx"
     }
   ],
+  "docs": "Pass the authorized employee's entries, week, business time zone and project options, and supply save and delete callbacks for their own time. Add @forge/time-tracking-storage for PostgreSQL-backed timesheets.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#employee-workspace",
   "type": "registry:component"
 }

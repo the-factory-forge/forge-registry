@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "time-tracking-leave",
   "title": "Employee vacation",
-  "description": "Employee requests, manager approvals, public holidays and annual allowances.",
+  "description": "Time off requests for employee vacation and manager approval, with remaining leave balances, annual allowances and a public holiday calendar.",
   "dependencies": [
     "@base-ui/react",
     "zod@4.6.7",
@@ -36,5 +36,6 @@
       "target": "@components/plugins/time-tracking/fields.tsx"
     }
   ],
+  "docs": "Add @forge/time-tracking-leave-storage for PostgreSQL persistence. Connect the employee, manager and administrator actions to authorized host routes and refresh balances and the holiday calendar after changes.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#vacation-and-holidays",
   "type": "registry:block"
 }

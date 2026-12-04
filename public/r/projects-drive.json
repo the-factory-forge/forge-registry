@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "projects-drive",
   "title": "Projects–Drive connector",
-  "description": "Project documents with attachment uploads, recorded audio notes and gallery or list views over project-scoped Drive storage.",
+  "description": "Project files and documents with folder browsing, attachment uploads, photo galleries and recorded audio notes.",
   "dependencies": [
     "lucide-react"
   ],
@@ -45,5 +45,6 @@
       "target": "@components/connectors/projects-drive/scope.ts"
     }
   ],
+  "docs": "Mount ProjectDocuments in the project detail page, supply an authenticated Drive client and bind folder navigation to the URL. Verify project access on the server and use @forge/drive-storage if you need the supplied storage backend.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects-drive.md",
   "type": "registry:block"
 }

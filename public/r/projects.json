@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "projects",
   "title": "Projects",
-  "description": "Customer-owned project directory, embeddable lists, creation, and Details/Drive sections with host-owned actions.",
+  "description": "Project management for client projects. Search the directory, create projects for a customer and update their status.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react"
@@ -70,5 +70,6 @@
       "target": "@components/plugins/projects/utils.ts"
     }
   ],
+  "docs": "Supply routes, authorized customer ownership and project actions. Add @forge/projects-storage for PostgreSQL or @forge/projects-drive for the Documents tab.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects.md",
   "type": "registry:block"
 }

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "agents-conversations-server",
   "title": "Agents conversation tools",
-  "description": "Private conversation tools for MCP and WebMCP using the current user chat client.",
+  "description": "Continue a private chat from an external assistant, browse saved conversations and review pending changes through MCP or WebMCP.",
   "dependencies": [
     "zod"
   ],
@@ -17,5 +17,6 @@
       "target": "@components/connectors/agents-conversations/server/index.ts"
     }
   ],
+  "docs": "Register createAgentConversationsOperation with the current user's Agents client and a fresh target-operation permission check. Expose it through @forge/agents-mcp-server or @forge/agents-webmcp-server as appropriate.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md#external-assistants-optional-mcp",
   "type": "registry:lib"
 }

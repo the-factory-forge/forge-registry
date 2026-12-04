@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "projects-storage",
   "title": "Projects storage",
-  "description": "Typed project persistence with required customer ownership and restricted deletion.",
+  "description": "Project database for customer-owned projects in PostgreSQL, with ownership checks and protected customer deletion.",
   "dependencies": [
     "drizzle-orm@1.0.0-rc.4",
     "zod@4.6.7"
@@ -38,5 +38,6 @@
       "target": "@components/plugins/projects/inputs.ts"
     }
   ],
+  "docs": "Compose the project schema with the installed Customers profile table and apply the migration. Derive the owner from trusted host context and authorize operations against the stored project.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects.md#optional-persistence-companion",
   "type": "registry:block"
 }

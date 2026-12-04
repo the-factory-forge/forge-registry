@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "accounting-mailing",
   "title": "Accounting–Mailing",
-  "description": "Send an issued offer or invoice PDF to its current customer.",
+  "description": "Email invoices and quotes to customers with the issued PDF attached and branded message text.",
   "dependencies": [],
   "registryDependencies": [
     "@forge/accounting",
@@ -16,5 +16,6 @@
       "target": "@components/connectors/accounting-mailing/server.ts"
     }
   ],
+  "docs": "Pass the issued PDF bytes from your renderer or @forge/accounting-pdf to the mailer. Wire the authorized send action, branding, server-side delivery and any translated message copy.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md#issuance-and-delivery",
   "type": "registry:block"
 }

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "time-tracking",
   "title": "Time tracking",
-  "description": "Team time dashboard, employee timers, manual timesheets and weekly targets.",
+  "description": "Employee timesheets and project timers. Clock in on a project, log billable hours and review weekly targets and overtime on the team dashboard.",
   "dependencies": [
     "lucide-react@1.60.0"
   ],
@@ -39,5 +39,6 @@
       "target": "@components/plugins/time-tracking/dashboard-model.ts"
     }
   ],
+  "docs": "Add @forge/time-tracking-storage for PostgreSQL and @forge/time-tracking-leave for vacation requests as needed. Wire staff sessions, authorized projects, the business time zone and timer and timesheet actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md",
   "type": "registry:block"
 }

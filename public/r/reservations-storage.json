@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "reservations-storage",
   "title": "Reservations storage",
-  "description": "PostgreSQL appointment and stay scheduling, private management links, and durable email delivery.",
+  "description": "Appointment scheduling database for reservations and overnight stays, with private management links and a durable email queue in PostgreSQL.",
   "dependencies": [
     "drizzle-orm@1.0.0-rc.4",
     "postgres@3.4.9"
@@ -38,5 +38,6 @@
       "target": "@components/plugins/reservations/server/service.server.ts"
     }
   ],
+  "docs": "Install this companion separately after other items with shadcn 4.22.1. Apply the host Drizzle migration, choose appointment or stay mode, and configure staff authorization, signed management links and scheduled email delivery.\nhttps://github.com/the-factory-forge/forge-registry/blob/89f1aaa09239a4de5ab217cefc28813b39e361c1/docs/reservations.md#set-up-the-host",
   "type": "registry:block"
 }

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "agents-webmcp",
   "title": "WebMCP connector",
-  "description": "Browser-session tools with explicit page context and visible write reviews.",
+  "description": "Browser assistant tools for the signed-in page, including its selected record and visible approval of proposed changes through WebMCP.",
   "dependencies": [
     "@base-ui/react",
     "zod@4.6.7"
@@ -31,5 +31,6 @@
       "target": "@components/connectors/agents-webmcp/types.ts"
     }
   ],
+  "docs": "Mount the browser adapter in the signed-in layout and supply the page context and authenticated client. Add @forge/agents-webmcp-server for the server implementation and the business connectors that the host will expose.\nhttps://github.com/the-factory-forge/forge-registry/blob/9abb0f0d5afec57221fe85bb64d94a4b21e706f7/docs/webmcp.md#install-and-wire-the-host",
   "type": "registry:component"
 }

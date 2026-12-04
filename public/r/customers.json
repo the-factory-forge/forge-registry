@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "customers",
   "title": "Customers",
-  "description": "Customer directory, detail sections, and creation form with host-owned actions.",
+  "description": "Client directory for CRM contacts and companies. Search customer profiles, edit contact details and add new customers.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react"
@@ -67,5 +67,6 @@
       "target": "@components/plugins/customers/utils.ts"
     }
   ],
+  "docs": "Connect the directory to your customer routes, search and authorized profile actions. Add @forge/customers-storage for account-backed persistence or @forge/customers-bexio to sync contacts with Bexio.\nhttps://github.com/the-factory-forge/forge-registry/blob/8d8f935f5af3f873bc1f83a7fe3832493de09247/docs/customers.md",
   "type": "registry:block"
 }

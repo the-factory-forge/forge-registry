@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "employees",
   "title": "Employees",
-  "description": "Admin-only employee dashboard with a directly accessible edit page, invite and delete dialogs, verification and host-supplied website visibility. Requires the authenticated viewer's role and host server authorization.",
+  "description": "Staff directory for administrators to invite employees, edit staff profiles, verify email addresses, select team members and delete accounts.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react",
@@ -129,5 +129,6 @@
       "target": "@components/utils/storage-filename.ts"
     }
   ],
+  "docs": "Add @forge/employees-server for Better Auth account operations. Guard the directory and profile routes with a fresh administrator session, then supply authorized records, invitation delivery and any photo or retention callbacks.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#employee-ui",
   "type": "registry:block"
 }

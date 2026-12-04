@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "employees-server",
   "title": "Employee server operations",
-  "description": "Validated Better Auth employee operations; requires a fresh host-authenticated administrator for each request.",
+  "description": "Staff account provisioning with Better Auth for employee invitations, profile updates, verification emails and account removal.",
   "registryDependencies": [
     "@forge/employees"
   ],
@@ -14,5 +14,6 @@
       "target": "@components/plugins/employees/server/employees.server.ts"
     }
   ],
+  "docs": "Create the employee service per request with the host Better Auth API, a freshly authenticated administrator and invitation delivery callbacks. When Customers is installed, supply the directory adapter to exclude customer accounts.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#server-operations",
   "type": "registry:block"
 }

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "customers-bexio-server",
   "title": "Customers–Bexio server",
-  "description": "Guarded Bexio client, automatic sync, bulk import, unique contact links and transactional customer provisioning.",
+  "description": "Bexio account provisioning and contact synchronization with bulk import, unique links and recovery after failed imports.",
   "dependencies": [
     "zod",
     "drizzle-orm@1.0.0-rc.4"
@@ -50,5 +50,6 @@
       "target": "@components/connectors/customers-bexio/server/provisioning.server.ts"
     }
   ],
+  "docs": "Configure installation-scoped Bexio credentials, customer identity policy, authorization and a cross-process lock. Apply the contact-link migration and expose the service through authenticated routes.\nhttps://github.com/the-factory-forge/forge-registry/blob/bec9468d5cc83dd8ab9a1f40208e9bdd124a3e10/docs/customers-bexio.md#server-adapters",
   "type": "registry:lib"
 }

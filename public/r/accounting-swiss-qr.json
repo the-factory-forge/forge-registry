@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "accounting-swiss-qr",
   "title": "Accounting–Swiss QR",
-  "description": "Validate Swiss payment data and append an issued CHF invoice payment sheet.",
+  "description": "Swiss QR-bill payment slips for issued CHF invoice PDFs with a validated creditor account and payment reference.",
   "dependencies": [
     "swissqrbill@4.4.4",
     "pdfkit@0.21.0",
@@ -35,5 +35,6 @@
       "target": "@components/connectors/accounting-swiss-qr/NOTICE.md"
     }
   ],
+  "docs": "Validate the creditor account, reference and structured addresses during issuance, then render the saved payment snapshot. Preserve the renderer's font files in the production server bundle.\nhttps://github.com/the-factory-forge/forge-registry/blob/9316409ebd13c4e282e95fbc2af25a9854271bb3/docs/accounting-swiss-qr.md",
   "type": "registry:block"
 }
