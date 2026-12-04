@@ -4,7 +4,7 @@ import { Breadcrumb, type BreadcrumbProps } from "@/components/breadcrumb";
 import { cn } from "@/components/utils/cn";
 
 export interface ChildHeaderProps {
-  breadcrumb: Omit<BreadcrumbProps, "inline">;
+  breadcrumb?: Omit<BreadcrumbProps, "inline">;
   actions?: ReactNode;
   leading?: ReactNode;
   title: ReactNode;
@@ -24,16 +24,20 @@ export function ChildHeader({
 }: ChildHeaderProps) {
   return (
     <header className={cn("min-w-0 space-y-5 border-b border-border pb-5", className)}>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1 basis-48">
-          <Breadcrumb {...breadcrumb} inline />
+      {(breadcrumb || actions) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {breadcrumb && (
+            <div className="min-w-0 flex-1 basis-48">
+              <Breadcrumb {...breadcrumb} inline />
+            </div>
+          )}
+          {actions && (
+            <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+              {actions}
+            </div>
+          )}
         </div>
-        {actions && (
-          <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-            {actions}
-          </div>
-        )}
-      </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex max-w-full min-w-0 items-center gap-4">
           {leading}

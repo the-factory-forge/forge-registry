@@ -42,6 +42,7 @@ await test("projects installs customers without creating a reverse dependency or
     "@forge/table-status-filter",
     "@forge/data-table",
     "@forge/back-link",
+    "@forge/child-header",
     "@forge/customers",
     "@forge/cn",
     "@forge/ui-shims",

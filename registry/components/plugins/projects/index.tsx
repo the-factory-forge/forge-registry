@@ -7,6 +7,7 @@ import { ActionToastProvider } from "@/components/action-toast";
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
+import { ChildHeader } from "@/components/layouts/child-header";
 import { Link } from "@/components/link";
 import {
   LoadingBadge,
@@ -430,25 +431,32 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
   const optimistic = useOptimisticAction(suppliedProject, suppliedProject?.id);
   const project = optimistic.value;
   const [statusUpdate, setStatusUpdate] = useState<{ status: ProjectStatus }>();
-  const backLink = props.backHref ? (
-    <BreadcrumbLink linkComponent={ProjectLink} href={props.backHref}>
-      {labels.back}
-    </BreadcrumbLink>
-  ) : null;
+  const title = project?.name ?? labels.detailsTitle;
+
   return (
     <>
-      <header className={cn(cardClass, "flex flex-wrap items-center gap-4")}>
-        {ready && project ? (
-          <>
-            <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 sm:w-auto sm:flex-1 sm:gap-x-4">
-              <ProjectAvatar name={project.name} image={project.posterImage} large />
-              <div className="min-w-0 flex-1 basis-40">
-                <PageBreadcrumb backLink={backLink}>
-                  <h1 className="min-w-0 text-xl font-semibold break-words">{project.name}</h1>
-                </PageBreadcrumb>
-              </div>
-            </div>
-            <div className="ml-auto flex min-h-11 max-w-full items-center md:min-h-8">
+      <ChildHeader
+        breadcrumb={
+          props.backHref
+            ? {
+                homeLabel: labels.back,
+                homeHref: props.backHref,
+                items: [{ label: title, href: "" }],
+                linkComponent: ProjectLink,
+              }
+            : undefined
+        }
+        title={title}
+        leading={
+          project ? (
+            <ProjectAvatar name={project.name} image={project.posterImage} large />
+          ) : (
+            <LoadingSkeleton className="size-16 shrink-0 rounded-full" />
+          )
+        }
+        metadata={
+          <div className="flex min-h-11 max-w-full items-center md:min-h-8">
+            {ready && project ? (
               <ProjectStatusBadge
                 status={project.status}
                 name={project.name}
@@ -465,24 +473,12 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
                   );
                 }}
               />
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 sm:w-auto sm:flex-1 sm:gap-x-4">
-              <LoadingSkeleton className="size-16 shrink-0 rounded-full" />
-              <div className="min-w-0 flex-1 basis-40">
-                <PageBreadcrumb backLink={backLink}>
-                  <LoadingSkeleton className="h-6 w-64 max-w-full" />
-                </PageBreadcrumb>
-              </div>
-            </div>
-            <div className="ml-auto flex min-h-11 max-w-full items-center md:min-h-8">
+            ) : (
               <LoadingBadge label={labels.loading} />
-            </div>
-          </>
-        )}
-      </header>
+            )}
+          </div>
+        }
+      />
       <Tabs
         label={labels.sections}
         value={section}
