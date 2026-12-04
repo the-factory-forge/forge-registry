@@ -32,7 +32,7 @@ export function SlugInput({
   const url = host && publicPath?.startsWith("/") ? `https://${host}${publicPath}` : undefined;
   const hintId = url ? `${input.id}-url` : undefined;
   return (
-    <>
+    <div className="grid min-w-0 gap-0.5">
       <input
         {...input}
         aria-describedby={
@@ -40,14 +40,14 @@ export function SlugInput({
         }
       />
       {url && (
-        <span className="group/slug-url flex w-fit max-w-full items-center gap-1 text-xs font-normal text-muted-foreground">
+        <span className="group/slug-url flex w-fit max-w-full items-start gap-1 text-xs font-normal text-muted-foreground">
           <a
             id={hintId}
             href={url}
             target="_blank"
             rel="noopener noreferrer"
             title={linkLabels?.openInNewTab ?? "Opens in a new tab"}
-            className="min-w-0 rounded-sm wrap-anywhere underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            className="min-w-0 rounded-sm py-1 wrap-anywhere underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             {url}
           </a>
@@ -59,11 +59,11 @@ export function SlugInput({
               linkLabels?.copyLinkError ??
               "Could not copy the link. Select the URL and copy it manually."
             }
-            className="group-focus-within/slug-url:opacity-100 group-hover/slug-url:opacity-100 [@media(hover:hover)]:opacity-0"
+            className="group-focus-within/slug-url:opacity-100 group-hover/slug-url:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:size-6"
           />
         </span>
       )}
-    </>
+    </div>
   );
 }
 
