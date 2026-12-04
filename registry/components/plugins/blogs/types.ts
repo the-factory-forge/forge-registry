@@ -148,6 +148,7 @@ export interface BlogAsset {
   name: string;
   size: number;
   contentType: string;
+  createdAt?: string;
 }
 export interface BlogPage<T> {
   items: T[];

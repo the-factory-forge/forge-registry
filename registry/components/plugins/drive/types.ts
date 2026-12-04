@@ -37,6 +37,8 @@ export interface DriveEntry {
   name: string;
   size: number;
   contentType: string;
+  /** ISO timestamp of upload completion, when known. */
+  uploadedAt?: string;
   updatedAt: string;
   state: "ready" | "deleting";
 }

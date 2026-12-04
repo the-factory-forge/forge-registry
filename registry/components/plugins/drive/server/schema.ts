@@ -38,6 +38,7 @@ export const driveEntries = pgTable(
     state: text("state")
       .$type<"uploading" | "ready" | "deleting" | "trashed" | "purging">()
       .notNull(),
+    uploadedAt: timestamp("uploaded_at", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     trashRootId: uuid("trash_root_id"),
     originalParentId: uuid("original_parent_id"),

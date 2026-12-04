@@ -458,12 +458,13 @@ export function createBlogsMock() {
         searchImages: async ({ search }) => ({
           items: images()
             .filter((e) => e.name.toLowerCase().includes(search.toLowerCase()))
-            .map(({ id, name, scope, size, contentType }) => ({
+            .map(({ id, name, scope, size, contentType, uploadedAt }) => ({
               id,
               name,
               scope,
               size,
               contentType,
+              uploadedAt,
             })),
         }),
         attach: (input) =>
@@ -481,6 +482,7 @@ export function createBlogsMock() {
               name: entry.name,
               size: entry.size,
               contentType: entry.contentType,
+              createdAt: new Date().toISOString(),
             };
             assets = [...assets, asset];
             urls.set(asset.id, drive.fileUrl(entry.scope, entry.id));
@@ -679,6 +681,7 @@ export function createBlogsMock() {
               name: input.file.name,
               contentType: input.file.type,
               size: bytes.length,
+              createdAt: new Date().toISOString(),
             };
             urls.set(result.id, URL.createObjectURL(input.file));
             assets = [...assets, result];

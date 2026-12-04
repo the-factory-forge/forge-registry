@@ -9,12 +9,17 @@ export interface BlogDriveHome {
   spaceName: string;
   folderId: string;
 }
+type LibraryImage = Pick<
+  AttachmentLibraryItem,
+  "id" | "name" | "contentType" | "size" | "uploadedAt"
+>;
+
 export type BlogDriveSearch = (input: {
   search: string;
   cursor?: string;
   signal?: AbortSignal;
 }) => Promise<{
-  items: (Pick<AttachmentLibraryItem, "id" | "name" | "contentType" | "size"> & {
+  items: (LibraryImage & {
     scope?: DriveScope;
   })[];
   nextCursor?: string;
@@ -66,12 +71,7 @@ export function createBlogsDriveMedia({
   transfer?: DriveTransfer;
 }): BlogCoverMedia {
   function imageItem(
-    {
-      id,
-      name,
-      contentType,
-      size,
-    }: Pick<AttachmentLibraryItem, "id" | "name" | "contentType" | "size">,
+    { id, name, contentType, size, uploadedAt }: LibraryImage,
     scope?: DriveScope,
   ): AttachmentLibraryItem {
     return {
@@ -79,6 +79,7 @@ export function createBlogsDriveMedia({
       name,
       contentType,
       size,
+      uploadedAt,
       preview: scope
         ? async () => {
             const { url } = await client.getDownload({ scope, entryId: id, preview: true });

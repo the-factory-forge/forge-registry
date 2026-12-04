@@ -84,6 +84,7 @@ function publicEntry(row: Entry): DriveEntry {
     name: row.name,
     size: Number(row.size),
     contentType: row.contentType,
+    uploadedAt: row.uploadedAt?.toISOString(),
     updatedAt: new Date(row.updatedAt).toISOString(),
     state: row.state === "deleting" ? "deleting" : "ready",
   };
@@ -596,6 +597,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
               state: "ready",
               storageId: row.storageId,
               storageName: row.storageName,
+              uploadedAt: row.uploadedAt,
             });
           }
         });
@@ -692,9 +694,10 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
               ContentType: upload.input.contentType,
             }),
           );
+          const uploadedAt = new Date();
           await tx
             .update(entries)
-            .set({ state: "ready", updatedAt: new Date() })
+            .set({ state: "ready", uploadedAt, updatedAt: uploadedAt })
             .where(eq(entries.id, row.id));
           await tx.update(uploads).set({ state: "completed" }).where(eq(uploads.id, upload.id));
           return upload;

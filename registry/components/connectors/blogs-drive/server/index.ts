@@ -83,6 +83,7 @@ export function createBlogsDriveLibrary<Context>({
             name: driveEntries.name,
             contentType: driveEntries.contentType,
             size: driveEntries.size,
+            uploadedAt: driveEntries.uploadedAt,
             scope: { type: driveSpaces.entityType, id: driveSpaces.entityId },
           })
           .from(driveEntries)
@@ -108,7 +109,13 @@ export function createBlogsDriveLibrary<Context>({
         : spaces.nextCursor
           ? { spaceCursor: spaces.nextCursor, offset: 0 }
           : undefined;
-    return { items: rows.slice(0, 50), nextCursor: next && JSON.stringify(next) };
+    return {
+      items: rows.slice(0, 50).map((row) => ({
+        ...row,
+        uploadedAt: row.uploadedAt?.toISOString(),
+      })),
+      nextCursor: next && JSON.stringify(next),
+    };
   }
   return { linkedImages, searchImages };
 }

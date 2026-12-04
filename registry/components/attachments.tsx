@@ -22,6 +22,8 @@ export interface AttachmentLibraryItem extends AttachmentEntry {
   folder?: boolean;
   contentType?: string;
   size?: number;
+  /** ISO timestamp of upload completion, when known. */
+  uploadedAt?: string;
   preview?: string | (() => Promise<string>);
 }
 

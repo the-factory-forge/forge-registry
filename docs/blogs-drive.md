@@ -42,8 +42,14 @@ The Photo menu opens the library at **Drive → site media → blogs**. The togg
 beside Search switches between the list and gallery in the open picker. Gallery
 previews use the authenticated Drive client’s `getDownload({ scope, entryId,
 preview: true })`. Forward the preview flag through host adapters. For gallery
-previews in Drive-wide search, return the scope, content type and size supplied
-by `library.searchImages`.
+previews and metadata in Drive-wide search, forward the fields returned by
+`library.searchImages`, including `uploadedAt` when present. Gallery cards show
+the filename, size and known upload date above the preview. Long filenames keep
+their extension visible.
+
+Hosts upgrading Drive storage must generate and apply the additive migration
+from the exported schema for nullable `drive_entry.uploaded_at`. Drive sets it
+when an upload completes. Older files display their size without an upload date.
 
 Click an ancestor to browse elsewhere. At Drive, search includes filenames in nested folders across downloadable spaces. The editor keeps alternative text per article language. New covers use the configured crop and land in `blogs` even if the last selection came from another space. When a filename already exists, the new upload receives a suffix.
 

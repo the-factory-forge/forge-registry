@@ -121,6 +121,7 @@ const asset = (row: ObjectRow): BlogAsset => ({
   name: row.name,
   size: row.size,
   contentType: row.contentType,
+  createdAt: row.createdAt.toISOString(),
 });
 
 export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context>) {

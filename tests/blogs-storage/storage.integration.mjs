@@ -201,6 +201,11 @@ await test("private blog persistence, publication boundaries, retries, and recov
     ...request(),
   };
   const asset = await storage.upload("jordan", imageInput);
+  assert.ok(Number.isFinite(Date.parse(asset.createdAt)));
+  assert.deepEqual(
+    (await client.assets(article.id)).find(({ id }) => id === asset.id),
+    asset,
+  );
   assert.deepEqual(await storage.upload("jordan", imageInput), asset);
   const banner = await storage.upload("jordan", { ...imageInput, ...request() });
   const inline = await storage.upload("jordan", { ...imageInput, ...request() });

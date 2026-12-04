@@ -193,6 +193,14 @@ await test("localized history uses transactional PostgreSQL and private image re
         assert.equal((await covers.upload(upload)).id, attached.id);
         const location = await adminDrive.listEntries({ scope: site, parentId: home.folderId });
         assert.equal(location.items.length, 1);
+        const uploadedAt = location.items[0].uploadedAt;
+        assert.ok(Number.isFinite(Date.parse(uploadedAt)));
+        const search = await covers.library.list({
+          path: [],
+          search: "cover",
+          signal: AbortSignal.timeout(5000),
+        });
+        assert.equal(search.items[0].uploadedAt, uploadedAt);
         const downloadInput = { scope: site, entryId: location.items[0].id };
         const preview = await adminDrive.getDownload({ ...downloadInput, preview: true });
         const previewResponse = await fetch(preview.url);

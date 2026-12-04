@@ -519,6 +519,7 @@ export function createDriveMock(initialEntries: MockEntry[] = []) {
           if (upload.completed) return;
           if (upload.cancelled || !upload.blob) throw new DriveError("STORAGE");
           checkParent(scope, upload.input.parentId);
+          const uploadedAt = new Date().toISOString();
           entries.push({
             id: upload.entryId,
             scope,
@@ -528,7 +529,8 @@ export function createDriveMock(initialEntries: MockEntry[] = []) {
             size: upload.blob.size,
             contentType: upload.blob.type,
             state: "ready",
-            updatedAt: new Date().toISOString(),
+            uploadedAt,
+            updatedAt: uploadedAt,
             blob: upload.blob,
             url: URL.createObjectURL(upload.blob),
           });
