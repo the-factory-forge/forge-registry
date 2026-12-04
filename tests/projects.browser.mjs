@@ -171,11 +171,11 @@ await suite("Projects browser", async () => {
     await page.getByLabel("Status", { exact: true }).selectOption("pending");
     await assertBasicFields(page);
     await page.getByLabel("Simulate action failures").check();
-    await page.getByRole("button", { name: "Save changes", exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByRole("alert").filter({ hasText: "The action failed" }).waitFor();
     assert.equal(await page.getByLabel("Name *", { exact: true }).inputValue(), "Updated website");
     await page.getByLabel("Simulate action failures").uncheck();
-    await page.getByRole("button", { name: "Save changes", exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Project updated");
     await page.getByRole("heading", { name: "Updated website", exact: true }).waitFor();
     const summary = page.locator("header").filter({ hasText: "Updated website" });
@@ -223,7 +223,7 @@ await suite("Projects browser", async () => {
     await page.goto(`${baseURL}/en/projects/website?customerId=sam`);
     await page.locator('[data-preview-ready="true"]').waitFor();
     await assertBasicFields(page);
-    const save = page.getByRole("button", { name: "Save changes", exact: true });
+    const save = page.getByRole("button", { name: "Save", exact: true });
     assert.equal(await save.isDisabled(), true);
     await page.getByLabel("Description", { exact: true }).fill("Updated project description");
     await save.click();

@@ -64,7 +64,7 @@ void test("project save updates its summary immediately and restores it without 
   const page = await preview(t, "/en/projects/website");
   await page.getByLabel("Simulate action failures").check();
   await page.getByLabel("Name *", { exact: true }).fill("Optimistic website");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await page
     .getByRole("heading", { name: "Optimistic website", exact: true })
     .waitFor({ timeout: 700 });

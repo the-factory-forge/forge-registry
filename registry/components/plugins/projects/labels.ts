@@ -40,7 +40,7 @@ export const projectLabels = {
   nameRequired: "Enter a project name.",
   descriptionInvalid: "Keep the description within 5,000 characters.",
   statusInvalid: "Choose a project status.",
-  save: "Save changes",
+  save: "Save",
   pending: "Please wait…",
   saved: "Project updated.",
   created: "Project created.",
