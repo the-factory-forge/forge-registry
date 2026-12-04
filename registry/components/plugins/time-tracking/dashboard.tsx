@@ -152,13 +152,10 @@ export function TeamTimeDashboard({
         </section>
         <section className={panelStyle}>
           <h2 className={headingStyle}>{l.lastSeven}</h2>
-          <dl className="space-y-2.5">
+          <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_max-content] gap-x-3 gap-y-2.5 text-sm">
             {lastSeven.map((d, i) => (
-              <div
-                key={d.date}
-                className="grid grid-cols-[1fr_1fr_auto] items-center gap-3 text-sm"
-              >
-                <dt>
+              <div key={d.date} className="col-span-full grid grid-cols-subgrid items-center">
+                <dt className="wrap-anywhere">
                   <time dateTime={d.date}>
                     {i === 0 ? l.today : i === 1 ? l.yesterday : weekday.format(d.start)}
                   </time>
