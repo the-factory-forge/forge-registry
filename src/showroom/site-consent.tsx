@@ -5,6 +5,8 @@ import { CookieBanner, type ConsentState } from "@/components/cookie-banner";
 import { ManageCookiesButton } from "@/components/manage-cookies-button";
 import { createConsentAnalytics } from "@/components/utils/consent-analytics";
 
+import { version } from "../../package.json";
+
 // Public measurement ID of the Registry Website stream, owned by GA4 property 565838655.
 const analytics = createConsentAnalytics({ measurementId: "G-BW401E4QH9" });
 let lastPage: string | undefined;
@@ -56,6 +58,7 @@ export function SiteConsent() {
   return (
     <div className="print:hidden">
       <footer className="px-4 py-3 text-center sm:px-6">
+        <p className="text-xs text-muted-foreground/90">v{version}</p>
         <ManageCookiesButton
           label="Cookie settings"
           manageEvent="forge-registry-manage-cookies"
