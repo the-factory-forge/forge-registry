@@ -20,7 +20,9 @@ import {
   useState,
   type ComponentType,
   type DragEvent,
+  type ReactElement,
   type ReactNode,
+  type RefObject,
 } from "react";
 
 import { Lightbox, type LightboxCollectionImage } from "@/components/attachments/lightbox";
@@ -249,56 +251,11 @@ export function Attachments({
 }: AttachmentsProps) {
   const labels = { ...attachmentLabels, ...overrides };
   const pickerLabel = image ? labels.change : labels.photo;
-  const input = useRef<HTMLInputElement>(null);
   const legend = useRef<HTMLLegendElement>(null);
-  const [dialog] = useState(() => Dialog.createHandle());
-  const [open, setOpen] = useState(false);
-  const [dragTarget, setDragTarget] = useState<"field" | "library" | null>(null);
-  const canUpload = !!onFile && !readOnly && !disabled;
-
-  function changeLibraryOpen(next: boolean) {
-    setOpen(next);
-    if (!next) setDragTarget(null);
-  }
-
-  function selectFile(file?: File) {
-    if (!file || !canUpload) return;
-    changeLibraryOpen(false);
-    onFile?.(file);
-  }
-
-  function dropTargetProps(target: "field" | "library") {
-    return {
-      "data-dragging": canUpload && dragTarget === target ? "" : undefined,
-      onDragOver(event: DragEvent<HTMLElement>) {
-        if (!event.dataTransfer.types.includes("Files")) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.dataTransfer.dropEffect = canUpload ? "copy" : "none";
-        setDragTarget(canUpload ? target : null);
-      },
-      onDragLeave(event: DragEvent<HTMLElement>) {
-        event.stopPropagation();
-        if (
-          !(
-            event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
-          )
-        ) {
-          setDragTarget((current) => (current === target ? null : current));
-        }
-      },
-      onDrop(event: DragEvent<HTMLElement>) {
-        if (!event.dataTransfer.types.includes("Files")) return;
-        event.preventDefault();
-        event.stopPropagation();
-        setDragTarget(null);
-        selectFile(event.dataTransfer.files[0]);
-      },
-    };
-  }
+  const fieldDrop = useFileDrop(readOnly || disabled ? undefined : onFile);
 
   return (
-    <div className="isolate min-w-0" {...dropTargetProps("field")}>
+    <div className="isolate min-w-0" {...fieldDrop.props}>
       <fieldset className="min-w-0 space-y-2">
         <legend ref={legend} tabIndex={-1} className="text-sm font-medium">
           {label}
@@ -342,9 +299,7 @@ export function Attachments({
               ) : (
                 (media ?? emptyPreview)
               )}
-              {canUpload && dragTarget === "field" && (
-                <UploadDropOverlay label={labels.uploadNew} />
-              )}
+              {fieldDrop.dragging && <UploadDropOverlay label={labels.uploadNew} />}
             </>
           }
           state={state}
@@ -376,16 +331,25 @@ export function Attachments({
                   />
                 )}
                 {actions}
-                <Dialog.Trigger
-                  handle={dialog}
-                  render={<Button />}
-                  className="focus-visible:border-muted-foreground enabled:hover:border-muted-foreground"
+                <AttachmentLibraryPicker
+                  trigger={
+                    <Button
+                      className="focus-visible:border-muted-foreground enabled:hover:border-muted-foreground"
+                      aria-label={pickerLabel + " — " + label}
+                    >
+                      <UploadIcon aria-hidden="true" />
+                      {pickerLabel}
+                    </Button>
+                  }
+                  library={library}
+                  labels={labels}
+                  locale={locale}
                   disabled={disabled}
-                  aria-label={pickerLabel + " — " + label}
-                >
-                  <UploadIcon aria-hidden="true" />
-                  {pickerLabel}
-                </Dialog.Trigger>
+                  inputLabel={inputLabel}
+                  finalFocus={disabled ? legend : undefined}
+                  onPick={onPick}
+                  onFile={onFile}
+                />
               </>
             )
           }
@@ -395,32 +359,70 @@ export function Attachments({
             {labels.retry}
           </Button>
         )}
-        {onFile && !readOnly && (
-          <input
-            ref={input}
-            className="hidden"
-            type="file"
-            disabled={disabled}
-            accept="image/jpeg,image/png,image/webp"
-            aria-label={inputLabel ?? labels.uploadNew}
-            onChange={(e) => {
-              const file = e.currentTarget.files?.[0];
-              e.currentTarget.value = "";
-              selectFile(file);
-            }}
-          />
-        )}
       </fieldset>
+    </div>
+  );
+}
+
+export function AttachmentLibraryPicker({
+  trigger,
+  library,
+  labels: overrides,
+  locale,
+  disabled,
+  inputLabel,
+  finalFocus,
+  onPick,
+  onFile,
+}: Pick<
+  AttachmentsProps,
+  "library" | "labels" | "locale" | "disabled" | "inputLabel" | "onPick" | "onFile"
+> & {
+  trigger: ReactElement;
+  finalFocus?: Dialog.Popup.Props["finalFocus"];
+}) {
+  const labels = { ...attachmentLabels, ...overrides };
+  const input = useRef<HTMLInputElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  function selectFile(file: File) {
+    if (!onFile || disabled) return;
+    setOpen(false);
+    onFile(file);
+  }
+  const drop = useFileDrop(onFile && !disabled ? selectFile : undefined);
+
+  return (
+    <>
+      {onFile && (
+        <input
+          ref={input}
+          className="hidden"
+          type="file"
+          disabled={disabled}
+          accept="image/jpeg,image/png,image/webp"
+          aria-label={inputLabel ?? labels.uploadNew}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) selectFile(file);
+          }}
+        />
+      )}
       <Dialog.Root
-        handle={dialog}
-        open={open && !readOnly && !disabled}
-        onOpenChange={changeLibraryOpen}
+        open={open && !disabled}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) drop.clear();
+        }}
       >
+        <Dialog.Trigger render={trigger} disabled={disabled} />
         <Dialog.Portal>
           <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/40" />
           <Dialog.Popup
-            {...dropTargetProps("library")}
-            finalFocus={disabled || readOnly ? legend : undefined}
+            {...drop.props}
+            initialFocus={(interaction) => (interaction === "touch" ? true : searchInput.current)}
+            finalFocus={finalFocus}
             className="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[min(32rem,calc(100%-2rem))] -translate-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-lg"
           >
             <header className="flex shrink-0 items-center justify-between gap-2 px-5 pt-5">
@@ -432,24 +434,23 @@ export function Attachments({
             <div className="relative flex min-h-0 flex-col">
               {open && (
                 <LibraryContents
+                  searchInput={searchInput}
                   library={library}
                   locale={locale}
                   labels={labels}
-                  onUpload={canUpload ? () => input.current?.click() : undefined}
+                  onUpload={onFile && !disabled ? () => input.current?.click() : undefined}
                   onChoose={(item) => {
-                    changeLibraryOpen(false);
+                    setOpen(false);
                     onPick(item);
                   }}
                 />
               )}
-              {canUpload && dragTarget === "library" && (
-                <UploadDropOverlay label={labels.uploadNew} />
-              )}
+              {drop.dragging && <UploadDropOverlay label={labels.uploadNew} />}
             </div>
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
-    </div>
+    </>
   );
 }
 
@@ -570,6 +571,42 @@ function AttachmentDownload({
   );
 }
 
+function useFileDrop(onFile?: (file: File) => void) {
+  const [dragging, setDragging] = useState(false);
+  return {
+    dragging: !!onFile && dragging,
+    clear: () => setDragging(false),
+    props: {
+      "data-dragging": onFile && dragging ? "" : undefined,
+      onDragOver(event: DragEvent<HTMLElement>) {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = onFile ? "copy" : "none";
+        setDragging(!!onFile);
+      },
+      onDragLeave(event: DragEvent<HTMLElement>) {
+        event.stopPropagation();
+        if (
+          !(
+            event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
+          )
+        ) {
+          setDragging(false);
+        }
+      },
+      onDrop(event: DragEvent<HTMLElement>) {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setDragging(false);
+        const file = event.dataTransfer.files[0];
+        if (file) onFile?.(file);
+      },
+    },
+  };
+}
+
 function UploadDropOverlay({ label }: { label: string }) {
   return (
     <div
@@ -584,12 +621,14 @@ function UploadDropOverlay({ label }: { label: string }) {
 }
 
 function LibraryContents({
+  searchInput,
   library,
   locale,
   labels,
   onUpload,
   onChoose,
 }: {
+  searchInput: RefObject<HTMLInputElement | null>;
   library: AttachmentLibrary;
   locale?: string;
   labels: typeof attachmentLabels;
@@ -672,6 +711,7 @@ function LibraryContents({
         </nav>
         <div className="flex items-center gap-2">
           <input
+            ref={searchInput}
             type="search"
             value={search}
             maxLength={250}

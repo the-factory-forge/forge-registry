@@ -16,6 +16,7 @@ import "../../src/styles/globals.css";
 const mock = createBlogsMock();
 const id = mock.all()[0].id;
 const legacy = new URLSearchParams(location.search).has("legacy");
+const articleLibraryOnly = new URLSearchParams(location.search).has("article-library");
 if (!legacy) mock.loadHistoryExample(id);
 const actor = { id: "jordan", name: "Jordan Lee" };
 const adapter = mock.client({
@@ -77,10 +78,12 @@ function controlled<T>(kind: Kind, input: unknown, read: () => Promise<T>) {
 }
 const client: BlogsClient = {
   ...adapter,
-  covers: adapter.covers && {
-    ...adapter.covers,
-    attach: (input) => controlled("upload", input, () => adapter.covers!.attach(input)),
-  },
+  covers: articleLibraryOnly
+    ? undefined
+    : adapter.covers && {
+        ...adapter.covers,
+        attach: (input) => controlled("upload", input, () => adapter.covers!.attach(input)),
+      },
   get: (id) => controlled("article", id, () => adapter.get(id)),
   save: (input) => controlled("save", input, () => adapter.save(input)),
   publish: (input) => controlled("publish", input, () => adapter.publish(input)),
@@ -230,7 +233,10 @@ function Fixture() {
       backHref="#posts"
       categoriesHref="#categories"
       authors={[actor, { id: "alex", name: "Alex Morgan" }]}
-      capabilities={blogCapabilities({ id: actor.id, admin: true }, actor.id)}
+      capabilities={{
+        ...blogCapabilities({ id: actor.id, admin: true }, actor.id),
+        upload: !articleLibraryOnly,
+      }}
       assetUrl={mock.assetUrl}
       onSaved={(saved) => {
         accepted.push(saved.id);

@@ -415,11 +415,16 @@ The host sets canonical/alternate URLs,
 Open Graph metadata, and indexing rules. Authenticated preview/admin routes need
 `noindex` and private/no-store responses.
 
-Inline Markdown uses `![alternative text](./assets/<assetId>)`, resolved through
-`assetUrl`. Only uploaded images belonging to that article are accepted; arbitrary
-remote images are not supported. Never store signed URLs in Markdown. Raw HTML/MDX
-execution is disabled; ordinary safe links remain available. Enter meaningful
-alternative text after inserting an inline image.
+In the Markdown toolbar, **Insert image** opens the same library as the cover fields.
+Choose an article image, or a Drive image when the connector is installed. **Upload new**
+appears with upload permission and uses the article’s inline upload path. Selected
+text becomes the alternative text. With an empty selection, type the description
+between the brackets after insertion.
+
+The editor stores `![alternative text](./assets/<assetId>)` and resolves it through
+`assetUrl`. A Drive selection first creates an authorized article asset. Signed
+URLs stay out of Markdown. Raw HTML/MDX execution is disabled; ordinary safe
+links remain available.
 
 Stable image routes call `storage.readImage(assetId, optionalAuthenticatedContext)`.
 Anonymous access requires a current publication referencing the image in at least

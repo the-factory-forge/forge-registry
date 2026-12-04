@@ -1196,7 +1196,12 @@ await suite("Blogs browser", async () => {
     await page.getByRole("button", { name: "Bold", exact: true }).focus();
     await page.keyboard.press("Enter");
     assert.equal(await text.inputValue(), "**A new paragraph**");
-    await page.getByLabel("Insert image", { exact: true }).setInputFiles(file);
+    await page.getByRole("button", { name: "Insert image" }).click();
+    const [inlineChooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.getByRole("dialog").getByRole("button", { name: "Upload new" }).click(),
+    ]);
+    await inlineChooser.setFiles(file);
     await actionToast(page, "Image uploaded.");
     assert.match(await text.inputValue(), /\.\/assets\/[\da-f-]+/);
     await saved(page);
@@ -1209,6 +1214,7 @@ await suite("Blogs browser", async () => {
     await page.getByLabel("Read-only", { exact: true }).check();
     assert.equal(await page.getByRole("button", { name: "Save", exact: true }).count(), 0);
     assert.equal(await text.isDisabled(), true);
+    assert.equal(await page.getByRole("button", { name: "Insert image" }).count(), 0);
     await page.getByLabel("Read-only", { exact: true }).uncheck();
     await trigger.click();
     await page.getByRole("button", { name: "Delete permanently", exact: true }).click();

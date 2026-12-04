@@ -38,7 +38,7 @@ const covers = createBlogsDriveMedia({
 const client = { ...authenticatedBlogsClient, covers };
 ```
 
-The Photo menu opens the library in gallery view at **Drive → site media → blogs**.
+The cover fields and the Markdown toolbar’s **Insert image** action open the library in gallery view at **Drive → site media → blogs**.
 The toggle beside Search switches between gallery and list view. Gallery
 previews use the authenticated Drive client’s `getDownload({ scope, entryId,
 preview: true })`. Forward the preview flag through host adapters. For gallery

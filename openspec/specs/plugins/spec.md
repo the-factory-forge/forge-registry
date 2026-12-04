@@ -1943,6 +1943,13 @@ empty. Removing a cover clears its article reference.
 - **AND** unavailable previews retain a selectable filename and fallback icon.
 - **AND** switching between Gallery and List preserves the folder, search results, page and selection.
 
+#### Scenario: Inserting a library image into Markdown
+
+- **WHEN** an editor chooses **Insert image** in the Markdown toolbar
+- **THEN** the shared library lists available images and offers new inline uploads when permitted
+- **AND** choosing an image inserts its article asset reference at the cursor, with selected text as alternative text
+- **AND** canceling, a failed attachment or a late result from an obsolete editor session leaves the Markdown intact
+
 #### Scenario: Selecting from Drive
 
 - **WHEN** the host installs Blogs–Drive, the picker opens in the configured media space’s `blogs` folder and new covers are uploaded there.

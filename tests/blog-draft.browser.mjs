@@ -357,6 +357,63 @@ void test("a late library selection cannot replace the cover after the blog clie
   assert.equal(await field.locator('[data-state="error"],[data-state="uploading"]').count(), 0);
 });
 
+for (const articleOnly of [false, true]) {
+  void test(`Markdown inserts a ${articleOnly ? "local article" : "Drive"} image at the selection`, async (t) => {
+    const page = await fixture(t, true);
+    if (articleOnly) await page.goto(page.url() + "&article-library");
+    const markdown = page.getByRole("textbox", { name: "Markdown", exact: true });
+    const insert = page.getByRole("button", { name: "Insert image", exact: true });
+    const library = page.getByRole("dialog", { name: "Choose from library" });
+    const initial = "Before pencil [cup] after";
+    await markdown.fill(initial);
+    await markdown.evaluate((node) => node.setSelectionRange(7, 19));
+    await insert.press("Enter");
+    await library.waitFor();
+    await library.getByRole("searchbox").and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("Escape");
+    await library.waitFor({ state: "hidden" });
+    await markdown.and(page.locator(":focus")).waitFor();
+    assert.equal(await markdown.inputValue(), initial);
+    await insert.click();
+    if (articleOnly)
+      assert.equal(await library.getByRole("button", { name: "Upload new" }).count(), 0);
+    await library.getByRole("button", { name: /pencil-cup/ }).click();
+    await page.waitForFunction(
+      () =>
+        document.activeElement?.tagName === "TEXTAREA" &&
+        document.activeElement.value.includes("./assets/"),
+    );
+    const value = await markdown.inputValue();
+    assert.match(value, /^Before !\[pencil \\\[cup\\\]\]\(\.\/assets\/[\da-f-]+\) after$/);
+    await page
+      .getByRole("region", { name: "Preview", exact: true })
+      .getByRole("img", { name: "pencil [cup]", exact: true })
+      .waitFor();
+    await calls(page, "upload", articleOnly ? 0 : 1);
+    await page.getByRole("checkbox", { name: "As draft", exact: true }).check();
+    await save(page).click();
+    await actionToast(page, "Draft saved.");
+    assert.equal((await inputs(page))[0].content.markdown, value);
+  });
+}
+
+void test("an obsolete inline library selection leaves the Markdown draft intact", async (t) => {
+  const page = await fixture(t, true);
+  const markdown = page.getByRole("textbox", { name: "Markdown", exact: true });
+  await markdown.fill("Keep this text");
+  await page.evaluate(() => window.draftTest.hold("upload", true));
+  await page.getByRole("button", { name: "Insert image" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /coffee-mug/ })
+    .click();
+  await calls(page, "upload", 1);
+  await page.evaluate(() => window.draftTest.replaceClient());
+  await resolve(page, "upload", 0);
+  await noCompletion(page);
+  assert.equal(await markdown.inputValue(), "Keep this text");
+});
+
 for (const operation of ["publish", "unpublish", "upload", "delete"]) {
   void test(`obsolete ${operation} cannot accept results or produce feedback`, async (t) => {
     const page = await fixture(t, true);
@@ -373,7 +430,12 @@ for (const operation of ["publish", "unpublish", "upload", "delete"]) {
     } else if (operation === "unpublish") {
       await page.getByRole("button", { name: "Publication status", exact: true }).click();
     } else if (operation === "upload") {
-      await page.getByLabel("Insert image", { exact: true }).setInputFiles({
+      await page.getByRole("button", { name: "Insert image" }).click();
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        page.getByRole("dialog").getByRole("button", { name: "Upload new" }).click(),
+      ]);
+      await chooser.setFiles({
         name: "tiny.png",
         mimeType: "image/png",
         buffer: Buffer.from(

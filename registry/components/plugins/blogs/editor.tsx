@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import {
   useId,
+  useMemo,
   useEffect,
   useRef,
   useState,
@@ -29,10 +30,12 @@ import {
 import { ActionToastProvider } from "@/components/action-toast";
 import {
   Attachment,
+  AttachmentLibraryPicker,
   Attachments,
   attachmentLabels,
   type AttachmentEntry,
   type AttachmentLabels,
+  type AttachmentLibrary,
 } from "@/components/attachments";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
@@ -79,7 +82,6 @@ import type {
 } from "@/components/plugins/blogs/types";
 import {
   BlogEditorClient,
-  buttonClass,
   cardClass,
   ConfirmDelete,
   errorMessage,
@@ -485,6 +487,22 @@ function EditorForm({
   } = history;
   const { add: addToast } = Toast.useToastManager();
   const [assets, setAssets] = useState(initialAssets);
+  const library = useMemo<AttachmentLibrary>(
+    () =>
+      client.covers?.library ?? {
+        initialPath: [],
+        list: async ({ search }) => ({
+          items: assets
+            .filter((asset) => asset.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))
+            .map((asset) => ({
+              ...asset,
+              uploadedAt: asset.createdAt,
+              preview: safeAssetUrl(assetUrl(asset.id)),
+            })),
+        }),
+      },
+    [client.covers, assets, assetUrl],
+  );
   const contentArea = useRef<HTMLDivElement>(null);
   const historyId = `${id}-history`;
   const { formRef, ...fields } = useEditorValidation();
@@ -515,6 +533,7 @@ function EditorForm({
   const [previousClient, setPreviousClient] = useState(client);
   if (previousClient !== client) {
     setPreviousClient(client);
+    setAssets(initialAssets);
     setAttempt(null);
     setCrop(null);
     setValidation("");
@@ -580,22 +599,20 @@ function EditorForm({
     if (!remove && !validate(true)) return;
     await draft.publish(remove);
   }
-  function insert(prefix: string, suffix = "") {
-    const target = textarea.current,
-      start = target?.selectionStart ?? content.markdown.length,
-      end = target?.selectionEnd ?? start;
+  function insert(prefix: string, suffix: string, formatSelection = (text: string) => text) {
+    const target = textarea.current;
+    if (!target) return;
+    const { value, selectionStart, selectionEnd } = target;
+    const selection = formatSelection(value.slice(selectionStart, selectionEnd));
     field(
       "markdown",
-      content.markdown.slice(0, start) +
-        prefix +
-        content.markdown.slice(start, end) +
-        suffix +
-        content.markdown.slice(end),
+      value.slice(0, selectionStart) + prefix + selection + suffix + value.slice(selectionEnd),
     );
     requestAnimationFrame(() => {
       if (!draft.isCurrent()) return;
-      textarea.current?.focus();
-      textarea.current?.setSelectionRange(start + prefix.length, end + prefix.length);
+      target.focus();
+      const start = selectionStart + prefix.length;
+      target.setSelectionRange(start, start + selection.length);
     });
   }
   function validateUpload(file: File) {
@@ -609,13 +626,21 @@ function EditorForm({
     }
     return true;
   }
-  async function upload(file: File, target: CoverTarget | "inline") {
-    if (pending || readOnly || !capabilities.upload || !validateUpload(file)) return false;
-    if (target !== "inline") return attachCover(file, target);
-    return !!(await draft.upload(file, target, (asset) => {
+  function insertImage(id: string) {
+    insert("![", `](./assets/${id})`, (text) => text.replace(/[\\[\]]/g, "\\$&"));
+  }
+  function pickInlineImage(source: File | AttachmentEntry) {
+    if (pending || readOnly) return;
+    if (source instanceof File) {
+      if (!capabilities.upload || !validateUpload(source)) return;
+    } else if (!client.covers) {
+      insertImage(source.id);
+      return;
+    }
+    void draft.upload(source, "inline", (asset) => {
       setAssets((previous) => [...previous.filter((a) => a.id !== asset.id), asset]);
-      insert(`![](./assets/${asset.id})`);
-    }));
+      insertImage(asset.id);
+    });
   }
   async function attachCover(source: File | AttachmentEntry, target: CoverTarget) {
     if (pending || readOnly || (source instanceof File && !capabilities.upload)) return false;
@@ -637,8 +662,9 @@ function EditorForm({
     if (pending || readOnly || !capabilities.upload) return;
     const dimensions =
       imageDimensions && imageDimensions[target === "thumbnailId" ? "thumbnail" : "banner"];
-    if (!dimensions) void upload(file, target);
-    else if (validateUpload(file)) setCrop({ file, target, dimensions });
+    if (!validateUpload(file)) return;
+    if (dimensions) setCrop({ file, target, dimensions });
+    else void attachCover(file, target);
   }
   function imageField(
     target: "thumbnailId" | "bannerId",
@@ -677,16 +703,7 @@ function EditorForm({
             : undefined
         }
         inputLabel={`${labels.upload} — ${label}`}
-        library={
-          client.covers?.library ?? {
-            initialPath: [],
-            list: async ({ search }) => ({
-              items: assets
-                .filter((a) => a.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))
-                .map((asset) => ({ ...asset, preview: safeAssetUrl(assetUrl(asset.id)) })),
-            }),
-          }
-        }
+        library={library}
         onPick={(item) => {
           if (client.covers) void attachCover(item, target);
           else {
@@ -995,7 +1012,8 @@ function EditorForm({
                   setAttempt(null);
                 }}
                 onConfirm={async (file) => {
-                  if (!(await upload(file, crop.target))) throw new Error("Upload failed");
+                  if (!validateUpload(file) || !(await attachCover(file, crop.target)))
+                    throw new Error("Upload failed");
                 }}
               />
             )}
@@ -1151,30 +1169,21 @@ function EditorForm({
                         <tool.icon aria-hidden="true" />
                       </IconButton>
                     ))}
-                    {capabilities.upload && !readOnly && (
-                      <label
-                        className={cn(
-                          buttonClass,
-                          "relative focus-within:ring-2 focus-within:ring-ring",
-                        )}
-                      >
-                        <ImagePlus aria-hidden="true" />
-                        <span className="sr-only">{labels.insertImage}</span>
-                        <IconTooltip label={labels.insertImage}>
-                          <input
-                            aria-label={labels.insertImage}
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            disabled={pending}
-                            className="absolute inset-0 w-full cursor-pointer opacity-0"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              e.target.value = "";
-                              if (file) void upload(file, "inline");
-                            }}
-                          />
-                        </IconTooltip>
-                      </label>
+                    {!readOnly && (
+                      <AttachmentLibraryPicker
+                        trigger={
+                          <IconButton label={labels.insertImage} variant="secondary">
+                            <ImagePlus aria-hidden="true" />
+                          </IconButton>
+                        }
+                        library={library}
+                        locale={locale}
+                        labels={mediaLabels}
+                        disabled={pending}
+                        finalFocus={textarea}
+                        onPick={pickInlineImage}
+                        onFile={capabilities.upload ? pickInlineImage : undefined}
+                      />
                     )}
                   </fieldset>
                 </div>
