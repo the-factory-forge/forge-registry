@@ -308,7 +308,7 @@ await test("composed migrations, Better Auth customers, employee membership and 
   const edited = await projects.client(customer.id).update(project.id, {
     name: "Updated",
     description: "Changed",
-    status: "production",
+    status: "done",
     ownerId: recoverable.customer.id,
     url: "overwrite",
   });
@@ -389,7 +389,7 @@ await test("composed migrations, Better Auth customers, employee membership and 
           id: `project-${id}`,
           ownerId,
           name: `Paging ${String(index).padStart(3, "0")}`,
-          status: index === ids.length - 1 ? "production" : "requested",
+          status: index === ids.length - 1 ? "done" : "draft",
         })),
       );
       checked = 0;
@@ -415,7 +415,7 @@ await test("composed migrations, Better Auth customers, employee membership and 
         ids.slice(1).map((id) => `project-${id}`),
       );
       assert.equal(last.nextCursor, undefined);
-      const production = await projectPages.list(ownerId, { status: "production", pageSize: 1 });
+      const production = await projectPages.list(ownerId, { status: "done", pageSize: 1 });
       assert.deepEqual(
         production.items.map((row) => row.id),
         [`project-${ids.at(-1)}`],

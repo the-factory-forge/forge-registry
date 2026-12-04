@@ -103,7 +103,7 @@ for (const name of names) {
         write: "projects_create",
         writeInput: {
           ownerId: id,
-          values: { name: "Project", status: "requested", description: "" },
+          values: { name: "Project", status: "draft", description: "" },
         },
         method: "create",
       },

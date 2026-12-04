@@ -185,12 +185,12 @@ function usePreviewState() {
     ]);
   }
   const [projects, setProjects] = useState<Project[]>([
-    { id: "team-meetings", name: "Team meetings", ownerId: "company", status: "production" },
+    { id: "team-meetings", name: "Team meetings", ownerId: "company", status: "done" },
     {
       id: "website",
       name: "Studio website",
       ownerId: "acme",
-      status: "requested",
+      status: "draft",
       description: "A new website for Acme Studio.",
       assigneeId: "jordan",
     },
@@ -198,7 +198,7 @@ function usePreviewState() {
       id: "portal",
       name: "Customer portal",
       ownerId: "acme",
-      status: "production",
+      status: "done",
     },
   ]);
   const [showProjects, setShowProjects] = useState(true);

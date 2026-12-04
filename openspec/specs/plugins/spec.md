@@ -1271,8 +1271,8 @@ the optimistic mutation isolation requirement.
   Site-specific editors SHALL remain in the host. Details/Drive sections SHALL accept
   host destinations and supplied Drive content. Installing Projects UI SHALL include Customers UI without persistence or uploads.
   Hosts MAY opt into the separate `@forge/projects-storage` companion.
-  Requested, prospect, under-construction and production statuses SHALL use
-  not-started, informational, pending and success color pairs respectively.
+  Draft, Pending, Done and Canceled SHALL use the not-started, pending, success
+  and canceled color pairs respectively. New projects default to Draft.
 
 #### Scenario: Changing status through a project badge
 

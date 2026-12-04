@@ -103,7 +103,7 @@ await suite("Projects browser", async () => {
   await test("editing retains drafts and host metadata without people selectors", async (t) => {
     const page = await preview(t, "/en/projects/website");
     await page.getByLabel("Name *", { exact: true }).fill("Updated website");
-    await page.getByLabel("Status", { exact: true }).selectOption("under-construction");
+    await page.getByLabel("Status", { exact: true }).selectOption("pending");
     await assertBasicFields(page);
     await page.getByLabel("Simulate action failures").check();
     await page.getByRole("button", { name: "Save changes", exact: true }).click();
@@ -311,42 +311,42 @@ await suite("Projects browser", async () => {
     const name = page.getByLabel("Name *", { exact: true });
     const status = page.getByLabel("Status", { exact: true });
     await name.fill("Unsaved project name");
-    await status.selectOption("production");
+    await status.selectOption("done");
     const badge = page.getByRole("button", { name: /Change status of Studio website:/ });
     await badge.focus();
     await page.keyboard.press("Enter");
-    await page.getByRole("menuitemradio", { name: "Requested", exact: true }).waitFor();
+    await page.getByRole("menuitemradio", { name: "Draft", exact: true }).waitFor();
     await page.keyboard.press("Escape");
     await badge.and(page.locator(":focus")).waitFor();
     assert.equal(await badge.evaluate((node) => node === document.activeElement), true);
     await page.getByLabel("Simulate action failures").check();
     await badge.click();
-    await page.getByRole("menuitemradio", { name: "Production", exact: true }).click();
+    await page.getByRole("menuitemradio", { name: "Done", exact: true }).click();
     await page.getByRole("menu").getByRole("alert").waitFor();
-    assert.match(await badge.innerText(), /Requested/);
+    assert.match(await badge.innerText(), /Draft/);
     assert.equal(await name.inputValue(), "Unsaved project name");
-    assert.equal(await status.inputValue(), "production");
+    assert.equal(await status.inputValue(), "done");
     await page.keyboard.press("Escape");
     await page.getByLabel("Simulate action failures").uncheck();
     await badge.click();
-    await page.getByRole("menuitemradio", { name: "Prospect", exact: true }).click();
+    await page.getByRole("menuitemradio", { name: "Pending", exact: true }).click();
     await actionToast(page, "Project updated");
     assert.equal(await name.inputValue(), "Unsaved project name");
-    assert.equal(await status.inputValue(), "prospect");
+    assert.equal(await status.inputValue(), "pending");
     await page.getByRole("heading", { name: "Studio website", exact: true }).waitFor();
     await page.getByRole("link", { name: "Projects", exact: true }).click();
     const row = page.getByRole("row").filter({ hasText: "Studio website" });
     const tableBadge = row.getByRole("button", { name: /Change status/ });
-    assert.match(await tableBadge.innerText(), /Prospect/);
+    assert.match(await tableBadge.innerText(), /Pending/);
     await tableBadge.click();
     for (const [label, tone] of [
-      ["Requested", "not-started"],
-      ["Prospect", "info"],
-      ["Under construction", "pending"],
-      ["Production", "success"],
+      ["Draft", "not-started"],
+      ["Pending", "pending"],
+      ["Canceled", "canceled"],
+      ["Done", "success"],
     ]) {
       const option = page.getByRole("menuitemradio", { name: label, exact: true });
-      assert.equal(await option.getAttribute("aria-checked"), String(label === "Prospect"));
+      assert.equal(await option.getAttribute("aria-checked"), String(label === "Pending"));
       const preview = option.getByText(label, { exact: true });
       assert.ok(
         await preview.evaluate(
@@ -357,13 +357,13 @@ await suite("Projects browser", async () => {
         ),
       );
     }
-    await page.getByRole("menuitemradio", { name: "Production", exact: true }).click();
+    await page.getByRole("menuitemradio", { name: "Done", exact: true }).click();
     await actionToast(page, "Project updated");
     await row.getByRole("link", { name: "Studio website", exact: true }).click();
-    assert.equal(await status.inputValue(), "production");
+    assert.equal(await status.inputValue(), "done");
     await page.getByRole("link", { name: "Drive", exact: true }).click();
     await badge.click();
-    await page.getByRole("menuitemradio", { name: "Requested", exact: true }).click();
+    await page.getByRole("menuitemradio", { name: "Draft", exact: true }).click();
     await actionToast(page, "Project updated");
     await page.getByRole("link", { name: "Projects", exact: true }).click();
     await directoryState(page, "Loading").click();

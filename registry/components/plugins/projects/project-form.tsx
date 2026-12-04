@@ -10,7 +10,7 @@ import {
   inputClass,
   useCustomerAction,
 } from "@/components/plugins/customers/ui";
-import type { ProjectsLabels } from "@/components/plugins/projects/labels";
+import { projectStatusLabel, type ProjectsLabels } from "@/components/plugins/projects/labels";
 import type { Project, ProjectFormValues } from "@/components/plugins/projects/types";
 import {
   projectFormValues,
@@ -153,7 +153,7 @@ function ProjectFormContent({
               {!loading &&
                 projectStatuses.map((status) => (
                   <option key={status} value={status}>
-                    {labels[status]}
+                    {projectStatusLabel(labels, status)}
                   </option>
                 ))}
             </NativeSelect>

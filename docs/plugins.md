@@ -240,16 +240,16 @@ mappings described in [Design tokens](../CONTRIBUTING.md#design-tokens), includi
 `status-success`, `status-pending`, `status-not-started`, `status-canceled` and
 `status-info`. The showroom's stylesheet is not installed with a plugin.
 
-| Plugin state                                                   | Semantic status                                 |
-| -------------------------------------------------------------- | ----------------------------------------------- |
-| Project requested / prospect / under construction / production | Not started / informational / pending / success |
-| Customer or employee verified / unverified                     | Success / pending                               |
-| Employee active                                                | Success                                         |
-| Employee visible / hidden on website                           | Success / not started                           |
-| Employee or customer disabled                                  | Canceled                                        |
-| Blog published / unpublished changes / draft                   | Success / pending / not started                 |
-| Menu visible / hidden, available / sold out                    | Success / not started, success / pending        |
-| Reservation confirmed / pending / rejected or cancelled        | Success / pending / canceled                    |
+| Plugin state                                            | Semantic status                            |
+| ------------------------------------------------------- | ------------------------------------------ |
+| Project draft / pending / done / canceled               | Not started / pending / success / canceled |
+| Customer or employee verified / unverified              | Success / pending                          |
+| Employee active                                         | Success                                    |
+| Employee visible / hidden on website                    | Success / not started                      |
+| Employee or customer disabled                           | Canceled                                   |
+| Blog published / unpublished changes / draft            | Success / pending / not started            |
+| Menu visible / hidden, available / sold out             | Success / not started, success / pending   |
+| Reservation confirmed / pending / rejected or cancelled | Success / pending / canceled               |
 
 Errors retain destructive tokens. Status badges keep readable translated text,
 so meaning does not depend on color. Theme values remain host-owned.

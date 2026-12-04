@@ -1,21 +1,16 @@
 import type { ProjectsLabels } from "@/components/plugins/projects/labels";
-import type {
-  Project,
-  ProjectFormValues,
-  ProjectStatus,
+import {
+  projectStatuses,
+  type Project,
+  type ProjectFormValues,
 } from "@/components/plugins/projects/types";
 
-export const projectStatuses: readonly ProjectStatus[] = [
-  "requested",
-  "prospect",
-  "under-construction",
-  "production",
-];
+export { projectStatuses };
 
 export function projectFormValues(project?: Project): ProjectFormValues {
   return {
     name: project?.name ?? "",
-    status: project?.status ?? "requested",
+    status: project?.status ?? "draft",
     description: project?.description ?? "",
   };
 }

@@ -17,7 +17,7 @@ const initial = [
     email: "alpha@example.test",
     emailVerified: false,
     ownerId: "owner",
-    status: "requested" as const,
+    status: "draft" as const,
   },
   {
     id: "beta",
@@ -25,7 +25,7 @@ const initial = [
     email: "beta@example.test",
     emailVerified: false,
     ownerId: "owner",
-    status: "requested" as const,
+    status: "draft" as const,
   },
 ];
 const calls: string[] = [];

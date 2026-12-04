@@ -11,7 +11,7 @@ import { Link } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
 import { cardClass, iconButtonClass, primaryButtonClass } from "@/components/plugins/customers/ui";
 import { customerDisplayName } from "@/components/plugins/customers/utils";
-import { projectLabels } from "@/components/plugins/projects/labels";
+import { projectLabels, projectStatusLabel } from "@/components/plugins/projects/labels";
 import { ProjectForm } from "@/components/plugins/projects/project-form";
 import {
   PROJECT_SORT_FIELDS,
@@ -166,7 +166,7 @@ function ProjectsListContent({
             case "assignee":
               return project.assigneeId && assigned.get(project.assigneeId)?.name;
             case "status":
-              return labels[project.status];
+              return projectStatusLabel(labels, project.status);
           }
         },
         (project) => project.id,

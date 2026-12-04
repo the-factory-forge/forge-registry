@@ -110,8 +110,9 @@ the host; there is no Drive dependency today.
 
 `Project` requires `id`, `name`, `ownerId`, and `status`; nullable optional fields
 are `description`, `posterImage`, and `assigneeId`. Status values are
-`requested`, `prospect`, `under-construction`, and `production`, with creation
-defaulting to `requested`. All status labels are overridable.
+`draft`, `pending`, `done`, and `canceled`, with creation defaulting to
+`draft`. Override their labels with `draft`, `pendingStatus`, `done`, and
+`canceled`. The existing `pending` label still applies while a form saves.
 
 Both shared forms edit only Name, Status, and Description. Website URL, Owner,
 and Assignee controls are site-specific and belong in host-owned UI when needed.
@@ -136,6 +137,32 @@ descriptions submit as empty strings; translate to database null in the host if
 needed.
 
 ### Updating existing hosts
+
+Update status values in host forms, URL filters, and stored records together.
+Map `requested` to `draft`, `prospect` and `under-construction` to `pending`,
+and `production` to `done`. Canceled is new. Hosts that need to keep the
+previous distinction between prospect and construction should preserve it in a
+host-owned field before converting.
+
+For the default PostgreSQL companion, include this change in the host migration
+and coordinate it with the deployment that adopts the new values.
+
+```sql
+BEGIN;
+ALTER TABLE project DROP CONSTRAINT project_status;
+UPDATE project
+SET status = CASE status
+  WHEN 'requested' THEN 'draft'
+  WHEN 'prospect' THEN 'pending'
+  WHEN 'under-construction' THEN 'pending'
+  WHEN 'production' THEN 'done'
+END
+WHERE status IN ('requested', 'prospect', 'under-construction', 'production');
+ALTER TABLE project ALTER COLUMN status SET DEFAULT 'draft';
+ALTER TABLE project ADD CONSTRAINT project_status
+  CHECK (status IN ('draft', 'pending', 'done', 'canceled'));
+COMMIT;
+```
 
 This narrows the form callback contract. Stop reading `url`, `ownerId` and
 `assigneeId` from `onCreate` or `onSave` values. Remove `ProjectDirectoryProps` and

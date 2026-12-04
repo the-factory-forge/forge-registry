@@ -4,24 +4,22 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const { projectLabels } = await import("../registry/components/plugins/projects/labels.ts");
-import {
-  projectFormValues,
-  validateProject,
-} from "../registry/components/plugins/projects/utils.ts";
+const { projectFormValues, validateProject } =
+  await import("../registry/components/plugins/projects/utils.ts");
 
 await test("project forms submit only the basic fields and validate their limits", () => {
   const project = {
     id: "project",
     name: " Project ",
-    status: "production",
+    status: "done",
     description: null,
     ownerId: "existing",
     assigneeId: "employee",
   };
   const values = projectFormValues(project);
-  assert.deepEqual(values, { name: " Project ", status: "production", description: "" });
+  assert.deepEqual(values, { name: " Project ", status: "done", description: "" });
   assert.deepEqual(validateProject(values, projectLabels), {});
-  assert.deepEqual(projectFormValues(), { name: "", status: "requested", description: "" });
+  assert.deepEqual(projectFormValues(), { name: "", status: "draft", description: "" });
   assert.ok(validateProject({ ...values, name: "  " }, projectLabels).name);
   assert.ok(validateProject({ ...values, status: "unknown" }, projectLabels).status);
   assert.ok(

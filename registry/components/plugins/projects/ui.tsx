@@ -5,7 +5,7 @@ import type { RefObject } from "react";
 
 import { StatusBadge } from "@/components/plugins/customers/ui";
 import { customerInitials } from "@/components/plugins/customers/utils";
-import type { ProjectsLabels } from "@/components/plugins/projects/labels";
+import { projectStatusLabel, type ProjectsLabels } from "@/components/plugins/projects/labels";
 import type { Project, ProjectStatus } from "@/components/plugins/projects/types";
 import { projectStatuses } from "@/components/plugins/projects/utils";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
@@ -34,16 +34,16 @@ export function ProjectAvatar({
 }
 
 export const projectStatusClass = {
-  production: "bg-status-success text-status-success-foreground",
-  "under-construction": "bg-status-pending text-status-pending-foreground",
-  prospect: "bg-status-info text-status-info-foreground",
-  requested: "bg-status-not-started text-status-not-started-foreground",
+  draft: "bg-status-not-started text-status-not-started-foreground",
+  pending: "bg-status-pending text-status-pending-foreground",
+  done: "bg-status-success text-status-success-foreground",
+  canceled: "bg-status-canceled text-status-canceled-foreground",
 } satisfies Record<ProjectStatus, string>;
 
 export function getProjectStatusOptions(labels: ProjectsLabels) {
   return projectStatuses.map((value) => ({
     value,
-    label: labels[value],
+    label: projectStatusLabel(labels, value),
     className: projectStatusClass[value],
   }));
 }

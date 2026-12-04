@@ -6,7 +6,8 @@ import type { ProjectsLabels } from "@/components/plugins/projects/labels";
 import type { TableStatusFilterProps } from "@/components/table-status-filter";
 import type { TableSort, TableSortProps } from "@/components/utils/table-sort-state";
 
-export type ProjectStatus = "requested" | "prospect" | "under-construction" | "production";
+export const projectStatuses = ["draft", "pending", "done", "canceled"] as const;
+export type ProjectStatus = (typeof projectStatuses)[number];
 export type ProjectSection = "details" | "drive";
 
 export interface Project {

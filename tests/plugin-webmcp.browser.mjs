@@ -88,7 +88,7 @@ const cases = [
       id: "website",
       values: {
         name: "WebMCP project",
-        status: "requested",
+        status: "draft",
         description: "Updated in native WebMCP",
       },
     },

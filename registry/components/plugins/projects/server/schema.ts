@@ -13,7 +13,7 @@ export function createProjectsSchema(customers: CustomersSchema) {
         .notNull()
         .references(() => customers.id, { onDelete: "restrict" }),
       name: text("name").notNull(),
-      status: text("status").$type<ProjectStatus>().notNull().default("requested"),
+      status: text("status").$type<ProjectStatus>().notNull().default("draft"),
       description: text("description"),
       // Retain legacy data without inviting a destructive host migration.
       url: text("url"),
@@ -22,10 +22,7 @@ export function createProjectsSchema(customers: CustomersSchema) {
     },
     (t) => [
       index("project_owner").on(t.ownerId),
-      check(
-        "project_status",
-        sql`${t.status} in ('requested', 'prospect', 'under-construction', 'production')`,
-      ),
+      check("project_status", sql`${t.status} in ('draft', 'pending', 'done', 'canceled')`),
     ],
   );
 }

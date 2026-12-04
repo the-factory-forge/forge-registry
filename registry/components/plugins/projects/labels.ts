@@ -1,3 +1,4 @@
+import type { ProjectStatus } from "@/components/plugins/projects/types";
 import { tableSelectionLabels } from "@/components/utils/table-selection-labels";
 
 export const projectLabels = {
@@ -24,10 +25,10 @@ export const projectLabels = {
   owner: "Owner",
   assignee: "Assignee",
   actions: "Actions",
-  requested: "Requested",
-  prospect: "Prospect",
-  "under-construction": "Under construction",
-  production: "Production",
+  draft: "Draft",
+  pendingStatus: "Pending",
+  done: "Done",
+  canceled: "Canceled",
   search: "Search projects",
   searchPlaceholder: "Search projects…",
   loading: "Loading projects…",
@@ -60,3 +61,7 @@ export type ProjectsLabels = Omit<
   allStatuses?: string;
   close?: string;
 };
+
+export function projectStatusLabel(labels: ProjectsLabels, status: ProjectStatus) {
+  return status === "pending" ? labels.pendingStatus : labels[status];
+}

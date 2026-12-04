@@ -24,12 +24,12 @@ for (const {
   paged = false,
 } of [
   { path: "/en/customers", key: "customers", status: "verified", option: "Verified" },
-  { path: "/en/projects", key: "projects", status: "production", option: "Production" },
+  { path: "/en/projects", key: "projects", status: "done", option: "Done" },
   {
     path: "/en/customers/acme/projects",
     key: "projects",
-    status: "production",
-    option: "Production",
+    status: "done",
+    option: "Done",
   },
   { path: "/en/employees", key: "employees", status: "active", option: "Active", paged: true },
   {

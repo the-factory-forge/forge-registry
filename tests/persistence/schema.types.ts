@@ -90,7 +90,7 @@ export async function checkHostTypes() {
     await shared.select().from(schema.user).where(eq(schema.user.id, "host-user"));
     await shared
       .insert(schema.projects)
-      .values({ id: "p", ownerId: "customer", name: "Project", status: "requested" });
+      .values({ id: "p", ownerId: "customer", name: "Project", status: "draft" });
     // @ts-expect-error Project ownership is required by the composed schema.
     shared.insert(schema.projects).values({ id: "missing-owner", name: "Project" });
     // @ts-expect-error Status remains inferred from the table, including for host transactions.

@@ -110,7 +110,7 @@ function ConnectorExample({ connector }: { connector: keyof typeof connectors })
     id: "portal",
     name: "Customer portal",
     ownerId: "acme",
-    status: "production",
+    status: "done",
     description: "Shared documents for the customer portal.",
   });
   useEffect(() => () => drive.dispose(), [drive]);
