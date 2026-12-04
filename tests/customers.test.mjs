@@ -53,7 +53,7 @@ await test("customers retains its dependencies and contains no website integrati
     "@forge/dialog-submit",
     "@forge/table-sort",
     "@forge/buttons",
-    "@forge/section-navigation",
+    "@forge/tabs",
     "@forge/status",
   ]);
   for (const file of item.files) {

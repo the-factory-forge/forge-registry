@@ -25,7 +25,6 @@ import type {
   CustomerDetailPageLoadingProps,
   CustomerDetailPageProps,
   CustomerNewPageProps,
-  CustomerSection,
   CustomersPageProps,
 } from "@/components/plugins/customers/types";
 import {
@@ -52,11 +51,8 @@ import {
   tableStatusBadgeClass,
   useTableStatusFilter,
 } from "@/components/table-status-filter";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
-import {
-  sectionNavigationClass,
-  sectionNavigationLinkClass,
-} from "@/components/utils/section-navigation";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import {
   tableActionCellClass,
@@ -491,22 +487,15 @@ function CustomerDetailPageContent(
           </>
         )}
       </header>
-      <nav aria-label={labels.sections} className={sectionNavigationClass}>
-        {(["about", "projects", "accounting", "sync"] as const).map((tab: CustomerSection) => {
-          const href = sectionHrefs[tab];
-          if (!href) return null;
-          return (
-            <CustomerLink
-              key={tab}
-              href={href}
-              aria-current={section === tab ? "page" : undefined}
-              className={sectionNavigationLinkClass(section === tab)}
-            >
-              {labels[tab]}
-            </CustomerLink>
-          );
+      <Tabs
+        label={labels.sections}
+        value={section}
+        linkComponent={CustomerLink}
+        items={(["about", "projects", "accounting", "sync"] as const).flatMap((value) => {
+          const href = sectionHrefs[value];
+          return href ? [{ value, label: labels[value], href }] : [];
         })}
-      </nav>
+      />
       {section === "about" ? (
         ready && customer ? (
           <CustomerForm

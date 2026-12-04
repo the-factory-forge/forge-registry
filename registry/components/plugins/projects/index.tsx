@@ -47,11 +47,8 @@ import {
 } from "@/components/table-selection";
 import { TableSortHeader, useTableSort } from "@/components/table-sort";
 import { TableStatusFilter, useTableStatusFilter } from "@/components/table-status-filter";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
-import {
-  sectionNavigationClass,
-  sectionNavigationLinkClass,
-} from "@/components/utils/section-navigation";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import {
   tableActionCellClass,
@@ -486,18 +483,16 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
           </>
         )}
       </header>
-      <nav aria-label={labels.sections} className={sectionNavigationClass}>
-        {(["details", "drive"] as const).map((tab) => (
-          <ProjectLink
-            key={tab}
-            href={sectionHrefs[tab]}
-            aria-current={section === tab ? "page" : undefined}
-            className={sectionNavigationLinkClass(section === tab)}
-          >
-            {labels[tab]}
-          </ProjectLink>
-        ))}
-      </nav>
+      <Tabs
+        label={labels.sections}
+        value={section}
+        linkComponent={ProjectLink}
+        items={(["details", "drive"] as const).map((value) => ({
+          value,
+          label: labels[value],
+          href: sectionHrefs[value],
+        }))}
+      />
       {section === "details" ? (
         ready && project ? (
           <ProjectForm

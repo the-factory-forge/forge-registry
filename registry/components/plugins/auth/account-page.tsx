@@ -1,11 +1,10 @@
 "use client";
 import { Avatar } from "@base-ui/react/avatar";
-import { Tabs } from "@base-ui/react/tabs";
 import { LoaderCircleIcon } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { buttonStyles, Button } from "@/components/buttons";
+import { Button } from "@/components/buttons";
 import {
   AccountEmailChange,
   type AccountEmailChangeProps,
@@ -13,6 +12,7 @@ import {
 import { accountLabels, type AccountLabels } from "@/components/plugins/auth/account-labels";
 import { accountCardClass, accountInputClass } from "@/components/plugins/auth/account-styles";
 import { ErrorBadge } from "@/components/status";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 
@@ -126,26 +126,17 @@ function DefaultAccountSections({
       onValueChange={(value) => onTabChange?.(String(value))}
       className="grid min-w-0 gap-6"
     >
-      <div className="border-b border-border/60">
-        <Tabs.List aria-label={labels.sections} className="-mb-px flex gap-0 overflow-x-auto">
-          {[
-            { id: "about", label: labels.about },
-            ...tabs,
-            { id: "security", label: labels.security },
-          ].map((tab) => (
-            <Tabs.Tab
-              key={tab.id}
-              value={tab.id}
-              className={cn(
-                buttonStyles("plain"),
-                "relative min-h-11 border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:border-primary data-active:text-primary",
-              )}
-            >
-              {tab.label}
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
-      </div>
+      <Tabs.List aria-label={labels.sections}>
+        {[
+          { id: "about", label: labels.about },
+          ...tabs,
+          { id: "security", label: labels.security },
+        ].map((tab) => (
+          <Tabs.Tab key={tab.id} value={tab.id}>
+            {tab.label}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
       <Tabs.Panel value="about" keepMounted className="data-hidden:hidden">
         <form
           onKeyDownCapture={submitFormOnShortcut}

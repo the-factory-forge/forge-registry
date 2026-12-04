@@ -1,5 +1,4 @@
 "use client";
-import { Tabs } from "@base-ui/react/tabs";
 import { CheckIcon, PencilIcon, SendIcon } from "lucide-react";
 import { useId, type ComponentType, type ReactNode } from "react";
 
@@ -41,6 +40,7 @@ import {
 } from "@/components/plugins/accounting/sidebar-actions";
 import { Feedback, useCustomerAction } from "@/components/plugins/customers/ui";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
+import { Tabs } from "@/components/tabs";
 import { destructiveActionClass } from "@/components/utils/destructive-action";
 import { buttonClass } from "@/components/utils/table-controls";
 import { tablePanelClass, tableCellClass, tableRowClass } from "@/components/utils/table-styles";
@@ -159,14 +159,9 @@ function InvoiceContent({
               <InvoiceBadge status={balance.status} labels={l} />
             </div>
           </ContentSidebarHeader>
-          <Tabs.List aria-label={l.sections} className="flex gap-4 border-b border-border">
+          <Tabs.List aria-label={l.sections}>
             {(["lines", "payments"] as const).map((section) => (
-              <Tabs.Tab
-                key={section}
-                value={section}
-                disabled={section === "payments" && !issued}
-                className="min-h-10 cursor-pointer border-b-2 border-transparent px-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 data-active:border-primary data-active:text-primary"
-              >
+              <Tabs.Tab key={section} value={section} disabled={section === "payments" && !issued}>
                 {l[section]}
               </Tabs.Tab>
             ))}

@@ -32,4 +32,21 @@ It is skipped during keyboard navigation. Omit the indicator while its value is 
 A count of zero stays visible. A status dot exposes its description to assistive
 technology and shows it on hover and keyboard focus.
 
+Use `Tabs.Root`, `Tabs.List`, `Tabs.Tab` and `Tabs.Panel` for panels on the same
+screen. Match each tab to its panel by `value`. Arrow keys move focus. Enter or
+Space selects the focused tab. Pass `value` and `onValueChange` to control the
+selection, or supply `defaultValue` for local state. Add `keepMounted` to a
+panel that should retain unsaved input while hidden.
+
+```tsx
+<Tabs.Root defaultValue="overview">
+  <Tabs.List aria-label="Sections">
+    <Tabs.Tab value="overview">Overview</Tabs.Tab>
+    <Tabs.Tab value="details">Details</Tabs.Tab>
+  </Tabs.List>
+  <Tabs.Panel value="overview">{overview}</Tabs.Panel>
+  <Tabs.Panel value="details">{details}</Tabs.Panel>
+</Tabs.Root>
+```
+
 Try the [Tabs showroom](https://registry.the-corner.swiss/tabs).

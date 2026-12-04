@@ -1,6 +1,5 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { Tabs } from "@base-ui/react/tabs";
 import { Toast } from "@base-ui/react/toast";
 import { Questionnaire } from "@shadcn/react/questionnaire";
 import {
@@ -62,6 +61,7 @@ import type {
 } from "@/components/plugins/agents/types";
 import { safeAgentResultHref } from "@/components/plugins/agents/types";
 import { ErrorBadge } from "@/components/status";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { pluginIcons } from "@/components/utils/plugin-icons";
@@ -288,15 +288,8 @@ function ModelSettings({
           </div>
           {connectionSettings ? (
             <Tabs.Root defaultValue="connection" className="space-y-5">
-              <Tabs.List aria-label={labels.settings} className="flex gap-4 border-b border-border">
-                <Tabs.Tab
-                  value="connection"
-                  disabled={busy}
-                  className={cn(
-                    buttonStyles("plain"),
-                    "min-h-10 border-b-2 border-transparent px-1 text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring data-active:border-primary data-active:text-foreground",
-                  )}
-                >
+              <Tabs.List aria-label={labels.settings}>
+                <Tabs.Tab value="connection" disabled={busy}>
                   {labels.externalAssistant}
                 </Tabs.Tab>
                 <Tabs.Tab
@@ -312,10 +305,6 @@ function ModelSettings({
                         data: { closeLabel: labels.close },
                       });
                   }}
-                  className={cn(
-                    buttonStyles("plain"),
-                    "min-h-10 border-b-2 border-transparent px-1 text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 data-active:border-primary data-active:text-foreground",
-                  )}
                 >
                   {labels.modelSettings}
                 </Tabs.Tab>

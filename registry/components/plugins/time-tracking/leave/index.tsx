@@ -1,8 +1,7 @@
 "use client";
-import { Tabs } from "@base-ui/react/tabs";
 import { useState, type ReactNode } from "react";
 
-import { Button, buttonStyles } from "@/components/buttons";
+import { Button } from "@/components/buttons";
 import {
   TimeField,
   TimeSummary,
@@ -19,6 +18,7 @@ import {
 } from "@/components/plugins/time-tracking/leave/model";
 import { ErrorBadge } from "@/components/status";
 import { statusBadgeClass } from "@/components/status-toggle";
+import { Tabs } from "@/components/tabs";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 const english = {
@@ -84,16 +84,9 @@ export function EmployeeLeave(props: EmployeeLeaveProps) {
       }}
       className="grid min-w-0 gap-5"
     >
-      <Tabs.List aria-label={l.sections} className="flex gap-1 border-b border-border">
+      <Tabs.List aria-label={l.sections}>
         {(["overview", "public-holidays"] as const).map((tab) => (
-          <Tabs.Tab
-            key={tab}
-            value={tab}
-            className={
-              buttonStyles("plain") +
-              " -mb-px min-h-11 border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring data-active:border-primary data-active:text-primary"
-            }
-          >
+          <Tabs.Tab key={tab} value={tab}>
             {tab === "overview" ? l.overview : l.dates}
           </Tabs.Tab>
         ))}

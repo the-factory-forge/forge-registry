@@ -1,8 +1,5 @@
 "use client";
 
-import { Tabs } from "@base-ui/react/tabs";
-
-import { buttonStyles } from "@/components/buttons";
 import {
   ComposedMenuPage,
   type ComposedMenuPageProps,
@@ -10,6 +7,7 @@ import {
 import { MenuPrintPage, type MenuPrintPageProps } from "@/components/plugins/menus/print";
 import type { MenuCardView } from "@/components/plugins/menus/types";
 import { WeeklyMenu } from "@/components/plugins/menus/weekly";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 
 export interface MenuCardPageProps extends Omit<
@@ -56,11 +54,6 @@ export interface MenuCardPreviewProps {
   paperLabel?: string;
 }
 
-const tabClass = cn(
-  buttonStyles("plain"),
-  "min-h-11 rounded-md px-4 text-sm font-medium text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-active:bg-accent data-active:text-accent-foreground",
-);
-
 export function MenuCardPreview({
   view,
   web,
@@ -70,13 +63,9 @@ export function MenuCardPreview({
 }: MenuCardPreviewProps) {
   return (
     <Tabs.Root defaultValue="web">
-      <Tabs.List className="flex flex-wrap gap-1 border-b border-border px-4 py-2">
-        <Tabs.Tab value="web" className={tabClass}>
-          {webLabel}
-        </Tabs.Tab>
-        <Tabs.Tab value="paper" className={tabClass}>
-          {paperLabel}
-        </Tabs.Tab>
+      <Tabs.List aria-label={view.card.name} className="px-4">
+        <Tabs.Tab value="web">{webLabel}</Tabs.Tab>
+        <Tabs.Tab value="paper">{paperLabel}</Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel value="web">
         <MenuCardPage view={view} {...web} />

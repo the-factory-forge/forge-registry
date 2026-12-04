@@ -5,13 +5,13 @@ import { useEffect, useId, useRef, useState, type ComponentType } from "react";
 import { Button } from "@/components/buttons";
 import { Image, type ImageProps } from "@/components/image";
 import { ImageWithFallback } from "@/components/image-with-fallback";
-import { Link } from "@/components/link";
 import { MenuLabelBadge, menuLabelColorClasses } from "@/components/plugins/menus/label-badge";
 import { getMenuFilterLabels } from "@/components/plugins/menus/label-presets";
 import { menusLabels, type MenusLabels } from "@/components/plugins/menus/labels";
 import { MenuSpiceBadge } from "@/components/plugins/menus/spice-badge";
 import type { MenuCard, MenuViewCategory, MenuViewLabel } from "@/components/plugins/menus/types";
 import { statusBadgeClass } from "@/components/status-toggle";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 
 export interface MenuPageProps {
@@ -77,10 +77,13 @@ export function MenuPage({
       const section = document.getElementById(decodeURIComponent(link.hash.slice(1)));
       return section ? [{ link, section }] : [];
     });
+    if (!categories.length) return;
     let frame = 0;
     let currentSection: string | undefined;
     const update = () => {
-      const threshold = navigation.getBoundingClientRect().bottom + 16;
+      // Fragment links land at the section's scroll margin, including any host header offset.
+      const anchorOffset = parseFloat(getComputedStyle(categories[0].section).scrollMarginTop);
+      const threshold = Math.max(navigation.getBoundingClientRect().bottom, anchorOffset) + 1;
       const current =
         categories.findLast(({ section }) => section.getBoundingClientRect().top <= threshold) ??
         categories[0];
@@ -133,31 +136,16 @@ export function MenuPage({
         )}
       </header>
       {filteredSections.length ? (
-        <nav
+        <Tabs
           ref={navigationRef}
-          aria-label={labels.categories}
-          className="sticky top-[var(--menu-top-offset,0px)] z-10 flex gap-2 overflow-x-auto border-b border-border bg-background py-2 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80 print:hidden"
-        >
-          {filteredSections.map((section, index) => {
-            const sectionId = `${id}-category-${section.id}`;
-            const active = activeCategory ? activeCategory === sectionId : index === 0;
-            return (
-              <Link
-                key={section.id}
-                href={`#${sectionId}`}
-                aria-current={active ? "location" : undefined}
-                className={cn(
-                  "inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-lg px-4 py-2 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                  active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-                )}
-              >
-                {section.name}
-              </Link>
-            );
+          label={labels.categories}
+          className="sticky top-[var(--menu-top-offset,0px)] z-10 bg-background backdrop-blur-sm supports-[backdrop-filter]:bg-background/80 print:hidden"
+          value={activeCategory ?? `${id}-category-${filteredSections[0].id}`}
+          items={filteredSections.map((section) => {
+            const value = `${id}-category-${section.id}`;
+            return { value, href: `#${value}`, label: section.name };
           })}
-        </nav>
+        />
       ) : null}
       {options.length ? (
         <div className="space-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground">

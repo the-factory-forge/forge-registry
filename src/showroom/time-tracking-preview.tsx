@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { Activity } from "react";
 
+import type { LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
 import {
   TimeTracking,
@@ -20,11 +21,8 @@ import {
 import { useRunningClock } from "@/components/plugins/time-tracking/time-entries";
 import { TrackerBar } from "@/components/plugins/time-tracking/tracker-bar";
 import { ErrorBadge } from "@/components/status";
+import { Tabs } from "@/components/tabs";
 import { CategoryError, validateCategory } from "@/components/utils/named-category";
-import {
-  sectionNavigationClass,
-  sectionNavigationLinkClass,
-} from "@/components/utils/section-navigation";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 import { ShowroomLink } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
@@ -37,6 +35,19 @@ const staff = [
   { id: "admin", name: "Alex Morgan" },
   { id: "manager", name: "Jordan Lee" },
 ];
+function TimeSectionLink({ href, ...props }: LinkProps) {
+  return (
+    <Link
+      {...props}
+      to={href}
+      search={(previous) => previous}
+      hash
+      resetScroll={false}
+      activeOptions={{ exact: true }}
+    />
+  );
+}
+
 export function TimePreview({
   date,
   role,
@@ -111,28 +122,17 @@ export function TimePreview({
       }
     >
       {canLog && <PreviewTimer key={id} employeeId={id} running={running} entryList={entryList} />}
-      <nav
-        aria-label={isFrench ? "Temps" : "Time"}
-        className={sectionNavigationClass + " mb-4 max-sm:grid max-sm:grid-cols-2 sm:mb-6"}
-      >
-        {timeSections.map((page) => (
-          <Link
-            key={page}
-            to="/$locale/time/$"
-            params={{ locale, _splat: page }}
-            search={(p) => p}
-            hash={true}
-            resetScroll={false}
-            className={
-              sectionNavigationLinkClass(page === section) +
-              " flex min-h-10 items-center justify-center text-center max-sm:px-2"
-            }
-            activeOptions={{ exact: true }}
-          >
-            {titles[page]}
-          </Link>
-        ))}
-      </nav>
+      <Tabs
+        label={isFrench ? "Temps" : "Time"}
+        value={section}
+        linkComponent={TimeSectionLink}
+        className="mb-4 max-sm:grid max-sm:grid-cols-2 sm:mb-6"
+        items={timeSections.map((value) => ({
+          value,
+          label: titles[value],
+          href: `/${locale}/time/${value}`,
+        }))}
+      />
       {section === "dashboard" && (
         <PreviewDashboard
           key={viewerId}

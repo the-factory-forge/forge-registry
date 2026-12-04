@@ -1,6 +1,5 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { Tabs } from "@base-ui/react/tabs";
 import { Toast } from "@base-ui/react/toast";
 import {
   HistoryIcon,
@@ -92,7 +91,7 @@ import {
   pageClass,
   useBlogAction,
 } from "@/components/plugins/blogs/ui";
-import { languageTabClass, blogStatusClass } from "@/components/plugins/blogs/ui";
+import { blogStatusClass } from "@/components/plugins/blogs/ui";
 import {
   hasUnpublishedChanges,
   validArticleSlug,
@@ -103,6 +102,7 @@ import {
 } from "@/components/plugins/blogs/utils";
 import { emptyContent } from "@/components/plugins/blogs/utils";
 import { statusBadgeClass, StatusToggle } from "@/components/status-toggle";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { editorActionsClass, SlugInput, useEditorValidation } from "@/components/utils/editor-form";
@@ -172,12 +172,9 @@ function Editor({
         })
       }
     >
-      <Tabs.List
-        aria-label={labels.language}
-        className="flex gap-1 overflow-x-auto border-b border-border"
-      >
+      <Tabs.List aria-label={labels.language}>
         {props.locales.map((l) => (
-          <Tabs.Tab key={l.code} type="button" value={l.code} className={languageTabClass}>
+          <Tabs.Tab key={l.code} type="button" value={l.code}>
             {l.name}
           </Tabs.Tab>
         ))}

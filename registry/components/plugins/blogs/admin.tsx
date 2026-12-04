@@ -1,5 +1,4 @@
 "use client";
-import { Tabs } from "@base-ui/react/tabs";
 import { PlusIcon, RefreshCwIcon, SettingsIcon, PencilIcon } from "lucide-react";
 import {
   useContext,
@@ -57,7 +56,7 @@ import {
   primaryClass,
   useBlogAction,
 } from "@/components/plugins/blogs/ui";
-import { languageTabClass, blogStatusClass } from "@/components/plugins/blogs/ui";
+import { blogStatusClass } from "@/components/plugins/blogs/ui";
 import { sortBlogItems } from "@/components/plugins/blogs/utils";
 import { hasUnpublishedChanges } from "@/components/plugins/blogs/utils";
 import { StatusToggle, statusBadgeClass } from "@/components/status-toggle";
@@ -73,6 +72,7 @@ import {
   useTableStatusFilter,
   type TableStatusFilterProps,
 } from "@/components/table-status-filter";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import {
@@ -567,17 +567,13 @@ function BlogNewPageContent({
       >
         <fieldset disabled={action.pending || !capabilities.create} className="space-y-5">
           <Tabs.Root value={locale} onValueChange={(value) => setLocale(value as string)}>
-            <Tabs.List
-              aria-label={labels.language}
-              className="flex gap-1 overflow-x-auto border-b border-border"
-            >
+            <Tabs.List aria-label={labels.language}>
               {locales.map((l) => (
                 <Tabs.Tab
                   key={l.code}
                   type="button"
                   value={l.code}
                   disabled={action.pending || !capabilities.create}
-                  className={languageTabClass}
                 >
                   {l.name}
                 </Tabs.Tab>

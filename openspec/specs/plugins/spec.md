@@ -3758,9 +3758,10 @@ server methods, persistence, installation and production acceptance boundaries.
 Full Customers and Projects pages and the standalone Drive space directory SHALL
 reuse the shared table page frame. Their embedded lists SHALL retain the enclosing
 host frame. Scoped Drive browsers SHALL remain independent of the standalone
-directory frame. Customers, Projects and Accounting section links SHALL reuse
-section-navigation styles while keeping their own routing and accessible
-current-page state.
+directory frame. Registry section links and in-page tab panels SHALL reuse the
+Tabs component. Hosts SHALL retain routing, permitted sections and panel state.
+Section links SHALL expose their current page or fragment. Panel tabs SHALL
+support arrow-key focus, keyboard activation and associated tab panels.
 
 #### Scenario: Opening full directories and narrow sections
 

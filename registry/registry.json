@@ -1008,7 +1008,7 @@
         "@forge/section-heading",
         "@forge/section-variants",
         "@forge/accordion",
-        "@forge/buttons"
+        "@forge/tabs"
       ]
     },
     {
@@ -1316,7 +1316,7 @@
         "@forge/dialog-submit",
         "@forge/table-sort",
         "@forge/buttons",
-        "@forge/section-navigation",
+        "@forge/tabs",
         "@forge/status"
       ]
     },
@@ -1344,7 +1344,7 @@
         "@forge/record-deletion",
         "@forge/loading-indicator",
         "@forge/buttons",
-        "@forge/section-navigation",
+        "@forge/tabs",
         "@forge/status"
       ],
       "files": [
@@ -1610,7 +1610,7 @@
         "@forge/dialog-submit",
         "@forge/table-sort",
         "@forge/buttons",
-        "@forge/section-navigation",
+        "@forge/tabs",
         "@forge/status"
       ]
     },
@@ -1810,7 +1810,8 @@
         "@forge/table-sort",
         "@forge/buttons",
         "@forge/dialog-close-button",
-        "@forge/status"
+        "@forge/status",
+        "@forge/tabs"
       ],
       "files": [
         {
@@ -1964,7 +1965,8 @@
         "@forge/optimistic-action",
         "@forge/record-deletion",
         "@forge/buttons",
-        "@forge/status"
+        "@forge/status",
+        "@forge/tabs"
       ],
       "files": [
         {
@@ -2068,7 +2070,8 @@
         "@forge/table-sort",
         "@forge/buttons",
         "@forge/dialog-close-button",
-        "@forge/status"
+        "@forge/status",
+        "@forge/tabs"
       ],
       "files": [
         {
@@ -2312,7 +2315,8 @@
         "@forge/table-sort",
         "@forge/buttons",
         "@forge/dialog-close-button",
-        "@forge/status"
+        "@forge/status",
+        "@forge/tabs"
       ],
       "dependencies": ["lucide-react", "@base-ui/react"]
     },
@@ -2423,7 +2427,8 @@
         "@forge/table-sort",
         "@forge/buttons",
         "@forge/dialog-close-button",
-        "@forge/status"
+        "@forge/status",
+        "@forge/tabs"
       ],
       "dependencies": ["@base-ui/react", "lucide-react", "zod@^4.0.0"]
     },
@@ -2511,7 +2516,8 @@
         "@forge/loading-indicator",
         "@forge/buttons",
         "@forge/dialog-close-button",
-        "@forge/status"
+        "@forge/status",
+        "@forge/tabs"
       ],
       "files": [
         {
@@ -2948,7 +2954,8 @@
         "@forge/dialog-submit",
         "@forge/buttons",
         "@forge/dialog-close-button",
-        "@forge/status"
+        "@forge/status",
+        "@forge/tabs"
       ],
       "files": [
         {
@@ -3427,8 +3434,9 @@
       "name": "tabs",
       "type": "registry:ui",
       "title": "Tabs",
-      "description": "Underlined section links with optional counts and accessible status dots.",
+      "description": "Underlined section links and keyboard-accessible panel tabs with optional link counts and status dots.",
       "registryDependencies": [
+        "@forge/buttons",
         "@forge/cn",
         "@forge/icon-tooltip",
         "@forge/section-navigation",
@@ -3441,7 +3449,8 @@
           "type": "registry:component",
           "target": "@components/tabs.tsx"
         }
-      ]
+      ],
+      "dependencies": ["@base-ui/react"]
     },
     {
       "name": "section-navigation",
@@ -3597,7 +3606,8 @@
         "@forge/table-styles",
         "@forge/status-toggle",
         "@forge/optimistic-action",
-        "@forge/status"
+        "@forge/status",
+        "@forge/tabs"
       ],
       "files": [
         {

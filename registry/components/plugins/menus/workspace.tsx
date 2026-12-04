@@ -1,7 +1,6 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { Menu as Dropdown } from "@base-ui/react/menu";
-import { Tabs } from "@base-ui/react/tabs";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownIcon,
@@ -39,7 +38,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { buttonStyles, Button, IconButton } from "@/components/buttons";
+import { Button, IconButton } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link as DefaultLink, type LinkProps } from "@/components/link";
@@ -71,6 +70,7 @@ import { moveMenuEntry, useMenuDrag } from "@/components/plugins/menus/use-menu-
 import { ErrorBadge } from "@/components/status";
 import { StatusToggle, statusBadgeClass, statusBadgeTargetClass } from "@/components/status-toggle";
 import { TableSearch, matchesTableSearch } from "@/components/table-search";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { useMediaQuery } from "@/components/utils/use-media-query";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -760,21 +760,9 @@ function MenuLanguageTabs({
     : [{ code: baseLocale, name: baseLocale }, ...locales];
   return (
     <Tabs.Root value={value} onValueChange={(next) => onValueChange(next as string)}>
-      <Tabs.List
-        aria-label={copy("Language")}
-        className="flex gap-1 overflow-x-auto border-b border-border"
-      >
+      <Tabs.List aria-label={copy("Language")}>
         {languages.map(({ code, name }) => (
-          <Tabs.Tab
-            key={code}
-            value={code}
-            type="button"
-            disabled={disabled}
-            className={cn(
-              buttonStyles("plain"),
-              "min-h-11 shrink-0 border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring data-[active]:border-primary data-[active]:text-foreground",
-            )}
-          >
+          <Tabs.Tab key={code} value={code} type="button" disabled={disabled}>
             {name}
           </Tabs.Tab>
         ))}

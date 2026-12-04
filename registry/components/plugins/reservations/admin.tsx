@@ -66,6 +66,7 @@ import { ReservationYearView } from "@/components/plugins/reservations/year";
 import { ErrorBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableStatusFilter } from "@/components/table-status-filter";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
 
@@ -187,7 +188,8 @@ export function ReservationsCalendar({
   );
   const mobile = useSyncExternalStore(subscribeMobile, mobileSnapshot, () => false);
   const [view, setView] = useState(calendarState?.view ?? "listWeek");
-  const listView = (calendarState?.view ?? view) === "listWeek";
+  const activeView = calendarState?.view ?? view;
+  const listView = activeView === "listWeek";
   const [localPage, setLocalPage] = useState(1);
   const page = controlledPage ?? localPage;
   function changePage(next: number) {
@@ -380,189 +382,197 @@ export function ReservationsCalendar({
           </div>
         </>
       }
-      {((!data.value && !listView) || !config.value) && !data.error && !config.error && (
-        <div
-          aria-busy="true"
-          className="reservations-calendar min-w-0 space-y-4 rounded-xl border border-border p-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <LoadingSkeleton className="h-8 w-40" />
-            <LoadingBadge label={labels.loading} />
-          </div>
-          <div className="grid grid-cols-7 gap-1">
-            {Array.from({ length: 35 }, (_, index) => (
-              <LoadingSkeleton key={index} className="h-12 sm:h-20" />
-            ))}
-          </div>
-        </div>
-      )}
-      {mounted && config.value && (
-        <div className="reservations-calendar min-w-0 overflow-x-auto rounded-xl border border-border p-3">
-          <FullCalendar
-            key={calendarState ? `${calendarState.view}/${calendarState.date}` : undefined}
-            controller={calendar}
-            plugins={[classicTheme, timeGridPlugin]}
-            initialView={calendarState?.view ?? "listWeek"}
-            initialDate={calendarState?.date ?? initialDate}
-            locale={locale}
-            timeZone={config.value.settings.timeZone}
-            headerToolbar={{
-              start: listView
-                ? ""
-                : view === "reservationsMonth"
-                  ? "today"
-                  : "previousPeriod,nextPeriod today",
-              center: listView || view === "reservationsMonth" ? "" : "title",
-              end: "reservationsYear,reservationsMonth,timeGridWeek,timeGridDay,listWeek",
-            }}
-            toolbarElements={{
-              previousPeriod: () => (
-                <IconButton
-                  label={labels.previous}
-                  disabled={calendar.getButtonState().prev?.isDisabled}
-                  onClick={() => calendar.prev()}
-                >
-                  <ChevronLeftIcon className="size-4 shrink-0" aria-hidden="true" />
-                </IconButton>
-              ),
-              nextPeriod: () => (
-                <IconButton
-                  label={labels.next}
-                  disabled={calendar.getButtonState().next?.isDisabled}
-                  onClick={() => calendar.next()}
-                >
-                  <ChevronRightIcon className="size-4 shrink-0" aria-hidden="true" />
-                </IconButton>
-              ),
-            }}
-            views={{
-              listWeek: { duration: { days: 1 }, content: () => null },
-              reservationsMonth: {
-                duration: { months: 1 },
-                dateAlignment: "month",
-                dateIncrement: { months: 1 },
-                content: () => null,
-              },
-              reservationsYear: {
-                duration: { months: 12 },
-                dateAlignment: "month",
-                dateIncrement: { years: 1 },
-                titleFormat: { month: "short", year: "numeric" },
-                content: (info) =>
-                  data.value ? (
-                    <ReservationYearView
-                      key={info.view.currentStart.toISOString()}
-                      start={localDate(info.view.currentStart.toISOString(), timeZone)}
-                      reservations={bookings ?? []}
-                      timeZone={timeZone}
-                      locale={locale}
-                      labels={labels}
-                      onSelectDate={(date) => info.view.calendar.changeView("timeGridDay", date)}
-                    />
-                  ) : null,
-              },
-            }}
-            viewClass={listView || view === "reservationsMonth" ? "hidden" : undefined}
-            toolbarClass="flex flex-wrap items-center justify-between gap-3 mb-4"
-            toolbarSectionClass="flex min-w-0 max-w-full flex-wrap items-center gap-2"
-            buttonGroupClass="flex min-w-0 max-w-full flex-wrap items-center gap-2"
-            toolbarTitleClass="max-w-full text-lg font-semibold whitespace-normal"
-            viewHint={(text) => text}
-            buttons={{
-              reservationsYear: { text: labels.year, hint: labels.year },
-              reservationsMonth: { text: labels.month, hint: labels.month },
-              timeGridWeek: { text: labels.week, hint: labels.week },
-              timeGridDay: { text: labels.day, hint: labels.day },
-              listWeek: { text: labels.agenda, hint: labels.agenda },
-            }}
-            buttonClass={cn(
-              buttonClass,
-              "aria-selected:bg-primary aria-selected:text-primary-foreground",
-            )}
-            todayText={labels.today}
-            monthText={labels.month}
-            weekTextLong={labels.week}
-            dayText={labels.day}
-            prevHint={labels.previous}
-            nextHint={labels.next}
-            todayHint={labels.today}
-            height={
-              mobile || listView || view === "reservationsYear" || view === "reservationsMonth"
-                ? "auto"
-                : 640
-            }
-            firstDay={1}
-            allDaySlot={false}
-            slotMinTime="00:00:00"
-            slotMaxTime="24:00:00"
-            scrollTime="08:00:00"
-            editable={false}
-            eventInteractive
-            noEventsText={labels.emptyCalendar}
-            datesSet={datesSet}
-            eventClass={(info) =>
-              cn(
-                `reservation-${String(info.event.extendedProps.status)}`,
-                "rounded-md border px-1 text-xs focus-visible:outline-2 focus-visible:outline-ring",
-                info.event.extendedProps.status === "pending"
-                  ? "bg-status-pending text-status-pending-foreground"
-                  : info.event.extendedProps.status === "confirmed"
-                    ? "bg-status-success text-status-success-foreground"
-                    : "bg-status-canceled text-status-canceled-foreground",
-              )
-            }
-            events={(bookings ?? []).map((r) => ({
-              id: r.id,
-              start: r.startsAt,
-              end: r.endsAt,
-              title: `${r.customer.name} · ${r.serviceName} · ${r.resourceName} · ${labels[r.status]}${r.outsideHours ? ` · ${labels.outsideHours}` : ""}`,
-              extendedProps: { status: r.status },
-            }))}
-            eventClick={(info) => setSelected(bookings?.find((r) => r.id === info.event.id))}
-          />
-          {listView && (
-            <section aria-label={labels.agenda} aria-busy={data.loading} className="space-y-3">
-              <ReservationRows
-                reservations={bookings}
-                error={data.error}
-                loading={data.loading || Boolean(data.error)}
+      <Tabs.Root
+        value={activeView}
+        onValueChange={(next: ReservationCalendarView) => {
+          if (calendarState && onCalendarStateChange)
+            onCalendarStateChange({ ...calendarState, view: next });
+          else if (mounted && config.value) calendar.changeView(next);
+          else setView(next);
+        }}
+        className="reservations-calendar min-w-0 rounded-xl border border-border p-3"
+      >
+        <Tabs.List aria-label={labels.calendar} className="mb-4">
+          <Tabs.Tab value="reservationsYear">{labels.year}</Tabs.Tab>
+          <Tabs.Tab value="reservationsMonth">{labels.month}</Tabs.Tab>
+          <Tabs.Tab value="timeGridWeek">{labels.week}</Tabs.Tab>
+          <Tabs.Tab value="timeGridDay">{labels.day}</Tabs.Tab>
+          <Tabs.Tab value="listWeek">{labels.agenda}</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value={activeView} className="min-w-0 overflow-x-auto">
+          {((!data.value && !listView) || !config.value) && !data.error && !config.error && (
+            <div aria-busy="true" className="min-w-0 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <LoadingSkeleton className="h-8 w-40" />
+                <LoadingBadge label={labels.loading} />
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {Array.from({ length: 35 }, (_, index) => (
+                  <LoadingSkeleton key={index} className="h-12 sm:h-20" />
+                ))}
+              </div>
+            </div>
+          )}
+          {mounted && config.value && (
+            <>
+              <FullCalendar
+                key={calendarState ? `${calendarState.view}/${calendarState.date}` : undefined}
+                controller={calendar}
+                plugins={[classicTheme, timeGridPlugin]}
+                initialView={activeView}
+                initialDate={calendarState?.date ?? initialDate}
                 locale={locale}
-                timeZone={timeZone}
-                labels={labels}
-                emptyLabel={labels.emptyList}
-                onSelect={setSelected}
+                timeZone={config.value.settings.timeZone}
+                headerToolbar={{
+                  start: listView
+                    ? ""
+                    : view === "reservationsMonth"
+                      ? "today"
+                      : "previousPeriod,nextPeriod today",
+                  center: listView || view === "reservationsMonth" ? "" : "title",
+                  end: "",
+                }}
+                toolbarElements={{
+                  previousPeriod: () => (
+                    <IconButton
+                      label={labels.previous}
+                      disabled={calendar.getButtonState().prev?.isDisabled}
+                      onClick={() => calendar.prev()}
+                    >
+                      <ChevronLeftIcon className="size-4 shrink-0" aria-hidden="true" />
+                    </IconButton>
+                  ),
+                  nextPeriod: () => (
+                    <IconButton
+                      label={labels.next}
+                      disabled={calendar.getButtonState().next?.isDisabled}
+                      onClick={() => calendar.next()}
+                    >
+                      <ChevronRightIcon className="size-4 shrink-0" aria-hidden="true" />
+                    </IconButton>
+                  ),
+                }}
+                views={{
+                  listWeek: { duration: { days: 1 }, content: () => null },
+                  reservationsMonth: {
+                    duration: { months: 1 },
+                    dateAlignment: "month",
+                    dateIncrement: { months: 1 },
+                    content: () => null,
+                  },
+                  reservationsYear: {
+                    duration: { months: 12 },
+                    dateAlignment: "month",
+                    dateIncrement: { years: 1 },
+                    titleFormat: { month: "short", year: "numeric" },
+                    content: (info) =>
+                      data.value ? (
+                        <ReservationYearView
+                          key={info.view.currentStart.toISOString()}
+                          start={localDate(info.view.currentStart.toISOString(), timeZone)}
+                          reservations={bookings ?? []}
+                          timeZone={timeZone}
+                          locale={locale}
+                          labels={labels}
+                          onSelectDate={(date) =>
+                            info.view.calendar.changeView("timeGridDay", date)
+                          }
+                        />
+                      ) : null,
+                  },
+                }}
+                viewClass={listView || view === "reservationsMonth" ? "hidden" : undefined}
+                toolbarClass="flex flex-wrap items-center justify-between gap-3 mb-4"
+                toolbarSectionClass="flex min-w-0 max-w-full flex-wrap items-center gap-2"
+                buttonGroupClass="flex min-w-0 max-w-full flex-wrap items-center gap-2"
+                toolbarTitleClass="max-w-full text-lg font-semibold whitespace-normal"
+                buttonClass={buttonClass}
+                todayText={labels.today}
+                monthText={labels.month}
+                weekTextLong={labels.week}
+                dayText={labels.day}
+                prevHint={labels.previous}
+                nextHint={labels.next}
+                todayHint={labels.today}
+                height={
+                  mobile || listView || view === "reservationsYear" || view === "reservationsMonth"
+                    ? "auto"
+                    : 640
+                }
+                firstDay={1}
+                allDaySlot={false}
+                slotMinTime="00:00:00"
+                slotMaxTime="24:00:00"
+                scrollTime="08:00:00"
+                editable={false}
+                eventInteractive
+                noEventsText={labels.emptyCalendar}
+                datesSet={datesSet}
+                eventClass={(info) =>
+                  cn(
+                    `reservation-${String(info.event.extendedProps.status)}`,
+                    "rounded-md border px-1 text-xs focus-visible:outline-2 focus-visible:outline-ring",
+                    info.event.extendedProps.status === "pending"
+                      ? "bg-status-pending text-status-pending-foreground"
+                      : info.event.extendedProps.status === "confirmed"
+                        ? "bg-status-success text-status-success-foreground"
+                        : "bg-status-canceled text-status-canceled-foreground",
+                  )
+                }
+                events={(bookings ?? []).map((r) => ({
+                  id: r.id,
+                  start: r.startsAt,
+                  end: r.endsAt,
+                  title: `${r.customer.name} · ${r.serviceName} · ${r.resourceName} · ${labels[r.status]}${r.outsideHours ? ` · ${labels.outsideHours}` : ""}`,
+                  extendedProps: { status: r.status },
+                }))}
+                eventClick={(info) => setSelected(bookings?.find((r) => r.id === info.event.id))}
               />
-              <TablePagination
-                page={page}
-                label={labels.pagination}
-                previousLabel={labels.previousPage}
-                nextLabel={labels.nextPage}
-                previousDisabled={page <= 1}
-                nextDisabled={!data.value?.hasMore}
-                disabled={data.loading || changes.pending}
-                onPrevious={() => changePage(page - 1)}
-                onNext={() => changePage(page + 1)}
-              />
-            </section>
+              {listView && (
+                <section aria-label={labels.agenda} aria-busy={data.loading} className="space-y-3">
+                  <ReservationRows
+                    reservations={bookings}
+                    error={data.error}
+                    loading={data.loading || Boolean(data.error)}
+                    locale={locale}
+                    timeZone={timeZone}
+                    labels={labels}
+                    emptyLabel={labels.emptyList}
+                    onSelect={setSelected}
+                  />
+                  <TablePagination
+                    page={page}
+                    label={labels.pagination}
+                    previousLabel={labels.previousPage}
+                    nextLabel={labels.nextPage}
+                    previousDisabled={page <= 1}
+                    nextDisabled={!data.value?.hasMore}
+                    disabled={data.loading || changes.pending}
+                    onPrevious={() => changePage(page - 1)}
+                    onNext={() => changePage(page + 1)}
+                  />
+                </section>
+              )}
+              {view === "reservationsMonth" && (
+                <ReservationMonthView
+                  date={calendarState?.date ?? selectedDate ?? localDate(range.from, timeZone)}
+                  reservations={bookings}
+                  error={data.error}
+                  timeZone={timeZone}
+                  locale={locale}
+                  labels={labels}
+                  onDateChange={(date) => {
+                    setSelectedDate(date);
+                    if (calendarState) onCalendarStateChange?.({ view: "reservationsMonth", date });
+                    else calendar.gotoDate(date);
+                  }}
+                  onSelect={setSelected}
+                />
+              )}
+            </>
           )}
-          {view === "reservationsMonth" && (
-            <ReservationMonthView
-              date={calendarState?.date ?? selectedDate ?? localDate(range.from, timeZone)}
-              reservations={bookings}
-              error={data.error}
-              timeZone={timeZone}
-              locale={locale}
-              labels={labels}
-              onDateChange={(date) => {
-                setSelectedDate(date);
-                if (calendarState) onCalendarStateChange?.({ view: "reservationsMonth", date });
-                else calendar.gotoDate(date);
-              }}
-              onSelect={setSelected}
-            />
-          )}
-        </div>
-      )}
+        </Tabs.Panel>
+      </Tabs.Root>
       {selected && !dialog && (
         <Modal
           closeLabel={labels.close}

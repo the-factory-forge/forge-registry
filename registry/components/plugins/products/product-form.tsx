@@ -1,12 +1,11 @@
 "use client";
-import { Tabs } from "@base-ui/react/tabs";
 import { PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useId, useRef, useState, type ComponentType, type FormEvent } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import type { AttachmentLabels } from "@/components/attachments";
 import { BackLink, PageBreadcrumb } from "@/components/back-link";
-import { buttonStyles, Button, IconButton } from "@/components/buttons";
+import { Button, IconButton } from "@/components/buttons";
 import type { LinkProps } from "@/components/link";
 import { LoadingBadge, useLoadingActivity } from "@/components/loading-indicator";
 import {
@@ -30,6 +29,7 @@ import {
   type ProductPhotoDetails,
 } from "@/components/plugins/products/product-media";
 import { ErrorBadge } from "@/components/status";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import {
@@ -77,10 +77,6 @@ const inputClass = cn(
   editorInvalidClass,
 );
 const labelClass = "grid min-w-0 gap-1 text-sm font-medium";
-const languageTabClass = cn(
-  buttonStyles("plain"),
-  "min-h-11 shrink-0 border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground focus-visible:rounded-t-md focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 data-[active]:border-primary data-[active]:text-foreground",
-);
 type Draft = Omit<ProductContent, "characteristics"> & {
   pairs: (ProductContent["characteristics"][number] & { key: number })[];
 };
@@ -358,10 +354,7 @@ function Editor({
         <fieldset disabled={action.pending || loading} className="min-w-0 space-y-4">
           {locales.length > 1 ? (
             <Tabs.Root value={language} onValueChange={(value: string) => setLanguage(value)}>
-              <Tabs.List
-                aria-label={labels.language}
-                className="flex gap-1 overflow-x-auto border-b border-border"
-              >
+              <Tabs.List aria-label={labels.language}>
                 {locales.map(({ code, name }) => (
                   <Tabs.Tab
                     key={code}
@@ -369,7 +362,6 @@ function Editor({
                     value={code}
                     lang={code}
                     disabled={loading || action.pending}
-                    className={languageTabClass}
                   >
                     {name}
                   </Tabs.Tab>

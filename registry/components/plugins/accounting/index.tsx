@@ -1,10 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 
-import { Link, type LinkProps } from "@/components/link";
-import {
-  sectionNavigationClass,
-  sectionNavigationLinkClass,
-} from "@/components/utils/section-navigation";
+import type { LinkProps } from "@/components/link";
+import { Tabs } from "@/components/tabs";
 export * from "@/components/plugins/accounting/offers";
 export * from "@/components/plugins/accounting/invoices/model";
 export * from "@/components/plugins/accounting/invoices/list";
@@ -18,28 +15,20 @@ export interface AccountingProps {
   labels?: Partial<{ accounting: string; offers: string; invoices: string }>;
   linkComponent?: ComponentType<LinkProps>;
 }
-export function Accounting({
-  section,
-  hrefs,
-  children,
-  labels,
-  linkComponent: A = Link,
-}: AccountingProps) {
+export function Accounting({ section, hrefs, children, labels, linkComponent }: AccountingProps) {
   const l = { accounting: "Accounting", offers: "Offers", invoices: "Invoices", ...labels };
   return (
     <div className="min-w-0 space-y-4">
-      <nav aria-label={l.accounting} className={sectionNavigationClass}>
-        {(["offers", "invoices"] as const).map((key) => (
-          <A
-            key={key}
-            href={hrefs[key]}
-            aria-current={section === key ? "page" : undefined}
-            className={sectionNavigationLinkClass(section === key)}
-          >
-            {l[key]}
-          </A>
-        ))}
-      </nav>
+      <Tabs
+        label={l.accounting}
+        value={section}
+        linkComponent={linkComponent}
+        items={(["offers", "invoices"] as const).map((value) => ({
+          value,
+          label: l[value],
+          href: hrefs[value],
+        }))}
+      />
       {children}
     </div>
   );

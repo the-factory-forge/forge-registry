@@ -58,7 +58,7 @@ await test("projects installs customers without creating a reverse dependency or
     "@forge/dialog-submit",
     "@forge/table-sort",
     "@forge/buttons",
-    "@forge/section-navigation",
+    "@forge/tabs",
     "@forge/status",
   ]);
   assert.deepEqual(item.dependencies, ["@base-ui/react", "lucide-react"]);

@@ -1,11 +1,10 @@
 "use client";
 
-import { Tabs } from "@base-ui/react/tabs";
 import { useId, useState, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BackLink } from "@/components/back-link";
-import { buttonStyles, Button } from "@/components/buttons";
+import { Button } from "@/components/buttons";
 import type { LinkProps } from "@/components/link";
 import { useLoadingActivity, LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
@@ -28,6 +27,7 @@ import {
 } from "@/components/plugins/employees/schema";
 import { inputClass } from "@/components/plugins/employees/styles";
 import { ErrorBadge } from "@/components/status";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { useMutationAction, useOptimisticAction } from "@/components/utils/use-optimistic-action";
@@ -160,16 +160,9 @@ function EmployeeEditor({
             }}
             className="grid min-w-0 gap-5"
           >
-            <Tabs.List aria-label={labels.sections} className="flex gap-1 border-b border-border">
+            <Tabs.List aria-label={labels.sections}>
               {(["about", "time"] as const).map((tab) => (
-                <Tabs.Tab
-                  key={tab}
-                  value={tab}
-                  className={cn(
-                    buttonStyles("plain"),
-                    "-mb-px min-h-11 border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-active:border-primary data-active:text-primary",
-                  )}
-                >
+                <Tabs.Tab key={tab} value={tab}>
                   {labels[tab]}
                 </Tabs.Tab>
               ))}

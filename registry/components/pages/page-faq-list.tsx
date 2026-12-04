@@ -7,8 +7,8 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "@/components/accordion";
-import { Button } from "@/components/buttons";
 import { SectionHeading } from "@/components/section-heading";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { type SectionVariant, sectionVariantClasses } from "@/components/utils/section-variants";
 
@@ -56,6 +56,28 @@ export function FaqList({
     .map((faq, index) => ({ faq, index }))
     .filter(({ faq }) => !activeCategory || faq.category === activeCategory);
 
+  const questions = (
+    <Accordion
+      className="mt-10"
+      value={openItem}
+      onValueChange={(value) => setOpenItem(typeof value === "string" ? value : "")}
+    >
+      {filtered.map(({ faq, index }) => (
+        <AccordionItem key={index} value={String(index)} className={colors.cardBorder}>
+          <AccordionTrigger className={cn("text-base", colors.heading)}>
+            {faq.question}
+          </AccordionTrigger>
+          <AccordionContent keepMounted className={colors.body}>
+            <p className="leading-relaxed">{faq.answer}</p>
+          </AccordionContent>
+        </AccordionItem>
+      ))}
+      {items.length === 0 && (
+        <p className={cn("text-center text-sm", colors.body)}>{emptyMessage}</p>
+      )}
+    </Accordion>
+  );
+
   return (
     <section
       className={cn(
@@ -68,62 +90,24 @@ export function FaqList({
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
         <SectionHeading eyebrow={eyebrow} title={title} subtitle={subtitle} variant={variant} />
 
-        {hasCategories && (
-          <fieldset className="mt-8 min-w-0">
-            <legend className="sr-only">{filterLabel}</legend>
-            <div className="flex justify-center-safe gap-2 overflow-x-auto p-1">
-              <Button
-                variant="plain"
-                onClick={() => selectCategory(null)}
-                aria-pressed={activeCategory === null}
-                className={cn(
-                  "shrink-0 cursor-pointer rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
-                  activeCategory === null
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground hover:bg-muted/80",
-                )}
-              >
-                {allLabel}
-              </Button>
-              {categories.map((cat) => (
-                <Button
-                  variant="plain"
-                  key={cat}
-                  onClick={() => selectCategory(cat)}
-                  aria-pressed={activeCategory === cat}
-                  className={cn(
-                    "shrink-0 cursor-pointer rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
-                    activeCategory === cat
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground hover:bg-muted/80",
-                  )}
-                >
-                  {cat}
-                </Button>
+        {hasCategories ? (
+          <Tabs.Root
+            value={activeCategory ?? ""}
+            onValueChange={(category: string) => selectCategory(category || null)}
+          >
+            <Tabs.List aria-label={filterLabel} className="mt-8 justify-center-safe">
+              <Tabs.Tab value="">{allLabel}</Tabs.Tab>
+              {categories.map((category) => (
+                <Tabs.Tab key={category} value={category}>
+                  {category}
+                </Tabs.Tab>
               ))}
-            </div>
-          </fieldset>
+            </Tabs.List>
+            <Tabs.Panel value={activeCategory ?? ""}>{questions}</Tabs.Panel>
+          </Tabs.Root>
+        ) : (
+          questions
         )}
-
-        <Accordion
-          className="mt-10"
-          value={openItem}
-          onValueChange={(value) => setOpenItem(typeof value === "string" ? value : "")}
-        >
-          {filtered.map(({ faq, index }) => (
-            <AccordionItem key={index} value={String(index)} className={colors.cardBorder}>
-              <AccordionTrigger className={cn("text-base", colors.heading)}>
-                {faq.question}
-              </AccordionTrigger>
-              <AccordionContent keepMounted className={colors.body}>
-                <p className="leading-relaxed">{faq.answer}</p>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-          {items.length === 0 && (
-            <p className={cn("text-center text-sm", colors.body)}>{emptyMessage}</p>
-          )}
-        </Accordion>
       </div>
     </section>
   );
