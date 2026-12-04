@@ -36,7 +36,7 @@ installed from this repository. Common maintenance lives in `forge-skills`:
 Start with [AGENTS.md](./AGENTS.md) for project boundaries, source locations, the extraction workflow, and current limitations. [CONTRIBUTING.md](./CONTRIBUTING.md) covers component conventions.
 
 Registry-owned specs cover [Plugins](openspec/specs/plugins/spec.md),
-[Reservations](openspec/specs/reservations/spec.md),
+[Blogs](openspec/specs/blogs/spec.md), [Reservations](openspec/specs/reservations/spec.md),
 [showroom discovery](openspec/specs/registry-showroom/spec.md) and
 [registry releases](openspec/specs/registry-releases/spec.md). Their changes live in
 this repository's `openspec/changes/`. Shared contracts and template specs and

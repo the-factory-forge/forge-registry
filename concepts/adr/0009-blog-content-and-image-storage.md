@@ -76,8 +76,8 @@ bytes; the template keeps Blogs optional rather than installing it for every sit
 ## Evidence and verification
 
 Reconciled against Registry commit `2ef9a09ff6e9c54756021ff2af76876011584d40`.
-See [the persistence requirement](../../openspec/specs/plugins/spec.md#requirement-blog-content-and-image-persistence),
-[localized history](../../openspec/specs/plugins/spec.md#requirement-complete-localized-blog-history),
+See [the persistence requirement](../../openspec/specs/blogs/spec.md#requirement-blog-content-and-image-persistence),
+[localized history](../../openspec/specs/blogs/spec.md#requirement-complete-localized-blog-history),
 [history migration and rollback](../../docs/blogs.md#history-migration-and-rollback)
 and [startup checks](../../docs/persistence.md#required-startup-checks).
 

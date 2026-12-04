@@ -2,15 +2,17 @@
 
 Blogs manages multilingual articles from private drafts to public snapshots. Read
 the [integration guide](../../../../docs/blogs.md),
-[Blogs requirements](../../../../openspec/specs/plugins/spec.md#requirement-blogs-plugin)
+[Blogs requirements](../../../../openspec/specs/blogs/spec.md)
 and [storage decision](../../../../concepts/adr/0009-blog-content-and-image-storage.md)
 for the affected flow.
 
 ## Logic and ownership
 
-- `admin.tsx` composes staff pages; `editor.tsx` owns article/category forms,
-  save flow and navigation protection. `history.tsx` loads history on demand and
-  manages reviewed publication plans. `public.tsx` renders publications and authorized draft previews.
+- `admin.tsx` composes staff pages. `editor.tsx` owns the article form and draft
+  session. `category-editor.tsx` owns the category form, save and delete operations.
+  Both editors use `editor-navigation.tsx` for the leave dialog and navigation
+  protection. `history.tsx` loads history on demand and manages reviewed publication
+  plans. `public.tsx` renders publications and authorized draft previews.
 - `model.ts` owns draft/publication transitions and retention. Each language has
   one saved draft and up to five publications, including live. Saving replaces its
   draft without changing public content. Resuming history changes the editable

@@ -21,8 +21,8 @@ import { useLoadingActivity, LoadingBadge, LoadingTableRows } from "@/components
 import {
   type BlogCategoryEditorProps,
   BlogCategoryEditor,
-  type BlogEditPageProps,
-} from "@/components/plugins/blogs/editor";
+} from "@/components/plugins/blogs/category-editor";
+import type { BlogEditorNavigationProps } from "@/components/plugins/blogs/editor-navigation";
 import { useHistoryPublication } from "@/components/plugins/blogs/history";
 import { blogsLabels } from "@/components/plugins/blogs/labels";
 import {
@@ -600,10 +600,8 @@ function BlogNewPageContent({
     </section>
   );
 }
-export interface BlogCategoriesPageProps extends BlogsAppearanceProps {
+export interface BlogCategoriesPageProps extends BlogsAppearanceProps, BlogEditorNavigationProps {
   getPublicPath?: BlogCategoryEditorProps["getPublicPath"];
-  blockedNavigation?: BlogEditPageProps["blockedNavigation"];
-  onNavigationStateChange?: BlogEditPageProps["onNavigationStateChange"];
   client: BlogsClient;
   categories: BlogCategory[];
   locales: BlogLocale[];

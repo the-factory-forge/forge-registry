@@ -1846,9 +1846,19 @@
           "target": "@components/plugins/blogs/admin.tsx"
         },
         {
+          "path": "registry/components/plugins/blogs/category-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/blogs/category-editor.tsx"
+        },
+        {
           "path": "registry/components/plugins/blogs/editor.tsx",
           "type": "registry:component",
           "target": "@components/plugins/blogs/editor.tsx"
+        },
+        {
+          "path": "registry/components/plugins/blogs/editor-navigation.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/blogs/editor-navigation.tsx"
         },
         {
           "path": "registry/components/plugins/blogs/index.ts",

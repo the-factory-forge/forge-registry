@@ -73,7 +73,7 @@ and the affected plugin's colocated `AGENTS.md` to locate code flow, requirement
 and integration guides. Update the plugin definition and its module requirement
 when adding or materially changing a feature.
 
-Local main specs live under `openspec/specs/`, including `plugins`, `reservations`,
+Local main specs live under `openspec/specs/`, including `plugins`, `blogs`, `reservations`,
 `registry-showroom` and `registry-releases`. Plugin implementation ADRs stay here;
 the plugin maintenance files link them when relevant. Their linked shared
 decisions retain host branding and project migration ownership.

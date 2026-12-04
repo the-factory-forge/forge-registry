@@ -31,7 +31,7 @@ the current requirements and all their scenarios remain authoritative:
 - [Customers plugin](../../../specs/plugins/spec.md#requirement-customers-plugin)
 - [Projects plugin](../../../specs/plugins/spec.md#requirement-projects-plugin)
 - [Drive plugin](../../../specs/plugins/spec.md#requirement-drive-plugin)
-- [Blogs plugin](../../../specs/plugins/spec.md#requirement-blogs-plugin)
+- [Blogs plugin](../../../specs/blogs/spec.md#requirement-blogs-plugin)
 - [Menus plugin](../../../specs/plugins/spec.md#requirement-menus-plugin)
 - [Reservations plugin](../../../specs/plugins/spec.md#requirement-reservations-plugin)
 

@@ -1,5 +1,4 @@
 "use client";
-import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
 import {
   HistoryIcon,
@@ -38,12 +37,6 @@ import {
 } from "@/components/attachments";
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
-import {
-  CategoryEditorForm,
-  CategoryLanguageFields,
-  categoryInputClass,
-} from "@/components/category-manager";
-import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { ImageCropDialog, type ImageCropSize, type ImageCropLabels } from "@/components/image-crop";
 import {
@@ -56,6 +49,11 @@ import {
 import { Link } from "@/components/link";
 import { useLoadingActivity, LoadingBadge } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
+import {
+  BlogLeaveDialog,
+  useBlogEditorState,
+  type BlogEditorNavigationProps,
+} from "@/components/plugins/blogs/editor-navigation";
 import {
   BlogHistoryPanel,
   BlogHistoryReader,
@@ -87,7 +85,6 @@ import {
   Feedback,
   iconButtonClass,
   inputClass,
-  outlineButtonClass,
   pageClass,
   useBlogAction,
 } from "@/components/plugins/blogs/ui";
@@ -109,7 +106,12 @@ import { editorActionsClass, SlugInput, useEditorValidation } from "@/components
 import type { PublicRecordPath } from "@/components/utils/public-identifier";
 import { viewPreferenceKey } from "@/components/utils/view-preference";
 
-export interface BlogEditPageProps extends BlogsAppearanceProps {
+export {
+  BlogCategoryEditor,
+  type BlogCategoryEditorProps,
+} from "@/components/plugins/blogs/category-editor";
+
+export interface BlogEditPageProps extends BlogsAppearanceProps, BlogEditorNavigationProps {
   /** Covers are cropped by default; false retains original uploads. */
   imageDimensions?: Partial<Record<"thumbnail" | "banner", ImageCropSize>> | false;
   authors?: BlogEditor[];
@@ -134,10 +136,6 @@ export interface BlogEditPageProps extends BlogsAppearanceProps {
   onSaved?: (article: BlogArticle) => void;
   /** Let the host guard navigation outside this portable editor. */
   onDirtyChange?: (dirty: boolean) => void;
-  /** Host router reports a blocked transition for the existing leave dialog to resolve. */
-  blockedNavigation?: { proceed: () => void; reset: () => void };
-  /** Host routers use this state to guard history and other route changes. */
-  onNavigationStateChange?: (state: { dirty: boolean; pending: boolean }) => void;
   onDeleted: () => void;
 }
 export type BlogEditPageLoadingProps = Pick<
@@ -249,83 +247,6 @@ function BlogEditorBackLink({
     </BreadcrumbLink>
   );
 }
-function BlogLeaveDialog({
-  open,
-  pending,
-  labels,
-  feedback,
-  saveLabel,
-  onCancel,
-  onDiscard,
-  onSave,
-  title,
-  description,
-  discardLabel,
-}: {
-  open: boolean;
-  pending: boolean;
-  labels: typeof blogsLabels;
-  feedback?: { message: string; error?: boolean };
-  saveLabel?: string;
-  title?: string;
-  description?: string;
-  discardLabel?: string;
-  onCancel: () => void;
-  onDiscard: () => void;
-  onSave?: () => void;
-}) {
-  return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(open) => {
-        if (!open) onCancel();
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30" />
-        <Dialog.Popup
-          className={cn(
-            cardClass,
-            "fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 scroll-py-32 space-y-5 overflow-y-auto py-0 shadow-xl",
-          )}
-        >
-          <div
-            data-dialog-header
-            className="sticky top-0 z-20 -mx-6 mb-0 flex items-start justify-between gap-3 bg-card px-6 pt-5 pb-2 backdrop-blur-sm supports-[backdrop-filter]:bg-card/80"
-          >
-            <Dialog.Title className="min-w-0 flex-1 font-semibold break-words">
-              {title ?? labels.unsavedTitle}
-            </Dialog.Title>
-            <DialogCloseButton label={labels.close ?? labels.cancel} disabled={pending} />
-          </div>
-          <Dialog.Description className="text-sm text-muted-foreground">
-            {description ?? labels.unsavedDescription}
-          </Dialog.Description>
-          <Feedback {...feedback} />
-          <div
-            data-dialog-footer
-            className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-2 bg-card px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-card/80"
-          >
-            {!onSave && (
-              <Dialog.Close className={outlineButtonClass} disabled={pending}>
-                {labels.cancel}
-              </Dialog.Close>
-            )}
-            <Button variant="destructive" disabled={pending} onClick={onDiscard}>
-              {discardLabel ?? labels.discardChanges}
-            </Button>
-            {onSave && (
-              <Button variant="primary" disabled={pending} onClick={onSave}>
-                {pending ? labels.pending : saveLabel}
-              </Button>
-            )}
-          </div>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
 type BlogDetailsKey = "title" | "slug" | "summary";
 
 function BlogDetailsCard({
@@ -1280,201 +1201,6 @@ function EditorForm({
   );
 }
 
-export interface BlogCategoryEditorProps {
-  getPublicPath?: PublicRecordPath;
-  category?: BlogCategory;
-  categories: BlogCategory[];
-  locales: BlogLocale[];
-  client: BlogsClient;
-  disabled: boolean;
-  labels: typeof blogsLabels & Pick<BlogsLabels, "slugLink">;
-  onSaved: (category: BlogCategory, leaving: boolean) => void;
-  blockedNavigation?: BlogEditPageProps["blockedNavigation"];
-  onNavigationStateChange?: BlogEditPageProps["onNavigationStateChange"];
-  onDeleted: () => void;
-}
-
-export function BlogCategoryEditor(props: BlogCategoryEditorProps) {
-  return (
-    <BlogEditorClient value={props.client}>
-      <BlogCategoryEditorContent key={props.category?.id ?? "new"} {...props} />
-    </BlogEditorClient>
-  );
-}
-
-function BlogCategoryEditorContent({
-  getPublicPath,
-  category,
-  categories,
-  locales,
-  client,
-  disabled,
-  labels,
-  onSaved,
-  onDeleted,
-  blockedNavigation,
-  onNavigationStateChange,
-}: BlogCategoryEditorProps) {
-  const prefix = `factory-blog-category-${useId()}`;
-  const [createId] = useState(() => (!category && getPublicPath ? crypto.randomUUID() : undefined));
-  const [base, setBase] = useState(category),
-    [translations, setTranslations] = useState(category?.translations ?? {}),
-    [parentId, setParent] = useState(category?.parentId ?? "");
-  const categoryId = base?.id ?? createId;
-  const action = useBlogAction(labels);
-  const snapshot = JSON.stringify([translations, parentId]);
-  const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
-  const pristine = !!base && snapshot === savedSnapshot;
-  const form = useRef<HTMLFormElement>(null);
-  const editor = useBlogEditorState(
-    !disabled && snapshot !== savedSnapshot,
-    action.pending,
-    onNavigationStateChange,
-  );
-  async function submit(event?: SubmitEvent<HTMLFormElement>, leaving = false) {
-    event?.preventDefault();
-    if (action.pending || disabled || pristine) return;
-    if (!form.current?.checkValidity()) {
-      blockedNavigation?.reset();
-      requestAnimationFrame(() => form.current?.reportValidity());
-      return;
-    }
-    const input = {
-      id: base?.id,
-      ...(!base && createId && { createId }),
-      version: base?.version,
-      parentId: parentId || null,
-      translations: Object.fromEntries(
-        Object.entries(translations).filter(([, value]) => value.name.trim()),
-      ),
-    };
-    await action.run(
-      JSON.stringify(input),
-      (requestId) => client.saveCategory({ ...input, requestId }),
-      labels.categorySaved,
-      (result) => {
-        const proceed = leaving ? blockedNavigation?.proceed : undefined;
-        setSavedSnapshot(JSON.stringify([result.translations, result.parentId ?? ""]));
-        setParent(result.parentId ?? "");
-        setBase(result);
-        setTranslations(result.translations);
-        onSaved(result, !!proceed);
-        if (proceed) editor.resume(proceed);
-      },
-    );
-  }
-  return (
-    <>
-      <BlogLeaveDialog
-        open={!!blockedNavigation}
-        pending={action.pending}
-        labels={labels}
-        feedback={action.feedback}
-        saveLabel={labels.saveCategory}
-        onCancel={() => {
-          if (!action.pending) blockedNavigation?.reset();
-        }}
-        onDiscard={() => {
-          if (!action.pending && blockedNavigation) editor.resume(blockedNavigation.proceed);
-        }}
-        onSave={() => void submit(undefined, true)}
-      />
-      <CategoryEditorForm
-        formRef={form}
-        onSubmit={(event) => void submit(event)}
-        title={base ? labels.edit : labels.newCategory}
-        disabled={action.pending}
-        actions={
-          base &&
-          !disabled && (
-            <ConfirmDelete
-              labels={labels}
-              title={labels.deleteCategoryTitle}
-              label={labels.deleteCategory}
-              description={labels.deleteCategoryDescription}
-              disabled={action.pending}
-              onDelete={(requestId) =>
-                client.deleteCategory({ id: base.id, version: base.version, requestId })
-              }
-              onDeleted={onDeleted}
-            />
-          )
-        }
-        feedback={<Feedback {...action.feedback} />}
-      >
-        <label className="block space-y-2 text-sm">
-          <span>{labels.parent}</span>
-          <NativeSelect
-            className={categoryInputClass}
-            disabled={disabled}
-            value={parentId}
-            onChange={(e) => setParent(e.target.value)}
-          >
-            <option value="">{labels.noParent}</option>
-            {categories
-              .filter((c) => !c.parentId && c.id !== base?.id)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {Object.values(c.translations)[0]?.name}
-                </option>
-              ))}
-          </NativeSelect>
-        </label>
-        {locales.map((locale) => (
-          <CategoryLanguageFields key={locale.code} name={locale.name}>
-            <label className="space-y-2 text-sm">
-              <span>{labels.categoryName}</span>
-              <input
-                className={categoryInputClass}
-                disabled={disabled}
-                maxLength={150}
-                value={translations[locale.code]?.name ?? ""}
-                onChange={(e) =>
-                  setTranslations((t) => ({
-                    ...t,
-                    [locale.code]: {
-                      name: e.target.value,
-                      slug: t[locale.code]?.slug ?? "",
-                    },
-                  }))
-                }
-              />
-            </label>
-            <div className="min-w-0 space-y-2 text-sm">
-              <label htmlFor={`${prefix}-${locale.code}-slug`}>{labels.slug}</label>
-              <SlugInput
-                id={`${prefix}-${locale.code}-slug`}
-                linkLabels={labels.slugLink}
-                disabled={disabled}
-                publicPath={
-                  categoryId
-                    ? getPublicPath?.(locale.code, {
-                        id: categoryId,
-                        slug: translations[locale.code]?.slug,
-                      })
-                    : undefined
-                }
-                className={categoryInputClass}
-                maxLength={120}
-                value={translations[locale.code]?.slug ?? ""}
-                onChange={(e) =>
-                  setTranslations((t) => ({
-                    ...t,
-                    [locale.code]: { name: t[locale.code]?.name ?? "", slug: e.target.value },
-                  }))
-                }
-              />
-            </div>
-          </CategoryLanguageFields>
-        ))}
-        <Button variant="primary" type="submit" disabled={disabled || pristine}>
-          {action.pending ? labels.pending : labels.saveCategory}
-        </Button>
-      </CategoryEditorForm>
-    </>
-  );
-}
-
 export function BlogEditPage(props: BlogEditPageProps | BlogEditPageLoadingProps) {
   const navigationRef = useRef<(next: () => void) => void>((next) => next());
   return (
@@ -1914,45 +1640,6 @@ function useBlogDraft({
           versionId: version.id,
           requestId,
         }),
-    },
-  };
-}
-
-/** Blog drafts and categories share native protection and synchronous resume ordering. */
-function useBlogEditorState(
-  dirty: boolean,
-  pending: boolean,
-  onNavigationStateChange: BlogEditPageProps["onNavigationStateChange"],
-) {
-  const active = useRef(false);
-  const state = useRef({ dirty: false, pending: false });
-  useEffect(() => {
-    state.current = { dirty, pending };
-    onNavigationStateChange?.(state.current);
-    return () => onNavigationStateChange?.({ dirty: false, pending: false });
-  }, [dirty, pending, onNavigationStateChange]);
-  useEffect(() => {
-    active.current = true;
-    const unload = (event: BeforeUnloadEvent) => {
-      if (state.current.dirty || state.current.pending) {
-        event.preventDefault();
-        // oxlint-disable-next-line typescript/no-deprecated -- Preserve the unsaved-draft warning in legacy browsers.
-        event.returnValue = "";
-      }
-    };
-    window.addEventListener("beforeunload", unload);
-    return () => {
-      active.current = false;
-      window.removeEventListener("beforeunload", unload);
-    };
-  }, []);
-  return {
-    resume: (next: () => void) => {
-      if (!active.current) return;
-      // Clear before calling the host so a confirmed move never warns twice.
-      state.current = { dirty: false, pending: false };
-      onNavigationStateChange?.(state.current);
-      next();
     },
   };
 }

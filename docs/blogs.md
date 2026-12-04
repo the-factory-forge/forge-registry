@@ -244,11 +244,12 @@ update changes future uploads only; live consumer adoption remains separate.
 
 ## Updating consumers
 
-The Blog editor module in `editor.tsx` owns article and category forms, draft
-sessions, history reads, save acceptance and unsaved-change protection. Its private
-draft hook reuses the existing action/retry and publication helpers. Blog editing
-stays separate from the Menu editor. Install the complete `@forge/blogs` item when
-updating; `BlogEditPage` props, existing admin exports and `BlogsClient` are unchanged.
+The article editor in `editor.tsx` owns draft sessions, history reads and save
+acceptance. Its private draft hook reuses the action/retry and publication helpers.
+`category-editor.tsx` owns the category form and its save and delete operations.
+Both editors use `editor-navigation.tsx` for unsaved-change protection. Install the
+complete `@forge/blogs` item when updating. Existing article and category entrypoints,
+admin exports and the `BlogsClient` interface remain compatible.
 The former private `use-draft.ts` is no longer used and can be removed after adoption.
 Same-article prop updates preserve the active session; changing article or language
 starts a new one. Clients without `BlogsClient.history` retain direct publication.

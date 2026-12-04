@@ -23,7 +23,9 @@ feature. Hosts own routing, authorization, data, branding,
 translations and transport; installation does not enable routes or apply migrations.
 
 The registry-owned [Plugins specification](../openspec/specs/plugins/spec.md)
-defines each feature and its boundaries. The [registry manifest](../registry/registry.json)
+defines shared behavior and module boundaries. [Blogs](../openspec/specs/blogs/spec.md)
+and [Reservations](../openspec/specs/reservations/spec.md) have dedicated specifications.
+The [registry manifest](../registry/registry.json)
 is authoritative for files and dependencies.
 
 For source changes, start with [plugin maintenance](../registry/components/plugins/AGENTS.md)
