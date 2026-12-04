@@ -39,7 +39,7 @@ export function ChildHeader({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="flex max-w-full min-w-0 items-center gap-4">
+        <div className="flex max-w-full min-w-0 basis-full items-center gap-4 sm:basis-auto">
           {leading}
           <div className="min-w-0 space-y-2">
             <h1 className="text-xl font-semibold wrap-anywhere sm:text-2xl">{title}</h1>

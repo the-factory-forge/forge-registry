@@ -30,6 +30,7 @@ const editors = [
     back: "Projects",
     field: "Name *",
     heading: "Studio website",
+    loadingHeading: "Project details",
     message: "Loading projects…",
   },
   {
@@ -42,7 +43,15 @@ const editors = [
   },
 ];
 
-for (const { route, back, field, heading, message, setting = "Directory state" } of editors) {
+for (const {
+  route,
+  back,
+  field,
+  heading,
+  loadingHeading,
+  message,
+  setting = "Directory state",
+} of editors) {
   for (const width of [1440, 390]) {
     void test(`${heading} shows a safe loading shell at ${width}px`, async (t) => {
       const page = await browser.newPage({
@@ -73,7 +82,9 @@ for (const { route, back, field, heading, message, setting = "Directory state" }
           const { fontSize, fontWeight } = getComputedStyle(element);
           return { fontSize, fontWeight };
         }),
-        { fontSize: backSize, fontWeight: "700" },
+        loadingHeading
+          ? { fontSize: width === 390 ? "20px" : "24px", fontWeight: "600" }
+          : { fontSize: backSize, fontWeight: "700" },
       );
       const beforeLoad = await input.evaluate(
         (element) => element.getBoundingClientRect().top + window.scrollY,
@@ -84,6 +95,9 @@ for (const { route, back, field, heading, message, setting = "Directory state" }
       assert.equal(await input.inputValue(), "");
       assert.equal(await backLink.isEnabled(), true);
       assert.equal(await title.count(), 0);
+      if (loadingHeading) {
+        await stage.getByRole("heading", { name: loadingHeading, exact: true, level: 1 }).waitFor();
+      }
       assert.equal(await stage.getByRole("button", { name: "Save", exact: true }).count(), 0);
       await page
         .locator('[data-slot="loading-indicator"][data-state="loading"]')

@@ -196,7 +196,7 @@ export function ConfirmDelete<T>({
           <Dialog.Description className="mb-0 text-sm text-muted-foreground">
             {description}
           </Dialog.Description>
-          <div className="min-h-5">
+          <div className="flex min-h-5 items-start">
             <Feedback {...action.feedback} />
           </div>
           <div
