@@ -1,5 +1,5 @@
 "use client";
-import { PlusIcon, ArrowUpRightIcon } from "lucide-react";
+import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import type { ReactNode, ComponentType } from "react";
 
 import { DataTable, tableColumn } from "@/components/data-table";
@@ -194,7 +194,7 @@ export function AccountingDirectory<S extends string, F extends string>(
                       className={iconButtonClass}
                       href={props.getDocumentHref(r.id)}
                     >
-                      <ArrowUpRightIcon />
+                      <ChevronRightIcon aria-hidden="true" />
                     </A>
                   </IconTooltip>
                 </td>
