@@ -120,15 +120,31 @@ Products SHALL supply a staff directory, a shared create/edit form, a public cat
 
 - **WHEN** authorized staff manage product categories
 - **THEN** they can create or rename main categories and their direct subcategories with translated names and a primary-language fallback
-- **AND** Products and Blogs share the staff category manager layout, with a category tree and an inline editor for each plugin’s own fields
-- **AND** a stale write fails, an assigned category cannot move or be deleted, and a category with children cannot move below another category or be deleted
+- **AND** Products, Blogs and Time Tracking use the same two-level category tree at `/categories`
+- **AND** a stale write fails and deletion of an assigned category requires a replacement
 - **WHEN** staff select subcategories across several branches for a product
 - **THEN** their parents are selected too, clearing a parent clears its children, and the assignments apply across product languages
 - **AND** an existing or new product may have no assignments
 - **WHEN** a visitor filters the catalog by a category
 - **THEN** only published products in that category appear, each once, before pagination, and the URL restores the selection on reload and history navigation
 - **AND** the catalog uses the shared public category sidebar to show nested categories and clear the active filter
-- **AND** product categories and assignments are independent of Blogs
+- **AND** Products owns its assignments and public filters include only categories on published products
+
+#### Scenario: Replacing a shared category
+
+- **WHEN** active staff delete a category with assignments or children at `/categories`
+- **THEN** they choose a replacement, and all installed participants reassign current uses before deletion in one transaction
+- **AND** children retain their identities and move to the replacement main category
+- **AND** a colliding sibling name takes the first free numbered suffix starting with `-1`
+- **AND** retired blog and product filter links open the listing with the category cleared
+- **AND** failure preserves the original tree and assignments
+
+#### Scenario: Adopting the shared tree
+
+- **WHEN** a host imports existing product, blog or time categories
+- **THEN** separate categories retain their assignments and translations, and name or path collisions use the same suffix rule
+- **AND** running the import again recognizes previously imported records
+- **AND** a host can install any participating plugin on its own
 
 #### Scenario: Searching published products
 
@@ -3124,7 +3140,7 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **WHEN** a staff member visits Time
 - **THEN** dashboard, tracking, vacations and public holidays each have a localized, linkable path under `/time`
 - **AND** employees can use their timer above the section links and keep an unfinished timer draft when switching sections
-- **AND** previous tracker, holiday and Time Categories bookmarks preserve their context on redirect
-- **WHEN** an admin manages time categories
+- **AND** previous tracker and holiday bookmarks preserve their context on redirect, and Time Categories bookmarks open the shared category manager in the current language
+- **WHEN** a staff member manages shared categories
 - **THEN** category management is separate from Time navigation and the shared category editor supports translated names and a two-level hierarchy
-- **AND** staff may assign an optional category to each time entry while categories in use remain protected from deletion
+- **AND** staff may assign an optional category to each time entry and deleting an assigned category requires a replacement

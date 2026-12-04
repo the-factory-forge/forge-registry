@@ -134,6 +134,26 @@
       ]
     },
     {
+      "name": "editor-navigation",
+      "type": "registry:lib",
+      "title": "Editor navigation",
+      "description": "Protect unsaved editor changes during route transitions and page unloads.",
+      "files": [
+        {
+          "path": "registry/components/utils/editor-navigation.tsx",
+          "type": "registry:lib",
+          "target": "@components/utils/editor-navigation.tsx"
+        }
+      ],
+      "dependencies": ["@base-ui/react"],
+      "registryDependencies": [
+        "@forge/buttons",
+        "@forge/dialog-close-button",
+        "@forge/status",
+        "@forge/cn"
+      ]
+    },
+    {
       "name": "editor-form",
       "type": "registry:lib",
       "title": "Plugin editor forms",
@@ -306,7 +326,27 @@
         }
       ],
       "dependencies": ["zod@4.6.7"],
-      "registryDependencies": []
+      "registryDependencies": ["@forge/public-identifier"]
+    },
+    {
+      "name": "category-storage",
+      "type": "registry:lib",
+      "title": "Shared category storage",
+      "description": "Store shared categories and replace their assignments across installed plugins in one transaction.",
+      "files": [
+        {
+          "path": "registry/components/utils/category-schema.ts",
+          "type": "registry:lib",
+          "target": "@components/utils/category-schema.ts"
+        },
+        {
+          "path": "registry/components/utils/category-storage.server.ts",
+          "type": "registry:lib",
+          "target": "@components/utils/category-storage.server.ts"
+        }
+      ],
+      "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
+      "registryDependencies": ["@forge/database", "@forge/named-category"]
     },
     {
       "name": "category-editor",
@@ -330,7 +370,10 @@
         "@forge/record-deletion",
         "@forge/optimistic-action",
         "@forge/buttons",
-        "@forge/status"
+        "@forge/status",
+        "@forge/editor-navigation",
+        "@forge/editor-form",
+        "@forge/public-identifier"
       ]
     },
     {
@@ -1806,6 +1849,7 @@
       "docs": "Add @forge/blogs-storage for PostgreSQL persistence and @forge/blogs-drive when staff select images from Drive. Supply the authenticated editor client, supported languages and routes for articles, previews and images.\nhttps://github.com/the-factory-forge/forge-registry/blob/8bb30e797ef4cd444021685244fe14b56c323e31/docs/blogs.md#install-and-compose",
       "dependencies": ["@tanstack/markdown@0.0.16", "@base-ui/react", "lucide-react", "diff@9.0.0"],
       "registryDependencies": [
+        "@forge/named-category",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/category-manager",
@@ -1837,7 +1881,8 @@
         "@forge/buttons",
         "@forge/dialog-close-button",
         "@forge/status",
-        "@forge/tabs"
+        "@forge/tabs",
+        "@forge/editor-navigation"
       ],
       "files": [
         {
@@ -1924,7 +1969,12 @@
         "@aws-sdk/client-s3",
         "zod@4.6.7"
       ],
-      "registryDependencies": ["@forge/public-identifier", "@forge/blogs", "@forge/database"],
+      "registryDependencies": [
+        "@forge/public-identifier",
+        "@forge/blogs",
+        "@forge/database",
+        "@forge/category-storage"
+      ],
       "files": [
         {
           "path": "registry/components/plugins/blogs/server/index.ts",
@@ -2051,7 +2101,12 @@
       "description": "Product database for a PostgreSQL catalog with private drafts, published listings, categories and version-checked edits.",
       "docs": "Register the Products and plugin lock tables in Drizzle, apply the migration and connect fresh staff authorization. The host stores uploaded image bytes and refreshes public and staff data after changes.\nhttps://github.com/the-factory-forge/forge-registry/blob/6f75f93294657607011ce12e78b0bc2687385304/docs/products.md#optional-storage",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
-      "registryDependencies": ["@forge/public-identifier", "@forge/products", "@forge/database"],
+      "registryDependencies": [
+        "@forge/public-identifier",
+        "@forge/products",
+        "@forge/database",
+        "@forge/category-storage"
+      ],
       "files": [
         {
           "path": "registry/components/plugins/products/server/index.ts",
@@ -3695,7 +3750,12 @@
       "description": "Store timesheets in PostgreSQL, track running project timers and billable hours, and save weekly targets and time categories for each employee.",
       "docs": "Compose the time tables with host staff and project identities, include pluginLocks, and apply the Drizzle migration. Supply staff membership, project access, team dashboard scope and the business time zone.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#host-setup",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
-      "registryDependencies": ["@forge/named-category", "@forge/time-tracking", "@forge/database"],
+      "registryDependencies": [
+        "@forge/named-category",
+        "@forge/time-tracking",
+        "@forge/database",
+        "@forge/category-storage"
+      ],
       "files": [
         {
           "path": "registry/components/plugins/time-tracking/server/schema.ts",

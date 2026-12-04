@@ -112,11 +112,11 @@ void test("publishing points to a selected category missing its translation", as
   const page = await open(t, "/en/admin/blogs/categories");
   await page
     .getByRole("group", { name: "English", exact: true })
-    .getByLabel("Category name", { exact: true })
+    .getByRole("textbox", { name: "Name (English)", exact: true })
     .fill("English only");
-  await page.getByRole("button", { name: "Save category", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await actionToast(page, "Category saved.");
-  await page.getByRole("link", { name: "Table", exact: true }).click();
+  await page.getByRole("link", { name: "Blogs", exact: true }).click();
   await page.getByRole("link", { name: "An idea for tomorrow", exact: true }).click();
   await page.getByRole("tab", { name: "Français", exact: true }).click();
   await page.getByLabel("Author", { exact: true }).selectOption("jordan");

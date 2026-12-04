@@ -9,7 +9,7 @@ for the affected flow.
 ## Logic and ownership
 
 - `admin.tsx` composes staff pages. `editor.tsx` owns the article form and draft
-  session. `category-editor.tsx` owns the category form, save and delete operations.
+  session. Staff manage the [shared category tree](../../../../docs/categories.md) at `/categories`. The standalone blog category form remains available for existing integrations.
   Both editors use `editor-navigation.tsx` for the leave dialog and navigation
   protection. `history.tsx` loads history on demand and manages reviewed publication
   plans. `public.tsx` renders publications and authorized draft previews.

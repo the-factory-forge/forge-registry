@@ -14,6 +14,12 @@ const titles = {
 export const Route = createFileRoute("/_plugins/$locale/time/$")({
   validateSearch: timeSearch,
   beforeLoad: ({ params, search, location }) => {
+    if (params._splat === "categories")
+      throw redirect({
+        to: "/categories",
+        search: { lang: params.locale === "fr" ? "fr" : undefined },
+        replace: true,
+      });
     const section = timeSection(params._splat);
     if (params._splat !== section)
       throw redirect({

@@ -36,44 +36,16 @@ import {
 import { resolvePublicIdentifier } from "@/components/utils/public-identifier";
 
 import { createDriveMock } from "../drive/drive-mock.ts";
+import { key, sampleBlogCategories } from "./blogs-categories.ts";
 
 export const blogLocales = [
   { code: "en", name: "English" },
   { code: "fr", name: "Français" },
 ];
-const key = (n: number) => `b1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const initialEditor = { id: "jordan", name: "Jordan Lee" };
 const date = "2026-09-10T10:00:00.000Z";
 function seed() {
-  const categories: BlogCategory[] = [
-    {
-      id: key(10),
-      version: 1,
-      parentId: null,
-      translations: {
-        en: { name: "Ideas & practice", slug: "ideas-practice" },
-        fr: { name: "Idées et pratique", slug: "idees-pratique" },
-      },
-    },
-    {
-      id: key(11),
-      version: 1,
-      parentId: key(10),
-      translations: {
-        en: { name: "Design", slug: "design" },
-        fr: { name: "Design", slug: "design" },
-      },
-    },
-    {
-      id: key(12),
-      version: 1,
-      parentId: null,
-      translations: {
-        en: { name: "Inside the studio", slug: "studio" },
-        fr: { name: "Au studio", slug: "studio" },
-      },
-    },
-  ];
+  const categories = sampleBlogCategories;
   const assets: BlogAsset[] = [
     { name: "the_corner-illustration_lightbulb.webp", postId: key(1), size: 44360 },
     { name: "the_corner-illustration_coffee-mug.webp", postId: key(2), size: 38376 },
@@ -186,7 +158,13 @@ function seed() {
   articles.push(legacy);
   return { articles, categories, assets };
 }
-export function createBlogsMock() {
+interface SharedPreviewCategories {
+  categories(): BlogCategory[];
+  sampleSelection(ids: string[]): string[];
+  save: BlogsClient["saveCategory"];
+  remove: BlogsClient["deleteCategory"];
+}
+export function createBlogsMock(shared?: SharedPreviewCategories) {
   const initial = seed();
   const site = { type: "workspace", id: "media" },
     other = { type: "project", id: "portal" };
@@ -280,11 +258,25 @@ export function createBlogsMock() {
     versions.set(article.id, retained);
   }
   let articles = initial.articles,
-    categories = initial.categories,
+    localCategories = initial.categories,
     assets = initial.assets,
     revision = 0,
     readOnly = false,
     failUpload = false;
+  const categories = () => shared?.categories() ?? localCategories;
+  if (shared) {
+    for (const article of articles) {
+      article.shared.categoryIds = shared.sampleSelection(article.shared.categoryIds);
+      for (const translation of Object.values(article.translations)) {
+        if (translation.shared)
+          translation.shared.categoryIds = shared.sampleSelection(translation.shared.categoryIds);
+        if (translation.published)
+          translation.published.shared.categoryIds = shared.sampleSelection(
+            translation.published.shared.categoryIds,
+          );
+      }
+    }
+  }
   const urls = new Map(initial.assets.map((a) => [a.id, `/showroom/blogs/${a.name}`]));
   const listeners = new Set<() => void>();
   const requests = new Map<string, { fingerprint: string; result: unknown }>();
@@ -415,7 +407,7 @@ export function createBlogsMock() {
         current(input),
         historyVersion(input),
         historyHeaders(input.id, input.locale),
-        categories,
+        categories(),
         config.editor,
         new Date().toISOString(),
         missingAssetIds,
@@ -555,7 +547,7 @@ export function createBlogsMock() {
           pageSize = q.pageSize ?? 12;
         return {
           items: sortBlogItems(
-            filtered.map((a) => articleListItem(a, q.locale, categories)),
+            filtered.map((a) => articleListItem(a, q.locale, categories())),
             q.sort,
             q.locale,
           ).slice((page - 1) * pageSize, page * pageSize),
@@ -565,7 +557,7 @@ export function createBlogsMock() {
         };
       },
       get: async (id) => get(id),
-      categories: async () => structuredClone(categories),
+      categories: async () => structuredClone(categories()),
       assets: async (id) => structuredClone(assets.filter((a) => a.postId === id)),
       create: (input) =>
         mutate("create", input, () => {
@@ -616,7 +608,7 @@ export function createBlogsMock() {
               "FORBIDDEN",
             );
           const recorded = saveBlogDraft(previous, input, {
-            categories,
+            categories: categories(),
             assets: new Set(assets.filter((a) => a.postId === input.id).map((a) => a.id)),
             revisionId: crypto.randomUUID(),
             editor: config.editor,
@@ -689,31 +681,33 @@ export function createBlogsMock() {
         ),
       saveCategory: (input) =>
         mutate("category", input, () => {
-          const existing = categories.find((c) => c.id === input.id);
+          if (shared) return shared.save(input);
+          const existing = localCategories.find((c) => c.id === input.id);
           if (input.id) assertBlog(existing && existing.version === input.version, "CONFLICT");
           else if (input.createId)
-            assertBlog(!categories.some((c) => c.id === input.createId), "CONFLICT");
+            assertBlog(!localCategories.some((c) => c.id === input.createId), "CONFLICT");
           const value = {
             id: input.id ?? input.createId ?? crypto.randomUUID(),
             version: (existing?.version ?? 0) + 1,
             parentId: input.parentId,
             translations: validateCategory(
               input,
-              categories,
+              localCategories,
               blogLocales.map((l) => l.code),
             ),
           };
-          categories = [...categories.filter((c) => c.id !== value.id), value];
+          localCategories = [...localCategories.filter((c) => c.id !== value.id), value];
           return value;
         }),
       deleteCategory: (input) =>
         mutate("delete-category", input, () => {
+          if (shared) return shared.remove(input);
           assertBlog(
-            categories.find((c) => c.id === input.id)?.version === input.version,
+            localCategories.find((c) => c.id === input.id)?.version === input.version,
             "CONFLICT",
           );
           assertBlog(
-            !categories.some((c) => c.parentId === input.id) &&
+            !localCategories.some((c) => c.parentId === input.id) &&
               !articles.some(
                 (a) =>
                   a.shared.categoryIds.includes(input.id) ||
@@ -723,12 +717,16 @@ export function createBlogsMock() {
               ),
             "IN_USE",
           );
-          categories = categories.filter((c) => c.id !== input.id);
+          localCategories = localCategories.filter((c) => c.id !== input.id);
         }),
     };
   }
   return {
     client,
+    replaceArticles(next: BlogArticle[]) {
+      articles = next;
+      emit();
+    },
     applyConcurrentCorrection: (id: string) => {
       const article = get(id),
         locale = Object.keys(article.translations)[0],
@@ -748,7 +746,7 @@ export function createBlogsMock() {
       const source =
         retained.find((version) => version.id === translation.history?.currentId) ?? null;
       const result = saveBlogDraft(article, input, {
-        categories,
+        categories: categories(),
         assets: new Set(
           assets.filter((asset) => asset.postId === article.id).map((asset) => asset.id),
         ),
@@ -812,7 +810,7 @@ export function createBlogsMock() {
             currentId = article.translations[locale].history!.currentId;
           const current = source ?? retained.find((version) => version.id === currentId) ?? null;
           const result = saveBlogDraft(previous, input, {
-            categories,
+            categories: categories(),
             assets: new Set(
               assets.filter((asset) => asset.postId === article.id).map((asset) => asset.id),
             ),
@@ -838,7 +836,7 @@ export function createBlogsMock() {
             article,
             retained.at(-1)!,
             retained,
-            categories,
+            categories(),
             initialEditor,
             new Date().toISOString(),
           );
@@ -877,7 +875,7 @@ export function createBlogsMock() {
     },
     snapshot: () => revision,
     get,
-    categories: () => structuredClone(categories),
+    categories: () => structuredClone(categories()),
     assets: (id: string) => structuredClone(assets.filter((a) => a.postId === id)),
     assetUrl: (id: string) => urls.get(id) ?? "",
     readOnly: () => readOnly,

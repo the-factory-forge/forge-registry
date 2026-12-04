@@ -30,10 +30,13 @@ _Avoid_: Universal sync engine
 The implementation that connects a connector's required interface to a provider
 or host website.
 
+**Shared category**:
+A main category or direct subcategory managed at `/categories`. Products, Blogs and Time Tracking share its identity and keep their own assignments.
+
 ### Blogs
 
 **Blog editor**:
-The staff workspace for preparing article translations and managing blog categories.
+The staff workspace for preparing article translations and assigning shared categories.
 
 **Blog draft**:
 The single saved, editable version of one article translation. Each save replaces

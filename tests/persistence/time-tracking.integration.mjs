@@ -106,8 +106,8 @@ await test("employee time and leave survive reads, enforce permissions and seria
   await time.timer("manager", null, entryVersion(switched));
   const rootInput = { name: "Client work", parentId: null };
   await assert.rejects(time.categories("guest"), /FORBIDDEN/);
-  await assert.rejects(time.saveCategory("manager", rootInput), /FORBIDDEN/);
-  const root = await time.saveCategory("admin", rootInput);
+  await assert.rejects(time.saveCategory("guest", rootInput), /FORBIDDEN/);
+  const root = await time.saveCategory("manager", rootInput);
   await assert.rejects(
     time.saveCategory("admin", { ...rootInput, name: "CLIENT WORK" }),
     /CATEGORY_NAME_TAKEN/,

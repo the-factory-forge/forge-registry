@@ -1,6 +1,7 @@
 import type { S3Client } from "@aws-sdk/client-s3";
 
 import type { BlogEditor } from "@/components/plugins/blogs/types";
+import type { CategoryUsageAdapter } from "@/components/utils/category-storage.server";
 import type { DatabaseTransaction, PluginDatabase } from "@/components/utils/database";
 
 export type BlogsTransaction = DatabaseTransaction;
@@ -17,6 +18,7 @@ export type BlogsPermission =
   | "manageCategories";
 export interface BlogsStorageOptions<Context> {
   db: BlogsDatabase;
+  categoryAdapters?: readonly CategoryUsageAdapter[];
   /** Optional library files are read after Blogs authorizes the article or its current publication. */
   linkedImages?: {
     read(

@@ -27,7 +27,6 @@ import { Button } from "@/components/buttons";
 import { createBlogsAgentOperation } from "@/components/connectors/agents-blogs/server";
 import { NativeSelect } from "@/components/native-select";
 import {
-  BlogCategoriesPage,
   BlogEditPage,
   BlogIndexPage,
   BlogNewPage,
@@ -47,10 +46,14 @@ import { blogsPreviewCropLabels, blogsPreviewLabels } from "@/showroom/blogs/blo
 import { blogLocales } from "@/showroom/blogs/blogs-mock";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
+import { serverPreviewData, usePreviewData } from "@/showroom/preview-category-data";
 import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import {
   useShowroomTablePage,
+  categoryHref,
+  useClearRetiredCategory,
+  useShowroomHydrated,
   useShowroomTableSort,
   useShowroomTableStatus,
 } from "@/showroom/routing";
@@ -59,6 +62,7 @@ import {
   useShowroomParams,
   useShowroomEditorGuard,
 } from "@/showroom/routing";
+import { createSharedBlogsMock, visibleBlogCategories } from "@/showroom/shared-categories";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 function useBlogCategoryParam() {
@@ -83,7 +87,14 @@ const previewClassName =
   "showroom-page [&_img[src^='/showroom/blogs/']]:object-contain [&_img[src^='/showroom/blogs/']]:mix-blend-multiply dark:[&_img[src^='/showroom/blogs/']]:mix-blend-screen dark:[&_img[src^='/showroom/blogs/']]:invert";
 
 function usePreview() {
-  const { blogsMock: mock } = useRouteContext({ from: "/_blogs" });
+  const { blogsMock } = useRouteContext({ from: "/_blogs" });
+  const hydrated = useShowroomHydrated();
+  const [initialMock] = useState(() =>
+    hydrated || typeof window === "undefined"
+      ? blogsMock
+      : createSharedBlogsMock(serverPreviewData),
+  );
+  const mock = hydrated ? blogsMock : initialMock;
   const [editor, setEditor] = useState("jordan"),
     [admin, setAdmin] = useState(true),
     [fail, setFail] = useState(false),
@@ -97,7 +108,7 @@ function usePreview() {
   const router = useRouter();
   const readOnly = mock.readOnly();
   const revision = useSyncExternalStore(mock.subscribe, mock.snapshot, () => 0);
-  useEffect(() => () => mock.dispose(), [mock]);
+  usePreviewData();
   const client = useMemo(() => {
     const client = mock.client({
       editor: { id: editor, name: editor === "jordan" ? "Jordan Lee" : "Alex Morgan" },
@@ -157,7 +168,13 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
   const articles = state.mock.all();
   const article = articles.find((value) => value.id === segments[0]);
   const categoryParam = useBlogCategoryParam();
-  const filter = !adminRoute && findBlogCategory(state.mock.categories(), locale, categoryParam);
+  const filter =
+    !adminRoute &&
+    findBlogCategory(
+      visibleBlogCategories(articles, state.mock.categories(), locale, !!state.actor),
+      locale,
+      categoryParam,
+    );
   const publicSlug = adminRoute ? undefined : segments[0];
   const publicId = useMatch({ from: "/_blogs/$locale/blogs/$", shouldThrow: false })?.loaderData
     ?.id;
@@ -191,9 +208,7 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
                 >
                   Table
                 </RouterLink>
-                {blogCapabilities(state.actor).manageCategories && (
-                  <Link href={`/${locale}/admin/blogs/categories`}>Categories</Link>
-                )}
+                {state.actor && <Link href={categoryHref(locale)}>Categories</Link>}
               </>
             }
           />
@@ -450,21 +465,6 @@ export function BlogsAdminPreview() {
         onCreated={(article) => navigate({ href: `${root}/${article.id}` })}
       />
     );
-  if (segments[0] === "categories")
-    return (
-      <BlogCategoriesPage
-        getPublicPath={(language, { id, slug }) =>
-          `/${language}/blogs?${new URLSearchParams({ category: slug || id })}`
-        }
-        onNavigationStateChange={onNavigationStateChange}
-        blockedNavigation={blockedNavigation}
-        {...common}
-        locales={blogLocales}
-        categories={state.mock.categories()}
-        backHref={root}
-        onChanged={() => {}}
-      />
-    );
   if (segments[0]) {
     // Keep the editor mounted until its successful deletion callback navigates away.
     const article = currentArticle ?? (lastArticle?.id === segments[0] ? lastArticle : undefined);
@@ -529,7 +529,7 @@ export function BlogsAdminPreview() {
         defaultLocale={locale}
         view={{ state: view, onChange: changeView }}
         backHref={root}
-        categoriesHref={`${root}/categories`}
+        categoriesHref={categoryHref(locale)}
         onDeleted={() => navigate({ href: root, ignoreBlocker: true })}
       />
     );
@@ -599,7 +599,7 @@ export function BlogsAdminPreview() {
       }}
       editHref={(id) => `${root}/${id}`}
       newHref={`${root}/new`}
-      categoriesHref={`${root}/categories`}
+      categoriesHref={categoryHref(locale)}
       loading={state.state === "loading"}
       error={state.state === "error" ? common.labels.error : undefined}
       onRetry={() => state.setState("ready")}
@@ -638,10 +638,16 @@ export function BlogsPublicPreview() {
     className: previewClassName,
     assetUrl: state.mock.assetUrl,
     linkComponent: Link,
-    categories: state.mock.categories(),
+    categories: visibleBlogCategories(
+      state.mock.all(),
+      state.mock.categories(),
+      locale,
+      !!state.actor,
+    ),
     labels: blogsPreviewLabels[isLocale(locale) ? locale : "en"],
   };
-  const categoryId = findBlogCategory(common.categories, locale, category)?.id ?? category;
+  const categoryId = findBlogCategory(common.categories, locale, category)?.id;
+  useClearRetiredCategory(!record && category !== undefined && !categoryId, root);
   function identifierFor(id: string) {
     return common.categories.find((c) => c.id === id)?.translations[locale]?.slug || id;
   }

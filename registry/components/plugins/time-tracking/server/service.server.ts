@@ -23,15 +23,56 @@ import {
   type TimeSheet,
 } from "@/components/plugins/time-tracking/model";
 import type { createTimeTrackingSchema } from "@/components/plugins/time-tracking/server/schema";
-import { databaseErrorCode, lockPlugin, type PluginDatabase } from "@/components/utils/database";
 import {
-  CategoryError,
-  validateCategory,
-  type NamedCategoryInput,
-  type CategoryRevision,
-} from "@/components/utils/named-category";
+  createCategoryService,
+  lockSharedCategories,
+  importCategoryTree,
+  type CategoryUsageAdapter,
+} from "@/components/utils/category-storage.server";
+import {
+  lockPlugin,
+  type DatabaseTransaction,
+  type PluginDatabase,
+} from "@/components/utils/database";
+import type { NamedCategory } from "@/components/utils/named-category";
+
+/** Run after releasing the old time_entry category foreign key, before attaching the new one. */
+export function importTimeCategories(
+  tx: DatabaseTransaction,
+  legacyRows: readonly NamedCategory[],
+  { timeEntries }: ReturnType<typeof createTimeTrackingSchema>,
+) {
+  return importCategoryTree(tx, "time-tracking", legacyRows, async (tx, changed) => {
+    for (const [from, to] of changed) {
+      await tx.update(timeEntries).set({ categoryId: to }).where(eq(timeEntries.categoryId, from));
+    }
+  });
+}
+
+export function timeCategoryUsage({
+  timeEntries,
+}: ReturnType<typeof createTimeTrackingSchema>): CategoryUsageAdapter {
+  return {
+    key: "time-tracking",
+    async inUse(tx, id) {
+      const rows = await tx
+        .select({ id: timeEntries.id })
+        .from(timeEntries)
+        .where(eq(timeEntries.categoryId, id))
+        .limit(1);
+      return rows.length > 0;
+    },
+    async replace(tx, sourceId, replacement) {
+      await tx
+        .update(timeEntries)
+        .set({ categoryId: replacement.id })
+        .where(eq(timeEntries.categoryId, sourceId));
+    },
+  };
+}
 
 interface Options<C> {
+  categoryAdapters?: readonly CategoryUsageAdapter[];
   db: PluginDatabase;
   schema: ReturnType<typeof createTimeTrackingSchema>;
   zone: string;
@@ -46,6 +87,7 @@ interface Options<C> {
 export function createTimeTrackingService<C>({
   db,
   schema,
+  categoryAdapters = [timeCategoryUsage(schema)],
   zone,
   staff,
   dashboardScope,
@@ -53,7 +95,7 @@ export function createTimeTrackingService<C>({
   canMarkBillable,
   isEmployee,
 }: Options<C>) {
-  const { timeEntries: t, weeklyTargets: w, timeCategories: c } = schema;
+  const { timeEntries: t, weeklyTargets: w } = schema;
   const project = async (context: C, id: string) => {
     if (!(await canUseProject(context, z.string().min(1).max(250).parse(id))))
       throw new Error("FORBIDDEN");
@@ -69,60 +111,13 @@ export function createTimeTrackingService<C>({
     if (!person) throw new Error("FORBIDDEN");
     return person;
   }
+  const categories = createCategoryService({
+    db,
+    isStaff: async (context: C) => Boolean(await staff(context)),
+    adapters: categoryAdapters,
+  });
   return {
-    async categories(context: C) {
-      await actor(context);
-      return db.select().from(c).orderBy(asc(c.name), asc(c.id));
-    },
-    async saveCategory(context: C, input: NamedCategoryInput, current?: CategoryRevision) {
-      if (!(await actor(context)).admin) throw new Error("FORBIDDEN");
-      return db.transaction(async (tx) => {
-        await lockPlugin(tx, "time:categories:manage");
-        let assigned = false;
-        if (current) {
-          const { id } = z
-            .object({ id: z.uuid(), version: z.number().int().positive() })
-            .parse(current);
-          await tx.select({ id: c.id }).from(c).where(eq(c.id, id)).for("update");
-          const [usage] = await tx
-            .select({ id: t.id })
-            .from(t)
-            .where(eq(t.categoryId, id))
-            .limit(1);
-          assigned = !!usage;
-        }
-        const value = validateCategory(input, await tx.select().from(c), current, assigned);
-        const [row] = current
-          ? await tx
-              .update(c)
-              .set({ ...value, version: current.version + 1 })
-              .where(eq(c.id, current.id))
-              .returning()
-          : await tx.insert(c).values(value).returning();
-        return row;
-      });
-    },
-    async deleteCategory(context: C, id: string, version: number) {
-      if (!(await actor(context)).admin) throw new Error("FORBIDDEN");
-      await db.transaction(async (tx) => {
-        await lockPlugin(tx, "time:categories:manage");
-        const [row] = await tx
-          .delete(c)
-          .where(
-            and(
-              eq(c.id, z.uuid().parse(id)),
-              eq(c.version, z.number().int().positive().parse(version)),
-            ),
-          )
-          .returning({ id: c.id })
-          .catch((error: unknown) => {
-            if (["23503", "23001"].includes(databaseErrorCode(error) ?? ""))
-              throw new CategoryError("CATEGORY_IN_USE");
-            throw error;
-          });
-        if (!row) throw new CategoryError("CONFLICT");
-      });
-    },
+    ...categories,
     async dashboard(context: C) {
       const viewer = await actor(context);
       if (!dashboardScope) throw new Error("FORBIDDEN");
@@ -204,6 +199,7 @@ export function createTimeTrackingService<C>({
         value.billable = await resolveBillable(context, projectId, value.billable);
       }
       await db.transaction(async (tx) => {
+        await lockSharedCategories(tx, "time-tracking");
         await lockPlugin(tx, "time:" + id);
         const [running] = await tx
           .select()
@@ -236,6 +232,7 @@ export function createTimeTrackingService<C>({
       const value = entryInput.parse(input);
       await project(context, value.projectId);
       return db.transaction(async (tx) => {
+        await lockSharedCategories(tx, "time-tracking");
         await lockPlugin(tx, "time:" + id);
         const rows = await tx
           .select()
@@ -279,6 +276,7 @@ export function createTimeTrackingService<C>({
         })
         .parse({ entryId, expectedVersion });
       await db.transaction(async (tx) => {
+        await lockSharedCategories(tx, "time-tracking");
         await lockPlugin(tx, "time:" + id);
         const where = and(eq(t.employeeId, id), eq(t.id, input.entryId));
         const [entry] = await tx.select().from(t).where(where);

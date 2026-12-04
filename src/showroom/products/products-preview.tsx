@@ -4,7 +4,6 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import {
   ProductCatalog,
   ProductDirectory,
-  ProductCategoriesPage,
   productCatalogSearchLimit,
   type ProductCategory,
   ProductForm,
@@ -20,11 +19,15 @@ import { sortTableRows } from "@/components/utils/table-sort-state";
 import { isLocale } from "@/lib/i18n/config";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
 import { previewImageUrl, previewImageDetails, uploadPreviewPhoto } from "@/showroom/photo-library";
+import { usePreviewData } from "@/showroom/preview-category-data";
 import { PreviewNavigationSections } from "@/showroom/preview-controls";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import {
   ShowroomLink,
   useShowroomParams,
+  categoryHref,
+  useClearRetiredCategory,
+  useShowroomHydrated,
   useShowroomQuery,
   useShowroomTableStatus,
   useShowroomTablePage,
@@ -33,6 +36,7 @@ import {
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { frenchSlugLinkLabels } from "@/showroom/slug-link-labels";
 
+import { sampleProducts } from "./products-samples";
 import {
   createProductsPreviewActions,
   getProductsPreviewStore,
@@ -54,13 +58,17 @@ const ProductsContext = createContext<{
 
 export function ProductsPreviewProvider({ children }: { children: ReactNode }) {
   const [productsStore] = useState(getProductsPreviewStore);
-  const [{ rows: products, categories, fail }, setSnapshot] = useState(() => ({
+  const { categories } = usePreviewData();
+  const hydrated = useShowroomHydrated();
+  const [{ rows: products, fail }, setSnapshot] = useState(() => ({
     ...productsStore,
     fail: false,
   }));
   const [actions] = useState(() => createProductsPreviewActions(productsStore, setSnapshot));
   return (
-    <ProductsContext.Provider value={{ products, categories, fail, ...actions }}>
+    <ProductsContext.Provider
+      value={{ products: hydrated ? products : sampleProducts, categories, fail, ...actions }}
+    >
       {children}
     </ProductsContext.Provider>
   );
@@ -68,7 +76,6 @@ export function ProductsPreviewProvider({ children }: { children: ReactNode }) {
 
 export function ProductsPreviewNavigation() {
   const { locale, segments } = useShowroomParams();
-  const root = `/${locale}/admin/products`;
   return (
     <PreviewNavigationSections
       publicLinks={<ShowroomLink href={`/${locale}/products`}>Cards</ShowroomLink>}
@@ -81,7 +88,7 @@ export function ProductsPreviewNavigation() {
           >
             Table
           </RouterLink>
-          <ShowroomLink href={root + "/categories"}>Categories</ShowroomLink>
+          <ShowroomLink href={categoryHref(locale)}>Categories</ShowroomLink>
         </>
       }
     />
@@ -99,19 +106,20 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
   const sorting = useShowroomTableSort("products", productSortFields);
   const { page, setPage, search, setSearch } = useShowroomTablePage(staff ? "products" : "catalog");
   const [view, setView] = useState("ready");
-  if (!isLocale(locale) || segments.length > 1) throw notFound();
+
   const publicHref = "/" + locale + "/products";
   const adminHref = "/" + locale + "/admin/products";
   const id = segments[0];
   const record = products.find((p) => p.id === id);
-  const isCategories = staff && id === "categories";
-  if (id && id !== "new" && !isCategories && !record) throw notFound();
+
   const isEditor = staff && Boolean(id);
   const publishedIds = new Set(
     products.filter((p) => p.published).flatMap((p) => p.categoryIds ?? []),
   );
   const publicCategories = categories.filter((c) => publishedIds.has(c.id));
   const categoryId = publicCategories.find((c) => c.id === query.category)?.id;
+  useClearRetiredCategory(!staff && query.category !== undefined && !categoryId, publicHref);
+  if (!isLocale(locale) || segments.length > 1 || (id && id !== "new" && !record)) throw notFound();
   const trimmedSearch = search.trim();
   const activeSearch =
     !staff && trimmedSearch.length > productCatalogSearchLimit ? "" : trimmedSearch;
@@ -186,18 +194,7 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
         </div>
       }
     >
-      {isCategories ? (
-        <ProductCategoriesPage
-          className="showroom-page"
-          categories={categories}
-          locales={productLocales}
-          locale={locale}
-          backHref={adminHref}
-          linkComponent={ShowroomLink}
-          onSave={client.saveCategory}
-          onDelete={client.deleteCategory}
-        />
-      ) : isEditor ? (
+      {isEditor ? (
         <ProductForm
           labels={locale === "fr" ? { slugLink: frenchSlugLinkLabels } : undefined}
           getPublicPath={(language, record) => publicRecordPath(`/${language}/products`, record)}
@@ -224,7 +221,7 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
           onSearchChange={setSearch}
           linkComponent={ShowroomLink}
           categories={categories}
-          categoriesHref={adminHref + "/categories"}
+          categoriesHref={categoryHref(locale)}
           createHref={adminHref + "/new"}
           getEditHref={(id) => adminHref + "/" + id}
           onSetPublished={client.setPublished}

@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import {
-  type AnyPgColumn,
   primaryKey,
   boolean,
   check,
@@ -12,7 +11,10 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import type { CatalogProduct, Product, ProductCategory } from "@/components/plugins/products/model";
+import type { CatalogProduct, Product } from "@/components/plugins/products/model";
+import { sharedCategories as productCategories } from "@/components/utils/category-schema";
+
+export { productCategories };
 
 export const products = pgTable(
   "forge_product",
@@ -40,17 +42,6 @@ export const products = pgTable(
     index("forge_product_catalog_idx").on(t.published, t.sortName, t.id),
   ],
 );
-
-export const productCategories = pgTable("forge_product_category", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  parentId: uuid("parent_id").references((): AnyPgColumn => productCategories.id),
-  name: text("name").notNull(),
-  translations: jsonb("translations")
-    .$type<ProductCategory["translations"]>()
-    .notNull()
-    .default({}),
-  version: integer("version").notNull().default(1),
-});
 
 export const productCategoryAssignments = pgTable(
   "forge_product_category_assignment",

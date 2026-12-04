@@ -1,9 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ProductsPreview } from "@/showroom/products/products-preview";
 import { showroomHead } from "@/showroom/seo";
 
 export const Route = createFileRoute("/_products/$locale/admin/products/$")({
+  beforeLoad: ({ params }) => {
+    if (params._splat?.replace(/\/$/, "") === "categories")
+      throw redirect({
+        to: "/categories",
+        search: { lang: params.locale === "fr" ? "fr" : undefined },
+        replace: true,
+      });
+  },
   head: ({ match }) =>
     showroomHead({
       title: "Product administration demo",

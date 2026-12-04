@@ -1,4 +1,8 @@
-export { createBlogsStorage } from "@/components/plugins/blogs/server/storage.server";
+export {
+  blogCategoryUsage,
+  importBlogCategories,
+  createBlogsStorage,
+} from "@/components/plugins/blogs/server/storage.server";
 export {
   blogsArticles,
   blogsCategories,

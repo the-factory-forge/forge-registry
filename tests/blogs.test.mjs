@@ -45,13 +45,8 @@ void test("collaboration grants editing to staff and management only to author/a
   assert.equal(canAccessBlog(colleague, "read", "author"), true);
   assert.equal(canAccessBlog(colleague, "edit", "author"), true);
   assert.equal(canAccessBlog(colleague, "upload", "author"), true);
-  for (const permission of [
-    "publish",
-    "delete",
-    "changeAuthor",
-    "reviewLegacyAuthor",
-    "manageCategories",
-  ])
+  assert.equal(canAccessBlog(colleague, "manageCategories", "author"), true);
+  for (const permission of ["publish", "delete", "changeAuthor", "reviewLegacyAuthor"])
     assert.equal(canAccessBlog(colleague, permission, "author"), false);
   assert.equal(blogCapabilities({ id: "author", admin: false }, "author").publish, true);
   assert.equal(blogCapabilities({ id: "admin", admin: true }, "author").changeAuthor, true);

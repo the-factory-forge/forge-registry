@@ -94,15 +94,11 @@ await test("current schema migrations replay safely and gate blog startup", asyn
     omittedAssetIds: [],
   };
   const payload = { content: draft, shared: article.shared };
-  const category = {
-    id: categoryId,
-    version: 1,
-    parentId: null,
-    translations: { en: { name: "Existing", slug: "existing" } },
-  };
   const key = `startup-test/blogs/${article.id}/${imageId}/existing.png`;
   await pool`insert into blogs_article (id,version,document,updated_at) values (${article.id},1,${JSON.stringify(article)}::jsonb,${now})`;
-  await pool`insert into blogs_category (id,document) values (${categoryId},${JSON.stringify(category)}::jsonb)`;
+  await db
+    .insert(schema.sharedCategories)
+    .values({ id: categoryId, name: "Existing", slugs: { en: "existing" } });
   await pool`insert into blogs_history (id,article_id,locale,number,header,payload) values (${revisionId},${article.id},'en',1,${JSON.stringify(header)}::jsonb,${JSON.stringify(payload)}::jsonb)`;
   await pool`insert into blogs_object (id,article_id,key,kind,name,content_type,size,state) values (${imageId},${article.id},${key},'image','existing.png','image/png',5,'ready')`;
   await db

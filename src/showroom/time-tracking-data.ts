@@ -1,98 +1,22 @@
-import { useSyncExternalStore } from "react";
 import { Temporal } from "temporal-polyfill";
 
-import type { VacationRequest } from "@/components/plugins/time-tracking/leave/model";
 import {
   entryVersion,
   monday,
   planEntry,
   weekBounds,
-  type TimeEntry,
 } from "@/components/plugins/time-tracking/model";
 import type { TimeEntriesProps } from "@/components/plugins/time-tracking/time-entries";
-import { CategoryError, categoryName, type NamedCategory } from "@/components/utils/named-category";
+import { CategoryError, categoryName } from "@/components/utils/named-category";
 import { usePluginsPreview } from "@/showroom/plugins-preview";
 import { timeFr } from "@/showroom/time-tracking-labels";
-const sampleCategories: NamedCategory[] = [
-  {
-    id: "8358328c-e894-4c88-8ab2-304ce8dfdd81",
-    name: "Client work",
-    translations: { fr: "Travail client" },
-    parentId: null,
-    version: 1,
-  },
-  {
-    id: "a4ecf4a1-aca3-4b10-9dd9-223016d23777",
-    name: "Planning",
-    translations: { fr: "Planification" },
-    parentId: "8358328c-e894-4c88-8ab2-304ce8dfdd81",
-    version: 1,
-  },
-];
-interface Demo {
-  categories: NamedCategory[];
-  entries: (TimeEntry & { employeeId: string })[];
-  targets: { employeeId: string; week: string; single: boolean; minutes: number }[];
-  requests: VacationRequest[];
-  allowances: Record<string, number>;
-  holidays: { date: string; name: string }[];
-}
-const key = "forge-demo-time-v1",
-  zone = "Europe/Zurich";
-const empty: Demo = {
-  categories: sampleCategories,
-  entries: [],
-  targets: [],
-  requests: [],
-  allowances: {},
-  holidays: [],
-};
-// Seed only a new showroom session. Existing browser records are authoritative.
-let initialSnapshot: string | undefined;
-function read() {
-  const saved = localStorage.getItem(key);
-  if (saved !== null) return saved;
-  if (initialSnapshot === undefined) {
-    const hour = 3600000;
-    const anchor = Math.floor(Date.now() / hour) * hour;
-    const entries = [0, 4, 25, 48, 196, 360, 510, 720, 1000, 1300, 1650].map((offset, i) => {
-      const billable = i % 3 !== 1;
-      const end = anchor - offset * hour;
-      return {
-        id: "sample-time-" + i,
-        employeeId: i === 3 ? "user" : i < 4 ? "manager" : "admin",
-        projectId: billable ? "website" : "team-meetings",
-        taskName: billable ? (i % 2 ? "Design review" : "Homepage updates") : "Weekly planning",
-        billable,
-        start: end - (1 + (i % 3)) * hour,
-        end,
-      };
-    });
-    initialSnapshot = JSON.stringify({ ...empty, entries });
-  }
-  return initialSnapshot;
-}
-const parse = (raw: string): Demo =>
-  raw ? { ...structuredClone(empty), ...JSON.parse(raw) } : structuredClone(empty);
-export function changeTimeData<T>(write: (data: Demo) => T) {
-  const data = parse(read());
-  const result = write(data);
-  localStorage.setItem(key, JSON.stringify(data));
-  window.dispatchEvent(new Event("forge-time-change"));
-  return result;
-}
-function subscribe(fn: () => void) {
-  window.addEventListener("storage", fn);
-  window.addEventListener("forge-time-change", fn);
-  return () => {
-    window.removeEventListener("storage", fn);
-    window.removeEventListener("forge-time-change", fn);
-  };
-}
+
+import { changeTimeData, usePreviewData, readPreviewData } from "./preview-category-data";
+export { changeTimeData } from "./preview-category-data";
+const zone = "Europe/Zurich";
 export function useTimeEntriesPreview(id: string, viewerId: string, locale: string, date?: string) {
   const { projects, customers } = usePluginsPreview();
-  const raw = useSyncExternalStore(subscribe, read, () => "");
-  const data = parse(raw),
+  const data = usePreviewData(),
     today = Temporal.Now.plainDateISO(zone).toString(),
     week = monday(date ?? today);
   const [from, end] = weekBounds(week, zone);
@@ -139,7 +63,7 @@ export function useTimeEntriesPreview(id: string, viewerId: string, locale: stri
     onSave:
       id === viewerId
         ? async (input, token) => {
-            const current = parse(read());
+            const current = readPreviewData();
             if (input.categoryId && !current.categories.some((c) => c.id === input.categoryId))
               throw new CategoryError("INVALID");
             const result = planEntry(

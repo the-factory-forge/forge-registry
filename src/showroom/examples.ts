@@ -258,9 +258,9 @@ export const examples = (
     {
       href: "/categories",
       category: "Component",
-      title: "Category editor",
-      description: "Manage two-level categories with translated names and confirmed deletion.",
-      keywords: ["categories", "hierarchy", "translations", "time categories"],
+      title: "Categories",
+      description: "Manage the categories shared by Products, Blogs and Time Tracking.",
+      keywords: ["category editor", "categories", "hierarchy", "translations", "time categories"],
     },
     {
       href: "/en/time/dashboard",

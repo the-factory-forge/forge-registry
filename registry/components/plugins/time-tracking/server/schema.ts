@@ -6,7 +6,6 @@ import {
   date,
   index,
   integer,
-  jsonb,
   uuid,
   pgTable,
   primaryKey,
@@ -15,19 +14,12 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
+import { sharedCategories as timeCategories } from "@/components/utils/category-schema";
+
 export function createTimeTrackingSchema(
   user: { id: AnyPgColumn<{ data: string }> },
   project: { id: AnyPgColumn<{ data: string }> },
 ) {
-  const timeCategories = pgTable("time_category", {
-    id: uuid().primaryKey().defaultRandom(),
-    parentId: uuid("parent_id").references((): AnyPgColumn => timeCategories.id, {
-      onDelete: "restrict",
-    }),
-    name: text().notNull(),
-    translations: jsonb().$type<Record<string, string>>().notNull().default({}),
-    version: integer().notNull().default(1),
-  });
   const timeEntries = pgTable(
     "time_entry",
     {

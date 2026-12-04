@@ -88,7 +88,10 @@ await suite("Theme browser", async () => {
       "rgb(0, 0, 0)",
     );
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
-    await page.shell.getByRole("link", { name: "All components", exact: true }).click();
+    await page.shell
+      .getByRole("navigation", { name: "Showroom navigation" })
+      .getByRole("link", { name: "All components", exact: true })
+      .click();
     await page.waitForURL(`${baseURL}/`);
     assert.deepEqual(await palette(page), dark);
     await page.reload();

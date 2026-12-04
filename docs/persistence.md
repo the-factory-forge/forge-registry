@@ -16,8 +16,16 @@ export * from "./auth.schema";
 export * from "./agent-key.schema";
 export { pluginLocks } from "@/components/utils/database";
 export * from "@/components/plugins/drive/server/schema";
-export * from "@/components/plugins/blogs/server/schema";
-export * from "@/components/plugins/products/server/schema";
+export {
+  blogsArticles,
+  blogsObjects,
+  blogsMutations,
+  blogsHistory,
+  blogsTranslations,
+  blogsPublicationCategories,
+} from "@/components/plugins/blogs/server/schema";
+export { products, productCategoryAssignments } from "@/components/plugins/products/server/schema";
+export { sharedCategories, categoryImports } from "@/components/utils/category-schema";
 export * from "@/components/plugins/menus/server/schema";
 export * from "@/components/plugins/reservations/server/schema";
 export * from "@/components/plugins/supports/server/schema";
@@ -93,6 +101,8 @@ storage names; hosts predating trash or storage names must include those additiv
 fields/indexes. Menus preserves existing items, spice levels, sizes and icons.
 Remove `menusPlugin()` from Better Auth configuration and remove its obsolete
 installed file; Menus tables now belong exclusively to the composed schema.
+
+For Products, Blogs and Time Tracking, follow the [shared category import](./categories.md#adopting-existing-data) before changing category foreign keys or retiring the old trees.
 
 Enable new services/workers together only after validation. For rollback, stop
 writers again, retain the additive schema/data and use compatible code; do not

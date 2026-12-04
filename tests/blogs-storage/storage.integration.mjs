@@ -95,7 +95,7 @@ await test("private blog persistence, publication boundaries, retries, and recov
     return;
   }
   await pool.unsafe(
-    "DROP TABLE IF EXISTS blogs_translation,blogs_publication_category,blogs_mutation,blogs_object,blogs_category,blogs_history,blogs_article CASCADE",
+    "DROP TABLE IF EXISTS blogs_translation,blogs_publication_category,blogs_mutation,blogs_object,forge_category_import,forge_category,blogs_history,blogs_article CASCADE",
   );
   await initializeStorage(pool, ["blogs"]);
   try {

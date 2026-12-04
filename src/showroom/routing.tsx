@@ -1,5 +1,5 @@
 import { Link, useBlocker, useLocation, useNavigate, useParams } from "@tanstack/react-router";
-import { forwardRef, useCallback, useMemo, useRef } from "react";
+import { forwardRef, useCallback, useEffect, useSyncExternalStore, useMemo, useRef } from "react";
 import { z } from "zod";
 
 import type { LinkProps } from "@/components/link";
@@ -32,6 +32,9 @@ export const ShowroomLink = forwardRef<HTMLAnchorElement, LinkProps>(function Sh
   );
 });
 
+export const categoryHref = (locale: string) =>
+  locale === "fr" ? "/categories?lang=fr" : "/categories";
+
 export function useShowroomParams() {
   const { locale = "en", _splat } = useParams({ strict: false });
   return { locale, segments: _splat?.split("/").filter(Boolean) ?? [] };
@@ -49,6 +52,30 @@ export function useShowroomQuery() {
       replace,
     });
   return { query, update };
+}
+
+const subscribeHydrated = () => () => {};
+
+export function useShowroomHydrated() {
+  return useSyncExternalStore(
+    subscribeHydrated,
+    () => true,
+    () => false,
+  );
+}
+export function useClearRetiredCategory(invalid: boolean, listing: string) {
+  const hydrated = useShowroomHydrated();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (hydrated && invalid && window.location.pathname.replace(/\/$/, "") === listing)
+      void navigate({
+        to: ".",
+        search: (previous) => ({ ...previous, category: undefined }),
+        hash: true,
+        replace: true,
+        resetScroll: false,
+      });
+  }, [hydrated, invalid, listing, navigate]);
 }
 
 export function useShowroomTableSort<Field extends string>(key: string, fields: readonly Field[]) {

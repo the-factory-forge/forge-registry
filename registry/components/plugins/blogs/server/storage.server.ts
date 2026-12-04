@@ -13,6 +13,7 @@ import {
   count,
   desc,
   eq,
+  gt,
   exists,
   ilike,
   inArray,
@@ -27,6 +28,8 @@ import { z } from "zod";
 
 import {
   createArticle,
+  asBlogCategory,
+  replaceBlogCategory,
   saveBlogDraft,
   unpublishArticle,
   validateCategory,
@@ -96,8 +99,17 @@ import {
   draftShared,
   validateContent,
 } from "@/components/plugins/blogs/utils";
+import {
+  deleteSharedCategory,
+  importCategoryTree,
+  listSharedCategories,
+  lockSharedCategories,
+  saveSharedCategory,
+  type CategoryUsageAdapter,
+} from "@/components/utils/category-storage.server";
 import { databaseErrorCode } from "@/components/utils/database";
 import { lockPlugin, containsPattern } from "@/components/utils/database";
+import { CategoryError } from "@/components/utils/named-category";
 import { resolvePublicIdentifier } from "@/components/utils/public-identifier";
 import { storageFilename } from "@/components/utils/storage-filename";
 
@@ -124,8 +136,142 @@ const asset = (row: ObjectRow): BlogAsset => ({
   createdAt: row.createdAt.toISOString(),
 });
 
+function namedBlogCategory(category: BlogCategory, primaryLocale: string) {
+  const nameLocale = category.translations[primaryLocale]
+    ? primaryLocale
+    : Object.keys(category.translations)[0];
+  assertBlog(nameLocale);
+  return {
+    id: category.id,
+    parentId: category.parentId,
+    version: category.version,
+    name: category.translations[nameLocale].name,
+    nameLocale,
+    translations: Object.fromEntries(
+      Object.entries(category.translations)
+        .filter(([locale]) => locale !== nameLocale)
+        .map(([locale, t]) => [locale, t.name]),
+    ),
+    slugs: Object.fromEntries(
+      Object.entries(category.translations)
+        .filter(([, t]) => t.slug)
+        .map(([locale, t]) => [locale, t.slug]),
+    ),
+  };
+}
+
+export function importBlogCategories(
+  tx: BlogsTransaction,
+  legacyRows: readonly BlogCategory[],
+  primaryLocale: string,
+) {
+  return importCategoryTree(
+    tx,
+    "blogs",
+    legacyRows.map((row) => namedBlogCategory(row, primaryLocale)),
+    async (tx, changed) => {
+      const remap = (shared: BlogShared) => {
+        shared.categoryIds = shared.categoryIds.map((id) => changed.get(id) ?? id);
+      };
+      await lockPlugin(tx, "forge-blogs");
+      let cursor: string | undefined;
+      for (;;) {
+        const rows = await tx
+          .select({ id: articles.id, document: articles.document })
+          .from(articles)
+          .where(cursor ? gt(articles.id, cursor) : undefined)
+          .orderBy(articles.id)
+          .limit(100);
+        if (!rows.length) break;
+        for (const { document } of rows) {
+          const fields = [
+            document.shared,
+            ...Object.values(document.translations).flatMap((t) => [
+              ...(t.shared ? [t.shared] : []),
+              ...(t.published ? [t.published.shared] : []),
+            ]),
+          ];
+          if (!fields.some((field) => field.categoryIds.some((id) => changed.has(id)))) continue;
+          for (const field of fields) remap(field);
+          await tx.update(articles).set({ document }).where(eq(articles.id, document.id));
+          await updateBlogProjections(tx, document);
+        }
+        cursor = rows.at(-1)!.id;
+      }
+      // Migration changes UUIDs only to preserve the identity of categories in historical snapshots.
+      cursor = undefined;
+      for (;;) {
+        const rows = await tx
+          .select({ id: historyTable.id, payload: historyTable.payload })
+          .from(historyTable)
+          .where(cursor ? gt(historyTable.id, cursor) : undefined)
+          .orderBy(historyTable.id)
+          .limit(100);
+        if (!rows.length) break;
+        for (const { id, payload } of rows) {
+          if (!payload.shared.categoryIds.some((id) => changed.has(id))) continue;
+          remap(payload.shared);
+          await tx.update(historyTable).set({ payload }).where(eq(historyTable.id, id));
+        }
+        cursor = rows.at(-1)!.id;
+      }
+    },
+  );
+}
+
+export function blogCategoryUsage(primaryLocale: string): CategoryUsageAdapter {
+  return {
+    key: "blogs",
+    async inUse(tx, id) {
+      const rows = await tx
+        .select({ id: articles.id })
+        .from(articles)
+        .where(arrayContains(articles.categoryIds, [id]))
+        .limit(1);
+      return rows.length > 0;
+    },
+    async validateUpdate(tx, previous, next) {
+      const translations = asBlogCategory(next, primaryLocale).translations;
+      const removedLocales = Object.keys(
+        asBlogCategory(previous, primaryLocale).translations,
+      ).filter((locale) => !translations[locale]);
+      if (!removedLocales.length) return;
+      const used = await tx
+        .select({ id: publicationCategories.articleId })
+        .from(publicationCategories)
+        .where(
+          and(
+            eq(publicationCategories.categoryId, previous.id),
+            inArray(publicationCategories.locale, removedLocales),
+          ),
+        )
+        .limit(1);
+      assertBlog(!used.length, "IN_USE");
+    },
+    async replace(tx, sourceId, replacement, categories) {
+      await lockPlugin(tx, "forge-blogs");
+      const tree = categories.map((row) => asBlogCategory(row, primaryLocale));
+      const target = asBlogCategory(replacement, primaryLocale);
+      const rows = await tx
+        .select({ document: articles.document })
+        .from(articles)
+        .where(arrayContains(articles.categoryIds, [sourceId]));
+      for (const row of rows) {
+        const article = replaceBlogCategory(row.document, sourceId, target, tree);
+        await tx
+          .update(articles)
+          .set({ document: article, version: article.version })
+          .where(eq(articles.id, article.id));
+        await updateBlogProjections(tx, article);
+      }
+    },
+  };
+}
+
 export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context>) {
   const { db, s3 } = options;
+  const primaryLocale = options.locales[0];
+  const categoryAdapters = options.categoryAdapters ?? [blogCategoryUsage(primaryLocale)];
   let readiness: ReturnType<typeof assertBlogStorageReady> | undefined;
   function preflight() {
     readiness ??= assertBlogStorageReady(db).catch((error: unknown) => {
@@ -202,13 +348,19 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
       return await action();
     } catch (error) {
       if (error instanceof BlogsError) throw error;
+      if (error instanceof CategoryError) {
+        if (error.code === "CATEGORY_IN_USE") throw new BlogsError("IN_USE");
+        if (error.code === "INVALID") throw new BlogsError("INVALID");
+        throw new BlogsError("CONFLICT");
+      }
       if (databaseErrorCode(error) === "23505") throw new BlogsError("CONFLICT");
       throw new BlogsError("STORAGE");
     }
   }
   // shortcut: serialize blog writes and maintenance per database; use per-article locks
   // plus transactional taxonomy/slug indexes if a host needs high write throughput.
-  async function lock(tx: BlogsTransaction) {
+  async function lock(tx: BlogsTransaction, categoryWriter?: "blogs") {
+    if (categoryWriter) await lockSharedCategories(tx, categoryWriter);
     await lockPlugin(tx, "forge-blogs");
   }
   async function metadata(tx: BlogsTransaction, id: string) {
@@ -287,12 +439,9 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
     }
   }
   async function allCategories(tx: BlogsTransaction) {
-    return (
-      await tx
-        .select({ document: categoriesTable.document })
-        .from(categoriesTable)
-        .orderBy(categoriesTable.id)
-    ).map((r) => r.document);
+    return (await listSharedCategories(tx)).map((category) =>
+      asBlogCategory(category, primaryLocale),
+    );
   }
 
   async function historyHeaders(tx: BlogsTransaction, id: string, language: string) {
@@ -494,7 +643,7 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
       key = `${prefix}${articleId}/${id}/${storageFilename(name, "blog", contentType === "image/jpeg" ? "jpg" : contentType.slice("image/".length))}`;
     await guard(() =>
       db.transaction(async (tx) => {
-        await lock(tx);
+        await lock(tx, "blogs");
         await access(context, permission, articleId);
         await metadata(tx, articleId);
         await tx
@@ -548,7 +697,7 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
       .digest("hex");
     return guard(() =>
       db.transaction(async (tx) => {
-        await lock(tx);
+        await lock(tx, "blogs");
         await access(context, permission, articleId);
         const editor = await options.resolveEditor(context);
         assertBlog(
@@ -1156,37 +1305,24 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
     input = parseBlogInput(blogInputs.category, input);
     if (input.id) validId(input.id);
     return write(context, "manageCategories", undefined, input, "category", async (tx) => {
-      const categories = await allCategories(tx),
-        previous = categories.find((c) => c.id === input.id);
-      if (input.id) assertBlog(previous && previous.version === input.version, "CONFLICT");
-      if (previous && previous.parentId !== input.parentId) {
-        const used = await tx
-          .select({ id: articles.id })
-          .from(articles)
-          .where(arrayContains(articles.categoryIds, [previous.id]))
-          .limit(1);
-        assertBlog(!used.length, "IN_USE");
-      }
-      const category: BlogCategory = {
-        id: input.id ?? input.createId ?? randomUUID(),
-        version: (previous?.version ?? 0) + 1,
-        parentId: input.parentId,
-        translations: validateCategory(input, categories, options.locales),
-      };
-      if (previous) {
-        await tx
-          .update(categoriesTable)
-          .set({ document: category })
-          .where(eq(categoriesTable.id, previous.id));
-      } else {
-        const inserted = await tx
-          .insert(categoriesTable)
-          .values({ id: category.id, document: category })
-          .onConflictDoNothing()
-          .returning({ id: categoriesTable.id });
-        assertBlog(inserted.length, "CONFLICT");
-      }
-      return category;
+      const translations = validateCategory(input, await allCategories(tx), options.locales);
+      const category = namedBlogCategory(
+        {
+          id: input.id ?? input.createId ?? randomUUID(),
+          version: input.version ?? 1,
+          parentId: input.parentId,
+          translations,
+        },
+        primaryLocale,
+      );
+      const row = await saveSharedCategory(
+        tx,
+        category,
+        input.id ? { id: input.id, version: input.version! } : undefined,
+        input.id ? undefined : category.id,
+        categoryAdapters,
+      );
+      return asBlogCategory(row, primaryLocale);
     });
   }
   function client(context: Context): BlogsClient {
@@ -1252,18 +1388,7 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
           input,
           "delete-category",
           async (tx) => {
-            const categories = await allCategories(tx),
-              category = categories.find((c) => c.id === input.id);
-            assertBlog(category, "NOT_FOUND");
-            assertBlog(category.version === input.version, "CONFLICT");
-            assertBlog(!categories.some((c) => c.parentId === input.id), "IN_USE");
-            const used = await tx
-              .select({ id: articles.id })
-              .from(articles)
-              .where(arrayContains(articles.categoryIds, [input.id]))
-              .limit(1);
-            assertBlog(!used.length, "IN_USE");
-            await tx.delete(categoriesTable).where(eq(categoriesTable.id, input.id));
+            await deleteSharedCategory(tx, input.id, input.version, undefined, categoryAdapters);
             return { id: input.id };
           },
         );
@@ -1325,10 +1450,18 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
               : undefined,
           ),
         );
+        const counts = await tx
+          .select({ id: publicationCategories.categoryId, count: count() })
+          .from(publicationCategories)
+          .where(eq(publicationCategories.locale, input.locale))
+          .groupBy(publicationCategories.categoryId);
+        const categoryCounts = Object.fromEntries(counts.map((c) => [c.id, c.count]));
+        for (const draft of drafts)
+          for (const id of draft.categoryIds) categoryCounts[id] = (categoryCounts[id] ?? 0) + 1;
         const filtered = and(
           visible,
           ilike(translations.searchText, containsPattern(search)),
-          input.categoryId
+          input.categoryId && categoryCounts[input.categoryId]
             ? arrayContains(translations.categoryIds, [input.categoryId])
             : undefined,
         );
@@ -1354,14 +1487,6 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
           assertBlog(draft, "STORAGE");
           return draft;
         });
-        const counts = await tx
-          .select({ id: publicationCategories.categoryId, count: count() })
-          .from(publicationCategories)
-          .where(eq(publicationCategories.locale, input.locale))
-          .groupBy(publicationCategories.categoryId);
-        const categoryCounts = Object.fromEntries(counts.map((c) => [c.id, c.count]));
-        for (const draft of drafts)
-          for (const id of draft.categoryIds) categoryCounts[id] = (categoryCounts[id] ?? 0) + 1;
         await refreshAuthorNames(
           tx,
           posts.map((post) => post.shared),
@@ -1545,7 +1670,28 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
     getPagePost,
     snapshotAuthorName,
     backfillHistory,
-    publicCategories: () => guard(() => allCategories(db)),
+    publicCategories: (language?: string) =>
+      guard(async () => {
+        if (language !== undefined) locale(language);
+        const rows = await db
+          .select()
+          .from(categoriesTable)
+          .where(
+            exists(
+              db
+                .select({ id: publicationCategories.articleId })
+                .from(publicationCategories)
+                .where(
+                  and(
+                    eq(publicationCategories.categoryId, categoriesTable.id),
+                    language ? eq(publicationCategories.locale, language) : undefined,
+                  ),
+                ),
+            ),
+          )
+          .orderBy(categoriesTable.id);
+        return rows.map((category) => asBlogCategory(category, primaryLocale));
+      }),
     readImage,
     attachImage,
     releaseLinkedImages,

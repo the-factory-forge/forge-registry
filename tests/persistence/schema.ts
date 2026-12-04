@@ -1,9 +1,23 @@
 export * from "./auth.schema.fixture.ts";
-export * from "../../registry/components/plugins/products/server/schema.ts";
+export {
+  products,
+  productCategoryAssignments,
+} from "../../registry/components/plugins/products/server/schema.ts";
 export * from "../../registry/components/plugins/supports/server/schema.ts";
 export * from "./agent-key.schema.fixture.ts";
 export * from "../../registry/components/plugins/drive/server/schema.ts";
-export * from "../../registry/components/plugins/blogs/server/schema.ts";
+export {
+  blogsArticles,
+  blogsHistory,
+  blogsObjects,
+  blogsMutations,
+  blogsTranslations,
+  blogsPublicationCategories,
+} from "../../registry/components/plugins/blogs/server/schema.ts";
+export {
+  sharedCategories,
+  categoryImports,
+} from "../../registry/components/utils/category-schema.ts";
 export * from "../../registry/components/plugins/menus/server/schema.ts";
 export * from "../../registry/components/plugins/reservations/server/schema.ts";
 export { pluginLocks } from "../../registry/components/utils/database.ts";

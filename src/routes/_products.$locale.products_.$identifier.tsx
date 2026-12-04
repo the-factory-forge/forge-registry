@@ -1,13 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { catalogProduct, productCategoryNames, ProductDetail } from "@/components/plugins/products";
 import { resolvePublicIdentifier } from "@/components/utils/public-identifier";
 import { previewImageUrl } from "@/showroom/photo-library";
+import { usePreviewData } from "@/showroom/preview-category-data";
 import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import { ProductsPreviewNavigation } from "@/showroom/products/products-preview";
 import { getProductsPreviewStore } from "@/showroom/products/products-store";
 import { requireCanonicalRecord } from "@/showroom/public-record";
-import { ShowroomLink } from "@/showroom/routing";
+import { ShowroomLink, useShowroomHydrated } from "@/showroom/routing";
 import { notFoundHead, showroomHead } from "@/showroom/seo";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 
@@ -44,8 +45,15 @@ export const Route = createFileRoute("/_products/$locale/products_/$identifier")
 });
 
 function ProductDetailPreview() {
-  const product = Route.useLoaderData();
+  const loaded = Route.useLoaderData();
   const { locale } = Route.useParams();
+  const hydrated = useShowroomHydrated();
+  const { categories } = usePreviewData();
+  const record =
+    hydrated && getProductsPreviewStore().rows.find((p) => p.id === loaded.id && p.published);
+  if (hydrated && !record) throw notFound();
+  const product = record ? catalogProduct(record, locale) : loaded;
+  const names = record ? productCategoryNames(record, categories, locale) : loaded.categoryNames;
   return (
     <ShowroomPreview
       width="narrow"
@@ -54,7 +62,7 @@ function ProductDetailPreview() {
     >
       <ProductDetail
         product={product}
-        categoryNames={product.categoryNames}
+        categoryNames={names}
         imageUrl={previewImageUrl}
         locale={locale}
         currency="CHF"

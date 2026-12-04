@@ -9,6 +9,11 @@ export async function storageSchema(names) {
       await import(`../../registry/components/plugins/${name}/server/schema.ts`),
     );
   }
+  if (schema.productCategories || schema.blogsCategories) {
+    delete schema.productCategories;
+    delete schema.blogsCategories;
+    Object.assign(schema, await import("../../registry/components/utils/category-schema.ts"));
+  }
   const { pluginLocks } = await import("../../registry/components/utils/database.ts");
   schema.pluginLocks = pluginLocks;
   return schema;

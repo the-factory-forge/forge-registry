@@ -445,7 +445,7 @@ await test("Product categories can be managed, assigned across branches and clea
   const stage = page.getByRole("main", { name: "Component preview" });
   const nav = page.getByRole("navigation", { name: "Preview navigation" });
   await nav.getByRole("link", { name: "Categories" }).click();
-  await page.waitForURL(base + "/en/admin/products/categories");
+  await page.waitForURL(base + "/categories");
   const tree = stage.getByRole("navigation", { name: "Categories", exact: true });
   const editor = stage
     .locator("form")
@@ -482,7 +482,7 @@ await test("Product categories can be managed, assigned across branches and clea
   await save.click();
   await select("Gift sets").waitFor();
   await select("Gifts").click();
-  assert.equal(await editor.getByRole("button", { name: "Delete category" }).isDisabled(), true);
+  assert.equal(await editor.getByRole("button", { name: "Delete category" }).isEnabled(), true);
   await select("Gift sets").click();
   await name.fill("Gift boxes");
   await save.click();
@@ -515,7 +515,7 @@ await test("Product categories can be managed, assigned across branches and clea
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await select("Temporary category").waitFor({ state: "hidden" });
   await editor.getByRole("heading", { name: "New category" }).waitFor();
-  await nav.getByRole("link", { name: "Table" }).click();
+  await nav.getByRole("link", { name: "Products" }).click();
   await stage.getByRole("link", { name: "Linen notebook", exact: true }).click();
   const check = (name) => stage.getByRole("checkbox", { name, exact: true });
   await check("Stationery").uncheck();

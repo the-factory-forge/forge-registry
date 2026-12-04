@@ -1,7 +1,14 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { Trash2Icon } from "lucide-react";
-import { useEffect, useRef, useState, type MouseEventHandler, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEventHandler,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { useActionToast } from "@/components/action-toast";
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
@@ -30,6 +37,8 @@ export interface RecordDeletionOptions<T extends { id: string }> {
   disabled?: boolean;
   returnFocus?: RefObject<HTMLElement | null>;
   onPendingChange?: (pending: boolean) => void;
+  confirmationContent?: (pending: boolean) => ReactNode;
+  confirmDisabled?: boolean;
   className?: string;
 }
 
@@ -44,6 +53,8 @@ export function useRecordDeletion<T extends { id: string }>({
   disabled = false,
   returnFocus,
   onPendingChange,
+  confirmationContent,
+  confirmDisabled = false,
   className,
 }: RecordDeletionOptions<T>) {
   const optimistic = useOptimisticAction(items, scope);
@@ -75,7 +86,7 @@ export function useRecordDeletion<T extends { id: string }>({
   }, []);
 
   async function confirm() {
-    if (lock.current || disabled || !session || !current || !onDelete) return;
+    if (lock.current || disabled || confirmDisabled || !session || !current || !onDelete) return;
     const target = { ...session, name: getName(current), submitted: true, error: undefined };
     lock.current = true;
     setSession(target);
@@ -154,6 +165,7 @@ export function useRecordDeletion<T extends { id: string }>({
             <Dialog.Description className="mb-0 text-sm break-words text-muted-foreground">
               {session && labels.deleteDescription(current ? getName(current) : session.name)}
             </Dialog.Description>
+            {confirmationContent?.(pending)}
             <div className="min-h-5 text-sm text-destructive">
               {session?.error && <ErrorBadge>{session.error}</ErrorBadge>}
             </div>
@@ -166,7 +178,7 @@ export function useRecordDeletion<T extends { id: string }>({
               </Dialog.Close>
               <Button
                 variant="destructive"
-                disabled={disabled || pending || !current || !onDelete}
+                disabled={disabled || confirmDisabled || pending || !current || !onDelete}
                 aria-busy={pending}
                 onClick={() => void confirm()}
               >

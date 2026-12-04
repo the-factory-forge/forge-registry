@@ -77,8 +77,8 @@ await suite("Blogs browser", async () => {
     const group = page.getByRole("group", { name: "English", exact: true });
     const categorySlug = group.getByRole("textbox", { name: "Slug", exact: true });
     const newUrl = await group.getByText(/^https:.*category=[a-f0-9-]{36}$/).innerText();
-    await group.getByLabel("Category name", { exact: true }).fill("New category");
-    await page.getByRole("button", { name: "Save category", exact: true }).click();
+    await group.getByRole("textbox", { name: "Name (English)", exact: true }).fill("New category");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Category saved.");
     await group.getByText(newUrl, { exact: true }).waitFor();
     await page.getByRole("button", { name: "Ideas & practice", exact: true }).click();
@@ -87,19 +87,20 @@ await suite("Blogs browser", async () => {
     await categorySlug.fill("");
     await group.getByText(/^https:.*category=[a-f0-9-]{36}$/).waitFor();
     await categorySlug.fill("123");
-    await page.getByRole("button", { name: "Save category", exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Category saved.");
+    await page.getByRole("link", { name: "Blogs", exact: true }).click();
     await page.getByRole("link", { name: "Cards", exact: true }).click();
     await page.getByRole("link", { name: "Ideas & practice (2)", exact: true }).click();
     assert.equal(await page.locator("article").count(), 2);
-    await page.goto(baseURL + path);
+    await page.goto(baseURL + "/en/blogs?category=123");
     assert.equal(await page.locator("article").count(), 2);
     await switchPreviewLanguage(page, "Français");
     await page.waitForURL(baseURL + "/fr/blogs?category=idees-pratique");
     await page.reload();
     assert.equal(await page.locator("article").count(), 1);
     await page.goBack();
-    assert.equal(new URL(page.url()).searchParams.get("category"), "ideas-practice");
+    assert.equal(JSON.parse(new URL(page.url()).searchParams.get("category")), "123");
   });
   await test("slug hints open separately and copy the current URL by hover or keyboard", async (t) => {
     const path = `/en/admin/blogs/${existing}`;
@@ -310,22 +311,17 @@ await suite("Blogs browser", async () => {
     assert.equal(await page.getByText("Adjust this example.", { exact: true }).count(), 0);
     const admin = nav.getByRole("region", { name: "Admin", exact: true });
     const link = admin.getByRole("link", { name: "Categories", exact: true });
-    for (const mode of ["Read-only", "Administrator"]) {
-      const control = page.getByLabel(mode, { exact: true });
-      await control.click();
-      await link.waitFor({ state: "hidden" });
-      await control.click();
-    }
+    await page.getByLabel("Read-only", { exact: true }).check();
+    await link.waitFor({ state: "hidden" });
+    await page.getByLabel("Read-only", { exact: true }).uncheck();
+    await page.getByLabel("Administrator", { exact: true }).uncheck();
+    await link.waitFor();
     await link.click();
-    await page.waitForURL("**/fr/admin/blogs/categories");
+    await page.waitForURL("**/categories?lang=fr");
     await page.getByRole("heading", { name: "Catégories", exact: true }).waitFor();
-    await nav
-      .locator('[aria-current="page"]')
-      .filter({ hasText: /^Table$/ })
-      .waitFor({ state: "hidden" });
-    assert.deepEqual(await nav.locator('[aria-current="page"]').allTextContents(), ["Categories"]);
+    await nav.getByRole("link", { name: "Blogs", exact: true }).waitFor();
   });
-  await test("editor category shortcut opens management only for administrators", async (t) => {
+  await test("editor category shortcut opens shared management for staff", async (t) => {
     const page = await preview(t, `/en/admin/blogs/${existing}`);
     const link = page.getByRole("link", { name: "Manage categories", exact: true });
     await link.waitFor();
@@ -344,10 +340,10 @@ await suite("Blogs browser", async () => {
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.getByLabel("Administrator", { exact: true }).uncheck();
-    assert.equal(await link.count(), 0);
+    assert.equal(await link.count(), 1);
     await page.getByLabel("Administrator", { exact: true }).check();
     await link.click();
-    await page.waitForURL("**/en/admin/blogs/categories");
+    await page.waitForURL("**/categories");
     await page.getByRole("heading", { name: "Categories", exact: true }).waitFor();
     await page.getByRole("button", { name: "Create", exact: true }).waitFor();
   });
@@ -506,20 +502,20 @@ await suite("Blogs browser", async () => {
       .getByRole("link", { name: "Categories", exact: true });
     assert.equal(await categories.innerText(), "Categories");
     await page.getByLabel("Administrator", { exact: true }).uncheck();
-    await categories.waitFor({ state: "hidden" });
+    await categories.waitFor();
     await page.getByLabel("Administrator", { exact: true }).check();
     await categories.click();
-    await page.waitForURL("**/en/admin/blogs/categories");
+    await page.waitForURL("**/categories");
     await page.getByRole("button", { name: "Ideas & practice", exact: true }).click();
     const categoryName =
       "A category with a name that is far too long to fit in a compact table cell";
     await page
       .getByRole("group", { name: "English", exact: true })
-      .getByLabel("Category name", { exact: true })
+      .getByRole("textbox", { name: "Name (English)", exact: true })
       .fill(categoryName);
-    await page.getByRole("button", { name: "Save category", exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Category saved.");
-    await page.getByRole("link", { name: "Table", exact: true }).click();
+    await page.getByRole("link", { name: "Blogs", exact: true }).click();
     await row.getByRole("link", { name: "Make room for better ideas", exact: true }).click();
     const title =
       "A post title that is far too long to fit in a compact table cell without truncation";
@@ -1231,12 +1227,16 @@ await suite("Blogs browser", async () => {
     const page = await preview(t, "/en/admin/blogs/categories");
     const english = page.getByRole("group", { name: "English", exact: true }),
       french = page.getByRole("group", { name: "Français", exact: true });
-    await english.getByLabel("Category name", { exact: true }).fill("New category");
-    await french.getByLabel("Category name", { exact: true }).fill("Nouvelle catégorie");
+    await english
+      .getByRole("textbox", { name: "Name (English)", exact: true })
+      .fill("New category");
+    await french
+      .getByRole("textbox", { name: "Name (Français)", exact: true })
+      .fill("Nouvelle catégorie");
     await page
       .getByRole("combobox", { name: "Parent category", exact: true })
       .selectOption({ label: "Ideas & practice" });
-    await page.getByRole("button", { name: "Save category", exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Category saved.");
     const navigation = page.getByRole("navigation", { name: "Categories", exact: true });
     await navigation.getByRole("button", { name: "New category", exact: true }).waitFor();
@@ -1249,9 +1249,9 @@ await suite("Blogs browser", async () => {
       "New category",
     ]);
     await page.getByRole("button", { name: "Delete category", exact: true }).click();
-    await page.getByRole("button", { name: "Delete permanently", exact: true }).click();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
-    await page.getByRole("link", { name: "Table", exact: true }).click();
+    await page.getByRole("link", { name: "Blogs", exact: true }).click();
     await directoryState(page, "Loading").click();
     await page.getByRole("status").filter({ hasText: "Loading" }).waitFor();
     await directoryState(page, "Error").click();

@@ -38,16 +38,15 @@ The host owns file storage, authorization and cleanup. Validate the file content
 
 ## Product categories
 
-Products owns its category tree. Each product can belong to multiple main categories and subcategories. Selecting a child includes its parent. Clearing a parent in the editor also clears its children. Assignments apply across languages. Category names use the selected translation when available and fall back to the primary name.
+Products uses the [shared category tree](./categories.md). Each product can belong to multiple main categories and subcategories. Selecting a child includes its parent. Clearing a parent in the editor also clears its children. Assignments apply across languages. Category names use the selected translation when available and fall back to the primary name.
 
-- Read the complete tree with `staff.categories()` and pass it to `ProductForm.categories` and `ProductDirectory.categories`. Pass `categoriesHref` to the directory for authorized managers. The showroom also links to `/:locale/admin/products/categories` from Preview navigation.
-- Render `ProductCategoriesPage` with the tree, the same ordered content languages as the product form, and a directory back link. It shares the Blogs category tree and inline editor layout. Supply `onSave(input, current?)` and `onDelete(id, version)` to authorized managers. Call `staff.saveCategory` or `staff.deleteCategory` and refresh host data on success. Both mutations require the host's `manageCategories` permission. Failed edits retain the draft. Duplicate primary names under one parent are rejected.
+- Read the tree with `staff.categories()` for the product form and directory. Set `categoriesHref` to `/categories` for staff. The host mounts the shared editor there.
 - Use `service.publicCategories()` for catalog filters. Only categories assigned to published products are returned. The catalog uses the same responsive category sidebar as Blogs, with subcategories indented and a clear control for the active filter. Bind `ProductCatalog.categoryId` and `onCategoryChange` to the URL and pass the selected ID to `publicList({ categoryId, locale, cursor })`. Reset the cursor when the filter changes. A parent matches all products assigned to its children, once per product. Use `productCategoryNames(product, categories, locale)` for the detail page's `categoryNames`.
-- To clear a product's assignments, save `categoryIds: []`. Omitting `categoryIds` on update preserves them. Remove assignments before moving or deleting a category. Remove or move subcategories before deleting their parent. Refresh cached category menus, lists and affected details after changes.
+- To clear a product's assignments, save `categoryIds: []`. Omitting `categoryIds` on update preserves them. Use the shared replacement operation to reassign products and move subcategories during deletion. Refresh cached category menus, lists and affected details after changes.
 
 ## Optional storage
 
-Compose the exported `products`, `productCategories` and `productCategoryAssignments` tables, plus `pluginLocks` from `@/components/utils/database`, into the host’s existing Drizzle schema, generate and review a migration, and apply it through the host migration workflow. See the [persistence guide](./persistence.md). Installing either item copies source only.
+Compose `products`, `productCategoryAssignments` and the [shared category tables](./categories.md#host-wiring), plus `pluginLocks` from `@/components/utils/database`, into the host’s existing Drizzle schema, generate and review a migration, and apply it through the host migration workflow. See the [persistence guide](./persistence.md). Installing either item copies source only.
 
 ```ts
 // Host server module. db and requireProductPermission are host-owned.

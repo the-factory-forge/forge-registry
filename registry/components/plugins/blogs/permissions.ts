@@ -17,7 +17,7 @@ export function blogCapabilities(actor: BlogActor | null, authorId?: string): Bl
     delete: managesArticle,
     changeAuthor: managesArticle,
     reviewLegacyAuthor: !!actor?.admin,
-    manageCategories: !!actor?.admin,
+    manageCategories: !!actor,
   };
 }
 

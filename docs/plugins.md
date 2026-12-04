@@ -51,6 +51,8 @@ the guides below own integration details and the specs own acceptance criteria.
 | [`mailing`](../registry/components/plugins/mailing/AGENTS.md)             | Branded HTML and plain-text transactional emails for other plugins                                                                                                     | Server transport included                              | [Mailing](./mailing.md)                                                               |
 | [`reservations`](../registry/components/plugins/reservations/AGENTS.md)   | Appointments or overnight stays, policies, calendars and dedicated staff creation                                                                                      | `reservations-storage`                                 | [Reservations](./reservations.md)                                                     |
 
+Products, Blogs and Time Tracking use the [shared category manager and storage](./categories.md) at `/categories`. Menus owns its menu sections.
+
 ## Storage filenames
 
 Storage companions rebuild `[asset_name]-[type]-[modifier].[extension]` object

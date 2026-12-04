@@ -6,6 +6,7 @@ import type {
   BlogHistoryHeader,
   BlogHistoryVersion,
   BlogSaveInput,
+  BlogShared,
 } from "@/components/plugins/blogs/types";
 import {
   assertBlog,
@@ -18,7 +19,57 @@ import {
   validateContent,
   draftShared,
 } from "@/components/plugins/blogs/utils";
+import { replaceCategorySelection, type NamedCategory } from "@/components/utils/named-category";
 import { publicIdPattern, publicSlugPattern } from "@/components/utils/public-identifier";
+
+export function asBlogCategory(category: NamedCategory, primaryLocale: string): BlogCategory {
+  const translations = Object.fromEntries(
+    Object.entries({
+      ...category.translations,
+      [category.nameLocale ?? primaryLocale]: category.name,
+    }).map(([locale, name]) => [locale, { name, slug: category.slugs?.[locale] ?? "" }]),
+  );
+  return { id: category.id, version: category.version, parentId: category.parentId, translations };
+}
+
+/** Replace active assignments without restoring or publishing the contents of an old version. */
+export function replaceBlogCategory(
+  article: BlogArticle,
+  sourceId: string,
+  replacement: BlogCategory,
+  categories: readonly BlogCategory[],
+): BlogArticle {
+  let changed = false;
+  function replace(shared: BlogShared, publishedLocale?: string) {
+    if (!shared.categoryIds.includes(sourceId)) return shared;
+    changed = true;
+    const ids = replaceCategorySelection(shared.categoryIds, sourceId, replacement, categories);
+    if (publishedLocale) {
+      for (const id of ids)
+        assertBlog(
+          categories.find((category) => category.id === id)?.translations[publishedLocale]?.name,
+        );
+    }
+    return { ...shared, categoryIds: ids.sort() };
+  }
+  const shared = replace(article.shared);
+  const translations = Object.fromEntries(
+    Object.entries(article.translations).map(([locale, translation]) => [
+      locale,
+      {
+        ...translation,
+        ...(translation.shared && { shared: replace(translation.shared) }),
+        ...(translation.published && {
+          published: {
+            ...translation.published,
+            shared: replace(translation.published.shared, locale),
+          },
+        }),
+      },
+    ]),
+  );
+  return changed ? { ...article, shared, translations, version: article.version + 1 } : article;
+}
 
 export function createArticle(
   id: string,
@@ -310,15 +361,20 @@ export function publishBlogVersion(
   assertBlog(translation && translation.history, "NOT_FOUND");
   assertBlog(target.id === translation.history.currentId, "INVALID");
   const plan = blogPublicationDiscard(target, headers);
+  // Category replacement updates the working assignments while its saved history stays intact.
+  const activeShared = {
+    ...structuredClone(target.shared),
+    categoryIds: [...draftShared(article, target.locale).categoryIds],
+  };
   const prepared = {
     ...article,
-    shared: { ...structuredClone(target.shared), author: article.shared.author },
+    shared: { ...activeShared, author: article.shared.author },
     translations: {
       ...article.translations,
       [target.locale]: {
         ...translation,
         draft: { ...structuredClone(target.content), revisionId: target.id },
-        shared: structuredClone(target.shared),
+        shared: activeShared,
       },
     },
   };
@@ -386,7 +442,9 @@ export function deleteBlogVersion(
             updatedAt: now,
           },
       shared: structuredClone(
-        fallback?.shared ?? { ...emptyShared, categoryIds: [], author: article.shared.author },
+        (fallback?.id === translation.history.publishedId && translation.published
+          ? translation.published.shared
+          : fallback?.shared) ?? { ...emptyShared, categoryIds: [], author: article.shared.author },
       ),
       history: { ...translation.history, currentId: nextId },
     };

@@ -139,14 +139,12 @@ Categories form one translated tree with at most two levels. The post editor
 nests child checkboxes beneath their parent with indentation and a connecting guide.
 Selecting a child also selects its parent; clearing a parent clears its children.
 Pass `BlogEditPage.categoriesHref` to show a pencil link beside Categories for
-users with `manageCategories`. It opens the host's category management page and
+users with `manageCategories`. It opens the host's [shared category page](./categories.md) at `/categories` and
 uses the editor's save/discard/cancel guard when the draft has unsaved changes.
 Existing integrations can omit the prop to keep their current navigation.
 The showroom uses `/{locale}/blogs?category={slug-or-id}`. Resolve the localized category slug or ID to a category ID before calling the public list service. Parent filters count each article once. Nonempty category slugs
 are unique per language. Publication requires names in that language for every
-selected category. Existing labels cannot be removed. Categories in use cannot
-be deleted or reparented; parents with children cannot be deleted. Reassign drafts
-and republish affected translations before deleting a category.
+selected category. Use the shared category service to replace an assigned category. Replacement updates draft and live category references independently and preserves retained history. A retired public category filter opens the listing with the category cleared.
 
 ## Persistence and migrations
 
@@ -155,9 +153,8 @@ The required prefix is `<SITE_NAME>/blogs/`, derived by the host with
 All object reads and cleanup remain within that prefix.
 
 The companion exports `createBlogsStorage`, configuration/database types, and
-`blogsArticles`, `blogsCategories`, `blogsObjects`, and `blogsMutations` Drizzle
-tables, plus `blogsHistory`, `blogsTranslations` and `blogsPublicationCategories`.
-Compose them with `pluginLocks` in the host schema, then generate and review a
+the `blogsArticles`, `blogsObjects`, `blogsMutations`, `blogsHistory`, `blogsTranslations` and `blogsPublicationCategories` Drizzle tables.
+Compose them with `pluginLocks` and the [shared category tables](./categories.md#host-wiring) in the host schema, then generate and review a
 project migration. Follow the [persistence guide](./persistence.md), including
 projection backfill and stopped-writer cutover. Installation does not migrate.
 
@@ -405,7 +402,7 @@ Use private, no-store responses for session-aware loaders, including HTML and
 redirects. Clear client-side results when the session or permissions change.
 Keep `listPublished` and `getPublished` for publication-only feeds and sitemaps.
 
-`publicCategories()` supplies taxonomy labels. Return 404 when the post lookup
+`publicCategories(locale)` supplies labels for categories used in published posts in that language. Return 404 when the post lookup
 returns null. Build article links with `publicRecordPath(blogsPath, post)` from
 `@/components/utils/public-identifier`. Accept the article UUID or the visible
 translation’s slug. Redirect with `publicRecordRedirect(blogsPath, identifier, post)`,
@@ -511,7 +508,7 @@ the same attribution.
 
 Use `blogCapabilities(actor, storedAuthorId)` and `canAccessBlog` for the shared
 staff policy: staff can read/edit/upload; author or admin can publish, unpublish,
-delete or change author; only admins manage categories. A non-null actor means
+delete or change author. Active staff manage shared categories. A non-null actor means
 freshly authenticated, active staff, not any signed-in customer. The host owns
 eligibility and repeats permission checks on the server. Use `capabilitiesForArticle`
 for table actions and bulk selection. Never substitute the last editor's ID for a

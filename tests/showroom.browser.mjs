@@ -711,7 +711,6 @@ await suite("Showroom browser", async () => {
       "/en/projects/website/drive",
       "/en/customers/acme/projects",
       "/en/blogs/make-room-for-better-ideas",
-      "/en/admin/blogs/categories",
       "/en/admin/reservations/settings",
     ];
     for (const path of [
@@ -724,6 +723,7 @@ await suite("Showroom browser", async () => {
       "/en/forgot-password",
       "/en/reset-password",
       "/en/access-denied",
+      "/categories",
       ...samplePages,
       ...["fr", "en"].flatMap((locale) => [
         `/${locale}/contact`,

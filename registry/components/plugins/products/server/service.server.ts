@@ -8,7 +8,6 @@ import {
   productInputSchema,
   productLocaleSchema,
   productCategorySelection,
-  validateProductCategory,
   ProductsError,
   type ProductCategoriesClient,
   type ProductInput,
@@ -25,13 +24,21 @@ import {
   productCategoryAssignments as assignments,
 } from "@/components/plugins/products/server/schema";
 import {
+  deleteSharedCategory,
+  importCategoryTree,
+  listSharedCategories,
+  lockSharedCategories,
+  saveSharedCategory,
+  type CategoryUsageAdapter,
+} from "@/components/utils/category-storage.server";
+import {
   containsPattern,
   databaseErrorCode,
   directoryQuerySchema,
   type PluginDatabase,
   type DatabaseTransaction,
-  lockPlugin,
 } from "@/components/utils/database";
+import { CategoryError, type NamedCategory } from "@/components/utils/named-category";
 import { resolvePublicIdentifier } from "@/components/utils/public-identifier";
 
 export { ProductsError } from "@/components/plugins/products/model";
@@ -39,6 +46,7 @@ export { ProductsError } from "@/components/plugins/products/model";
 export type ProductAction = "read" | "create" | "edit" | "publish" | "delete" | "manageCategories";
 export interface ProductsServiceOptions<Context> {
   db: PluginDatabase;
+  categoryAdapters?: readonly CategoryUsageAdapter[];
   authorize: (context: Context, action: ProductAction) => Promise<boolean>;
 }
 
@@ -109,7 +117,82 @@ async function assignedProduct<T extends { id: string }>(tx: DatabaseTransaction
   return { ...product, categoryIds: rows.map((row) => row.id) };
 }
 
-export function createProductsService<Context>({ db, authorize }: ProductsServiceOptions<Context>) {
+/** Run inside the host's migration transaction after releasing the legacy assignment foreign key. */
+export function importProductCategories(
+  tx: DatabaseTransaction,
+  legacyRows: readonly NamedCategory[],
+) {
+  return importCategoryTree(tx, "products", legacyRows, async (tx, changed) => {
+    for (const [from, to] of changed) {
+      await tx.update(assignments).set({ categoryId: to }).where(eq(assignments.categoryId, from));
+    }
+  });
+}
+
+export const productCategoryUsage: CategoryUsageAdapter = {
+  key: "products",
+  async inUse(tx, id) {
+    const rows = await tx
+      .select({ id: assignments.productId })
+      .from(assignments)
+      .where(eq(assignments.categoryId, id))
+      .limit(1);
+    return rows.length > 0;
+  },
+  async replace(tx, sourceId, replacement) {
+    const categoryIds = replacement.parentId
+      ? [replacement.parentId, replacement.id]
+      : [replacement.id];
+    for (;;) {
+      const batch = await tx
+        .select({ id: products.id, version: products.version })
+        .from(products)
+        .innerJoin(assignments, eq(products.id, assignments.productId))
+        .where(eq(assignments.categoryId, sourceId))
+        .orderBy(products.id)
+        .limit(250)
+        .for("update", { of: products });
+      if (!batch.length) return;
+
+      for (const [version, rows] of Map.groupBy(batch, (row) => row.version)) {
+        await tx
+          .update(products)
+          .set({ version: version + 1 })
+          .where(
+            inArray(
+              products.id,
+              rows.map((row) => row.id),
+            ),
+          );
+      }
+      const productIds = batch.map((row) => row.id);
+      await tx
+        .insert(assignments)
+        .values(
+          productIds.flatMap((productId) =>
+            categoryIds.map((categoryId) => ({ productId, categoryId })),
+          ),
+        )
+        .onConflictDoNothing();
+      await tx
+        .delete(assignments)
+        .where(
+          and(eq(assignments.categoryId, sourceId), inArray(assignments.productId, productIds)),
+        );
+    }
+  },
+};
+
+function productCategoryError(error: unknown): never {
+  if (error instanceof CategoryError) throw new ProductsError(error.code);
+  throw error;
+}
+
+export function createProductsService<Context>({
+  db,
+  authorize,
+  categoryAdapters = [productCategoryUsage],
+}: ProductsServiceOptions<Context>) {
   async function requireAccess(context: Context, action: ProductAction) {
     if (!(await authorize(context, action))) throw new ProductsError("FORBIDDEN");
   }
@@ -141,12 +224,6 @@ export function createProductsService<Context>({ db, authorize }: ProductsServic
       .from(products)
       .leftJoin(assignments, eq(assignments.productId, products.id));
 
-  const listCategories = (tx: DatabaseTransaction) =>
-    tx
-      .select()
-      .from(productCategories)
-      .orderBy(asc(productCategories.name), asc(productCategories.id));
-
   async function writeProduct(
     input: ProductInput,
     current?: { id: string; version: number },
@@ -154,6 +231,7 @@ export function createProductsService<Context>({ db, authorize }: ProductsServic
   ) {
     const { categoryIds, ...values } = parse(productInputSchema, input);
     return db.transaction(async (tx) => {
+      await lockSharedCategories(tx, "products");
       const selected = categoryIds?.length
         ? productCategorySelection(
             categoryIds,
@@ -199,17 +277,25 @@ export function createProductsService<Context>({ db, authorize }: ProductsServic
         }),
         query,
       );
+      const [visibleCategory] = categoryId
+        ? await db
+            .select({ id: assignments.categoryId })
+            .from(assignments)
+            .innerJoin(products, eq(products.id, assignments.productId))
+            .where(and(eq(products.published, true), eq(assignments.categoryId, categoryId)))
+            .limit(1)
+        : [];
       const order = [asc(products.sortName), asc(products.id)];
       const scope = and(
         eq(products.published, true),
-        categoryId
+        visibleCategory
           ? exists(
               db
                 .select({ id: assignments.productId })
                 .from(assignments)
                 .where(
                   and(
-                    eq(assignments.categoryId, categoryId),
+                    eq(assignments.categoryId, visibleCategory.id),
                     eq(assignments.productId, products.id),
                   ),
                 ),
@@ -349,65 +435,23 @@ export function createProductsService<Context>({ db, authorize }: ProductsServic
         },
         async categories() {
           await requireAccess(context, "read");
-          return listCategories(db);
+          return listSharedCategories(db);
         },
         async saveCategory(input, current) {
           await requireAccess(context, "manageCategories");
-          if (current !== undefined)
-            parse(z.object({ id: idSchema, version: versionSchema }), current);
-          return db.transaction(async (tx) => {
-            await lockPlugin(tx, "products:categories");
-            let assigned = false;
-            if (current) {
-              // Synchronize moves with product writers holding a share lock on this category.
-              await tx
-                .select({ id: productCategories.id })
-                .from(productCategories)
-                .where(eq(productCategories.id, current.id))
-                .for("update");
-              const [usage] = await tx
-                .select({ id: assignments.productId })
-                .from(assignments)
-                .where(eq(assignments.categoryId, current.id))
-                .limit(1);
-              assigned = !!usage;
-            }
-            const value = validateProductCategory(
-              input,
-              await listCategories(tx),
-              current,
-              assigned,
-            );
-            const [row] = current
-              ? await tx
-                  .update(productCategories)
-                  .set({ ...value, version: current.version + 1 })
-                  .where(eq(productCategories.id, current.id))
-                  .returning()
-              : await tx.insert(productCategories).values(value).returning();
-            return row;
-          });
+          return db
+            .transaction((tx) =>
+              saveSharedCategory(tx, input, current, undefined, categoryAdapters),
+            )
+            .catch(productCategoryError);
         },
-        async deleteCategory(id, version) {
+        async deleteCategory(id, version, replacementId) {
           await requireAccess(context, "manageCategories");
-          await db.transaction(async (tx) => {
-            await lockPlugin(tx, "products:categories");
-            const [row] = await tx
-              .delete(productCategories)
-              .where(
-                and(
-                  eq(productCategories.id, parse(idSchema, id)),
-                  eq(productCategories.version, parse(versionSchema, version)),
-                ),
-              )
-              .returning({ id: productCategories.id })
-              .catch((error: unknown) => {
-                if (databaseErrorCode(error) === "23503")
-                  throw new ProductsError("CATEGORY_IN_USE");
-                throw error;
-              });
-            if (!row) throw new ProductsError("CONFLICT");
-          });
+          await db
+            .transaction((tx) =>
+              deleteSharedCategory(tx, id, version, replacementId, categoryAdapters),
+            )
+            .catch(productCategoryError);
         },
         async delete(id, version) {
           await requireAccess(context, "delete");

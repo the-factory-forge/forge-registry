@@ -218,7 +218,7 @@ await test("Products PostgreSQL publishing lifecycle, bounded public reads, comp
   );
 });
 
-await test("Products owns a two-level taxonomy and filters published assignments before pagination", async (t) => {
+await test("Products uses the shared two-level taxonomy and filters published assignments before pagination", async (t) => {
   const { permissions, service, staff, other, rejects } = await fixture(t);
   const root = { name: "Paper", parentId: null, translations: { fr: "Papier" } };
   await rejects(staff.saveCategory(root), "FORBIDDEN");

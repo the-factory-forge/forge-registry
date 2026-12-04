@@ -1,5 +1,6 @@
 "use client";
 import {
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -21,12 +22,19 @@ import type { LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { ErrorBadge } from "@/components/status";
+import { SlugInput, type SlugLinkLabels } from "@/components/utils/editor-form";
+import {
+  EditorLeaveDialog,
+  useEditorNavigation,
+  type EditorNavigationProps,
+} from "@/components/utils/editor-navigation";
 import {
   categoryName,
   type CategoriesClient,
   type NamedCategory,
   type NamedCategoryInput,
 } from "@/components/utils/named-category";
+import type { PublicRecordPath } from "@/components/utils/public-identifier";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 export const categoryEditorLabels = {
@@ -46,6 +54,17 @@ export const categoryEditorLabels = {
   deleteCategory: "Delete category",
   deleteDescription: (name: string) => `Permanently delete “${name}”?`,
   deleting: "Deleting…",
+  replacement: "Replacement category",
+  noReplacement: "None (unused category)",
+  chooseReplacement: "Choose a category",
+  replaceDescription: "Assignments and subcategories will move to the replacement.",
+  replacementError:
+    "Could not delete. Choose a valid replacement for an in-use category, or refresh to check for changes.",
+  slug: "Slug",
+  unsavedTitle: "Keep your changes?",
+  unsavedDescription: "Save or discard your category changes before continuing.",
+  discardChanges: "Discard changes",
+  pending: "Saving…",
   editCategory: "Edit category",
   mainCategory: "Main category",
   name: "Name",
@@ -55,7 +74,7 @@ export const categoryEditorLabels = {
   save: "Save",
   saveError: "Could not save. Your changes are still here. Try again.",
 };
-export interface CategoryEditorPageProps {
+export interface CategoryEditorPageProps extends EditorNavigationProps {
   categories: readonly NamedCategory[];
   locale?: string;
   /** The first language is the primary name and fallback. */
@@ -65,7 +84,15 @@ export interface CategoryEditorPageProps {
   linkComponent?: ComponentType<LinkProps>;
   className?: string;
   /** Supply callbacks that update host data only to authorized category managers. */
-  onSave?: CategoriesClient["saveCategory"];
+  onSave?: (
+    input: NamedCategoryInput,
+    current?: Pick<NamedCategory, "id" | "version">,
+    createId?: string,
+  ) => Promise<NamedCategory>;
+  getPublicPath?: PublicRecordPath;
+  slugLinkLabels?: SlugLinkLabels;
+  /** Supply when the host can replace references across every installed plugin. */
+  onReplace?: (id: string, version: number, replacementId: string) => Promise<void>;
   onDelete?: CategoriesClient["deleteCategory"];
 }
 
@@ -87,12 +114,45 @@ function Categories({
   labels: overrides,
   onSave,
   onDelete,
+  onReplace,
+  getPublicPath,
+  slugLinkLabels,
+  onNavigationStateChange,
+  blockedNavigation,
 }: CategoryEditorPageProps) {
   const labels = { ...categoryEditorLabels, ...overrides };
   const [editor, setEditor] = useState<{ key: number; category?: NamedCategory }>({ key: 0 });
   const current = editor.category;
+  const [replacementId, setReplacementId] = useState("");
+  const hasChildren = !!current && categories.some((category) => category.parentId === current.id);
+  const replacementOptions =
+    current && onReplace
+      ? categories.filter(
+          (category) => category.id !== current.id && (!hasChildren || !category.parentId),
+        )
+      : [];
   const notify = useActionToast();
-  const save = useMutationAction(useMemo(() => ({ onSave, editor }), [onSave, editor]));
+  const saveOwner = useMemo(() => ({ onSave, editor }), [onSave, editor]);
+  const save = useMutationAction(saveOwner);
+  const [submitting, setSubmitting] = useState<typeof saveOwner>();
+  const saving = submitting === saveOwner || save.pending;
+  async function saveCategory(input: NamedCategoryInput, createId?: string, proceed?: () => void) {
+    if (!onSave || saving) return;
+    // Back can run in the same event turn, before the mutation observer publishes pending.
+    setSubmitting(saveOwner);
+    onNavigationStateChange?.({ dirty: true, pending: true });
+    const accepted = await save.run(
+      () => onSave(input, current && { id: current.id, version: current.version }, createId),
+      (result) => {
+        onNavigationStateChange?.({ dirty: false, pending: false });
+        notify(labels.categorySaved);
+        proceed?.();
+        select(result);
+      },
+    );
+    if (!accepted && save.isCurrent()) onNavigationStateChange?.({ dirty: true, pending: false });
+    setSubmitting((owner) => (owner === saveOwner ? undefined : owner));
+  }
   function select(category?: NamedCategory) {
     setEditor(({ key }) => ({ key: key + 1, category }));
   }
@@ -107,14 +167,47 @@ function Categories({
     onDelete:
       onDelete &&
       (async (id) => {
-        const category = categories.find((c) => c.id === id);
-        if (!category) return;
-        await onDelete(id, category.version);
+        if (!current || current.id !== id) throw new Error("CONFLICT");
+        if (onReplace && replacementId) await onReplace(id, current.version, replacementId);
+        else await onDelete(id, current.version);
         select();
       }),
+    confirmationContent: (deleting) =>
+      onReplace &&
+      current && (
+        <label className="grid gap-1 text-sm">
+          {labels.replacement}
+          <NativeSelect
+            className={categoryInputClass}
+            value={replacementId}
+            onChange={(event) => setReplacementId(event.target.value)}
+            disabled={deleting}
+          >
+            <option value="" disabled={hasChildren}>
+              {hasChildren ? labels.chooseReplacement : labels.noReplacement}
+            </option>
+            {replacementOptions.map((category) => {
+              const parent = categories.find((item) => item.id === category.parentId);
+              return (
+                <option key={category.id} value={category.id}>
+                  {parent && categoryName(parent, locale) + " / "}
+                  {categoryName(category, locale)}
+                </option>
+              );
+            })}
+          </NativeSelect>
+          {replacementId && (
+            <span className="text-muted-foreground">{labels.replaceDescription}</span>
+          )}
+        </label>
+      ),
+    confirmDisabled:
+      !!onReplace &&
+      ((hasChildren && !replacementId) ||
+        (!!replacementId && !replacementOptions.some((c) => c.id === replacementId))),
     label: labels.deleteCategory,
     returnFocus: root,
-    disabled: save.pending,
+    disabled: saving,
     labels: {
       deleteDescription: labels.deleteDescription,
       cancel: labels.cancel,
@@ -122,10 +215,10 @@ function Categories({
       confirmDelete: labels.confirmDelete,
       pending: labels.deleting,
       deleted: labels.categoryDeleted,
-      actionError: labels.categoryDeleteError,
+      actionError: onReplace ? labels.replacementError : labels.categoryDeleteError,
     },
   });
-  const pending = save.pending || deletion.pending;
+  const pending = saving || deletion.pending;
   const selectCurrent = (id: string) => {
     if (current?.id !== id) select(deletion.items.find((category) => category.id === id));
   };
@@ -152,30 +245,31 @@ function Categories({
       {(current || onSave) && (
         <NamedCategoryEditor
           key={editor.key}
-          {...{ current, categories, locales, labels, pending }}
+          {...{
+            current,
+            categories,
+            locales,
+            labels,
+            pending,
+            getPublicPath,
+            slugLinkLabels,
+            onNavigationStateChange,
+            blockedNavigation,
+          }}
           headingRef={heading}
           error={save.error}
           onCancel={() => select()}
-          onSave={
-            onSave &&
-            ((input) =>
-              void save.run(
-                () => onSave(input, current && { id: current.id, version: current.version }),
-                (result) => {
-                  notify(labels.categorySaved);
-                  select(result);
-                },
-              ))
-          }
+          onSave={onSave && saveCategory}
           actions={
             current &&
             onDelete && (
               <RecordDeleteButton
-                disabled={
-                  pending || categories.some((category) => category.parentId === current.id)
-                }
+                disabled={pending || (hasChildren && (!onReplace || !replacementOptions.length))}
                 label={labels.deleteCategory}
-                onClick={(event) => deletion.open(current.id, event.currentTarget)}
+                onClick={(event) => {
+                  setReplacementId("");
+                  deletion.open(current.id, event.currentTarget);
+                }}
               />
             )
           }
@@ -197,31 +291,83 @@ function NamedCategoryEditor({
   onCancel,
   actions,
   headingRef,
-}: {
+  getPublicPath,
+  slugLinkLabels,
+  blockedNavigation,
+  onNavigationStateChange,
+}: EditorNavigationProps & {
   current?: NamedCategory;
   categories: readonly NamedCategory[];
   locales: CategoryEditorPageProps["locales"];
   labels: typeof categoryEditorLabels;
   pending: boolean;
   error: unknown;
-  onSave?: (input: NamedCategoryInput) => void;
+  onSave?: (input: NamedCategoryInput, createId?: string, proceed?: () => void) => void;
+  getPublicPath?: PublicRecordPath;
+  slugLinkLabels?: SlugLinkLabels;
   onCancel: () => void;
   actions?: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
+  const fieldsId = `factory-category-${useId()}`;
+  const form = useRef<HTMLFormElement>(null);
+  const [createId] = useState(() => (!current && getPublicPath ? crypto.randomUUID() : undefined));
+  const [slugs, setSlugs] = useState(current?.slugs ?? {});
   const [name, setName] = useState(current?.name ?? "");
   const [translations, setTranslations] = useState(current?.translations ?? {});
   const [parentId, setParentId] = useState(current?.parentId ?? "");
   const categoryTranslations = Object.fromEntries(
     Object.entries(translations).filter(([, value]) => value.trim()),
   );
-  const pristine =
-    !!current &&
-    name === current.name &&
-    parentId === (current.parentId ?? "") &&
-    JSON.stringify(categoryTranslations) === JSON.stringify(current.translations ?? {});
+  const filledSlugs = Object.fromEntries(Object.entries(slugs).filter(([, value]) => value.trim()));
+  const dirty =
+    name !== (current?.name ?? "") ||
+    parentId !== (current?.parentId ?? "") ||
+    JSON.stringify(categoryTranslations) !== JSON.stringify(current?.translations ?? {}) ||
+    JSON.stringify(filledSlugs) !== JSON.stringify(current?.slugs ?? {});
+  const pristine = !!current && !dirty;
+  const navigation = useEditorNavigation(!!onSave && dirty, pending, onNavigationStateChange);
+  const submit = (leaving = false) => {
+    if (pending || pristine || !onSave) return;
+    if (!form.current?.reportValidity()) {
+      if (leaving) blockedNavigation?.reset();
+      return;
+    }
+    onSave(
+      {
+        name,
+        nameLocale: current?.nameLocale ?? locales[0]?.code,
+        parentId: parentId || null,
+        translations: categoryTranslations,
+        ...(getPublicPath && { slugs: filledSlugs }),
+      },
+      createId,
+      leaving && blockedNavigation ? () => navigation.resume(blockedNavigation.proceed) : undefined,
+    );
+  };
+  function slugField(code: string) {
+    if (!getPublicPath) return null;
+    const id = current?.id ?? createId;
+    return (
+      <div className="grid min-w-0 gap-1 text-sm">
+        <label htmlFor={fieldsId + code}>{labels.slug}</label>
+        <SlugInput
+          id={fieldsId + code}
+          value={slugs[code] ?? ""}
+          maxLength={120}
+          className={categoryInputClass}
+          linkLabels={slugLinkLabels}
+          publicPath={id ? getPublicPath(code, { id, slug: slugs[code] }) : undefined}
+          onChange={(event) => setSlugs({ ...slugs, [code]: event.target.value })}
+        />
+      </div>
+    );
+  }
   const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
-  const [primary, ...secondary] = locales;
+  const primary =
+    locales.find(({ code }) => code === current?.nameLocale) ??
+    (current?.nameLocale ? { code: current.nameLocale, name: current.nameLocale } : locales[0]);
+  const secondary = locales.filter(({ code }) => code !== primary?.code);
   const primaryField = (
     <label className="grid min-w-0 gap-1 text-sm sm:col-span-2">
       {labels.name}
@@ -237,82 +383,98 @@ function NamedCategoryEditor({
     </label>
   );
   return (
-    <CategoryEditorForm
-      title={current ? labels.editCategory : labels.newCategory}
-      headingRef={headingRef}
-      disabled={!onSave || pending}
-      actions={actions}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (pending || pristine) return;
-        onSave?.({
-          name,
-          parentId: parentId || null,
-          translations: categoryTranslations,
-        });
-      }}
-      feedback={
-        Boolean(error) && (
-          <ErrorBadge>
-            {code === "CATEGORY_IN_USE"
-              ? labels.categoryInUse
-              : code === "CATEGORY_NAME_TAKEN"
-                ? labels.categoryNameTaken
-                : code === "CONFLICT"
-                  ? labels.categoryConflict
-                  : labels.saveError}
-          </ErrorBadge>
-        )
-      }
-    >
-      <label className="grid gap-1 text-sm">
-        {labels.parentCategory}
-        <NativeSelect
-          className={categoryInputClass}
-          value={parentId}
-          disabled={!!current && categories.some((category) => category.parentId === current.id)}
-          onChange={(event) => setParentId(event.target.value)}
-        >
-          <option value="">{labels.mainCategory}</option>
-          {categories
-            .filter((category) => !category.parentId && category.id !== current?.id)
-            .map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-        </NativeSelect>
-      </label>
-      {primary ? (
-        <CategoryLanguageFields name={primary.name}>{primaryField}</CategoryLanguageFields>
-      ) : (
-        primaryField
-      )}
-      {secondary.map(({ code, name }) => (
-        <CategoryLanguageFields key={code} name={name}>
-          <label className="grid min-w-0 gap-1 text-sm sm:col-span-2">
-            {labels.name}
-            <input
-              aria-label={`${labels.name} (${name})`}
-              className={categoryInputClass}
-              maxLength={150}
-              lang={code}
-              value={translations[code] ?? ""}
-              onChange={(event) => setTranslations({ ...translations, [code]: event.target.value })}
-            />
-          </label>
-        </CategoryLanguageFields>
-      ))}
-      {onSave && (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" type="submit" disabled={pristine}>
-            {labels.save}
-          </Button>
-          {(current || name || parentId || Object.values(translations).some(Boolean)) && (
-            <Button onClick={onCancel}>{labels.cancel}</Button>
-          )}
-        </div>
-      )}
-    </CategoryEditorForm>
+    <>
+      <EditorLeaveDialog
+        open={!!blockedNavigation}
+        pending={pending}
+        labels={labels}
+        saveLabel={labels.save}
+        feedback={error ? { error: true, message: labels.saveError } : undefined}
+        onCancel={() => {
+          if (!pending) blockedNavigation?.reset();
+        }}
+        onDiscard={() => {
+          if (!pending && blockedNavigation) navigation.resume(blockedNavigation.proceed);
+        }}
+        onSave={() => submit(true)}
+      />
+      <CategoryEditorForm
+        formRef={form}
+        title={current ? labels.editCategory : labels.newCategory}
+        headingRef={headingRef}
+        disabled={!onSave || pending}
+        actions={actions}
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+        feedback={
+          Boolean(error) && (
+            <ErrorBadge>
+              {code === "CATEGORY_IN_USE"
+                ? labels.categoryInUse
+                : code === "CATEGORY_NAME_TAKEN"
+                  ? labels.categoryNameTaken
+                  : code === "CONFLICT"
+                    ? labels.categoryConflict
+                    : labels.saveError}
+            </ErrorBadge>
+          )
+        }
+      >
+        <label className="grid gap-1 text-sm">
+          {labels.parentCategory}
+          <NativeSelect
+            className={categoryInputClass}
+            value={parentId}
+            disabled={!!current && categories.some((category) => category.parentId === current.id)}
+            onChange={(event) => setParentId(event.target.value)}
+          >
+            <option value="">{labels.mainCategory}</option>
+            {categories
+              .filter((category) => !category.parentId && category.id !== current?.id)
+              .map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+          </NativeSelect>
+        </label>
+        {primary ? (
+          <CategoryLanguageFields name={primary.name}>
+            {primaryField}
+            {slugField(primary.code)}
+          </CategoryLanguageFields>
+        ) : (
+          primaryField
+        )}
+        {secondary.map(({ code, name }) => (
+          <CategoryLanguageFields key={code} name={name}>
+            <label className="grid min-w-0 gap-1 text-sm sm:col-span-2">
+              {labels.name}
+              <input
+                aria-label={`${labels.name} (${name})`}
+                className={categoryInputClass}
+                maxLength={150}
+                lang={code}
+                value={translations[code] ?? ""}
+                onChange={(event) =>
+                  setTranslations({ ...translations, [code]: event.target.value })
+                }
+              />
+            </label>
+            {slugField(code)}
+          </CategoryLanguageFields>
+        ))}
+        {onSave && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" type="submit" disabled={pristine}>
+              {labels.save}
+            </Button>
+            {(current || dirty) && <Button onClick={onCancel}>{labels.cancel}</Button>}
+          </div>
+        )}
+      </CategoryEditorForm>
+    </>
   );
 }

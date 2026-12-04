@@ -1,24 +1,31 @@
 import {
   productCategorySelection,
-  validateProductCategory,
-  ProductsError,
-  type ProductCategoriesClient,
   productInputSchema,
   type Product,
   type ProductsClient,
 } from "@/components/plugins/products/model";
 
-import { sampleProducts, sampleCategories } from "./products-samples";
+import { readPreviewData, sampleSelection } from "../preview-category-data";
+import { sampleProducts } from "./products-samples";
 
-const browserStore = { rows: sampleProducts, categories: sampleCategories };
+function makeStore() {
+  const data = readPreviewData();
+  return {
+    rows: sampleProducts.map<Product>((p) => ({
+      ...p,
+      categoryIds: sampleSelection(p.categoryIds ?? [], data),
+    })),
+    get categories() {
+      return readPreviewData().categories;
+    },
+  };
+}
+let browserStore: ReturnType<typeof makeStore> | undefined;
 export function getProductsPreviewStore() {
-  return typeof window === "undefined"
-    ? { rows: sampleProducts, categories: sampleCategories }
-    : browserStore;
+  return typeof window === "undefined" ? makeStore() : (browserStore ??= makeStore());
 }
 
-export type PreviewClient = Pick<ProductsClient, "create" | "save" | "setPublished" | "delete"> &
-  Pick<ProductCategoriesClient, "saveCategory" | "deleteCategory">;
+export type PreviewClient = Pick<ProductsClient, "create" | "save" | "setPublished" | "delete">;
 
 export function createProductsPreviewActions(
   productsStore: ReturnType<typeof getProductsPreviewStore>,
@@ -48,35 +55,6 @@ export function createProductsPreviewActions(
     return row;
   }
   const client: PreviewClient = {
-    async saveCategory(input, current) {
-      if (fail) throw new Error("Sample write rejected");
-      const assigned =
-        !!current && productsStore.rows.some((p) => p.categoryIds?.includes(current.id));
-      const value = validateProductCategory(input, productsStore.categories, current, assigned);
-      const category = {
-        ...value,
-        id: current?.id ?? crypto.randomUUID(),
-        version: (current?.version ?? 0) + 1,
-      };
-      productsStore.categories = [
-        ...productsStore.categories.filter((c) => c.id !== category.id),
-        category,
-      ];
-      notify();
-      return category;
-    },
-    async deleteCategory(id, version) {
-      if (fail) throw new Error("Sample write rejected");
-      if (productsStore.categories.find((c) => c.id === id)?.version !== version)
-        throw new ProductsError("CONFLICT");
-      if (
-        productsStore.categories.some((c) => c.parentId === id) ||
-        productsStore.rows.some((p) => p.categoryIds?.includes(id))
-      )
-        throw new ProductsError("CATEGORY_IN_USE");
-      productsStore.categories = productsStore.categories.filter((c) => c.id !== id);
-      notify();
-    },
     async create(input, createId = crypto.randomUUID()) {
       if (productsStore.rows.some((p) => p.id === createId))
         throw new Error("Product ID already exists");

@@ -17,13 +17,13 @@ const cancel = (page, config) =>
 const labelEditor = (page) => page.getByRole("dialog", { name: /^(Edit|New) label$/ });
 const cases = [
   {
-    name: "blog categories",
+    name: "shared categories",
     directory: "/en/admin/blogs",
-    route: "/en/admin/blogs/categories",
+    route: "/categories",
     link: "Categories",
     heading: "Blog posts",
     original: "Ideas & practice",
-    save: "Save category",
+    save: "Save",
     cancel: "Close",
     open: async (page, create) => {
       await page
@@ -33,7 +33,7 @@ const cases = [
     input: (page) =>
       page
         .getByRole("group", { name: "English", exact: true })
-        .getByRole("textbox", { name: "Category name", exact: true }),
+        .getByRole("textbox", { name: "Name (English)", exact: true }),
     saved: (page, name) => page.getByRole("button", { name, exact: true }),
   },
   {

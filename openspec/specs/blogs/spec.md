@@ -392,8 +392,8 @@ claim to recover an unknown historical author from editing history.
 
 The shared policy SHALL let active staff read articles and save drafts. Only the
 current author or administrator SHALL publish, unpublish, delete or reassign.
-Category management and confirmation of unknown legacy authorship SHALL require
-an administrator. Hosts SHALL derive eligible actors and current stored authors
+Active staff SHALL manage the shared categories. Confirmation of unknown legacy
+authorship SHALL require an administrator. Hosts SHALL derive eligible actors and current stored authors
 on the server, repeating authorization inside the write transaction. Per-article
 controls and bulk selection SHALL honor these capabilities.
 

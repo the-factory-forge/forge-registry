@@ -20,6 +20,7 @@ import { ErrorBadge } from "@/components/status";
 import { Tabs } from "@/components/tabs";
 import { CategoryError } from "@/components/utils/named-category";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
+import { categoryHref, ShowroomLink } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { timeSections, type PreviewRole, type TimeSection } from "@/showroom/time-routing";
 import { useTimeEntriesPreview, changeTimeData as change } from "@/showroom/time-tracking-data";
@@ -91,6 +92,11 @@ export function TimePreview({
   const allowanceKey = id + "/" + year;
   return (
     <ShowroomPreview
+      navigation={
+        <ShowroomLink href={categoryHref(locale)}>
+          {isFrench ? "Catégories" : "Categories"}
+        </ShowroomLink>
+      }
       controls={
         <label htmlFor="factory-time-preview-role" className="block text-sm font-medium">
           Preview role

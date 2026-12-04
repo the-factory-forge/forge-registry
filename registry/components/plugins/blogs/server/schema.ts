@@ -14,11 +14,13 @@ import {
 
 import type {
   BlogArticle,
-  BlogCategory,
   BlogHistoryHeader,
   BlogHistoryVersion,
   BlogPublication,
 } from "@/components/plugins/blogs/types";
+import { sharedCategories as blogsCategories } from "@/components/utils/category-schema";
+
+export { blogsCategories };
 
 /** Markdown and metadata snapshots are stored together so publication is a single atomic update. */
 export const blogsArticles = pgTable("blogs_article", {
@@ -28,10 +30,6 @@ export const blogsArticles = pgTable("blogs_article", {
   authorIds: text("author_ids").array().notNull().default([]),
   categoryIds: uuid("category_ids").array().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
-});
-export const blogsCategories = pgTable("blogs_category", {
-  id: uuid("id").primaryKey(),
-  document: jsonb("document").$type<BlogCategory>().notNull(),
 });
 export const blogsHistory = pgTable(
   "blogs_history",

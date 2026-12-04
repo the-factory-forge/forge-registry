@@ -361,18 +361,21 @@ await test("public holidays have a shareable route with admin-only calendar cont
   await page.getByRole("heading", { name: "Time tracking" }).waitFor();
 });
 
-await test("Time entries accept categories and old category links open Tracking", async (t) => {
+await test("Time entries accept categories and old category links open the shared manager", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
+  page.setDefaultTimeout(10000);
   const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
   await page.goto(base + "/time/categories?role=admin&week=2020-05-18");
-  await page.waitForURL("**/en/time/tracking?**");
-  assert.equal(new URL(page.url()).searchParams.get("week"), "2020-05-18");
-  assert.equal(new URL(page.url()).searchParams.get("role"), "admin");
+  await page.waitForURL(base + "/categories");
+  await page.goto(base + "/en/time/tracking?role=admin&week=2020-05-18");
   await page.locator('[data-preview-ready="true"]').waitFor();
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
-  assert.equal(await page.getByRole("link", { name: "Categories", exact: true }).count(), 0);
+  assert.equal(
+    await page.getByRole("link", { name: "Categories", exact: true }).getAttribute("href"),
+    "/categories",
+  );
   const form = page.getByRole("dialog", { name: "Manual entry", exact: true });
   await page.getByRole("button", { name: "Add time entry" }).click();
   await form.getByRole("combobox", { name: /^Project:/ }).click();
@@ -404,9 +407,10 @@ await test("Time entries accept categories and old category links open Tracking"
   await edited.waitFor({ state: "hidden" });
   await editEntry.and(page.locator(":focus")).waitFor();
   await page.goto(base + "/fr/time/categories#time");
-  await page.waitForURL("**/fr/time/tracking#time");
-  await page.getByRole("heading", { name: "Suivi du temps", exact: true }).waitFor();
-  assert.equal(await page.getByRole("link", { name: "Catégories", exact: true }).count(), 0);
+  await page.waitForURL(
+    (url) => url.pathname === "/categories" && url.searchParams.get("lang") === "fr",
+  );
+  await page.getByRole("heading", { name: "Catégories", exact: true }).waitFor();
 });
 
 await test("team dashboard reports shared hours and confirms switching a personal timer on the same project", async (t) => {
