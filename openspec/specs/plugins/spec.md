@@ -1156,6 +1156,13 @@ the optimistic mutation isolation requirement.
 - **AND** Send SHALL use the email from the same recipient snapshot used for the attachment and record delivery only after transport acceptance
 - **AND** viewing, issuing, editing or settling a document SHALL perform no PDF generation
 
+#### Scenario: Rendering long commercial documents
+
+- **WHEN** an issued offer or invoice spans multiple pages, including long line descriptions or notes
+- **THEN** its PDF SHALL retain every line and the complete text without placing text outside page bounds
+- **AND** each commercial page SHALL show its page number and total page count
+- **AND** an installed Swiss QR payment sheet SHALL follow the complete invoice
+
 #### Scenario: Converting an accepted offer
 
 - **WHEN** staff create an invoice directly or from an accepted offer

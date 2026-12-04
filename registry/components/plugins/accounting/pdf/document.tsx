@@ -22,7 +22,8 @@ import {
   type IssuedOffer,
 } from "@/components/plugins/accounting/offers/model";
 const style = StyleSheet.create({
-  page: { padding: 40, paddingBottom: 50, fontSize: 10, fontFamily: "Helvetica", lineHeight: 1.35 },
+  // Inherited numeric line height compounds when ReactPDF relayouts the dynamic footer.
+  page: { padding: 40, paddingBottom: 50, fontSize: 10, fontFamily: "Helvetica" },
   letterhead: { marginBottom: 32 },
   logo: {
     width: 148,
