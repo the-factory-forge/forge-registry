@@ -633,9 +633,10 @@ export function RescheduleDialog({
   const [date, setDate] = useState(() => localDate(reservation.startsAt, timeZone));
   const stay = reservation.policy.mode === "stay";
   const [departureDate, setDepartureDate] = useState(() => localDate(reservation.endsAt, timeZone));
-  const [resourceId, setResourceId] = useState(
-    resources.some((r) => r.id === reservation.resourceId) ? reservation.resourceId : "",
-  );
+  const savedResourceId = resources.some((r) => r.id === reservation.resourceId)
+    ? reservation.resourceId
+    : "";
+  const [resourceId, setResourceId] = useState(savedResourceId);
   const [startsAt, setStartsAt] = useState("");
   const load = useCallback(
     () =>
@@ -647,6 +648,11 @@ export function RescheduleDialog({
     [availability, date, resourceId, stay, departureDate],
   );
   const slots = useReservationLoad(load);
+  const selectedSlot = slots.value?.find((slot) => slot.startsAt === startsAt);
+  const pristine =
+    selectedSlot?.startsAt === reservation.startsAt &&
+    resourceId === savedResourceId &&
+    (!stay || departureDate === localDate(reservation.endsAt, timeZone));
   const action = useReservationAction(availability);
   return (
     <Modal
@@ -663,8 +669,8 @@ export function RescheduleDialog({
         className="contents space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          const slot = slots.value?.find((value) => value.startsAt === startsAt);
-          if (!slot) return;
+          const slot = selectedSlot;
+          if (!slot || pristine) return;
           void action.run(
             async () => {
               try {
@@ -766,9 +772,7 @@ export function RescheduleDialog({
             <Button
               variant="primary"
               type="submit"
-              disabled={
-                !startsAt || action.busy || !slots.value?.some((s) => s.startsAt === startsAt)
-              }
+              disabled={action.busy || !selectedSlot || pristine}
             >
               {labels.saveMove}
             </Button>

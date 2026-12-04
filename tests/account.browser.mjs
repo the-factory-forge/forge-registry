@@ -38,8 +38,16 @@ void test("account keeps its intranet navigation for default and host content on
 });
 void test("account preserves failed drafts, blocks duplicate callbacks, and clears one-time keys", async (t) => {
   const page = await preview(t);
+  const save = page.getByRole("button", { name: "Save changes", exact: true });
+  const name = page.getByLabel("Name", { exact: true });
+  const saved = await name.inputValue();
+  assert.equal(await save.isDisabled(), true);
+  await name.fill("Temporary name");
+  assert.equal(await save.isEnabled(), true);
+  await name.fill(saved);
+  assert.equal(await save.isDisabled(), true);
   await page.getByLabel("Simulate action failures").check();
-  await page.getByLabel("Name", { exact: true }).fill("Updated name");
+  await name.fill("Updated name");
   await page
     .getByRole("tabpanel")
     .locator("form")
@@ -51,8 +59,9 @@ void test("account preserves failed drafts, blocks duplicate callbacks, and clea
   assert.equal(await page.getByTestId("callback-count").textContent(), "1");
   assert.equal(await page.getByLabel("Name", { exact: true }).inputValue(), "Updated name");
   await page.getByLabel("Simulate action failures").uncheck();
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await save.click();
   await page.getByRole("heading", { name: "Updated name", exact: true }).waitFor();
+  assert.equal(await save.isDisabled(), true);
   await page.getByRole("tab", { name: "Security", exact: true }).click();
   await page.getByText("You signed in with GitHub", { exact: true }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Reset password", exact: true }).count(), 0);

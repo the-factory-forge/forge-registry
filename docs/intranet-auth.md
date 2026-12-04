@@ -288,7 +288,7 @@ email verification never implies publication. Override `website`, `websiteVisibl
 `websiteHidden` and `websiteUnknown` through `labels` for translations.
 Supplying the optional `onSetWebsitePublished(id, published)` callback
 turns the badge in each employee row and its edit page into a [status toggle](./status-toggle.md).
-Activating it saves visibility independently of **Save changes**, preserving
+Activating it saves visibility independently of **Save**, preserving
 unsaved account fields. The directory previews the new status while pending,
 disables duplicate actions and restores the previous status with an error if saving
 fails. Without the callback the badge remains read-only. Account create/update

@@ -149,6 +149,10 @@ Mark required labels with a visible `*` (`aria-hidden="true"`), preserving nativ
 and helper text limited to constraints, consequences or recovery that the control
 does not explain. Keep implementation details out of the user flow.
 
+Disable Save on existing records while the editable values match the last saved
+values. Reverting an edit disables Save again. Advance the baseline only after a
+successful save so failures leave the draft available for retry.
+
 ## Client/Server
 
 Prefer Server Components. Add `"use client"` only when the component uses:

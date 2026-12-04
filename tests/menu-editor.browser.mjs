@@ -53,6 +53,12 @@ for (const change of ["item", "client"]) {
   for (const success of [true, false]) {
     void test(`${change} replacement resets the editor and ignores old save ${success ? "success" : "failure"}`, async (t) => {
       const page = await fixture(t);
+      const savedName = await name(page).inputValue();
+      assert.equal(await save(page).isDisabled(), true);
+      await name(page).fill("Old draft");
+      assert.equal(await save(page).isEnabled(), true);
+      await name(page).fill(savedName);
+      assert.equal(await save(page).isDisabled(), true);
       await name(page).fill("Old draft");
       await save(page).click();
       await calls(page, 1);
@@ -66,6 +72,8 @@ for (const change of ["item", "client"]) {
         () => document.querySelector('input[aria-label="Name *"]').value !== "Old draft",
       );
       assert.equal(await name(page).inputValue(), change === "item" ? "A second" : "B first");
+      assert.equal(await save(page).isDisabled(), true);
+      await name(page).fill("New draft");
       await save(page).click();
       await calls(page, 2);
       await settle(page, 0, success);

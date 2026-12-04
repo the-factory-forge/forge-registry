@@ -55,6 +55,8 @@ function CustomerFormContent({
   const loading = customer === null;
   const creating = customer === undefined;
   const [values, setValues] = useState(() => customerFormValues(customer ?? undefined));
+  const [savedValues, setSavedValues] = useState(values);
+  const pristine = !!customer && JSON.stringify(values) === JSON.stringify(savedValues);
   const { formRef, issues: errors, setIssues: setErrors, clear } = useEditorValidation();
   const action = useCustomerAction(labels.actionError, customer?.id);
   const deletion = useRecordDeletion({
@@ -72,7 +74,7 @@ function CustomerFormContent({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || !onSubmit) return;
+    if (pending || pristine || !onSubmit) return;
     const form = event.currentTarget;
     const nextErrors: typeof errors = {};
     if (!values.name.trim()) nextErrors.name = labels.nameRequired;
@@ -89,7 +91,10 @@ function CustomerFormContent({
     await action.run(
       () => onSubmit(normalized),
       creating ? labels.created : labels.saved,
-      () => setValues(normalized),
+      () => {
+        setValues(normalized);
+        setSavedValues(normalized);
+      },
     );
   }
 
@@ -221,7 +226,12 @@ function CustomerFormContent({
               onClick={(event) => deletion.open(customer.id, event.currentTarget)}
             />
           )}
-          <Button variant="primary" type="submit" disabled={pending} className="ml-auto">
+          <Button
+            variant="primary"
+            type="submit"
+            disabled={pending || pristine}
+            className="ml-auto"
+          >
             {pending ? labels.pending : creating ? labels.create : labels.save}
           </Button>
         </div>

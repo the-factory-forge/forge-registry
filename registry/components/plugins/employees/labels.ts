@@ -75,7 +75,7 @@ export const employeeLabels = {
   editDescription:
     "Update the employee’s details. Changing their email requires verification again.",
   editError: "Could not save changes. Check the details and whether the email is already in use.",
-  saveChanges: "Save changes",
+  saveChanges: "Save",
   updated: "Employee updated.",
   saving: "Saving…",
   delete: "Delete",

@@ -952,6 +952,7 @@ a directly addressable edit page, deletion confirmation and verification actions
 - **WHEN** an administrator edits an employee account
 - **THEN** Editing an email SHALL reset verification only when it changes; administrators
   SHALL NOT demote themselves.
+- **AND** Save SHALL be disabled when the account fields match their saved values
 
 #### Scenario: Showing employee state
 

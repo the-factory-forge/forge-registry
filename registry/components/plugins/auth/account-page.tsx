@@ -115,6 +115,8 @@ function DefaultAccountSections({
   const labels = { ...accountLabels, ...overrides };
   const id = `factory-account-${useId()}`;
   const [name, setName] = useState(user.name);
+  const [savedName, setSavedName] = useState(user.name);
+  const canSave = !!name.trim() && name.trim() !== savedName.trim();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const lock = useRef(false);
@@ -144,12 +146,13 @@ function DefaultAccountSections({
           aria-busy={pending}
           onSubmit={async (event) => {
             event.preventDefault();
-            if (lock.current || !name.trim() || !event.currentTarget.reportValidity()) return;
+            if (lock.current || !canSave || !event.currentTarget.reportValidity()) return;
             lock.current = true;
             setPending(true);
             setFailed(false);
             try {
               await onUpdateProfile({ name: name.trim() });
+              setSavedName(name.trim());
               notify(labels.saved);
             } catch {
               setFailed(true);
@@ -197,7 +200,7 @@ function DefaultAccountSections({
           <Button
             variant="primary"
             type="submit"
-            disabled={pending || !name.trim()}
+            disabled={pending || !canSave}
             className="justify-self-start"
           >
             {pending && <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />}

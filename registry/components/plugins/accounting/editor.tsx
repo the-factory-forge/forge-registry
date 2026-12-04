@@ -555,6 +555,14 @@ export function DocumentEditor({
     returnFocus: formRef,
   });
   const pending = action.pending || deletion.pending;
+  const snapshot = JSON.stringify([
+    values,
+    discount,
+    owner,
+    lines.map(({ key: _key, ...line }) => line),
+  ]);
+  const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
+  const pristine = !!record && snapshot === savedSnapshot;
   const parsed = lines.map((line) => readLine(line, digits));
   const validAmounts = parsed.map(
     (line) => accountingLineSchema.safeParse({ ...line, description: "—" }).success,
@@ -591,11 +599,15 @@ export function DocumentEditor({
         className={tablePanelClass + " space-y-5"}
         onSubmit={(event) => {
           event.preventDefault();
-          if (pending) return;
+          if (pending || pristine) return;
           const input = offerInputSchema.safeParse({ ...values, pricing, lines: parsed });
           setInvalid(!input.success || !customer);
           if (input.success && customer)
-            void action.run(() => onSave(customer.id, input.data, base.version), l.saved);
+            void action.run(
+              () => onSave(customer.id, input.data, base.version),
+              l.saved,
+              () => setSavedSnapshot(snapshot),
+            );
         }}
       >
         <fieldset disabled={pending} className="min-w-0 space-y-5">
@@ -791,7 +803,7 @@ export function DocumentEditor({
                   {l.cancel}
                 </A>
               ))}
-            <Button variant="primary" type="submit" disabled={pending}>
+            <Button variant="primary" type="submit" disabled={pending || pristine}>
               {l.save}
             </Button>
           </div>

@@ -305,6 +305,8 @@ function BusinessSettings({
   labels: ReservationLabels;
 }) {
   const [draft, setDraft] = useState(value);
+  const [savedTimeZone, setSavedTimeZone] = useState(value.timeZone);
+  const pristine = draft.timeZone === savedTimeZone;
   const notify = useActionToast();
   const action = useReservationAction(client);
   return (
@@ -313,13 +315,14 @@ function BusinessSettings({
       className={cn(panelClass, "space-y-4")}
       onSubmit={(e) => {
         e.preventDefault();
-
+        if (pristine) return;
         void action.run(
           async () => {
             return client.saveSettings(draft);
           },
           (saved) => {
             setDraft(saved);
+            setSavedTimeZone(saved.timeZone);
             notify(labels.saved);
           },
         );
@@ -342,7 +345,7 @@ function BusinessSettings({
           />
         </Field>
         <div className="flex justify-end">
-          <Button variant="primary" type="submit" disabled={action.busy}>
+          <Button variant="primary" type="submit" disabled={action.busy || pristine}>
             {action.busy ? labels.saving : labels.save}
           </Button>
         </div>
@@ -393,6 +396,8 @@ function ServiceEditor({
   const notify = useActionToast();
   const optimistic = useOptimisticAction(savedDraft, client);
   const draft = optimistic.value;
+  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(savedDraft));
+  const pristine = !!value && JSON.stringify(draft) === savedSnapshot;
   const [archiving, setArchiving] = useState(false);
   const save = async (archive = false) => {
     if (optimistic.pending || !optimistic.isCurrent()) return;
@@ -410,6 +415,7 @@ function ServiceEditor({
         },
         (next) => {
           setDraft(next);
+          setSavedSnapshot(JSON.stringify(next));
           notify(labels.saved);
           setArchiving(false);
           onSaved(next.id);
@@ -425,7 +431,7 @@ function ServiceEditor({
       className="space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
-        void save();
+        if (!pristine) void save();
       }}
     >
       <fieldset disabled={optimistic.pending} className="contents space-y-6">
@@ -555,7 +561,7 @@ function ServiceEditor({
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="primary" type="submit" disabled={optimistic.pending}>
+          <Button variant="primary" type="submit" disabled={optimistic.pending || pristine}>
             {optimistic.pending ? labels.saving : labels.save}
           </Button>
           {draft.version > 0 && !draft.archived && (
@@ -666,6 +672,8 @@ function ResourceEditor({
   const notify = useActionToast();
   const optimistic = useOptimisticAction(savedDraft, client);
   const draft = optimistic.value;
+  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(savedDraft));
+  const pristine = !!value && JSON.stringify(draft) === savedSnapshot;
   const [archiving, setArchiving] = useState(false);
   const change = (value: ReservationResource) => {
     setDraft(value);
@@ -686,6 +694,7 @@ function ResourceEditor({
         },
         (next) => {
           setDraft(next);
+          setSavedSnapshot(JSON.stringify(next));
           notify(labels.saved);
           setArchiving(false);
           onSaved(next.id);
@@ -701,7 +710,7 @@ function ResourceEditor({
       className="space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
-        void save();
+        if (!pristine) void save();
       }}
     >
       <fieldset disabled={optimistic.pending} className="contents space-y-6">
@@ -861,7 +870,7 @@ function ResourceEditor({
           </>
         )}
         <div className="flex items-center gap-3">
-          <Button variant="primary" type="submit" disabled={optimistic.pending}>
+          <Button variant="primary" type="submit" disabled={optimistic.pending || pristine}>
             {optimistic.pending ? labels.saving : labels.save}
           </Button>
           {draft.version > 0 && !draft.archived && (

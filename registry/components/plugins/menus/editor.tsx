@@ -198,6 +198,7 @@ function MenuItemEditorPageContent({
   );
   const snapshot = JSON.stringify([draft, price, sizes, photo?.requestId]);
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
+  const pristine = !!(item || photoItemId) && snapshot === savedSnapshot;
   const [leaveOpen, setLeaveOpen] = useState(false);
   const navigation = useRef<string | null>(null);
   useEffect(() => {
@@ -251,7 +252,7 @@ function MenuItemEditorPageContent({
       },
     }));
   async function submit(continueNavigation = false) {
-    if (lock.current) return;
+    if (lock.current || pristine) return;
     const issues: Record<string, string> = {};
     if (!draft.translations[baseLocale]?.name.trim()) {
       issues[`${id}-name-${baseLocale}`] = labels.baseNameRequired;
@@ -666,7 +667,7 @@ function MenuItemEditorPageContent({
           <output className="block text-muted-foreground">{feedback.text}</output>
         ) : null}
         <div className={editorActionsClass}>
-          <Button variant="primary" type="submit" disabled={pending}>
+          <Button variant="primary" type="submit" disabled={pending || pristine}>
             {pending ? labels.saving : labels.save}
           </Button>
         </div>
@@ -817,6 +818,7 @@ export function MenuTaxonomyEditor({
   );
   const snapshot = JSON.stringify([position, translations, labelKind, icon]);
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
+  const pristine = !!existing && snapshot === savedSnapshot;
   const form = useRef<HTMLFormElement>(null);
   const lock = useRef(false);
   const editor = useMenuEditorState(
@@ -826,7 +828,7 @@ export function MenuTaxonomyEditor({
     open,
   );
   async function submit(leaving = false) {
-    if (lock.current || disabled) return;
+    if (lock.current || disabled || pristine) return;
     if (!form.current?.checkValidity()) {
       blockedNavigation?.reset();
       requestAnimationFrame(() => form.current?.reportValidity());
@@ -994,7 +996,7 @@ export function MenuTaxonomyEditor({
               <Dialog.Close className={outlineButton} disabled={pending}>
                 {labels.cancel}
               </Dialog.Close>
-              <Button variant="primary" type="submit" disabled={pending}>
+              <Button variant="primary" type="submit" disabled={pending || pristine}>
                 {pending ? labels.saving : labels.save}
               </Button>
             </div>

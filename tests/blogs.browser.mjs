@@ -474,7 +474,7 @@ await suite("Blogs browser", async () => {
     await publish.waitFor();
     await saved(page);
     assert.equal(await publish.count(), 0);
-    assert.equal(await save.isEnabled(), true);
+    assert.equal(await save.isDisabled(), true);
     await page.getByRole("tab", { name: "Français", exact: true }).click();
     await publish.waitFor();
     await page.getByRole("tab", { name: "English", exact: true }).click();
@@ -596,6 +596,9 @@ await suite("Blogs browser", async () => {
     await child.press("Space");
     assert.equal(await parent.isChecked(), true);
     assert.equal(await child.isChecked(), true);
+    await page.getByRole("checkbox", { name: "As draft", exact: true }).check();
+    assert.equal(await page.getByRole("button", { name: "Save", exact: true }).isDisabled(), true);
+    await page.getByRole("textbox", { name: "Title", exact: true }).fill("Updated article title");
     await saved(page);
     await page.getByRole("tab", { name: "Français", exact: true }).click();
     assert.equal(

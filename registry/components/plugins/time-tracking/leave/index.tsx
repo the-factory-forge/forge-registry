@@ -149,6 +149,12 @@ export function EmployeeVacation({
   const period = (r: VacationRequest) => dates.formatRange(new Date(r.from), new Date(r.through));
   const action = useMutationAction(year);
   const [invalid, setInvalid] = useState(false);
+  const allowanceScope = year + ":" + data.allowance;
+  const [allowanceDraft, setAllowanceDraft] = useState<{ scope: string; days: string }>();
+  const allowanceChanged =
+    allowanceDraft?.scope === allowanceScope &&
+    allowanceDraft.days !== "" &&
+    Number(allowanceDraft.days) !== data.allowance;
   return (
     <section className="min-w-0 space-y-4 sm:space-y-6">
       {children}
@@ -296,12 +302,16 @@ export function EmployeeVacation({
       )}
       {onAllowance && (
         <form
-          key={year + ":" + data.allowance}
+          key={allowanceScope}
           className={panelStyle}
           onSubmit={(e) => {
             e.preventDefault();
+            if (!allowanceChanged) return;
             const days = Number(new FormData(e.currentTarget).get("days"));
-            void action.run(() => onAllowance(days));
+            void action.run(
+              () => onAllowance(days),
+              () => setAllowanceDraft(undefined),
+            );
           }}
         >
           <div className="flex flex-wrap items-end gap-3">
@@ -315,9 +325,12 @@ export function EmployeeVacation({
                 step="0.01"
                 className={fieldStyle}
                 defaultValue={data.allowance ?? ""}
+                onChange={(event) =>
+                  setAllowanceDraft({ scope: allowanceScope, days: event.target.value })
+                }
               />
             </TimeField>
-            <Button type="submit" disabled={action.pending}>
+            <Button type="submit" disabled={action.pending || !allowanceChanged}>
               {l.save}
             </Button>
           </div>

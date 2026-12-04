@@ -537,6 +537,7 @@ function EditorForm({
   }
   const readOnly = !capabilities.edit;
   const publishOnSave = capabilities.publish && !asDraft;
+  const pristine = !publishOnSave && !!base.translations[locale] && !dirty;
   function field<K extends keyof BlogContent>(key: K, value: BlogContent[K]) {
     setValidation("");
     fields.clear(`${id}-${key}`);
@@ -579,7 +580,7 @@ function EditorForm({
   }
   async function save(event?: SubmitEvent<HTMLFormElement>, continueNavigation = false) {
     event?.preventDefault();
-    if (pending || readOnly) return false;
+    if (pending || readOnly || pristine) return false;
     const publishing = publishOnSave && !continueNavigation;
     if (!validate(publishing)) {
       draft.leave.cancel();
@@ -1256,7 +1257,9 @@ function EditorForm({
                     <Button
                       variant="primary"
                       type={readOnly ? "button" : "submit"}
-                      disabled={pending || (readOnly && (dirty || !base.translations[locale]))}
+                      disabled={
+                        pending || (readOnly ? dirty || !base.translations[locale] : pristine)
+                      }
                       onClick={readOnly ? () => void publish() : undefined}
                     >
                       {pending
@@ -1321,6 +1324,7 @@ function BlogCategoryEditorContent({
   const action = useBlogAction(labels);
   const snapshot = JSON.stringify([translations, parentId]);
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
+  const pristine = !!base && snapshot === savedSnapshot;
   const form = useRef<HTMLFormElement>(null);
   const editor = useBlogEditorState(
     !disabled && snapshot !== savedSnapshot,
@@ -1329,7 +1333,7 @@ function BlogCategoryEditorContent({
   );
   async function submit(event?: SubmitEvent<HTMLFormElement>, leaving = false) {
     event?.preventDefault();
-    if (action.pending || disabled) return;
+    if (action.pending || disabled || pristine) return;
     if (!form.current?.checkValidity()) {
       blockedNavigation?.reset();
       requestAnimationFrame(() => form.current?.reportValidity());
@@ -1463,7 +1467,7 @@ function BlogCategoryEditorContent({
             </div>
           </CategoryLanguageFields>
         ))}
-        <Button variant="primary" type="submit" disabled={disabled}>
+        <Button variant="primary" type="submit" disabled={disabled || pristine}>
           {action.pending ? labels.pending : labels.saveCategory}
         </Button>
       </CategoryEditorForm>
@@ -1519,8 +1523,14 @@ function useBlogDraft({
   const [shared, setShared] = useState<BlogShared>(() =>
     structuredClone(article.translations[locale]?.shared ?? article.shared),
   );
-  const [dirty, setDirty] = useState(false);
   const [origin, setOrigin] = useState<BlogHistoryOrigin>();
+  const dirty =
+    !!origin ||
+    JSON.stringify([content, shared]) !==
+      JSON.stringify([
+        { ...emptyContent, ...base.translations[locale]?.draft },
+        base.translations[locale]?.shared ?? base.shared,
+      ]);
   const replacementConsent = useRef<{ version: number; scope: typeof action.scope } | null>(null);
   const [replacement, setReplacement] = useState<{
     version: number;
@@ -1669,7 +1679,6 @@ function useBlogDraft({
     setBase(result);
     setContent({ ...emptyContent, ...result.translations[locale]?.draft });
     setShared(structuredClone(result.translations[locale]?.shared ?? result.shared));
-    setDirty(false);
     onSaved?.(result);
   }
   function requestReplacement(next: () => void) {
@@ -1771,11 +1780,9 @@ function useBlogDraft({
     refresh,
     editContent: <K extends keyof BlogContent>(key: K, value: BlogContent[K]) => {
       setContent((previous) => ({ ...previous, [key]: value }));
-      setDirty(true);
     },
     editShared: <K extends keyof BlogShared>(key: K, value: BlogShared[K]) => {
       setShared((previous) => ({ ...previous, [key]: value }));
-      setDirty(true);
     },
     upload: (
       file: File | AttachmentEntry,
@@ -1884,7 +1891,6 @@ function useBlogDraft({
             setOrigin({ versionId: version.id });
             replacementConsent.current = { version: baseRef.current.version, scope: action.scope };
             returnToDraft();
-            setDirty(true);
             onEntered();
           };
           const translation = baseRef.current.translations[locale];

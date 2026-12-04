@@ -108,6 +108,15 @@ export function TimeEntries({
     draft.startDate ||
     localTime(now >= bounds[0] && now < bounds[1] ? now : bounds[0], zone).slice(0, 10);
   const endDate = draft.endDate || startDate;
+  const original = draft.original;
+  const pristine =
+    !!original &&
+    draft.id === original.projectId &&
+    draft.taskName === (original.taskName ?? "") &&
+    billable === !!original.billable &&
+    draft.categoryId === (original.categoryId ?? null) &&
+    `${startDate}T${normalizeClock(draft.from)}` === localTime(original.start, zone) &&
+    `${endDate}T${normalizeClock(draft.until)}` === localTime(original.end, zone);
   const stamp = (n: number) =>
     new Intl.DateTimeFormat(locale, {
       timeZone: zone,
@@ -185,7 +194,7 @@ export function TimeEntries({
     setInvalid(false);
   }
   function save() {
-    if (!onSave) return;
+    if (!onSave || pristine) return;
     let start: number, end: number;
     try {
       const parse = (date: string, time: string, original?: number) => {
@@ -452,7 +461,11 @@ export function TimeEntries({
                 >
                   {l.cancel}
                 </Dialog.Close>
-                <Button type="submit" variant="primary" disabled={entryAction.pending || !draft.id}>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={entryAction.pending || !draft.id || pristine}
+                >
                   {conflict ? l.confirm : l.save}
                 </Button>
               </footer>

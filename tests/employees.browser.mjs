@@ -117,19 +117,47 @@ await test("employee edit URLs support direct entry, reload and directory histor
   await link.waitFor();
   await page.goForward();
   const name = editor.getByRole("textbox", { name: "Name", exact: true });
+  const save = editor.getByRole("button", { name: "Save", exact: true });
+  assert.equal(await save.isDisabled(), true);
+  await name.press("Control+Enter");
+  assert.equal(await name.inputValue(), "Sam Rivera");
+  for (const [field, original, changed] of [
+    [name, "Sam Rivera", "Updated Sam"],
+    [
+      editor.getByRole("textbox", { name: "Email", exact: true }),
+      "sam@example.test",
+      "sam.new@example.test",
+    ],
+  ]) {
+    await field.fill(changed);
+    assert.equal(await save.isEnabled(), true);
+    await field.fill(original);
+    assert.equal(await save.isDisabled(), true);
+  }
+  for (const [label, changed] of [
+    ["Role", "admin"],
+    ["Function", "senior"],
+  ]) {
+    const field = editor.getByLabel(label, { exact: true });
+    const original = await field.inputValue();
+    await field.selectOption(changed);
+    assert.equal(await save.isEnabled(), true);
+    await field.selectOption(original);
+    assert.equal(await save.isDisabled(), true);
+  }
   await name.fill("Updated Sam");
   await page.getByLabel("Simulate action failures").check();
-  await editor.getByRole("button", { name: "Save changes" }).click();
+  await save.click();
   await editor.getByRole("alert").waitFor();
   assert.equal(await name.inputValue(), "Updated Sam");
   await page.getByLabel("Simulate action failures").uncheck();
-  await editor.getByRole("button", { name: "Save changes" }).click();
+  await save.click();
   await page.waitForURL("**/en/employees?employeesSearch=Sam");
   await page.getByRole("link", { name: "Edit Updated Sam" }).waitFor();
 
   await page.goto(base + "/en/employees/missing");
   await page.getByText("Employee not found.", { exact: true }).waitFor();
-  assert.equal(await editor.getByRole("button", { name: "Save changes" }).count(), 0);
+  assert.equal(await editor.getByRole("button", { name: "Save", exact: true }).count(), 0);
   await editor.getByRole("link", { name: "Employees", exact: true }).click();
   await page.getByRole("table").waitFor();
 });
@@ -381,7 +409,7 @@ await test("employee pages show content only to administrators", async (t) => {
   assert.equal(await editFunction.inputValue(), "apprentice");
   await editFunction.selectOption("senior");
   await edit.getByRole("textbox", { name: "Name", exact: true }).fill("Taylor Lee");
-  await edit.getByRole("button", { name: "Save changes", exact: true }).click();
+  await edit.getByRole("button", { name: "Save", exact: true }).click();
   await edit.waitFor({ state: "hidden" });
   await actionToast(page, "Employee updated.");
   await page

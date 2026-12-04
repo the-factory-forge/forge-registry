@@ -51,6 +51,8 @@ function ProjectFormContent({
 }: ProjectFormProps | ProjectFormLoadingProps) {
   const id = `factory-project-form-${useId()}`;
   const [values, setValues] = useState(() => projectFormValues(project ?? undefined));
+  const [savedValues, setSavedValues] = useState(values);
+  const pristine = !!project && JSON.stringify(values) === JSON.stringify(savedValues);
   const { formRef, issues: errors, setIssues: setErrors, clear } = useEditorValidation();
   const action = useCustomerAction(labels.actionError, project?.id);
   const deletion = useRecordDeletion({
@@ -68,7 +70,10 @@ function ProjectFormContent({
   const [previousStatusUpdate, setPreviousStatusUpdate] = useState(statusUpdate);
   if (statusUpdate !== previousStatusUpdate) {
     setPreviousStatusUpdate(statusUpdate);
-    if (statusUpdate) setValues((current) => ({ ...current, status: statusUpdate.status }));
+    if (statusUpdate) {
+      setValues((current) => ({ ...current, status: statusUpdate.status }));
+      setSavedValues((current) => ({ ...current, status: statusUpdate.status }));
+    }
   }
 
   function change<K extends keyof ProjectFormValues>(name: K, value: ProjectFormValues[K]) {
@@ -77,7 +82,7 @@ function ProjectFormContent({
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || !onSubmit) return;
+    if (pending || pristine || !onSubmit) return;
     const normalized = {
       ...values,
       name: values.name.trim(),
@@ -89,7 +94,10 @@ function ProjectFormContent({
     await action.run(
       () => onSubmit(normalized),
       project ? labels.saved : labels.created,
-      () => setValues(normalized),
+      () => {
+        setValues(normalized);
+        setSavedValues(normalized);
+      },
     );
   }
   function error(name: keyof ProjectFormValues) {
@@ -187,7 +195,12 @@ function ProjectFormContent({
                 onClick={(event) => deletion.open(project.id, event.currentTarget)}
               />
             )}
-            <Button variant="primary" type="submit" disabled={pending} className="ml-auto">
+            <Button
+              variant="primary"
+              type="submit"
+              disabled={pending || pristine}
+              className="ml-auto"
+            >
               {pending ? labels.pending : project ? labels.save : labels.create}
             </Button>
           </div>

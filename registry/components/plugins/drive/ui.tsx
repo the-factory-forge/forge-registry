@@ -429,6 +429,11 @@ export function EntryDialog({
   const preview = deletion.counts?.find((count) => count.id === entry?.id);
   const previewLoading = deletion.loading;
   const feedback = error ?? (deletion.error ? messageFor(deletion.error, labels) : undefined);
+  const pristine =
+    !deleting &&
+    !duplicating &&
+    (entry || space) &&
+    name.trim() === (entry?.name ?? space?.name)?.trim();
   const lock = useRef<object | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const fieldId = `factory-drive-field-${useId()}`;
@@ -452,7 +457,7 @@ export function EntryDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   async function submit() {
-    if (disabled || lock.current === lifetime.identity) return;
+    if (disabled || pristine || lock.current === lifetime.identity) return;
     lock.current = lifetime.identity;
     setPending(true);
     setError(undefined);
@@ -581,7 +586,7 @@ export function EntryDialog({
               <Button
                 variant={deleting ? "destructive" : "primary"}
                 type="submit"
-                disabled={pending || disabled}
+                disabled={pending || disabled || pristine}
               >
                 {pending && !deleting
                   ? labels.pending

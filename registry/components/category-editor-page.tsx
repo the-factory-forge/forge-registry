@@ -212,6 +212,14 @@ function NamedCategoryEditor({
   const [name, setName] = useState(current?.name ?? "");
   const [translations, setTranslations] = useState(current?.translations ?? {});
   const [parentId, setParentId] = useState(current?.parentId ?? "");
+  const categoryTranslations = Object.fromEntries(
+    Object.entries(translations).filter(([, value]) => value.trim()),
+  );
+  const pristine =
+    !!current &&
+    name === current.name &&
+    parentId === (current.parentId ?? "") &&
+    JSON.stringify(categoryTranslations) === JSON.stringify(current.translations ?? {});
   const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
   const [primary, ...secondary] = locales;
   const primaryField = (
@@ -236,13 +244,11 @@ function NamedCategoryEditor({
       actions={actions}
       onSubmit={(event) => {
         event.preventDefault();
-        if (pending) return;
+        if (pending || pristine) return;
         onSave?.({
           name,
           parentId: parentId || null,
-          translations: Object.fromEntries(
-            Object.entries(translations).filter(([, value]) => value.trim()),
-          ),
+          translations: categoryTranslations,
         });
       }}
       feedback={
@@ -299,7 +305,7 @@ function NamedCategoryEditor({
       ))}
       {onSave && (
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={pristine}>
             {labels.save}
           </Button>
           {(current || name || parentId || Object.values(translations).some(Boolean)) && (

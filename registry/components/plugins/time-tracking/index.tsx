@@ -1,5 +1,6 @@
 "use client";
 import { Clock3Icon } from "lucide-react";
+import { useState } from "react";
 
 import { Button } from "@/components/buttons";
 import {
@@ -60,6 +61,12 @@ export function TimeTracking({
   const l = { ...timeLabels, ...labels };
   const now = useRunningClock(sheet.entries, !!sheet.running);
   const action = useMutationAction(week);
+  const targetScope = week + ":" + sheet.normalTarget;
+  const [targetDraft, setTargetDraft] = useState<{ scope: string; hours: string }>();
+  const targetChanged =
+    targetDraft?.scope === targetScope &&
+    targetDraft.hours !== "" &&
+    Math.round(Number(targetDraft.hours) * 60) !== sheet.normalTarget;
   const bounds = weekBounds(week, zone);
   const hours = workedHours(sheet.entries, bounds[0], bounds[1], now);
   const display = (n: number) =>
@@ -125,12 +132,16 @@ export function TimeTracking({
         <section className={panelStyle}>
           <h2 className={headingStyle}>{l.settings}</h2>
           <form
-            key={week + ":" + sheet.normalTarget}
+            key={targetScope}
             className="flex flex-wrap items-end gap-2 border-t border-border pt-4"
             onSubmit={(e) => {
               e.preventDefault();
+              if (!targetChanged) return;
               const minutes = Math.round(Number(new FormData(e.currentTarget).get("hours")) * 60);
-              void action.run(() => onTarget(false, minutes));
+              void action.run(
+                () => onTarget(false, minutes),
+                () => setTargetDraft(undefined),
+              );
             }}
           >
             <TimeField name={l.normal} required>
@@ -142,10 +153,13 @@ export function TimeTracking({
                 max="168"
                 step="any"
                 defaultValue={sheet.normalTarget === null ? "" : sheet.normalTarget / 60}
+                onChange={(event) =>
+                  setTargetDraft({ scope: targetScope, hours: event.target.value })
+                }
                 className={fieldStyle}
               />
             </TimeField>
-            <Button type="submit" disabled={action.pending}>
+            <Button type="submit" disabled={action.pending || !targetChanged}>
               {l.apply}
             </Button>
           </form>

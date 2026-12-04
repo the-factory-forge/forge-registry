@@ -32,6 +32,14 @@ void test("project success toasts preserve layout, focus and repeated saves in b
         await page.shell.getByRole("button", { name: "Dark mode", exact: true }).click();
       const button = page.getByRole("button", { name: "Save changes", exact: true });
       const form = page.locator("form");
+      const name = page.getByLabel("Name *", { exact: true });
+      const savedName = await name.inputValue();
+      assert.equal(await button.isDisabled(), true);
+      await name.fill("Temporary name");
+      assert.equal(await button.isEnabled(), true);
+      await name.fill(savedName);
+      assert.equal(await button.isDisabled(), true);
+      await name.fill("First update");
       const geometry = () =>
         form.evaluate((element) => ({
           top: element.getBoundingClientRect().top + scrollY,
@@ -65,9 +73,12 @@ void test("project success toasts preserve layout, focus and repeated saves in b
         path: `/private/tmp/forge-feedback-task/project-toast-${width}-${colorScheme}.png`,
       });
       await actionToast(page, "Project updated.");
+      assert.equal(await button.isDisabled(), true);
+      await name.fill("Second update");
       await button.click();
       await actionToast(page, "Project updated.");
       await page.getByLabel("Simulate action failures").check();
+      await name.fill("Failed update");
       await button.click();
       await page.getByRole("alert").filter({ hasText: "The action failed" }).waitFor();
       assert.equal(await toast.count(), 0);
@@ -81,6 +92,7 @@ void test("toast expiry pauses on hover, nested providers share one queue, and n
   await page.goto(`${baseURL}/en/projects/website`);
   await page.locator('[data-preview-ready="true"]').waitFor();
   await openPreviewControls(page);
+  await page.getByLabel("Name *", { exact: true }).fill("Updated website");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   const toast = page.getByRole("dialog", { name: "Project updated.", exact: true });
   await toast.hover();

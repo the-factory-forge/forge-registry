@@ -166,8 +166,14 @@ await test("Products staff and public catalog share the publishing and deletion 
   const centerY = ({ y, height }) => y + height / 2;
   assert.ok(Math.abs(centerY(back) - centerY(heading)) < 1, "Product breadcrumb text aligns");
   assert.ok(Math.abs(centerY(slash) - centerY(heading)) < 1, "Breadcrumb slash aligns");
+  const saveProduct = stage.getByRole("button", { name: "Save", exact: true });
+  assert.equal(await saveProduct.isDisabled(), true);
   await french.click();
   assert.equal(await name.inputValue(), "Petit plateau");
+  await name.fill("Temporary name");
+  assert.equal(await saveProduct.isEnabled(), true);
+  await name.fill("Petit plateau");
+  assert.equal(await saveProduct.isDisabled(), true);
   assert.equal(
     await stage.getByRole("textbox", { name: "Description" }).inputValue(),
     "Un petit plateau.",
@@ -464,6 +470,11 @@ await test("Product categories can be managed, assigned across branches and clea
   await select("Gifts").waitFor();
   assert.equal(await select("Gifts").getAttribute("aria-current"), "page");
   await editor.getByRole("heading", { name: "Edit category" }).waitFor();
+  assert.equal(await save.isDisabled(), true);
+  await name.fill("Temporary category");
+  assert.equal(await save.isEnabled(), true);
+  await name.fill("Gifts");
+  assert.equal(await save.isDisabled(), true);
   await create.click();
   assert.equal(await name.inputValue(), "");
   await editor.getByRole("combobox", { name: "Parent category" }).selectOption({ label: "Gifts" });

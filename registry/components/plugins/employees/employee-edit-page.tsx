@@ -17,6 +17,7 @@ import {
   type EmployeeLabels,
 } from "@/components/plugins/employees/labels";
 import {
+  employeeFunctionSchema,
   employeeRoleSchema,
   getEmployeeRole,
   isEmployeeAdmin,
@@ -75,6 +76,17 @@ function EmployeeEditor({
   const labels = { ...employeeLabels, ...overrides };
   const id = `factory-employee-edit-${useId()}`;
   const isSelf = employee?.id === currentUserId;
+  const role = employee?.role === "user" ? "user" : getEmployeeRole(employee?.role);
+  const employeeFunction = employeeFunctionSchema.safeParse(employee?.employeeFunction);
+  const [draft, setDraft] = useState<FormData | null>(null);
+  function hasChanges(data: FormData) {
+    return (
+      data.get("name") !== employee?.name ||
+      data.get("email") !== employee?.email ||
+      (!isSelf && data.get("role") !== role) ||
+      data.get("employeeFunction") !== (employeeFunction.data ?? "")
+    );
+  }
   const save = useMutationAction();
   const website = useOptimisticAction(employee);
   const pending = loading || save.pending || website.pending;
@@ -194,11 +206,13 @@ function EmployeeEditor({
             ) : (
               <form
                 className="grid min-w-0 gap-5 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
+                onChange={(event) => setDraft(new FormData(event.currentTarget))}
                 onKeyDownCapture={submitFormOnShortcut}
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (pending) return;
                   const data = new FormData(event.currentTarget);
+                  if (!hasChanges(data)) return;
                   void save.run(
                     () =>
                       onUpdate(
@@ -212,6 +226,7 @@ function EmployeeEditor({
                         }),
                       ),
                     () => {
+                      setDraft(null);
                       notify(labels.updated);
                       onSaved?.();
                     },
@@ -253,9 +268,7 @@ function EmployeeEditor({
                     <NativeSelect
                       id={`${id}-role`}
                       name="role"
-                      defaultValue={
-                        employee.role === "user" ? "user" : getEmployeeRole(employee.role)
-                      }
+                      defaultValue={role}
                       disabled={pending || isSelf}
                       className={inputClass}
                     >
@@ -279,7 +292,11 @@ function EmployeeEditor({
                 </div>
                 {save.error && <ErrorBadge>{labels.editError}</ErrorBadge>}
                 <div className="flex justify-end">
-                  <Button variant="primary" type="submit" disabled={pending}>
+                  <Button
+                    variant="primary"
+                    type="submit"
+                    disabled={pending || !draft || !hasChanges(draft)}
+                  >
                     {save.pending ? labels.saving : labels.saveChanges}
                   </Button>
                 </div>

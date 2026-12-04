@@ -363,6 +363,10 @@ function ModelSettingsForm({
   const active = useRef(true);
   const locked = useRef(false);
   const keepToken = saved?.provider === provider;
+  const canSave =
+    !!model &&
+    (!!token.trim() || keepToken) &&
+    (provider !== saved?.provider || model !== saved?.model || !!token.trim());
   const keyHelp = keepToken ? labels.savedKey : labels.keyHelp;
   useEffect(() => {
     active.current = true;
@@ -419,6 +423,7 @@ function ModelSettingsForm({
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
+        if (!canSave) return;
         void run(async () => {
           await client.save({ ...credentials, model });
           return () => {
@@ -576,11 +581,7 @@ function ModelSettingsForm({
           {disconnecting ? (
             <Button onClick={() => setDisconnecting(false)}>{labels.cancel}</Button>
           ) : (
-            <Button
-              variant="primary"
-              type="submit"
-              disabled={!model || (!token.trim() && !keepToken)}
-            >
+            <Button variant="primary" type="submit" disabled={!canSave}>
               {labels.save}
             </Button>
           )}

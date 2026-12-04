@@ -223,7 +223,10 @@ await suite("Projects browser", async () => {
     await page.goto(`${baseURL}/en/projects/website?customerId=sam`);
     await page.locator('[data-preview-ready="true"]').waitFor();
     await assertBasicFields(page);
-    await page.getByRole("button", { name: "Save changes", exact: true }).click();
+    const save = page.getByRole("button", { name: "Save changes", exact: true });
+    assert.equal(await save.isDisabled(), true);
+    await page.getByLabel("Description", { exact: true }).fill("Updated project description");
+    await save.click();
     await actionToast(page, "Project updated");
     await page.getByRole("link", { name: "Projects", exact: true }).click();
     await page

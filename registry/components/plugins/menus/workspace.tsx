@@ -782,10 +782,12 @@ function MenuSettings({
   onCancel,
   formId,
   onPendingChange,
+  onPristineChange,
 }: {
   menu?: MenuCard;
   formId?: string;
   onPendingChange?: (pending: boolean) => void;
+  onPristineChange?: (pristine: boolean) => void;
   onSave: (input: MenuCardInput) => Promise<unknown>;
   onCancel: () => void;
 }) {
@@ -803,13 +805,17 @@ function MenuSettings({
     }
   }, [error, selectedLocale, baseLocale, copy]);
   useEffect(() => onPendingChange?.(pending), [pending, onPendingChange]);
-  useMenuDraftGuard(JSON.stringify(draft) !== JSON.stringify(menu ?? emptyMenu), pending);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(menu ?? emptyMenu);
+  const pristine = !!menu && !dirty;
+  useEffect(() => onPristineChange?.(pristine), [pristine, onPristineChange]);
+  useMenuDraftGuard(dirty, pending);
   return (
     <form
       id={formId}
       className={cn("grid gap-4 py-6 sm:grid-cols-2", !inDialog && "border-y border-border")}
       onSubmit={(event) => {
         event.preventDefault();
+        if (pending || pristine) return;
         if (!draft.translations[baseLocale]?.name.trim()) {
           setSelectedLocale(baseLocale);
           setError(copy("Enter a name in the base language."));
@@ -1006,7 +1012,7 @@ function MenuSettings({
       {error && <ErrorBadge className="sm:col-span-2">{error}</ErrorBadge>}
       {!inDialog && (
         <div className="flex flex-wrap gap-2 sm:col-span-2">
-          <Button variant="primary" type="submit" disabled={pending}>
+          <Button variant="primary" type="submit" disabled={pending || pristine}>
             {pending ? copy("Saving…") : copy("Save")}
           </Button>
           <Button disabled={pending} onClick={onCancel}>
@@ -1042,18 +1048,19 @@ function CategoryForm({
       baseNameInput.current?.focus();
     }
   }, [error, selectedLocale, baseLocale, copy]);
-  useMenuDraftGuard(
+  const dirty =
     JSON.stringify(draft) !==
-      JSON.stringify(
-        category ?? { position: 0, translations: { [baseLocale]: "" }, descriptions: {} },
-      ),
-    pending,
-  );
+    JSON.stringify(
+      category ?? { position: 0, translations: { [baseLocale]: "" }, descriptions: {} },
+    );
+  const pristine = !!category && !dirty;
+  useMenuDraftGuard(dirty, pending);
   return (
     <form
       className="my-4 min-w-0 space-y-4 rounded-xl border border-border p-4"
       onSubmit={(event) => {
         event.preventDefault();
+        if (pending || pristine) return;
         if (!draft.translations[baseLocale]?.trim()) {
           setSelectedLocale(baseLocale);
           setError(copy("Enter a name in the base language."));
@@ -1111,7 +1118,7 @@ function CategoryForm({
       </MenuLanguageTabs>
       {error && <ErrorBadge>{error}</ErrorBadge>}
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" type="submit" disabled={pending}>
+        <Button variant="primary" type="submit" disabled={pending || pristine}>
           {copy("Save")}
         </Button>
         <Button disabled={pending} onClick={onCancel}>
@@ -1155,6 +1162,7 @@ function MenuWorkspaceSection({
   const [near, setNear] = useState(immediate);
   const [settings, setSettings] = useState(initialSettingsMenuId === menu.id);
   const [settingsPending, setSettingsPending] = useState(false);
+  const [settingsPristine, setSettingsPristine] = useState(true);
   const settingsOpen = settings;
   const settingsFormId = `factory-menu-settings-form-${useId()}`;
   function closeSettings() {
@@ -1374,6 +1382,7 @@ function MenuWorkspaceSection({
             <MenuSettings
               formId={settingsFormId}
               onPendingChange={setSettingsPending}
+              onPristineChange={setSettingsPristine}
               menu={menu}
               onSave={(input) => client.saveCard(input)}
               onCancel={closeSettings}
@@ -1394,7 +1403,7 @@ function MenuWorkspaceSection({
                 variant="primary"
                 type="submit"
                 form={settingsFormId}
-                disabled={settingsPending}
+                disabled={settingsPending || settingsPristine}
               >
                 {settingsPending ? copy("Saving…") : copy("Save")}
               </Button>

@@ -136,6 +136,19 @@ function Editor({
   const [price, setPrice] = useState(() =>
     editableProductPrice(product?.priceMinor ?? null, format),
   );
+  const snapshot = JSON.stringify([
+    Object.values(drafts).map(({ name, description, pairs }) => [
+      name,
+      description,
+      pairs.map(({ label, value }) => [label, value]),
+    ]),
+    [...selectedIds].sort(),
+    media,
+    slug,
+    price,
+  ]);
+  const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
+  const pristine = !!base && savedSnapshot === snapshot;
   const nextKey = useRef(Math.max(...Object.values(drafts).map((draft) => draft.pairs.length)));
   const validation = useEditorValidation();
   const { formRef, validate, field: fieldProps, clear, message } = validation;
@@ -152,7 +165,7 @@ function Editor({
   useLoadingActivity(loading);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (action.pending || loading || uploading) return;
+    if (action.pending || loading || uploading || pristine) return;
     const issues: Record<string, string> = {};
     const translations = Object.fromEntries(
       Object.entries(base?.translations ?? {}).filter(([code]) => !languages.includes(code)),
@@ -213,6 +226,7 @@ function Editor({
       () => (base ? client.save(base.id, base.version, input) : client.create(input, createId)),
       (saved) => {
         setBase(saved);
+        setSavedSnapshot(snapshot);
         notify(labels.saved);
         onSaved?.(saved);
       },
@@ -454,7 +468,7 @@ function Editor({
           <Button
             variant="primary"
             type="submit"
-            disabled={action.pending || loading || uploading}
+            disabled={action.pending || loading || uploading || pristine}
             className="ml-auto"
           >
             <SaveIcon />

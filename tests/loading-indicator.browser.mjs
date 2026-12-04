@@ -172,7 +172,10 @@ void test("employee loading preserves permitted navigation, tab selection and dr
         await editor.getByRole("textbox", { name: "Name", exact: true }).isDisabled(),
         true,
       );
-      assert.equal(await editor.getByRole("button", { name: "Save changes" }).isDisabled(), true);
+      assert.equal(
+        await editor.getByRole("button", { name: "Save", exact: true }).isDisabled(),
+        true,
+      );
       assert.equal(await editor.getByRole("button", { name: "Website", exact: true }).count(), 0);
       const status = editor.getByRole("status").filter({ hasText: "Loading employees" });
       assert.equal(await status.isVisible(), true);
@@ -202,7 +205,10 @@ void test("employee loading preserves permitted navigation, tab selection and dr
         await editor.getByRole("textbox", { name: "Name", exact: true }).inputValue(),
         "Unsaved name",
       );
-      assert.equal(await editor.getByRole("button", { name: "Save changes" }).isDisabled(), true);
+      assert.equal(
+        await editor.getByRole("button", { name: "Save", exact: true }).isDisabled(),
+        true,
+      );
       await page.getByRole("button", { name: "Remove access", exact: true }).click();
       await editor.waitFor({ state: "hidden" });
       await page.close();

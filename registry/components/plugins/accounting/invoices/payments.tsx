@@ -42,6 +42,10 @@ export function InvoicePayments({
   const triggerContainer = useRef<HTMLElement | null>(null);
   const [invalid, setInvalid] = useState(false);
   const { format, digits } = moneyFormatter(invoice.currency, locale);
+  const pristine =
+    !!(form && editingPayment) &&
+    form.date === editingPayment.date &&
+    scaled(form.amount, digits) === editingPayment.amountMinor;
   const action = useCustomerAction(l.failed, invoice.id);
   const { outstanding } = invoiceBalance(invoice);
   const deletion = useRecordDeletion({
@@ -86,6 +90,7 @@ export function InvoicePayments({
       className="flex w-full flex-wrap items-end gap-2"
       onSubmit={(e) => {
         e.preventDefault();
+        if (disabled || pristine) return;
         const data = invoicePaymentSchema.safeParse({
           date: form.date,
           amountMinor: scaled(form.amount, digits),
@@ -131,7 +136,7 @@ export function InvoicePayments({
           type="submit"
           label={l.saveChanges}
           className="text-primary hover:text-primary"
-          disabled={disabled}
+          disabled={disabled || pristine}
         >
           <CheckIcon aria-hidden="true" />
         </IconButton>
