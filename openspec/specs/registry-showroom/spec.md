@@ -284,14 +284,23 @@ content's maximum width, without changing the URL or browser history.
 
 ### Requirement: Shareable main-page headings
 
-Each main-page H2 SHALL support copying its section URL by pointer or keyboard.
+Each main-page section H2 SHALL support copying its section URL by pointer or keyboard.
 This includes persistent page sections inside language, security and invoice tabs.
-Dialog titles, preview controls and unsaved preview content SHALL retain their own interactions.
+Dialog titles, preview controls, unsaved preview content and headings inside existing
+links or controls SHALL retain their own interactions.
+
+#### Scenario: Opening a homepage card
+
+- **WHEN** a reviewer clicks a homepage card title or activates its card link with Enter
+- **THEN** the linked example page opens without copying a section URL or adding a fragment
+- **AND** the title does not become a separate focusable copy control
 
 #### Scenario: Sharing a showroom section
 
 - **WHEN** a reviewer activates a main-page H2
 - **THEN** the URL keeps its route and query, updates its fragment and is copied to the clipboard
-- **AND** a toast confirms success or directs the reviewer to the address bar if copying fails
+- **AND** success-colored “copied” text appears beside the title with a fade and short slide from the left, reversing after three seconds without shifting content
+- **AND** repeating the copy restarts that timer, reduced motion removes the slide, and a live region announces success
+- **AND** an error toast directs the reviewer to the address bar if copying fails
 - **WHEN** the reviewer reloads or opens the copied URL
 - **THEN** the matching heading scrolls into view below sticky navigation, including after loading

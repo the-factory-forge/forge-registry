@@ -244,8 +244,12 @@ navigation and reloads. Returning to Big clears the saved width. Reloading reset
 
 ## Section links
 
-Click a main-page H2 or focus its link and press Enter to copy the full URL.
-A toast confirms the copy. The fragment keeps the current path and query.
+Click a main-page section H2 or focus its link and press Enter to copy the full URL.
+Titles inside homepage cards follow the card’s link to its example page; they do not copy section links.
+Success-colored “copied” text appears beside the title, fading in with a short
+slide from the left and reversing after three seconds. Repeating the action
+restarts the timer; reduced motion keeps only the fade. A live region announces
+success, while failures retain an error toast. The fragment keeps the current path and query.
 Opening the link or reloading scrolls to the heading once its content loads.
 
 The preview frame reuses stable authored IDs and assigns title-based fragments

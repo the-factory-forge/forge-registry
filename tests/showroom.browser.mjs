@@ -14,6 +14,65 @@ await suite("Showroom browser", async () => {
     await browser?.close();
   });
 
+  await test("section copy feedback stays beside the title and resets its three-second timer", async (t) => {
+    const context = await browser.newContext({
+      permissions: ["clipboard-read", "clipboard-write"],
+      viewport: { width: 390, height: 720 },
+    });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    await page.goto(baseURL + "/section-anchor");
+    const heading = page.getByRole("heading", { name: "Overview", exact: true });
+    const link = heading.getByRole("link");
+    const position = () => heading.evaluate((el) => ({ top: el.offsetTop, left: el.offsetLeft }));
+    const before = await heading.boundingBox();
+    const originalPosition = await position();
+    await page.clock.install();
+    await link.press("Enter");
+    await page.locator("h2[data-copied]").waitFor();
+    assert.equal(await heading.getAttribute("data-copy-label"), "copied");
+    assert.equal(await page.getByRole("status").textContent(), "Section link copied.");
+    assert.equal(
+      await page.getByRole("dialog").filter({ hasText: "Section link copied." }).count(),
+      0,
+    );
+    const shown = await heading.boundingBox();
+    assert.equal(shown.width, before.width);
+    assert.equal(shown.height, before.height);
+    const id = await heading.getAttribute("data-showroom-heading");
+    await page.clock.runFor(2500);
+    await link.click();
+    await page.clock.runFor(1000);
+    assert.equal(await heading.getAttribute("data-copied"), "");
+    await page.clock.runFor(2100);
+    assert.equal(await heading.getAttribute("data-copied"), null);
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector("h2[data-copy-label]"), "::after").opacity === "0",
+    );
+    assert.equal(await heading.getAttribute("data-showroom-heading"), id);
+    assert.deepEqual(await position(), originalPosition);
+    const hidden = await heading.boundingBox();
+    assert.equal(hidden.width, shown.width);
+    assert.equal(hidden.height, shown.height);
+    assert.equal(await page.getByRole("status").textContent(), "");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await link.press("Enter");
+    await page.locator("h2[data-copied]").waitFor();
+    await page.waitForFunction(
+      () => getComputedStyle(document.querySelector("h2[data-copied]"), "::after").opacity === "1",
+    );
+    const feedback = await heading.evaluate((el) => {
+      const style = getComputedStyle(el, "::after");
+      return { opacity: style.opacity, transform: style.transform };
+    });
+    assert.deepEqual(feedback, { opacity: "1", transform: "none" });
+    await page.goto(baseURL + "/buttons");
+    assert.equal(await page.locator("h2[data-copied]").count(), 0);
+    assert.equal(await page.getByRole("status").textContent(), "");
+  });
+
   await test("H2 links copy the section URL and restore asynchronously rendered headings", async (t) => {
     const context = await browser.newContext({
       permissions: ["clipboard-read", "clipboard-write"],
@@ -157,7 +216,7 @@ await suite("Showroom browser", async () => {
     }
   });
 
-  await test("H2 links preserve authored fragments and directory card navigation", async (t) => {
+  await test("H2 links preserve authored fragments", async (t) => {
     const context = await browser.newContext({
       permissions: ["clipboard-read", "clipboard-write"],
     });
@@ -173,28 +232,43 @@ await suite("Showroom browser", async () => {
       await page.evaluate(() => navigator.clipboard.readText()),
       baseURL + "/section-anchor#factory-preferences",
     );
+  });
 
-    await page.goto(baseURL);
-    await page.setViewportSize({ width: 390, height: 640 });
-    const heading = page.getByRole("heading", { name: "FAQ", exact: true });
-    await heading.click();
-    await page.waitForURL(baseURL + "/#factory-section-faq");
-    await page.reload();
-    await page.waitForFunction(() => {
-      const heading = document.getElementById("factory-section-faq");
-      const filters = document.querySelector(".showroom-sticky");
-      return (
-        heading &&
-        heading.getBoundingClientRect().top >= filters.getBoundingClientRect().bottom &&
-        heading.getBoundingClientRect().bottom <= innerHeight
-      );
+  await test("homepage card titles open their pages without copying section links", async (t) => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async () => sessionStorage.setItem("section-copy-called", "true") },
+      });
     });
-    const card = page
-      .getByRole("region", { name: "Examples" })
-      .getByRole("link")
-      .filter({ has: heading });
-    await card.locator("p").first().click();
-    await page.waitForURL(baseURL + "/en/faq");
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 720 });
+      for (const [category, title, destination] of [
+        ["Plugin", "Projects", "/en/projects"],
+        ["Page", "FAQ", "/en/faq"],
+      ]) {
+        const directory = `${baseURL}/?category=${category}`;
+        await page.goto(directory);
+        const heading = page.getByRole("heading", { name: title, exact: true });
+        await heading.click();
+        await page.waitForURL(baseURL + destination, { timeout: 3000 });
+        await page.goBack();
+        await page.waitForURL(directory);
+        await heading.waitFor();
+        assert.equal(await heading.getAttribute("data-showroom-heading"), null);
+        assert.equal(await heading.getAttribute("tabindex"), null);
+        assert.equal(await heading.getAttribute("aria-description"), null);
+        assert.equal(await heading.locator("a").count(), 0);
+        const card = page.getByRole("link").filter({ has: heading });
+        await card.press("Enter");
+        await page.waitForURL(baseURL + destination);
+        assert.equal(
+          await page.evaluate(() => sessionStorage.getItem("section-copy-called")),
+          null,
+        );
+      }
+    }
   });
 
   await test("intranet groups all plugins and preserves Drive badge navigation", async (t) => {

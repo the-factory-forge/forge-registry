@@ -23,22 +23,24 @@ const messages = {
   en: {
     action: "Copy section link",
     copied: "Section link copied.",
+    feedback: "copied",
     failed: "Couldn’t copy the link. Copy it from the address bar.",
   },
   fr: {
     action: "Copier le lien de la section",
     copied: "Lien de la section copié.",
+    feedback: "copié",
     failed: "Impossible de copier le lien. Copiez-le depuis la barre d’adresse.",
   },
 };
 
 const generatedIds = new WeakMap<HTMLHeadingElement, string>();
 
-function prepareHeadings(stage: HTMLElement, action: string) {
+function prepareHeadings(stage: HTMLElement, action: string, feedback: string) {
   let target: HTMLHeadingElement | undefined;
   const used = new Set<string>();
   for (const heading of stage.querySelectorAll("h2")) {
-    if (heading.closest(secondaryContent)) continue;
+    if (heading.closest(secondaryContent) || heading.parentElement?.closest(interactive)) continue;
     const title = heading.textContent?.trim();
     if (!title) continue;
     const existing = heading.querySelector<HTMLAnchorElement>("a[data-section-anchor]");
@@ -56,16 +58,10 @@ function prepareHeadings(stage: HTMLElement, action: string) {
     }
     used.add(id);
     heading.dataset.showroomHeading = id;
+    heading.dataset.copyLabel = feedback;
     if (location.hash === `#${encodeURIComponent(id)}` && heading.getClientRects().length)
       target = heading;
     if (existing) continue;
-
-    // A card or disclosure already owns a native control around this title.
-    if (heading.parentElement?.closest(interactive)) {
-      heading.tabIndex = 0;
-      heading.setAttribute("aria-description", action);
-      continue;
-    }
 
     // Overlay a native link without reparenting text or controls owned by React.
     let link = heading.querySelector<HTMLAnchorElement>(":scope > a[data-heading-link]");
@@ -106,8 +102,23 @@ export function useShowroomHeadingLinks(ref: RefObject<HTMLElement | null>, layo
     const labels = messages[pathname.split("/")[1] === "fr" ? "fr" : "en"];
     let restored: Element | null = null;
     let frame = 0;
+    let active = true;
+    let copiedHeading: HTMLHeadingElement | null = null;
+    let copyTimeout: ReturnType<typeof setTimeout> | undefined;
+    const announcement = document.createElement("span");
+    announcement.className = "sr-only";
+    announcement.setAttribute("role", "status");
+    stage.append(announcement);
+
+    function hideCopied() {
+      clearTimeout(copyTimeout);
+      copiedHeading?.removeAttribute("data-copied");
+      copiedHeading = null;
+      announcement.textContent = "";
+    }
+
     function refresh() {
-      const target = prepareHeadings(stage, labels.action);
+      const target = prepareHeadings(stage, labels.action, labels.feedback);
       if (target && target !== restored)
         target.scrollIntoView({ block: "start", behavior: "instant" });
       restored = target ?? null;
@@ -147,8 +158,15 @@ export function useShowroomHeadingLinks(ref: RefObject<HTMLElement | null>, layo
       url.hash = encodeURIComponent(key);
       try {
         await navigator.clipboard.writeText(url.href);
-        add({ type: "success", title: labels.copied });
+        if (!active || !heading.isConnected) return;
+        hideCopied();
+        copiedHeading = heading;
+        heading.setAttribute("data-copied", "");
+        announcement.textContent = labels.copied;
+        copyTimeout = setTimeout(hideCopied, 3000);
       } catch {
+        if (!active) return;
+        hideCopied();
         add({ type: "error", title: labels.failed });
       }
     }
@@ -182,6 +200,9 @@ export function useShowroomHeadingLinks(ref: RefObject<HTMLElement | null>, layo
     window.addEventListener("hashchange", schedule);
     schedule();
     return () => {
+      active = false;
+      hideCopied();
+      announcement.remove();
       observer.disconnect();
       cancelAnimationFrame(frame);
       stage.removeEventListener("click", activate, true);
