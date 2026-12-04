@@ -1162,6 +1162,13 @@ the optimistic mutation isolation requirement.
 - **THEN** creation, editing and issuance SHALL retain every line while limiting normalized serialized line content to 2,000,000 UTF-8 bytes
 - **AND** existing per-field limits SHALL still apply and oversized content SHALL be rejected before persistence
 
+#### Scenario: Rendering extended Latin names
+
+- **WHEN** an Accounting offer, invoice or Swiss QR payment sheet contains names with characters accepted by the Swiss QR address validator
+- **THEN** the commercial document, receipt and payment part SHALL preserve those characters in readable text
+- **AND** regular and bold embedded fonts with their redistribution license SHALL travel through named installation and production bundling without runtime font downloads
+- **AND** the QR payload and issued monetary snapshot SHALL remain unchanged
+
 #### Scenario: Rendering long commercial documents
 
 - **WHEN** an issued offer or invoice spans multiple pages, including long line descriptions or notes

@@ -1,4 +1,12 @@
-import { Document, Image as PdfImage, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import {
+  Document,
+  Font,
+  Image as PdfImage,
+  Page,
+  Text,
+  View,
+  StyleSheet,
+} from "@react-pdf/renderer";
 
 import {
   invoiceDocumentLabels,
@@ -21,9 +29,20 @@ import {
   moneyFormatter,
   type IssuedOffer,
 } from "@/components/plugins/accounting/offers/model";
+import {
+  liberationSansRegular,
+  liberationSansBold,
+} from "@/components/plugins/accounting/pdf/fonts";
+Font.register({
+  family: "Liberation Sans",
+  fonts: [
+    { src: "data:font/ttf;base64," + liberationSansRegular },
+    { src: "data:font/ttf;base64," + liberationSansBold, fontWeight: 700 },
+  ],
+});
 const style = StyleSheet.create({
   // Inherited numeric line height compounds when ReactPDF relayouts the dynamic footer.
-  page: { padding: 40, paddingBottom: 50, fontSize: 10, fontFamily: "Helvetica" },
+  page: { padding: 40, paddingBottom: 50, fontSize: 10, fontFamily: "Liberation Sans" },
   letterhead: { marginBottom: 32 },
   logo: {
     width: 148,
@@ -33,10 +52,10 @@ const style = StyleSheet.create({
     marginBottom: 9,
   },
   sender: { width: "48%" },
-  senderName: { fontFamily: "Helvetica-Bold" },
+  senderName: { fontWeight: 700 },
   recipient: { alignSelf: "flex-end", width: "43%", marginTop: 14 },
   title: { fontSize: 22, marginBottom: 14 },
-  heading: { fontSize: 12, fontFamily: "Helvetica-Bold", marginTop: 14, marginBottom: 5 },
+  heading: { fontSize: 12, fontWeight: 700, marginTop: 14, marginBottom: 5 },
   row: {
     flexDirection: "row",
     paddingVertical: 5,
