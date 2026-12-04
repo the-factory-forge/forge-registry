@@ -24,6 +24,11 @@
                 "type": "folder",
                 "children": [
                   {
+                    "id": "registry-registry-components-attachments",
+                    "name": "attachments",
+                    "type": "folder"
+                  },
+                  {
                     "id": "registry-registry-components-layouts",
                     "name": "layouts",
                     "type": "folder"
@@ -142,7 +147,8 @@
       "registry-registry-components-plugins": "# Plugins\n\nEach plugin owns its UI, types, labels and supporting logic. Optional persistence and service companions stay in its server/ directory. Plugin-specific helpers remain with the plugin; shared consumer-facing helpers belong in utils/. Each plugin has its own AGENTS.md.\n",
       "registry-registry-components-connectors": "# Connectors\n\nEach named directory owns one optional integration and its server companion. Agents business connectors reuse plugin services. Host sessions, OAuth wiring and customer-specific adapters remain in consuming websites.\n",
       "registry-registry-components-utils": "# Utilities\n\nShared consumer-facing nonvisual helpers, hooks, data, providers and styles. Helpers used only by one plugin stay with that plugin.\n",
-      "registry-registry-components": "# Portable components\n\nDirect files render reusable UI. The five child directories separate layouts, page sections, plugins, connectors and nonvisual utilities. Published import paths remain stable.\n\n## Module naming rules\n\nUse kebab-case basenames and folder names. Preserve dot suffixes such as `.server.ts`, declarations and existing `index.ts` entry points. Placement follows CONTRIBUTING.md and the distribution checks in tests/registry-structure.test.mjs.\n\n```structures-rules\n{\n  \"rules\": [\n    {\n      \"id\": \"module-names\",\n      \"match\": \"**/*.{ts,tsx,mts,cts}\",\n      \"case\": \"kebab-case\"\n    },\n    {\n      \"id\": \"folder-names\",\n      \"match\": \"**\",\n      \"kind\": \"folder\",\n      \"case\": \"kebab-case\"\n    },\n    {\n      \"id\": \"portable-source-placement\",\n      \"match\": \"**/*.{ts,tsx,mts,cts}\",\n      \"path\": \"(?:[^/]+\\\\.(?:ts|tsx|mts|cts)|(?:connectors|layouts|pages|plugins|utils)/.+)\"\n    }\n  ]\n}\n```\n",
+      "registry-registry-components": "# Portable components\n\nDirect files render reusable UI. Subdirectories group layouts, page sections, plugins, connectors, nonvisual utilities and supporting Attachments modules. Published import paths remain stable.\n\n## Module naming rules\n\nUse kebab-case basenames and folder names. Preserve dot suffixes such as `.server.ts`, declarations and existing `index.ts` entry points. Placement follows CONTRIBUTING.md and the distribution checks in tests/registry-structure.test.mjs.\n\n```structures-rules\n{\n  \"rules\": [\n    {\n      \"id\": \"module-names\",\n      \"match\": \"**/*.{ts,tsx,mts,cts}\",\n      \"case\": \"kebab-case\"\n    },\n    {\n      \"id\": \"folder-names\",\n      \"match\": \"**\",\n      \"kind\": \"folder\",\n      \"case\": \"kebab-case\"\n    },\n    {\n      \"id\": \"portable-source-placement\",\n      \"match\": \"**/*.{ts,tsx,mts,cts}\",\n      \"path\": \"(?:[^/]+\\\\.(?:ts|tsx|mts|cts)|(?:attachments|connectors|layouts|pages|plugins|utils)/.+)\"\n    }\n  ]\n}\n```\n",
+      "registry-registry-components-attachments": "# Attachments\n\nSupporting modules shipped with the Attachments item. The public entry point remains attachments.tsx.\n",
       "registry-registry-registry-json": "# Registry manifest\n\nOwns shipped files, installation targets and dependencies. Generated public/r output comes from this manifest.\n",
       "registry-registry": "# Distributable source\n\nPortable source and the shadcn manifest. Registry files cannot import showroom code or depend on its framework; tests/registry-distribution.mjs checks those imports and declared dependencies.\n",
       "registry-src-routes": "# File routes\n\nTanStack route entry points and page composition. Preserve framework names such as __root.tsx, $locale.agents.tsx and pathless _plugins routes; do not apply ordinary kebab-case renames here.\n",

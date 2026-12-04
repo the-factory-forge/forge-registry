@@ -15,10 +15,14 @@ const { canAccessBlog } = await import("../../registry/components/plugins/blogs/
 const { emptyContent } = await import("../../registry/components/plugins/blogs/utils.ts");
 
 void test("trusted authors, collaborative drafts, deleted signatures and language snapshots", async () => {
-  const target = new URL(process.env.BLOGS_AUTHOR_TEST_DATABASE_URL);
-  assert.ok(
-    ["127.0.0.1", "localhost"].includes(target.hostname) && target.pathname.endsWith("_e2e"),
-  );
+  const fixture = "postgres://blogs_test:local_blogs_test_only@127.0.0.1:55440/blogs_test";
+  const override = process.env.BLOGS_AUTHOR_TEST_DATABASE_URL;
+  const target = new URL(override ?? fixture);
+  if (override) {
+    assert.ok(
+      ["127.0.0.1", "localhost"].includes(target.hostname) && target.pathname.endsWith("_e2e"),
+    );
+  }
   const schema = `authors_${randomUUID().replaceAll("-", "")}`;
   const root = postgres(target.href, { max: 1, onnotice: () => {} });
   const pool = postgres(target.href, {

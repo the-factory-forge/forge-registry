@@ -29,9 +29,9 @@ failure, employee membership, project ownership and restricted deletion. Tests
 never send mail; the host invitation callback is a local delivery spy.
 
 Storage suites create fresh databases from the current registry schema exports
-using the pinned Drizzle Kit API. Historical database schemas and SQL migrations
-are not retained; upgrades from previous database layouts are outside this test scope.
-Menu defaults and constraints are checked against the generated current schema.
+using the pinned Drizzle Kit API. The Blogs suite checks authorship in a disposable schema. The Menus suite checks
+defaults and constraints against the current schema and tests menu adoption in a
+disposable database seeded with a minimal previous schema.
 
 `schema.types.ts` is compile-only coverage for inferred records and actual host
 transaction/auth compatibility. `tests/persistence.test.mjs` rejects handwritten
