@@ -1,23 +1,15 @@
-import { Dialog } from "@base-ui/react/dialog";
 import { createFileRoute } from "@tanstack/react-router";
-import { PencilIcon, RefreshCwIcon } from "lucide-react";
+import { PencilIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 import { z } from "zod";
 
-import { useActionToast } from "@/components/action-toast";
-import { Button, IconButton } from "@/components/buttons";
+import { IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { NativeSelect } from "@/components/native-select";
 import { blogDefaultSort } from "@/components/plugins/blogs/types";
-import { inputClass, outlineButtonClass } from "@/components/plugins/blogs/ui";
-import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { TablePagination } from "@/components/table-pagination";
 import { matchesTableSearch, TableSearch } from "@/components/table-search";
-import {
-  TableBulkDelete,
-  TableSelectionCheckbox,
-  useTableSelection,
-} from "@/components/table-selection";
+import { TableSelectionCheckbox, useTableSelection } from "@/components/table-selection";
 import { TableSortHeader, useTableSort } from "@/components/table-sort";
 import { cn } from "@/components/utils/cn";
 import { initialSortDirection, sortTableRows } from "@/components/utils/table-sort-state";
@@ -34,7 +26,7 @@ import { ShowroomLink as Link } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
-const initialPosts = [
+const posts = [
   "Make room for better ideas",
   "A quieter kind of productivity",
   "Notes from our workbench",
@@ -68,7 +60,6 @@ const searchSchema = z.object({
   postPage: z.number().int().min(1).optional().catch(undefined),
   cursor: z.number().int().min(0).max(2).optional().catch(undefined),
 });
-const titleSchema = z.string().trim().min(1).max(120);
 
 function TablePaginationExample() {
   const {
@@ -108,39 +99,11 @@ function TablePaginationExample() {
       hash: true,
       resetScroll: false,
     });
-  const [posts, setPosts] = useState(initialPosts);
-  const [editing, setEditing] = useState<(typeof initialPosts)[number] | null>(null);
-  const [title, setTitle] = useState("");
-  const [invalid, setInvalid] = useState(false);
   const returnFocus = useRef<HTMLHeadingElement>(null);
-  const editTrigger = useRef<HTMLButtonElement | null>(null);
-  const notify = useActionToast();
   const [state, setState] = useState("ready");
   const disabled = state === "loading" || state === "error";
-  const deletePost = async (id: string) => {
-    setPosts((current) => current.filter((post) => post.id !== id));
-  };
-  const deletion = useRecordDeletion({
-    items: posts,
-    getName: (post) => post.title,
-    onDelete: deletePost,
-    label: "Delete post",
-    disabled,
-    returnFocus,
-    labels: {
-      deleteDescription: (name) => `Delete “${name}” from this example?`,
-      cancel: "Cancel",
-      close: "Close",
-      confirmDelete: "Delete",
-      pending: "Deleting…",
-      deleted: "Post deleted",
-      actionError: "Could not delete this post. Try again.",
-    },
-  });
   const orderedPosts = sortTableRows(
-    state === "empty"
-      ? []
-      : deletion.items.filter((post) => matchesTableSearch(search, post.title)),
+    state === "empty" ? [] : posts.filter((post) => matchesTableSearch(search, post.title)),
     headers.value ?? blogDefaultSort,
     (post, column) => post[column],
     (post) => post.id,
@@ -153,7 +116,6 @@ function TablePaginationExample() {
     pagePosts,
     JSON.stringify([search, page, headers.value ?? blogDefaultSort, state]),
   );
-  const actionsDisabled = disabled || deletion.pending || selection.pending;
   return (
     <ShowroomPreview
       navigation={<Link href="/table-search">Independent table searches</Link>}
@@ -179,8 +141,7 @@ function TablePaginationExample() {
       <div className="space-y-6">
         <ShowroomIntro title="Table search, sorting & pagination">
           Posts start with the most recently updated. Search or sort to return to the first page.
-          Select posts on the current page to delete them together. Sample edits and deletions reset
-          on reload.
+          Selection applies to the current page. Post actions are shown for illustration.
         </ShowroomIntro>
         <section
           className={tablePanelClass}
@@ -225,7 +186,7 @@ function TablePaginationExample() {
                       label="Select all posts on this page"
                       checked={selection.all}
                       mixed={selection.mixed}
-                      disabled={actionsDisabled || !pagePosts.length}
+                      disabled={disabled || !pagePosts.length}
                       onChange={selection.toggleAll}
                     />
                   </th>,
@@ -239,20 +200,17 @@ function TablePaginationExample() {
                 tableColumn(
                   "actions",
                   <th scope="col" className={tableActionHeaderClass}>
-                    <div className="flex justify-end">
+                    <div className={tableActionsClass}>
                       <span className="sr-only">Actions</span>
-                      <TableBulkDelete
-                        selection={selection}
-                        getName={(post) => post.title}
-                        onDelete={(post) => deletePost(post.id)}
-                        disabled={disabled || deletion.pending}
-                        description="Delete these posts from this example?"
-                        labels={{
-                          deleteSelected: "Delete selected posts",
-                          bulkDeleteTitle: "Delete selected posts?",
-                          bulkDeleted: "Selected posts deleted",
-                        }}
-                      />
+                      <IconButton label="Create post" disabled>
+                        <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
+                      </IconButton>
+                      <IconButton
+                        label={`Delete selected posts (${selection.selected.length})`}
+                        disabled
+                      >
+                        <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+                      </IconButton>
                     </div>
                   </th>,
                 ),
@@ -274,7 +232,7 @@ function TablePaginationExample() {
                     <TableSelectionCheckbox
                       label={`Select ${post.title}`}
                       checked={selection.isSelected(post.id)}
-                      disabled={actionsDisabled}
+                      disabled={disabled}
                       onChange={(checked) => selection.toggle(post.id, checked)}
                     />
                   </td>
@@ -299,24 +257,12 @@ function TablePaginationExample() {
                   </td>
                   <td className={tableActionCellClass}>
                     <div className={tableActionsClass}>
-                      <IconButton
-                        label={`Edit ${post.title}`}
-                        aria-haspopup="dialog"
-                        disabled={actionsDisabled}
-                        onClick={(event) => {
-                          editTrigger.current = event.currentTarget;
-                          setEditing(post);
-                          setTitle(post.title);
-                          setInvalid(false);
-                        }}
-                      >
+                      <IconButton label={`Edit ${post.title}`} disabled>
                         <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
                       </IconButton>
-                      <RecordDeleteButton
-                        label={`Delete ${post.title}`}
-                        disabled={actionsDisabled}
-                        onClick={(event) => deletion.open(post.id, event.currentTarget)}
-                      />
+                      <IconButton label={`Delete ${post.title}`} disabled>
+                        <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+                      </IconButton>
                     </div>
                   </td>
                 </tr>
@@ -349,7 +295,7 @@ function TablePaginationExample() {
             label="Blog post pages"
             previousDisabled={page <= 1}
             nextDisabled={page >= pageCount}
-            disabled={actionsDisabled}
+            disabled={disabled}
             onPrevious={() => setPage(page - 1)}
             onNext={() => setPage(page + 1)}
           />
@@ -384,81 +330,6 @@ function TablePaginationExample() {
             }
           />
         </section>
-        {deletion.dialog}
-        <Dialog.Root
-          open={editing !== null}
-          onOpenChange={(open) => {
-            if (!open) setEditing(null);
-          }}
-        >
-          <Dialog.Portal>
-            <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30" />
-            <Dialog.Popup
-              finalFocus={() =>
-                editTrigger.current?.isConnected ? editTrigger.current : returnFocus.current
-              }
-              className={cn(
-                tablePanelClass,
-                "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2",
-              )}
-            >
-              <Dialog.Title className="text-lg font-semibold">Edit post</Dialog.Title>
-              <form
-                className="mt-5 space-y-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const parsed = titleSchema.safeParse(title);
-                  if (!parsed.success) {
-                    setInvalid(true);
-                    return;
-                  }
-                  const updatedAt = new Date().toISOString();
-                  setPosts((current) =>
-                    current.map((post) =>
-                      post.id === editing?.id ? { ...post, title: parsed.data, updatedAt } : post,
-                    ),
-                  );
-                  setEditing(null);
-                  notify("Post updated");
-                }}
-              >
-                <div className="space-y-2">
-                  <label htmlFor="factory-pagination-title" className="text-sm font-medium">
-                    Title <span aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="factory-pagination-title"
-                    className={inputClass}
-                    required
-                    maxLength={120}
-                    value={title}
-                    aria-invalid={invalid}
-                    aria-describedby={invalid ? "factory-pagination-title-error" : undefined}
-                    onChange={(event) => {
-                      setTitle(event.target.value);
-                      setInvalid(false);
-                    }}
-                  />
-                  {invalid && (
-                    <p
-                      id="factory-pagination-title-error"
-                      role="alert"
-                      className="text-sm text-destructive"
-                    >
-                      Enter a title.
-                    </p>
-                  )}
-                </div>
-                <div className="flex flex-wrap justify-end gap-2">
-                  <Dialog.Close className={outlineButtonClass}>Cancel</Dialog.Close>
-                  <Button variant="primary" type="submit">
-                    Save changes
-                  </Button>
-                </div>
-              </form>
-            </Dialog.Popup>
-          </Dialog.Portal>
-        </Dialog.Root>
       </div>
     </ShowroomPreview>
   );

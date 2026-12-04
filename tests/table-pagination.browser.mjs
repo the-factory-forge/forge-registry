@@ -242,7 +242,7 @@ void test("combined table demo supports discovery, search, pagination and stable
   assert.deepEqual(errors, []);
 });
 
-void test("post actions preserve confirmation, validation and the last-page boundary; URL restores navigation", async (t) => {
+void test("post actions are illustrative and the URL restores navigation", async (t) => {
   const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL });
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -260,43 +260,25 @@ void test("post actions preserve confirmation, validation and the last-page boun
     await page.getByRole("navigation", { name: "File batches" }).locator("[aria-live]").innerText(),
     "2",
   );
-  await page.getByRole("button", { name: "Edit Small improvements", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Edit post", exact: true });
-  const title = dialog.getByLabel("Title");
-  await title.fill("   ");
-  await dialog.getByRole("button", { name: "Save changes" }).click();
-  await dialog.getByRole("alert").waitFor();
-  await title.fill("A better table");
-  await dialog.getByRole("button", { name: "Save changes" }).click();
-  const edit = page.getByRole("button", { name: "Edit A better table", exact: true });
-  await edit.waitFor();
-  await dialog.waitFor({ state: "hidden" });
-  // Finish modal focus restoration before testing the table's tab order.
-  await page.waitForFunction(
-    () => document.activeElement?.getAttribute("aria-label") === "Edit A better table",
+  const create = page.getByRole("button", { name: "Create post", exact: true });
+  const bulkDelete = page.getByRole("button", { name: "Delete selected posts (0)", exact: true });
+  assert.equal(await create.locator(".lucide-plus").count(), 1);
+  assert.equal(
+    await create.evaluate((button) => button.nextElementSibling?.getAttribute("aria-label")),
+    await bulkDelete.getAttribute("aria-label"),
   );
-  await nav.getByRole("button", { name: "Previous page" }).focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Shift+Tab");
-  await page.getByRole("tooltip", { name: "Edit A better table", exact: true }).waitFor();
-  assert.equal(await edit.evaluate((node) => node === document.activeElement), true);
-  await page.keyboard.press("Escape");
-  assert.equal(new URL(page.url()).searchParams.get("postPage"), "3");
-  const remove = page.getByRole("button", { name: "Delete A better table", exact: true });
-  await remove.click();
-  const confirmation = page.getByRole("dialog", { name: "Delete post", exact: true });
-  await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
-  assert.equal(await remove.count(), 1);
-  await remove.click();
-  await confirmation.getByRole("button", { name: "Delete", exact: true }).click();
-  await nav.getByText("2/2", { exact: true }).waitFor();
+  assert.equal(await create.isDisabled(), true);
+  assert.equal(await bulkDelete.isDisabled(), true);
   assert.equal(await nav.getByRole("button", { name: "Next page" }).isDisabled(), true);
-  assert.equal(await remove.count(), 0);
+  for (const action of ["Edit", "Delete"]) {
+    const button = page.getByRole("button", { name: `${action} Small improvements`, exact: true });
+    assert.equal(await button.isDisabled(), true);
+  }
   await page.goto(`${baseURL}/table-pagination?postPage=invalid&cursor=-1&q=123`);
   await nav.getByText("1/3", { exact: true }).waitFor();
 });
 
-void test("post selection is limited to the current page and bulk deletion requires confirmation", async (t) => {
+void test("post selection is limited to the current page and bulk deletion stays disabled", async (t) => {
   const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL });
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -313,19 +295,6 @@ void test("post selection is limited to the current page and bulk deletion requi
   await nav.getByText("2/3", { exact: true }).waitFor();
   assert.equal(await bulk(0).isDisabled(), true);
   await selectAll.check();
-  await bulk(3).click();
-  const dialog = page.getByRole("dialog", { name: "Delete selected posts?" });
-  assert.deepEqual(await dialog.getByRole("listitem").allTextContents(), [
-    "An idea for tomorrow",
-    "Working together",
-    "A fresh perspective",
-  ]);
-  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-  await bulk(3).click();
-  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
-  await nav.getByText("4 posts", { exact: true }).waitFor();
-  assert.deepEqual(await posts.locator("tbody tr td:nth-child(2)").allTextContents(), [
-    "Small improvements",
-  ]);
-  assert.equal(await bulk(0).isDisabled(), true);
+  assert.equal(await bulk(3).isDisabled(), true);
+  assert.match(await nav.innerText(), /7 posts/);
 });
