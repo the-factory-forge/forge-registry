@@ -27,6 +27,7 @@ import {
   type EntryInput,
   type SaveResult,
 } from "@/components/plugins/time-tracking/model";
+import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 type ClosedEntry = TimeEntry & { end: number };
@@ -59,6 +60,7 @@ export interface TimeEntriesProps {
   projects: readonly TimeProject[];
   categories?: readonly { id: string; name: string }[];
   onSave?: (input: EntryInput, confirmation?: string) => Promise<SaveResult>;
+  onDelete?: (entry: TimeEntry) => Promise<void>;
   disabled?: boolean;
   labels?: Partial<TimeLabels>;
 }
@@ -71,6 +73,7 @@ export function TimeEntries({
   projects,
   categories = [],
   onSave,
+  onDelete,
   disabled,
   labels,
 }: TimeEntriesProps) {
@@ -82,6 +85,8 @@ export function TimeEntries({
   const [entryDialogOpen, setEntryDialogOpen] = useState(false);
   const entryAction = useMutationAction(entryDialogOpen ? week : null);
   const manualTask = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLElement>(null);
+  const deleteEntry = useRef<TimeEntry | null>(null);
   const [draft, setDraft] = useState<{
     id: string;
     taskName: string;
@@ -111,7 +116,39 @@ export function TimeEntries({
       minute: "2-digit",
     }).format(n);
   const name = (id: string) => projects.find((p) => p.id === id)?.name ?? id;
-  const days = dailyEntries(entries, week, zone, now);
+  const deletion = useRecordDeletion({
+    items: entries,
+    getName: (row) =>
+      [
+        row.taskName,
+        name(row.projectId),
+        stamp(row.start),
+        row.end === null ? l.running : stamp(row.end),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    onDelete: onDelete
+      ? async (id) => {
+          const entry = deleteEntry.current;
+          if (!entry || entry.id !== id || entry.end === null) throw new Error("STALE_ENTRY");
+          await onDelete(entry);
+        }
+      : undefined,
+    label: l.deleteEntry,
+    labels: {
+      deleteDescription: l.deleteDescription,
+      cancel: l.cancel,
+      close: l.close,
+      confirmDelete: l.delete,
+      pending: l.deleting,
+      deleted: l.deleted,
+      actionError: l.deleteError,
+    },
+    scope: week,
+    disabled: disabled || entryAction.pending,
+    returnFocus: listRef,
+  });
+  const days = dailyEntries(deletion.items, week, zone, now);
   const dayLabel = new Intl.DateTimeFormat(locale, {
     timeZone: zone,
     weekday: "long",
@@ -198,14 +235,19 @@ export function TimeEntries({
         else closeEntryDialog();
       }}
     >
-      <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
+      <section
+        ref={listRef}
+        tabIndex={-1}
+        aria-label={l.entries}
+        className="min-w-0 overflow-hidden rounded-xl border border-border bg-card text-card-foreground"
+      >
         <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
           <h2 className={headingStyle}>{l.entries}</h2>
           {onSave && (
             <IconTooltip label={l.addEntry}>
               <Dialog.Trigger
                 aria-label={l.addEntry}
-                disabled={disabled}
+                disabled={disabled || deletion.pending}
                 className={buttonStyles("primary", "icon")}
               >
                 <PlusIcon aria-hidden="true" />
@@ -261,32 +303,48 @@ export function TimeEntries({
                   <span className="ms-auto text-sm font-medium tabular-nums sm:ms-0">
                     {duration(end - start)}
                   </span>
-                  {onSave && (
-                    <IconTooltip label={l.edit}>
-                      <Dialog.Trigger
-                        className={buttonStyles("outline", "icon")}
-                        aria-label={l.edit}
-                        disabled={disabled || row.end === null}
-                        onClick={() => {
-                          if (row.end === null) return;
-                          const start = localTime(row.start, zone);
-                          const end = localTime(row.end, zone);
-                          changeDraft({
-                            id: row.projectId,
-                            taskName: row.taskName ?? "",
-                            billable: !!row.billable,
-                            categoryId: row.categoryId ?? null,
-                            startDate: start.slice(0, 10),
-                            endDate: end.slice(0, 10),
-                            from: start.slice(11),
-                            until: end.slice(11),
-                            original: { ...row, end: row.end },
-                          });
-                        }}
-                      >
-                        <PencilIcon aria-hidden="true" />
-                      </Dialog.Trigger>
-                    </IconTooltip>
+                  {(onSave || onDelete) && (
+                    <div className="ms-auto flex shrink-0 items-center gap-2 sm:ms-0">
+                      {onSave && (
+                        <IconTooltip label={l.edit}>
+                          <Dialog.Trigger
+                            className={buttonStyles("outline", "icon")}
+                            aria-label={l.edit}
+                            disabled={disabled || deletion.pending || row.end === null}
+                            onClick={() => {
+                              if (row.end === null) return;
+                              const start = localTime(row.start, zone);
+                              const end = localTime(row.end, zone);
+                              changeDraft({
+                                id: row.projectId,
+                                taskName: row.taskName ?? "",
+                                billable: !!row.billable,
+                                categoryId: row.categoryId ?? null,
+                                startDate: start.slice(0, 10),
+                                endDate: end.slice(0, 10),
+                                from: start.slice(11),
+                                until: end.slice(11),
+                                original: { ...row, end: row.end },
+                              });
+                            }}
+                          >
+                            <PencilIcon aria-hidden="true" />
+                          </Dialog.Trigger>
+                        </IconTooltip>
+                      )}
+                      {onDelete && (
+                        <RecordDeleteButton
+                          label={l.deleteEntry}
+                          disabled={
+                            disabled || deletion.pending || entryAction.pending || row.end === null
+                          }
+                          onClick={(event) => {
+                            deleteEntry.current = { ...row };
+                            deletion.open(row.id, event.currentTarget);
+                          }}
+                        />
+                      )}
+                    </div>
                   )}
                 </li>
               ))}
@@ -294,6 +352,7 @@ export function TimeEntries({
           </div>
         ))}
       </section>
+      {deletion.dialog}
       {onSave && (
         <Dialog.Portal>
           <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30" />

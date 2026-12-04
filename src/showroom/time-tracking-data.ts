@@ -3,6 +3,7 @@ import { Temporal } from "temporal-polyfill";
 
 import type { VacationRequest } from "@/components/plugins/time-tracking/leave/model";
 import {
+  entryVersion,
   monday,
   planEntry,
   weekBounds,
@@ -124,6 +125,17 @@ export function useTimeEntriesPreview(id: string, viewerId: string, locale: stri
     week,
     locale,
     labels: locale === "fr" ? timeFr : undefined,
+    onDelete:
+      id === viewerId
+        ? async (entry) => {
+            changeTimeData((d) => {
+              const current = d.entries.find((e) => e.id === entry.id && e.employeeId === id);
+              if (!current || current.end === null || entryVersion(current) !== entryVersion(entry))
+                throw new Error("STALE_ENTRY");
+              d.entries = d.entries.filter((e) => e.id !== entry.id);
+            });
+          }
+        : undefined,
     onSave:
       id === viewerId
         ? async (input, token) => {

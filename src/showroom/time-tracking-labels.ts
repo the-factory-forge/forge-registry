@@ -31,6 +31,13 @@ export const timeFr: TimeLabels = {
   addEntry: "Ajouter une saisie de temps",
   close: "Fermer",
   edit: "Modifier la saisie",
+  deleteEntry: "Supprimer la saisie",
+  delete: "Supprimer",
+  deleteDescription: (name: string) =>
+    `Supprimer ${name} ? Toute la saisie sera supprimée, y compris le temps sur d’autres jours. Cette action est irréversible.`,
+  deleting: "Suppression…",
+  deleted: "Saisie supprimée.",
+  deleteError: "Échec de la suppression. Actualisez la feuille et réessayez.",
   dates: "Dates de la saisie",
   from: "Début",
   until: "Fin",

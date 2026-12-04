@@ -5,6 +5,117 @@ import { chromium } from "playwright";
 
 import { openPreviewControls } from "./showroom-helpers.mjs";
 
+await test("time entry deletion confirms, recovers from stale data and removes the whole interval", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const now = Date.parse("2026-12-03T12:00:00Z");
+  await page.clock.install({ time: now });
+  await page.addInitScript((now) => {
+    if (localStorage.getItem("forge-demo-time-v1")) return;
+    localStorage.setItem(
+      "forge-demo-time-v1",
+      JSON.stringify({
+        entries: [
+          {
+            id: "overnight",
+            employeeId: "user",
+            projectId: "website",
+            taskName: "Overnight work",
+            start: Date.parse("2026-12-01T22:00:00Z"),
+            end: Date.parse("2026-12-02T01:00:00Z"),
+          },
+          {
+            id: "running",
+            employeeId: "user",
+            projectId: "website",
+            taskName: "Active work",
+            start: now - 3600000,
+            end: null,
+          },
+          {
+            id: "other",
+            employeeId: "manager",
+            projectId: "website",
+            taskName: "Other employee",
+            start: now - 7200000,
+            end: now - 3600000,
+          },
+        ],
+      }),
+    );
+  }, now);
+  const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
+  await page.goto(base + "/en/time/tracking?week=2026-11-30");
+  await page.locator('[data-preview-ready="true"]').waitFor();
+  await page.getByRole("button", { name: "Accept all", exact: true }).click();
+  const entries = page.locator('section[aria-label="Time entries"]');
+  const overnight = entries.getByRole("listitem").filter({ hasText: "Overnight work" });
+  assert.equal(await overnight.count(), 2);
+  const editBounds = await overnight
+    .first()
+    .getByRole("button", { name: "Edit entry" })
+    .boundingBox();
+  const deleteBounds = await overnight
+    .first()
+    .getByRole("button", { name: "Delete entry" })
+    .boundingBox();
+  assert.equal(editBounds.y, deleteBounds.y);
+  assert.equal(
+    await entries
+      .getByRole("listitem")
+      .filter({ hasText: "Active work" })
+      .getByRole("button", { name: "Delete entry" })
+      .isDisabled(),
+    true,
+  );
+  await page.locator("dl").first().getByText("4 h", { exact: true }).waitFor();
+  const remove = overnight.first().getByRole("button", { name: "Delete entry" });
+  await remove.click();
+  const dialog = page.getByRole("dialog", { name: "Delete entry", exact: true });
+  await dialog.getByText(/entire entry, including any time on other days/).waitFor();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  await remove.and(page.locator(":focus")).waitFor();
+  assert.equal(await overnight.count(), 2);
+  await remove.click();
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("forge-demo-time-v1"));
+    data.entries.find((entry) => entry.id === "overnight").taskName = "Updated overnight work";
+    localStorage.setItem("forge-demo-time-v1", JSON.stringify(data));
+    window.dispatchEvent(new Event("forge-time-change"));
+  });
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await dialog.getByRole("alert").waitFor();
+  const updated = entries
+    .getByRole("listitem", { includeHidden: true })
+    .filter({ hasText: "Updated overnight work" });
+  assert.equal(await updated.count(), 2);
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  await updated.first().getByRole("button", { name: "Delete entry" }).click();
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  await entries.and(page.locator(":focus")).waitFor();
+  assert.equal(await updated.count(), 0);
+  await page.locator("dl").first().getByText("1 h", { exact: true }).waitFor();
+  await page.locator("dl").first().getByText("-39 h", { exact: true }).waitFor();
+  const stored = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries,
+  );
+  assert.deepEqual(
+    stored.map((entry) => entry.id),
+    ["running", "other"],
+  );
+  await page.reload();
+  await entries.getByText("Active work", { exact: true }).waitFor();
+  assert.equal(await updated.count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.goto(base + "/fr/time/tracking?week=2026-11-30&role=admin&employee=manager");
+  await page.getByText("Other employee", { exact: true }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Supprimer la saisie" }).count(), 0);
+});
+
 await test("employees switch projects, confirm trimmed time and request manager-reviewed vacation", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());

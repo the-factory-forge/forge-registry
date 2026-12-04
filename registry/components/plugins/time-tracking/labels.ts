@@ -27,6 +27,13 @@ export const timeLabels = {
   addEntry: "Add time entry",
   close: "Close",
   edit: "Edit entry",
+  deleteEntry: "Delete entry",
+  delete: "Delete",
+  deleteDescription: (name: string) =>
+    `Delete ${name}? This removes the entire entry, including any time on other days. This cannot be undone.`,
+  deleting: "Deleting…",
+  deleted: "Entry deleted.",
+  deleteError: "Could not delete. Refresh the timesheet and try again.",
   dates: "Entry dates",
   from: "Start",
   until: "End",

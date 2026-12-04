@@ -3393,7 +3393,7 @@
       "name": "time-entries",
       "type": "registry:component",
       "title": "Time entries",
-      "description": "Weekly project time entries with optional add and edit actions.",
+      "description": "Weekly project time entries with optional add, edit and delete actions.",
       "dependencies": [
         "@base-ui/react",
         "temporal-polyfill@1.0.6",
@@ -3409,7 +3409,8 @@
         "@forge/status-toggle",
         "@forge/cn",
         "@forge/optimistic-action",
-        "@forge/icon-tooltip"
+        "@forge/icon-tooltip",
+        "@forge/record-deletion"
       ],
       "files": [
         {

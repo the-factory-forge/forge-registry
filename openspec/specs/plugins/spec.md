@@ -926,7 +926,7 @@ a directly addressable edit page, deletion confirmation and verification actions
 - **THEN** its summary shows the employee's photo or initials, name, copyable email, role and any supplied LinkedIn profile link
 - **AND** the summary omits email verification status
 - **AND** About shows the existing employee details, and switching to the optional host-supplied Time tab and back preserves unsaved account edits
-- **AND** when Time tracking is installed, the Time tab can show the selected employee’s weekly entries using the same list as the tracker. Only the employee’s own time has add and edit actions.
+- **AND** when Time tracking is installed, the Time tab can show the selected employee’s weekly entries using the same list as the tracker. Only the employee’s own time has add, edit and delete actions.
 
 #### Scenario: Changing an employee account
 
@@ -3807,6 +3807,15 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **AND** manual entry uses the timer’s task and project controls and shows an editable `HH:mm:ss - HH:mm:ss` range with accessible names and a calendar for changing dates
 - **AND** internal projects start non-billable
 - **AND** the timesheet shows the saved details and durations by business day, including after edits and interval splits
+
+#### Scenario: Deleting a completed time entry
+
+- **WHEN** an employee selects Delete on their own completed entry
+- **THEN** a destructive confirmation identifies the task, project and full time interval
+- **AND** confirmation deletes the entire entry, including portions on other business days, and updates worked time and overtime
+- **AND** cancellation preserves it; failure restores the row and keeps error and recovery controls available
+- **AND** running entries retain a disabled delete control and read-only lists omit deletion
+- **AND** the server checks staff membership, entry ownership, project access and the reviewed revision under the employee lock, rejecting missing, changed or running entries without deleting them
 
 #### Scenario: Switching projects or correcting an overlap
 

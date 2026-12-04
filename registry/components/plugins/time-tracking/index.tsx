@@ -52,6 +52,7 @@ export function TimeTracking({
   onWeekChange,
   onTimer,
   onSave,
+  onDelete,
   onTarget,
   labels,
 }: TimeTrackingProps) {
@@ -115,6 +116,7 @@ export function TimeTracking({
         projects={projects}
         categories={categories}
         onSave={onSave}
+        onDelete={onDelete}
         labels={labels}
         disabled={action.pending}
       />

@@ -6,6 +6,6 @@ The leave companion owns requested days, annual allowances and shared holiday da
 
 Time categories use the shared category editor and their own catalog. Only admins change the hierarchy. Preserve optional category assignments when cropping time entries.
 
-`time-entries.tsx` owns the weekly list and manual entry dialog shared by the tracker and employee profiles. The list accepts `onSave` for the viewer’s own time.
+`time-entries.tsx` owns the weekly list and manual entry dialog shared by the tracker and employee profiles. The list accepts `onSave` and `onDelete` for the viewer’s own time. Deletion reuses `record-deletion` confirmation and rollback; the service checks the reviewed `entryVersion` under the employee lock and rejects active timers.
 
 `dashboard-model.ts` summarizes the host’s authorized staff and projects using one cutoff and the business timezone. `dashboard.tsx` renders team reports and starts timers only for the viewer. Preserve the timer revision captured before a switch confirmation. Verify the team report and switch boundaries with the model, browser and persistence time tracking tests.

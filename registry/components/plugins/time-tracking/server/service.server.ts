@@ -267,6 +267,24 @@ export function createTimeTrackingService<C>({
         return { saved: true };
       });
     },
+    async deleteEntry(context: C, entryId: string, expectedVersion: string) {
+      const { id } = await actor(context);
+      const input = z
+        .object({
+          entryId: z.uuid(),
+          expectedVersion: z.string().min(1).max(4000),
+        })
+        .parse({ entryId, expectedVersion });
+      await db.transaction(async (tx) => {
+        await lockPlugin(tx, "time:" + id);
+        const where = and(eq(t.employeeId, id), eq(t.id, input.entryId));
+        const [entry] = await tx.select().from(t).where(where);
+        if (!entry || entry.end === null || entryVersion(entry) !== input.expectedVersion)
+          throw new Error("STALE_ENTRY");
+        await project(context, entry.projectId);
+        await tx.delete(t).where(where);
+      });
+    },
     async setTarget(
       context: C,
       employeeId: string,

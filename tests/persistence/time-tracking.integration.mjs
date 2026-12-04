@@ -152,6 +152,34 @@ await test("employee time and leave survive reads, enforce permissions and seria
   });
   assert.equal((await time.sheet("b", date)).entries[0].billable, false);
   assert.equal((await time.sheet("b", date)).entries[0].categoryId, null);
+  const toDelete = (await time.sheet("b", date)).entries[0];
+  await assert.rejects(time.deleteEntry("guest", toDelete.id, entryVersion(toDelete)), /FORBIDDEN/);
+  await assert.rejects(time.deleteEntry("a", toDelete.id, entryVersion(toDelete)), /STALE_ENTRY/);
+  await assert.rejects(
+    time.deleteEntry("admin", toDelete.id, entryVersion(toDelete)),
+    /STALE_ENTRY/,
+  );
+  await assert.rejects(time.deleteEntry("b", "invalid", entryVersion(toDelete)));
+  await assert.rejects(time.deleteEntry("b", toDelete.id, null));
+  const restricted = createTimeTrackingService({
+    ...options,
+    schema,
+    zone: "UTC",
+    canUseProject: async () => false,
+  });
+  await assert.rejects(
+    restricted.deleteEntry("b", toDelete.id, entryVersion(toDelete)),
+    /FORBIDDEN/,
+  );
+  await assert.rejects(time.deleteEntry("b", assigned.id, entryVersion(assigned)), /STALE_ENTRY/);
+  assert.equal((await time.sheet("b", date)).entries.length, 1);
+  const deletions = await Promise.allSettled([
+    time.deleteEntry("b", toDelete.id, entryVersion(toDelete)),
+    time.deleteEntry("b", toDelete.id, entryVersion(toDelete)),
+  ]);
+  assert.equal(deletions.filter((result) => result.status === "fulfilled").length, 1);
+  assert.equal((await time.sheet("b", date)).entries.length, 0);
+  assert.equal((await time.sheet("a", date)).entries.length, 3);
   await assert.rejects(time.sheet("b", date, "a"), /FORBIDDEN/);
   await assert.rejects(time.setTarget("manager", "a", date, true, 1920), /FORBIDDEN/);
   await time.setTarget("admin", "a", date, false, 2400);
@@ -167,6 +195,8 @@ await test("employee time and leave survive reads, enforce permissions and seria
   const active = (await time.sheet("a", date)).running,
     other = active.projectId === "client" ? "internal" : "client";
   assert.equal(active.billable, active.projectId === "client");
+  await assert.rejects(time.deleteEntry("a", active.id, entryVersion(active)), /STALE_ENTRY/);
+  assert.equal((await time.sheet("a", date)).running.id, active.id);
   await time.timer("a", other, entryVersion(active), {
     categoryId: child.id,
     taskName: "Follow-up",
