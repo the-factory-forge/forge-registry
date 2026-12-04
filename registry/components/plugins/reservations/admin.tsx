@@ -13,7 +13,7 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import type { ComponentType } from "react";
 import { Temporal } from "temporal-polyfill";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
@@ -778,9 +778,9 @@ export function ReservationNewPage({
     <section className={cn(pageClass, className)}>
       <PageBreadcrumb
         backLink={
-          <BackLink linkComponent={HostLink} href={backHref}>
+          <BreadcrumbLink linkComponent={HostLink} href={backHref}>
             {labels.back}
-          </BackLink>
+          </BreadcrumbLink>
         }
       >
         <h1 className="font-serif text-3xl font-semibold">{labels.newBooking}</h1>

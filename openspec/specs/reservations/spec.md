@@ -346,8 +346,8 @@ Public booking, private management and staff forms SHALL use the host's mode.
 ### Requirement: Management back navigation
 
 The private management page SHALL accept an optional host-owned destination and
-render a back link beside its heading when supplied. The link SHALL use the
-translated Back label for its accessible name and tooltip and remain available
+render a text link beside its heading when supplied. The link SHALL display the
+translated Back label as its accessible name and remain available
 during loading and errors. Hosts SHALL retain routing and private-token ownership.
 
 #### Scenario: Return from a private management link

@@ -66,6 +66,7 @@ for (const { route, back, field, heading, message, setting = "Directory state" }
         "Ready",
       ]);
       await title.waitFor();
+      assert.equal(await backLink.locator("svg").count(), 0);
       const backSize = await backLink.evaluate((element) => getComputedStyle(element).fontSize);
       assert.deepEqual(
         await title.evaluate((element) => {

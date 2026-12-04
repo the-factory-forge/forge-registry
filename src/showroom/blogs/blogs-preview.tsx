@@ -22,7 +22,7 @@ import {
 } from "react";
 import { z } from "zod";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { createBlogsAgentOperation } from "@/components/connectors/agents-blogs/server";
 import { NativeSelect } from "@/components/native-select";
@@ -473,9 +473,9 @@ export function BlogsAdminPreview() {
         <div role="alert" className="p-8">
           <PageBreadcrumb
             backLink={
-              <BackLink linkComponent={Link} href={root}>
+              <BreadcrumbLink linkComponent={Link} href={root}>
                 {common.labels.back}
-              </BackLink>
+              </BreadcrumbLink>
             }
           >
             <h1 className="text-xl font-semibold">{common.labels.NOT_FOUND}</h1>
@@ -613,9 +613,9 @@ export function BlogPublicNotFound() {
     <div role="alert" className="p-8">
       <PageBreadcrumb
         backLink={
-          <BackLink linkComponent={Link} href={`/${locale}/blogs`}>
+          <BreadcrumbLink linkComponent={Link} href={`/${locale}/blogs`}>
             {labels.back}
-          </BackLink>
+          </BreadcrumbLink>
         }
       >
         <h1 className="text-xl font-semibold">{labels.NOT_FOUND}</h1>

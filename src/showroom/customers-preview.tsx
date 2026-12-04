@@ -2,7 +2,7 @@
 
 import { useNavigate } from "@tanstack/react-router";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import {
   CustomersPage,
   CustomerDetailPage,
@@ -93,9 +93,9 @@ export function CustomersPreview() {
       return (
         <PageBreadcrumb
           backLink={
-            <BackLink linkComponent={Link} href={base}>
+            <BreadcrumbLink linkComponent={Link} href={base}>
               Back to customers
-            </BackLink>
+            </BreadcrumbLink>
           }
         >
           <h1 className="text-xl font-semibold">Customer page not found</h1>

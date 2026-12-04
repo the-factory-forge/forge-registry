@@ -4,7 +4,7 @@ import { FolderKanbanIcon, PencilIcon, PlusIcon, UserRoundIcon } from "lucide-re
 import { useMemo, useRef } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
@@ -417,9 +417,9 @@ function CustomerDetailPageContent(
   const optimistic = useOptimisticAction(suppliedCustomer, suppliedCustomer?.id);
   const customer = optimistic.value;
   const backLink = (
-    <BackLink linkComponent={CustomerLink} href={props.backHref}>
+    <BreadcrumbLink linkComponent={CustomerLink} href={props.backHref}>
       {labels.back}
-    </BackLink>
+    </BreadcrumbLink>
   );
   return (
     <>
@@ -560,9 +560,9 @@ export function CustomerNewPage({
         labels={labels}
         onSubmit={onCreate}
         backLink={
-          <BackLink linkComponent={CustomerLink} href={backHref}>
+          <BreadcrumbLink linkComponent={CustomerLink} href={backHref}>
             {labels.back}
-          </BackLink>
+          </BreadcrumbLink>
         }
       />
     </div>

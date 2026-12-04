@@ -291,13 +291,8 @@ await suite("Reservations browser", async () => {
     await page.getByRole("link", { name: "Manage latest reservation" }).click();
     const back = page.getByRole("link", { name: "Back", exact: true });
     assert.equal(await back.getAttribute("href"), "/en/reservations");
-    await back.focus();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Shift+Tab");
-    await page.getByRole("tooltip", { name: "Back", exact: true }).waitFor();
-    await page.keyboard.press("Escape");
-    await page.getByRole("tooltip").waitFor({ state: "hidden" });
-    await page.keyboard.press("Enter");
+    assert.equal(await back.locator("svg").count(), 0);
+    await back.press("Enter");
     await page.waitForURL(baseURL + "/en/reservations");
     await page.getByRole("link", { name: "Manage latest reservation" }).click();
     await page.getByRole("button", { name: "Reschedule", exact: true }).click();

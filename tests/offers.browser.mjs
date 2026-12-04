@@ -137,6 +137,12 @@ await test("Offers share the customer directory, preserve URL filters and issue 
   await actions.getByRole("button", { name: "Decline", exact: true }).waitFor();
   assert.ok(await sendPdf.isEnabled());
   assert.equal(await sentBadge.count(), 0);
+  const offersLink = page
+    .getByRole("navigation", { name: "Offers", exact: true })
+    .getByRole("link", { name: "Offers", exact: true });
+  assert.equal(await offersLink.locator("svg").count(), 0);
+  await offersLink.click();
+  await table.getByText("Updated order").waitFor();
 });
 
 await test("Contenteditable offer fields keep column widths stable across viewports", async (t) => {

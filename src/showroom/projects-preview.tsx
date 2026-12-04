@@ -3,7 +3,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { NativeSelect } from "@/components/native-select";
 import { customerDisplayName } from "@/components/plugins/customers/utils";
 import {
@@ -120,9 +120,9 @@ export function ProjectsPreview() {
     return (
       <PageBreadcrumb
         backLink={
-          <BackLink linkComponent={Link} href={base}>
+          <BreadcrumbLink linkComponent={Link} href={base}>
             Back to projects
-          </BackLink>
+          </BreadcrumbLink>
         }
       >
         <h1 className="text-xl font-semibold">Project page not found</h1>

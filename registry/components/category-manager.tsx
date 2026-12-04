@@ -2,7 +2,7 @@
 import { PlusIcon } from "lucide-react";
 import type { ComponentType, ReactNode, Ref, SubmitEvent } from "react";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import type { LinkProps } from "@/components/link";
 import { cn } from "@/components/utils/cn";
@@ -92,9 +92,9 @@ export function CategoryManager({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <PageBreadcrumb
           backLink={
-            <BackLink href={backHref} linkComponent={linkComponent}>
+            <BreadcrumbLink href={backHref} linkComponent={linkComponent}>
               {backLabel}
-            </BackLink>
+            </BreadcrumbLink>
           }
         >
           <h1 className="font-serif text-3xl font-semibold">{title}</h1>

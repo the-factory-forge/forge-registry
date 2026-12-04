@@ -3,7 +3,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import {
   MenuCardPreview,
   MenuWorkspace,
@@ -210,9 +210,9 @@ export function MenuAdminPreview() {
           <div>
             <PageBreadcrumb
               backLink={
-                <BackLink linkComponent={Link} href={backHref}>
+                <BreadcrumbLink linkComponent={Link} href={backHref}>
                   Back to menu
-                </BackLink>
+                </BreadcrumbLink>
               }
             >
               <h1 className="text-2xl font-semibold">Preview menu</h1>

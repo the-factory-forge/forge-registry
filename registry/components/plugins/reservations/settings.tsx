@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import type { ComponentType } from "react";
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
@@ -130,9 +130,9 @@ function ReservationSettingsPageContent({
     <section className={cn(pageClass, className)}>
       <PageBreadcrumb
         backLink={
-          <BackLink linkComponent={HostLink} href={backHref}>
+          <BreadcrumbLink linkComponent={HostLink} href={backHref}>
             {labels.back}
-          </BackLink>
+          </BreadcrumbLink>
         }
       >
         <h1 className="font-serif text-3xl font-semibold">

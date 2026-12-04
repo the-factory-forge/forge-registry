@@ -9,7 +9,7 @@ import {
 import { useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { useHydrated } from "@/components/plugins/auth/auth-controls";
@@ -107,9 +107,9 @@ export function ForgotPasswordForm({
         <PageBreadcrumb
           backLink={
             loginHref && (
-              <BackLink linkComponent={FormLink} href={loginHref}>
+              <BreadcrumbLink linkComponent={FormLink} href={loginHref}>
                 {labels.backToLogin}
-              </BackLink>
+              </BreadcrumbLink>
             )
           }
         >
@@ -354,9 +354,9 @@ export function ResetPasswordForm({
         <PageBreadcrumb
           backLink={
             loginHref && (
-              <BackLink linkComponent={FormLink} href={loginHref}>
+              <BreadcrumbLink linkComponent={FormLink} href={loginHref}>
                 {labels.backToLogin}
-              </BackLink>
+              </BreadcrumbLink>
             )
           }
         >

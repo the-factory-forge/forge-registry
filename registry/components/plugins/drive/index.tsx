@@ -14,7 +14,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { BackLink, BreadcrumbSlash } from "@/components/back-link";
+import { BreadcrumbLink, BreadcrumbSlash } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
@@ -688,9 +688,9 @@ function Browser({
             <ol className="flex flex-wrap items-center gap-2 text-sm">
               {backHref && (
                 <li className="flex min-w-0 items-center gap-2">
-                  <BackLink linkComponent={HostLink} href={backHref}>
+                  <BreadcrumbLink linkComponent={HostLink} href={backHref}>
                     {labels.title}
-                  </BackLink>
+                  </BreadcrumbLink>
                   <BreadcrumbSlash />
                 </li>
               )}
@@ -720,15 +720,13 @@ function Browser({
                     />
                   ) : (
                     <>
-                      <HostLink
+                      <BreadcrumbLink
+                        linkComponent={HostLink}
                         href={getFolderHref(crumb.id)}
-                        className={cn(
-                          buttonClass,
-                          "min-w-0 text-left wrap-anywhere text-muted-foreground",
-                        )}
+                        className="min-w-0 wrap-anywhere text-muted-foreground"
                       >
                         {crumb.name}
-                      </HostLink>
+                      </BreadcrumbLink>
                       <BreadcrumbSlash />
                     </>
                   )}

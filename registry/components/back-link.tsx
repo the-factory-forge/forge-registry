@@ -23,6 +23,21 @@ export interface BackLinkProps extends LinkProps {
   linkComponent?: ComponentType<LinkProps>;
 }
 
+export const breadcrumbLinkClass =
+  "inline-flex min-h-10 max-w-full items-center rounded-sm px-1 text-start text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring";
+
+export type BreadcrumbLinkProps = BackLinkProps;
+
+export function BreadcrumbLink({
+  linkComponent: HostLink = Link,
+  className,
+  ...props
+}: BreadcrumbLinkProps) {
+  return (
+    <HostLink aria-current={false} {...props} className={cn(breadcrumbLinkClass, className)} />
+  );
+}
+
 export function BackLink({
   linkComponent: HostLink = Link,
   children,

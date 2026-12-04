@@ -3,9 +3,8 @@ import { RefreshCwIcon } from "lucide-react";
 import { useCallback, useMemo, useRef, useState, type ComponentType } from "react";
 import { Temporal } from "temporal-polyfill";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
-import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
@@ -470,11 +469,9 @@ export function ReservationManagePage({
       <PageBreadcrumb
         backLink={
           backHref && (
-            <IconTooltip label={labels.back}>
-              <BackLink linkComponent={HostLink} href={backHref}>
-                {labels.back}
-              </BackLink>
-            </IconTooltip>
+            <BreadcrumbLink linkComponent={HostLink} href={backHref}>
+              {labels.back}
+            </BreadcrumbLink>
           )
         }
       >

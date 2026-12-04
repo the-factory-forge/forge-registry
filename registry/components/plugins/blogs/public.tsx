@@ -3,7 +3,7 @@
 import { Markdown } from "@tanstack/markdown/react";
 import { ArrowUpRight, CalendarDays, UserRound } from "lucide-react";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { CategorySidebar } from "@/components/category-sidebar";
 import { Image } from "@/components/image";
 import { Link } from "@/components/link";
@@ -304,9 +304,9 @@ export function BlogPostPage({
         <div className="flex items-start justify-between gap-3">
           <PageBreadcrumb
             backLink={
-              <BackLink linkComponent={BlogLink} href={backHref}>
+              <BreadcrumbLink linkComponent={BlogLink} href={backHref}>
                 {labels.back}
-              </BackLink>
+              </BreadcrumbLink>
             }
           >
             <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">

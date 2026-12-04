@@ -1,8 +1,7 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { BackArrow, backLinkClass, PageBreadcrumb } from "@/components/back-link";
-import { Button } from "@/components/buttons";
+import { breadcrumbLinkClass, PageBreadcrumb } from "@/components/back-link";
 import { createAgentConversationsOperation } from "@/components/connectors/agents-conversations/server";
 import { AgentDrivePicker } from "@/components/connectors/agents-drive";
 import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
@@ -78,17 +77,7 @@ export function AgentsPreview() {
         }
       >
         {search.record ? (
-          <SampleRecord
-            key={search.record}
-            mock={mock}
-            id={search.record}
-            onClose={() =>
-              void navigate({
-                search: (current) => ({ ...current, record: undefined }),
-                resetScroll: false,
-              })
-            }
-          />
+          <SampleRecord key={search.record} mock={mock} id={search.record} />
         ) : (
           <AgentsPage
             className="h-[calc(100dvh-8rem)]"
@@ -126,15 +115,7 @@ export function AgentsPreview() {
   );
 }
 
-function SampleRecord({
-  mock,
-  id,
-  onClose,
-}: {
-  mock: ReturnType<typeof createAgentsMock>;
-  id: string;
-  onClose: () => void;
-}) {
+function SampleRecord({ mock, id }: { mock: ReturnType<typeof createAgentsMock>; id: string }) {
   const [record, setRecord] = useState<Awaited<ReturnType<typeof mock.record>>>();
   useEffect(() => {
     let disposed = false;
@@ -149,10 +130,16 @@ function SampleRecord({
     <section aria-label="Sample record" className="space-y-6">
       <PageBreadcrumb
         backLink={
-          <Button variant="plain" onClick={onClose} className={backLinkClass}>
-            <BackArrow />
-            Back to chat
-          </Button>
+          <Link
+            from="/$locale/agents"
+            to="."
+            search={(current) => ({ ...current, record: undefined })}
+            resetScroll={false}
+            activeOptions={{ exact: true, explicitUndefined: true }}
+            className={breadcrumbLinkClass}
+          >
+            Chat
+          </Link>
         }
       >
         <h1 className="text-2xl font-semibold">Sample record</h1>

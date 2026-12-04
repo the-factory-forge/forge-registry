@@ -142,15 +142,14 @@ void test("navigation arrows respond to intent and stay still when disabled or m
   await translate(back.locator("svg"), "-2px");
 });
 
-void test("blog return links share the header arrow on hover and keyboard focus", async (t) => {
+void test("blog detail breadcrumbs return to Posts by pointer and keyboard", async (t) => {
   for (const width of [1280, 390]) {
     const page = await preview(t, "/en/admin/blogs/b1000000-0000-4000-8000-000000000001", {
       viewport: { width, height: 900 },
     });
-    const back = page.getByRole("link", { name: "Posts", exact: true });
-    const arrow = back.locator(".lucide-arrow-left[aria-hidden=true]");
-    assert.equal(await arrow.isVisible(), true);
     const crumb = page.getByRole("navigation", { name: "Posts", exact: true });
+    const back = crumb.getByRole("link", { name: "Posts", exact: true });
+    assert.equal(await back.locator("svg").count(), 0);
     const current = crumb.locator('[aria-current="page"]').getByRole("heading");
     const bounds = await back.boundingBox();
     const separator = await crumb.getByText("/", { exact: true }).boundingBox();
@@ -159,17 +158,8 @@ void test("blog return links share the header arrow on hover and keyboard focus"
     assert.ok(title.y < bounds.y + bounds.height && bounds.y < title.y + title.height);
     assert.ok(title.x + title.width <= width);
     assert.equal(bounds.height, 40, "Posts stays on one line");
-    await back.hover();
-    await translate(arrow, "-2px");
-    assert.deepEqual(await back.boundingBox(), bounds);
-    await page.mouse.move(0, 0);
-    await translate(arrow, "none");
-    await page.keyboard.press("Tab");
-    await back.focus();
-    await translate(arrow, "-2px");
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await translate(arrow, "none");
-    await page.keyboard.press("Enter");
+    if (width === 390) await back.click();
+    else await back.press("Enter");
     await page.waitForURL("**/en/admin/blogs");
   }
 });

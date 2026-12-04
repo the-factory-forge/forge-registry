@@ -103,8 +103,8 @@ and no indexing or analytics on the management page. Redact tokens and customer 
 from application logs. Opening the link only reads; changes require explicit actions.
 
 Pass the host's localized booking URL as `ReservationManagePage.backHref` to show
-a back arrow beside the heading, including during loading and errors. It uses
-`labels.back` for its accessible name and tooltip. Omit `backHref` to keep the
+a parent breadcrumb beside the heading, including during loading and errors.
+`labels.back` supplies the visible link text. Omit `backHref` to keep the
 heading without a back control. Supply `linkComponent` for router-aware navigation
 using the existing `href` link contract; the default is the registry Link shim.
 The destination belongs to the host and must not include the private management token.

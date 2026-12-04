@@ -3,7 +3,7 @@ import { PrinterIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { Image, type ImageProps } from "@/components/image";
 import { Link, type LinkProps } from "@/components/link";
@@ -228,9 +228,9 @@ export function MenuPrintPage({
         <PageBreadcrumb
           backLink={
             !view && (
-              <BackLink linkComponent={HostLink} href={backHref}>
+              <BreadcrumbLink linkComponent={HostLink} href={backHref}>
                 {labels.back}
-              </BackLink>
+              </BreadcrumbLink>
             )
           }
         >

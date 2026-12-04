@@ -319,9 +319,9 @@ Use sentence case for actions and fields. When a heading identifies the resource
 use the verb alone, such as **Create** in Products or **Invite** in Employees.
 A decorative plus can accompany **Create**. Include the object when it distinguishes
 choices, such as **New folder** beside **Upload files**. Name the destination beside
-a gear or return arrow. On plugin subpages, place the return link immediately to
-the left of the current page heading with a muted, decorative slash between them.
-Use the back link’s text size for the current title and distinguish it with bold
+a gear or standalone return arrow. On plugin subpages, link the parent’s name as
+plain text before the current heading, with a muted, decorative slash between them.
+Use the parent link’s text size for the current title and distinguish it with bold
 weight. Drive folder breadcrumbs use the same scale and weight for the current
 folder, including its rename button. Allow long titles to wrap and keep the
 destination keyboard-accessible. Keep form headings and destructive confirmations

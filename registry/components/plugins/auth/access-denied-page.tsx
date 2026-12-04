@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Link, type LinkProps } from "@/components/link";
 import { cn } from "@/components/utils/cn";
 
@@ -35,9 +35,9 @@ export function AccessDeniedPage({
       <div className="grid gap-2">
         <PageBreadcrumb
           backLink={
-            <BackLink linkComponent={PageLink} href={homeHref}>
+            <BreadcrumbLink linkComponent={PageLink} href={homeHref}>
               {labels.accessDeniedCta}
-            </BackLink>
+            </BreadcrumbLink>
           }
         >
           <h1 className="text-2xl font-bold">{labels.accessDeniedTitle}</h1>

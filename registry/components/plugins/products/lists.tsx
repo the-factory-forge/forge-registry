@@ -3,7 +3,7 @@ import { PencilIcon, PlusIcon, RefreshCwIcon, SettingsIcon } from "lucide-react"
 import { useRef, type ComponentType, type MouseEventHandler, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { IconButton } from "@/components/buttons";
 import { CategorySidebar } from "@/components/category-sidebar";
 import { DataTable, tableColumn } from "@/components/data-table";
@@ -162,9 +162,9 @@ export function ProductDetail({
         heading={
           <PageBreadcrumb
             backLink={
-              <BackLink href={backHref} linkComponent={linkComponent}>
+              <BreadcrumbLink href={backHref} linkComponent={linkComponent}>
                 {labels?.back ?? productsLabels.back}
-              </BackLink>
+              </BreadcrumbLink>
             }
           >
             <h1 className="min-w-0 text-3xl font-semibold tracking-tight wrap-anywhere">

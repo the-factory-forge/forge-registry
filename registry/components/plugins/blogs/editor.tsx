@@ -36,7 +36,7 @@ import {
   type AttachmentLabels,
   type AttachmentLibrary,
 } from "@/components/attachments";
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import {
   CategoryEditorForm,
@@ -224,7 +224,7 @@ function BlogEditorBackLink({
   onLeave?: (next: () => void) => void;
 }) {
   return (
-    <BackLink
+    <BreadcrumbLink
       linkComponent={BlogLink}
       href={backHref}
       onClick={
@@ -246,7 +246,7 @@ function BlogEditorBackLink({
       }
     >
       {{ ...blogsLabels, ...overrides }.back}
-    </BackLink>
+    </BreadcrumbLink>
   );
 }
 function BlogLeaveDialog({

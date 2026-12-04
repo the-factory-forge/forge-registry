@@ -4,7 +4,7 @@ import { PencilIcon, PlusIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
@@ -431,9 +431,9 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
   const project = optimistic.value;
   const [statusUpdate, setStatusUpdate] = useState<{ status: ProjectStatus }>();
   const backLink = props.backHref ? (
-    <BackLink linkComponent={ProjectLink} href={props.backHref}>
+    <BreadcrumbLink linkComponent={ProjectLink} href={props.backHref}>
       {labels.back}
-    </BackLink>
+    </BreadcrumbLink>
   ) : null;
   return (
     <>
@@ -540,9 +540,9 @@ export function ProjectNewPage({
       <header className={cn(cardClass, "space-y-1.5")}>
         <PageBreadcrumb
           backLink={
-            <BackLink linkComponent={ProjectLink} href={backHref}>
+            <BreadcrumbLink linkComponent={ProjectLink} href={backHref}>
               {labels.back}
-            </BackLink>
+            </BreadcrumbLink>
           }
         >
           <h1 className="font-semibold">{labels.newTitle}</h1>

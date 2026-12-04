@@ -3,7 +3,7 @@
 import { useId, useState, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { BackLink } from "@/components/back-link";
+import { BreadcrumbLink } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import type { LinkProps } from "@/components/link";
 import { useLoadingActivity, LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
@@ -84,9 +84,9 @@ function EmployeeEditor({
       className={cn("mx-auto grid w-full max-w-7xl min-w-0 gap-6", className)}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <BackLink linkComponent={linkComponent} href={backHref}>
+        <BreadcrumbLink linkComponent={linkComponent} href={backHref}>
           {labels.title}
-        </BackLink>
+        </BreadcrumbLink>
         {loading ? (
           <LoadingBadge label={labels.loading} />
         ) : (

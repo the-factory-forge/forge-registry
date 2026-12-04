@@ -79,7 +79,9 @@ await test("Agents: operation selection, individual approvals, saved history and
   await record.getByText("Updated article", { exact: true }).waitFor();
   await page.reload();
   await record.getByText("Updated article", { exact: true }).waitFor();
-  await record.getByRole("button", { name: "Back to chat", exact: true }).click();
+  const chat = record.getByRole("link", { name: "Chat", exact: true });
+  assert.equal(await chat.locator("svg").count(), 0);
+  await chat.click();
   await page.getByRole("textbox", { name: "Message", exact: true }).fill("Unsent draft");
   await page.getByRole("button", { name: "New conversation", exact: true }).click();
   await page.getByRole("radio", { name: "Employees", exact: true }).click();

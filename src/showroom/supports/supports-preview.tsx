@@ -1,7 +1,7 @@
 import { useNavigate, useSearch, useLocation } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { createSupportsAgentOperation } from "@/components/connectors/agents-supports/server";
 import { IntranetShell } from "@/components/layouts/intranet-shell";
 import {
@@ -185,9 +185,9 @@ export function SupportsPreview() {
               <div role="alert">
                 <PageBreadcrumb
                   backLink={
-                    <BackLink linkComponent={ShowroomLink} href={backHref}>
+                    <BreadcrumbLink linkComponent={ShowroomLink} href={backHref}>
                       Back to support
-                    </BackLink>
+                    </BreadcrumbLink>
                   }
                 >
                   <h1 className="text-xl font-semibold">Ticket not found</h1>

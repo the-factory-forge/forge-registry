@@ -177,10 +177,10 @@ icon-only convention, with translated accessible names and deletion confirmation
 Add `IconTooltip` to every icon-only action, including familiar edit/delete icons. Reuse the same icon for the same
 action across plugins and hosts; do not add icons to every field or label.
 
-For a labeled return link, use `BackLink` from `@/components/back-link` and declare
-`@forge/back-link` in the importing registry item. Pass the host’s `linkComponent`
-and any navigation guard. The arrow moves on hover and keyboard focus and stays
-still with reduced motion. The blog editor and showroom header demonstrate this treatment.
+Use `BreadcrumbLink` from `@/components/back-link` for the clickable parent on
+detail pages. Pass the host’s destination, `linkComponent` and any navigation
+guard. Standalone return controls can use `BackLink` for a labeled arrow.
+Declare `@forge/back-link` in the importing registry item.
 
 ### Button spacing
 

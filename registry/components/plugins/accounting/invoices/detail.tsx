@@ -2,7 +2,7 @@
 import { CheckIcon, PencilIcon, SendIcon } from "lucide-react";
 import { useId, type ComponentType, type ReactNode } from "react";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import {
   ContentSidebarLayout,
@@ -148,9 +148,9 @@ function InvoiceContent({
           >
             <PageBreadcrumb
               backLink={
-                <BackLink href={backHref} linkComponent={A} className="md:min-h-8">
+                <BreadcrumbLink href={backHref} linkComponent={A} className="md:min-h-8">
                   {l.back}
-                </BackLink>
+                </BreadcrumbLink>
               }
             >
               <h1 className="font-semibold">{formatInvoiceNumber(invoice.number)}</h1>

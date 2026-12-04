@@ -5,7 +5,7 @@ import { EyeIcon, PlusIcon, RefreshCwIcon, XIcon } from "lucide-react";
 import { useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { DialogCloseButton } from "@/components/dialog-close-button";
@@ -649,9 +649,9 @@ export function SupportDetailPage(props: SupportDetailPageProps | SupportDetailP
   const labels = { ...supportsLabels, ...props.labels };
   useLoadingActivity(props.ticket === null);
   const backLink = (
-    <BackLink linkComponent={props.linkComponent ?? Link} href={props.backHref}>
+    <BreadcrumbLink linkComponent={props.linkComponent ?? Link} href={props.backHref}>
       {labels.back}
-    </BackLink>
+    </BreadcrumbLink>
   );
   return (
     <ActionToastProvider closeLabel={props.labels?.close}>

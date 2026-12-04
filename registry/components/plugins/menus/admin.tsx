@@ -11,7 +11,7 @@ import { useEffect, useId, useRef, useState, type ComponentType, type PointerEve
 import { createPortal } from "react-dom";
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
@@ -614,9 +614,9 @@ function MenuTaxonomyPageContent({
     <section className={cn(page, className)}>
       <PageBreadcrumb
         backLink={
-          <BackLink linkComponent={HostLink} href={backHref}>
+          <BreadcrumbLink linkComponent={HostLink} href={backHref}>
             {labels.back}
-          </BackLink>
+          </BreadcrumbLink>
         }
       >
         <h1 className="text-2xl font-semibold">

@@ -4,7 +4,7 @@ import { Popover } from "@base-ui/react/popover";
 import { ArrowUpIcon, ArrowDownIcon, Trash2Icon, PlusIcon, XIcon } from "lucide-react";
 import { useRef, useState, type ComponentType, type ReactNode } from "react";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { Link, type LinkProps } from "@/components/link";
@@ -576,9 +576,9 @@ export function DocumentEditor({
     <div className="space-y-4">
       <PageBreadcrumb
         backLink={
-          <BackLink href={backHref} linkComponent={A}>
+          <BreadcrumbLink href={backHref} linkComponent={A}>
             {l.back}
-          </BackLink>
+          </BreadcrumbLink>
         }
       >
         <h1 className="text-2xl font-semibold">

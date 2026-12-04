@@ -11,7 +11,7 @@ import {
 } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { CategoryManager } from "@/components/category-manager";
 import { DataTable, tableColumn } from "@/components/data-table";
@@ -553,9 +553,9 @@ function BlogNewPageContent({
     <section className={cn(pageClass, className)}>
       <PageBreadcrumb
         backLink={
-          <BackLink linkComponent={BlogLink} href={backHref}>
+          <BreadcrumbLink linkComponent={BlogLink} href={backHref}>
             {labels.back}
-          </BackLink>
+          </BreadcrumbLink>
         }
       >
         <h1 className="font-serif text-3xl font-semibold">{labels.newPost}</h1>

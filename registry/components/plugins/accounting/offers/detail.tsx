@@ -2,7 +2,7 @@
 import { Trash2Icon, SendIcon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
 import { useId, useState, type ComponentType, type ReactNode } from "react";
 
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import {
   ContentSidebarLayout,
@@ -286,9 +286,9 @@ function OfferDetailContent({
           >
             <PageBreadcrumb
               backLink={
-                <BackLink href={backHref} linkComponent={A} className="md:min-h-8">
+                <BreadcrumbLink href={backHref} linkComponent={A} className="md:min-h-8">
                   {l.back}
-                </BackLink>
+                </BreadcrumbLink>
               }
             >
               <p className="font-semibold">{formatOfferNumber(offer.number)}</p>

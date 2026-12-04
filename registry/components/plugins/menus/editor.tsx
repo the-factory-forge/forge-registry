@@ -12,7 +12,7 @@ import {
 } from "react";
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
@@ -345,14 +345,14 @@ function MenuItemEditorPageContent({
     <section className={cn(page, className)}>
       <PageBreadcrumb
         backLink={
-          <BackLink
+          <BreadcrumbLink
             linkComponent={HostLink}
             href={backHref}
             aria-disabled={pending || undefined}
             onClick={(event) => guardNavigation(event, backHref)}
           >
             {labels.back}
-          </BackLink>
+          </BreadcrumbLink>
         }
       >
         <h1 className="text-2xl font-semibold">{item ? labels.editItem : labels.newItem}</h1>
@@ -1046,9 +1046,9 @@ function MenuItemEditorLoading({
       <header className="flex min-h-8 items-center justify-between gap-3">
         <PageBreadcrumb
           backLink={
-            <BackLink linkComponent={HostLink} href={backHref}>
+            <BreadcrumbLink linkComponent={HostLink} href={backHref}>
               {labels.back}
-            </BackLink>
+            </BreadcrumbLink>
           }
         >
           <LoadingSkeleton className="h-6 w-64 max-w-full" />

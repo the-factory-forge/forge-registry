@@ -4,7 +4,7 @@ import { useId, useRef, useState, type ComponentType, type FormEvent } from "rea
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import type { AttachmentLabels } from "@/components/attachments";
-import { BackLink, PageBreadcrumb } from "@/components/back-link";
+import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import type { LinkProps } from "@/components/link";
 import { LoadingBadge, useLoadingActivity } from "@/components/loading-indicator";
@@ -334,9 +334,9 @@ function Editor({
     <section className={cn("mx-auto max-w-2xl space-y-4", className)}>
       <PageBreadcrumb
         backLink={
-          <BackLink href={backHref} linkComponent={linkComponent}>
+          <BreadcrumbLink href={backHref} linkComponent={linkComponent}>
             {overrides?.back ?? labels.products}
-          </BackLink>
+          </BreadcrumbLink>
         }
       >
         <h1 className="text-sm font-semibold">
