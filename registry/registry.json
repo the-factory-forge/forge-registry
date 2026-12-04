@@ -202,6 +202,42 @@
       "registryDependencies": ["@forge/cn"]
     },
     {
+      "name": "status",
+      "type": "registry:ui",
+      "title": "Status",
+      "description": "Status badges, numeric counts, compact dots and a binary status toggle.",
+      "files": [
+        {
+          "path": "registry/components/status.tsx",
+          "type": "registry:component",
+          "target": "@components/status.tsx"
+        }
+      ],
+      "registryDependencies": ["@forge/cn", "@forge/buttons"],
+      "dependencies": ["lucide-react"]
+    },
+    {
+      "name": "status-picker",
+      "type": "registry:ui",
+      "title": "Status picker",
+      "description": "A compact status badge with a keyboard-accessible menu of color-coded choices.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "@forge/status",
+        "@forge/dropdown-menu",
+        "@forge/action-toast",
+        "@forge/optimistic-action",
+        "@forge/cn"
+      ],
+      "files": [
+        {
+          "path": "registry/components/status-picker.tsx",
+          "type": "registry:component",
+          "target": "@components/status-picker.tsx"
+        }
+      ]
+    },
+    {
       "name": "status-toggle",
       "type": "registry:ui",
       "title": "Status toggle",
@@ -213,7 +249,7 @@
           "target": "@components/status-toggle.tsx"
         }
       ],
-      "registryDependencies": ["@forge/cn", "@forge/buttons"]
+      "registryDependencies": ["@forge/status"]
     },
     {
       "name": "table-pagination",

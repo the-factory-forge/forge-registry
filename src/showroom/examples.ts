@@ -94,6 +94,14 @@ export const examples = (
       keywords: ["buttons", "primary", "outline", "secondary", "destructive", "tooltip", "actions"],
     },
     {
+      href: "/status",
+      category: "Component",
+      title: "Status",
+      description:
+        "Status badges, a status picker, counts, progress dots and a publication toggle.",
+      keywords: ["status", "badge", "count", "dot", "indicator", "picker", "toggle"],
+    },
+    {
       href: "/lightbox",
       category: "Component",
       title: "Lightbox",

@@ -154,6 +154,7 @@ rewrite other helpers or remove the old dependency.
 | [native-select](./docs/native-select.md)         | Native dropdown with consistent chevron spacing and standard form behavior          |
 | [data-table](registry/components/data-table.tsx) | TanStack Table with custom row markup and host-supplied pages                       |
 | [table-pagination](./docs/table-pagination.md)   | Shared table footer for numbered and cursor pagination                              |
+| [status](./docs/status.md)                       | Status badges, numeric counts, progress dots and binary toggles                     |
 | [table-search](./docs/table-search.md)           | Expanding search button and accent-insensitive row matching                         |
 | [table-sort](./docs/plugins.md#table-sorting)    | Sortable column headers with an optional default and UUID fallback                  |
 | `social-icons`                                   | Inline SVG icons: Instagram, Facebook, LinkedIn, YouTube                            |

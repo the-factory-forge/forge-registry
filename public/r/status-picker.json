@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "status-picker",
+  "title": "Status picker",
+  "description": "A compact status badge with a keyboard-accessible menu of color-coded choices.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@forge/status",
+    "@forge/dropdown-menu",
+    "@forge/action-toast",
+    "@forge/optimistic-action",
+    "@forge/cn"
+  ],
+  "files": [
+    {
+      "path": "registry/components/status-picker.tsx",
+      "content": "\"use client\";\n\nimport { ChevronDownIcon } from \"lucide-react\";\nimport { useState } from \"react\";\n\nimport { ActionToastProvider, useActionToast } from \"@/components/action-toast\";\nimport {\n  DropdownMenu,\n  DropdownMenuContent,\n  DropdownMenuRadioGroup,\n  DropdownMenuRadioItem,\n  DropdownMenuTrigger,\n} from \"@/components/dropdown-menu\";\nimport {\n  ErrorBadge,\n  StatusBadge,\n  statusBadgeColors,\n  statusBadgeTargetClass,\n  tableStatusBadgeClass,\n  type StatusTone,\n} from \"@/components/status\";\nimport { cn } from \"@/components/utils/cn\";\nimport { useMutationAction } from \"@/components/utils/use-optimistic-action\";\n\nexport interface StatusPickerProps<T extends string> {\n  value: T;\n  options: readonly { value: T; label: string; tone?: StatusTone; className?: string }[];\n  label: string;\n  className?: string;\n  disabled?: boolean;\n  onChange?: (value: T) => void | Promise<void>;\n  errorMessage?: string;\n  successMessage?: string;\n}\n\nexport function StatusPicker<T extends string>(props: StatusPickerProps<T>) {\n  const selected = props.options.find((option) => option.value === props.value);\n  const text = selected?.label ?? props.value;\n  const badgeClass = cn(\n    tableStatusBadgeClass,\n    statusBadgeColors(selected?.tone ?? \"neutral\"),\n    selected?.className,\n    props.className,\n  );\n  if (!props.onChange) return <span className={badgeClass}>{text}</span>;\n  return (\n    <ActionToastProvider>\n      <StatusPickerMenu {...props} onChange={props.onChange} className={badgeClass} text={text} />\n    </ActionToastProvider>\n  );\n}\n\nfunction StatusPickerMenu<T extends string>({\n  value,\n  options,\n  label,\n  disabled,\n  onChange,\n  errorMessage = \"Could not update the status. Please try again.\",\n  successMessage,\n  className,\n  text,\n}: StatusPickerProps<T> & {\n  onChange: (value: T) => void | Promise<void>;\n  text: string;\n}) {\n  const [open, setOpen] = useState(false);\n  const action = useMutationAction();\n  const notify = useActionToast();\n  const unavailable = disabled || action.pending;\n  return (\n    <DropdownMenu\n      open={open}\n      onOpenChange={(next) => {\n        if (!action.pending) setOpen(next);\n      }}\n    >\n      <DropdownMenuTrigger\n        type=\"button\"\n        aria-label={`${label}: ${text}`}\n        aria-busy={action.pending}\n        disabled={unavailable}\n        className={cn(\n          className,\n          statusBadgeTargetClass,\n          \"outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:hover:brightness-95 disabled:opacity-50\",\n        )}\n      >\n        {text}\n        <ChevronDownIcon className=\"size-3 shrink-0 opacity-60\" aria-hidden=\"true\" />\n      </DropdownMenuTrigger>\n      <DropdownMenuContent\n        align=\"end\"\n        className=\"w-max max-w-[calc(100vw-2rem)] rounded-xl motion-reduce:data-closed:animate-none motion-reduce:data-open:animate-none\"\n      >\n        <DropdownMenuRadioGroup\n          aria-label={label}\n          value={value}\n          onValueChange={(next) => {\n            const option = options.find((entry) => entry.value === next);\n            if (!option || option.value === value || unavailable) return;\n            void action.run(\n              () => Promise.resolve(onChange(option.value)),\n              () => {\n                setOpen(false);\n                if (successMessage) notify(successMessage);\n              },\n            );\n          }}\n        >\n          {options.map((option) => (\n            <DropdownMenuRadioItem\n              key={option.value}\n              value={option.value}\n              closeOnClick={false}\n              disabled={unavailable}\n              className=\"min-h-11 rounded-md md:min-h-8\"\n            >\n              <StatusBadge withDot tone={option.tone} className={option.className}>\n                {option.label}\n              </StatusBadge>\n            </DropdownMenuRadioItem>\n          ))}\n        </DropdownMenuRadioGroup>\n        {!!action.error && (\n          <div className=\"max-w-64 px-2\">\n            <ErrorBadge>{errorMessage}</ErrorBadge>\n          </div>\n        )}\n      </DropdownMenuContent>\n    </DropdownMenu>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "@components/status-picker.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}

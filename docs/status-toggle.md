@@ -1,7 +1,7 @@
 # Status toggle
 
-Install with `shadcn add @forge/status-toggle` and import `StatusToggle` from
-`@/components/status-toggle`.
+Find `StatusToggle` in the shared [Status component](./status.md). The existing
+`@forge/status-toggle` item and import remain available.
 
 Use `StatusToggle` for a binary status action such as website visibility.
 Give the button a stable, translated `label` and display the current status in

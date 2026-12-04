@@ -30,6 +30,7 @@ import { Route as PageHeroRouteImport } from './routes/page-hero'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SectionAnchorRouteImport } from './routes/section-anchor'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as StatusRouteImport } from './routes/status'
 import { Route as SubpageSidebarRouteImport } from './routes/subpage-sidebar'
 import { Route as TablePaginationRouteImport } from './routes/table-pagination'
 import { Route as TableSearchRouteImport } from './routes/table-search'
@@ -163,6 +164,11 @@ const SectionAnchorRoute = SectionAnchorRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SubpageSidebarRoute = SubpageSidebarRouteImport.update({
@@ -371,6 +377,7 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/status': typeof StatusRoute
   '/subpage-sidebar': typeof SubpageSidebarRoute
   '/table-pagination': typeof TablePaginationRoute
   '/table-search': typeof TableSearchRoute
@@ -423,6 +430,7 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/status': typeof StatusRoute
   '/subpage-sidebar': typeof SubpageSidebarRoute
   '/table-pagination': typeof TablePaginationRoute
   '/table-search': typeof TableSearchRoute
@@ -482,6 +490,7 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/status': typeof StatusRoute
   '/subpage-sidebar': typeof SubpageSidebarRoute
   '/table-pagination': typeof TablePaginationRoute
   '/table-search': typeof TableSearchRoute
@@ -536,6 +545,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/section-anchor'
     | '/sitemap.xml'
+    | '/status'
     | '/subpage-sidebar'
     | '/table-pagination'
     | '/table-search'
@@ -588,6 +598,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/section-anchor'
     | '/sitemap.xml'
+    | '/status'
     | '/subpage-sidebar'
     | '/table-pagination'
     | '/table-search'
@@ -646,6 +657,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/section-anchor'
     | '/sitemap.xml'
+    | '/status'
     | '/subpage-sidebar'
     | '/table-pagination'
     | '/table-search'
@@ -705,6 +717,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SectionAnchorRoute: typeof SectionAnchorRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  StatusRoute: typeof StatusRoute
   SubpageSidebarRoute: typeof SubpageSidebarRoute
   TablePaginationRoute: typeof TablePaginationRoute
   TableSearchRoute: typeof TableSearchRoute
@@ -871,6 +884,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/subpage-sidebar': {
@@ -1238,6 +1258,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SectionAnchorRoute: SectionAnchorRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  StatusRoute: StatusRoute,
   SubpageSidebarRoute: SubpageSidebarRoute,
   TablePaginationRoute: TablePaginationRoute,
   TableSearchRoute: TableSearchRoute,
