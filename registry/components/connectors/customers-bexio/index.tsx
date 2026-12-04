@@ -13,6 +13,7 @@ import type {
 import { useLoadingActivity } from "@/components/loading-indicator";
 import type { Customer } from "@/components/plugins/customers";
 import { inputClass } from "@/components/plugins/customers/ui";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { statusBadgeClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
@@ -120,11 +121,9 @@ function ContactLinkCard({
   const statusClass =
     status === "synced"
       ? "bg-status-success text-status-success-foreground"
-      : status === "error"
-        ? "bg-status-canceled text-status-canceled-foreground"
-        : status === "pending"
-          ? "bg-status-pending text-status-pending-foreground"
-          : "bg-status-not-started text-status-not-started-foreground";
+      : status === "pending"
+        ? "bg-status-pending text-status-pending-foreground"
+        : "bg-status-not-started text-status-not-started-foreground";
 
   function change(operation: () => Promise<unknown>, imported = false) {
     if (disabled) return;
@@ -148,7 +147,15 @@ function ContactLinkCard({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{labels.title}</h2>
         <div className="flex items-center gap-2">
-          <span className={cn(statusBadgeClass, "rounded-md", statusClass)}>{statusLabel}</span>
+          {link.isPending ? (
+            <LoadingBadge label={labels.loading} />
+          ) : link.isError && link.data === undefined ? (
+            <ErrorBadge>{labels.readError}</ErrorBadge>
+          ) : status === "error" ? (
+            <ErrorBadge polite>{statusLabel}</ErrorBadge>
+          ) : (
+            <span className={cn(statusBadgeClass, "rounded-md", statusClass)}>{statusLabel}</span>
+          )}
           <IconButton
             label={labels.refresh}
             disabled={busy}
@@ -161,12 +168,7 @@ function ContactLinkCard({
           </IconButton>
         </div>
       </header>
-      {link.isPending && <output className="sr-only">{labels.loading}</output>}
-      {link.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          {labels.readError}
-        </p>
-      )}
+      {link.isError && link.data !== undefined && <ErrorBadge>{labels.readError}</ErrorBadge>}
       {!canWrite && <p className="text-sm text-muted-foreground">{labels.readOnly}</p>}
       <div className="grid gap-6 lg:grid-cols-2">
         {(["person", "company"] as const).map((type) => (
@@ -253,16 +255,8 @@ function ContactLinkCard({
           </div>
         </section>
       )}
-      {link.data?.lastError && (
-        <p role="alert" className="text-sm text-destructive">
-          {link.data.lastError}
-        </p>
-      )}
-      {mutation.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {labels.actionError}
-        </p>
-      )}
+      {link.data?.lastError && <ErrorBadge>{link.data.lastError}</ErrorBadge>}
+      {mutation.error && <ErrorBadge>{labels.actionError}</ErrorBadge>}
     </section>
   );
 }
@@ -346,11 +340,9 @@ function ContactSection({
           </form>
           <div className="min-h-12" aria-busy={results.isFetching}>
             {results.isError ? (
-              <p role="alert" className="text-sm text-destructive">
-                {labels.readError}
-              </p>
-            ) : results.isFetching ? (
-              <output className="text-sm text-muted-foreground">{labels.loading}</output>
+              <ErrorBadge>{labels.readError}</ErrorBadge>
+            ) : results.isFetching && !results.data ? (
+              <LoadingBadge label={labels.loading} />
             ) : results.data?.length ? (
               <ul className="divide-y divide-border">
                 {results.data.map((contact) => (

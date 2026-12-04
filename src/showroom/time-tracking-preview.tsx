@@ -19,6 +19,7 @@ import {
 } from "@/components/plugins/time-tracking/model";
 import { useRunningClock } from "@/components/plugins/time-tracking/time-entries";
 import { TrackerBar } from "@/components/plugins/time-tracking/tracker-bar";
+import { ErrorBadge } from "@/components/status";
 import { CategoryError, validateCategory } from "@/components/utils/named-category";
 import {
   sectionNavigationClass,
@@ -312,11 +313,7 @@ function PreviewTimer({
           await action.run(async () => previewTimer(employeeId, projectId, expected, details));
         }}
       />
-      {!!action.error && (
-        <p role="alert" className="text-destructive">
-          {labels.error}
-        </p>
-      )}
+      {!!action.error && <ErrorBadge>{labels.error}</ErrorBadge>}
     </div>
   );
 }

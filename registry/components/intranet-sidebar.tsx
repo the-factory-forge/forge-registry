@@ -21,6 +21,7 @@ import {
   type SidebarNavItem,
   type SidebarNavGroup,
 } from "@/components/sidebar-navigation";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { useSidebarMobile } from "@/components/utils/use-sidebar-mobile";
 import { usePanelPreference, viewPreferenceKey } from "@/components/utils/view-preference";
@@ -317,11 +318,7 @@ export function IntranetSidebar({
       {version && <p className="px-2 py-1 text-center text-xs text-muted-foreground">{version}</p>}
       <div className="mx-2 border-t border-sidebar-border" />
       <footer className="shrink-0 p-2">
-        {signOutFailed && (
-          <p role="alert" className="px-2 pb-2 text-sm text-destructive">
-            {labels.signOutError}
-          </p>
-        )}
+        {signOutFailed && <ErrorBadge className="mx-2 mb-2">{labels.signOutError}</ErrorBadge>}
         <Menu.Root key={open ? "expanded" : "collapsed"}>
           <Menu.Trigger
             aria-label={labels.userMenu}

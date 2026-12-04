@@ -25,6 +25,7 @@ import {
 import { productsLabels, type ProductsLabels } from "@/components/plugins/products/presentation";
 import { ProductCategoryTree } from "@/components/plugins/products/product-categories";
 import { ProductMediaFields } from "@/components/plugins/products/product-media";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import {
@@ -430,13 +431,13 @@ function Editor({
         </fieldset>
         <div className={editorActionsClass}>
           {Boolean(action.error) && (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorBadge>
               {errorCode === "SLUG_TAKEN"
                 ? labels.slugTaken
                 : errorCode === "CONFLICT"
                   ? labels.conflict
                   : labels.saveError}
-            </p>
+            </ErrorBadge>
           )}
           <Button
             variant="primary"

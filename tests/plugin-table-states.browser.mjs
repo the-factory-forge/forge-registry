@@ -85,7 +85,7 @@ void test("plugin tables retain headers, loaded rows and paging through loading,
         if (plugin.pagination)
           assert.equal(await page.locator("main nav button:not(:disabled)").count(), 0);
         await changeState("Error");
-        await table.getByRole("alert").first().waitFor();
+        await table.getByRole("alert").first().locator('svg[aria-hidden="true"]').waitFor();
         assert.deepEqual(await table.getByRole("columnheader").allTextContents(), headers);
         assert.equal(await headerTop(), headerY, `${plugin.route} at ${width}px`);
         await changeState("Ready");
@@ -102,8 +102,12 @@ void test("plugin tables retain headers, loaded rows and paging through loading,
         assert.equal(await tableHandle.evaluate((node) => node.isConnected), true);
         await changeState("Loading");
         await page.locator('main table[aria-busy="true"]').waitFor();
-        assert.equal(await table.locator("tbody tr").count(), 1);
-        assert.match(await table.locator("tbody").innerText(), /Loading/);
+        assert.equal(await table.locator("tbody").getByRole("row").count(), 1);
+        await table
+          .getByRole("status")
+          .filter({ hasText: /Loading/ })
+          .locator('svg[aria-hidden="true"]')
+          .waitFor();
         assert.deepEqual(await table.getByRole("columnheader").allTextContents(), headers);
         await changeState("Ready");
         await page.waitForFunction(
@@ -132,7 +136,7 @@ void test("plugin tables retain headers, loaded rows and paging through loading,
       }
     }
     if (plugin.route === "/en/employees") {
-      await page.getByLabel("Preview as").selectOption("user");
+      await page.getByLabel("Preview as").selectOption("employee");
       assert.equal(await page.locator("main table").count(), 0);
     }
     if (plugin.route === "/en/admin/menus/items") {

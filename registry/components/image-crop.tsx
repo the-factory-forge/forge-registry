@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Button, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import {
   exportImageCrop,
@@ -333,14 +334,10 @@ function CropSession({
             </fieldset>
             <div className="min-h-16 text-sm">
               {error ? (
-                <p role="alert" className="text-destructive">
-                  {labels[error]}
-                </p>
-              ) : (
-                <output className="text-muted-foreground">
-                  {pending ? labels.pending : !ready ? labels.loading : ""}
-                </output>
-              )}
+                <ErrorBadge>{labels[error]}</ErrorBadge>
+              ) : pending || !ready ? (
+                <LoadingBadge label={pending ? labels.pending : labels.loading} />
+              ) : null}
             </div>
             {feedback}
             <div

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { Button } from "@/components/buttons";
 import { accountCardClass, accountInputClass } from "@/components/plugins/auth/account-styles";
 import { useHydrated } from "@/components/plugins/auth/auth-controls";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 
@@ -92,9 +93,7 @@ export function AccountEmailChange({
           {labels.sent}
         </p>
         {status === "error" && (
-          <p role="alert" className="col-start-1 row-start-1 text-destructive">
-            {labels.error}
-          </p>
+          <ErrorBadge className="col-start-1 row-start-1">{labels.error}</ErrorBadge>
         )}
         {status === "sent" && <output className="col-start-1 row-start-1">{labels.sent}</output>}
       </div>

@@ -30,6 +30,7 @@ import { productsLabels, type ProductListProps } from "@/components/plugins/prod
 import { ProductGallery } from "@/components/plugins/products/product-media";
 import { PublicListingHeader } from "@/components/public-listing-header";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
+import { ErrorBadge } from "@/components/status";
 import { statusBadgeClass, StatusToggle } from "@/components/status-toggle";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
@@ -66,8 +67,8 @@ function ListState({
 }: Pick<ProductListProps, "loading" | "error" | "onRetry"> & { labels: typeof productsLabels }) {
   if (error)
     return (
-      <div role="alert" className="flex items-center gap-2 text-destructive">
-        {labels.readError}
+      <div className="flex flex-wrap items-center gap-2">
+        <ErrorBadge>{labels.readError}</ErrorBadge>
         {onRetry && (
           <IconButton onClick={onRetry} label={labels.retry}>
             <RefreshCwIcon aria-hidden="true" className="shrink-0" />
@@ -382,11 +383,7 @@ function ProductRow({
         ) : (
           product.name
         )}
-        {Boolean(action.error) && (
-          <span role="alert" className="block text-sm text-destructive">
-            {labels.visibilityError}
-          </span>
-        )}
+        {Boolean(action.error) && <ErrorBadge>{labels.visibilityError}</ErrorBadge>}
       </th>
       {categoryNames !== undefined && (
         <td className={tableCellClass}>
@@ -592,8 +589,8 @@ function ProductDirectoryContent({
             caption={
               loading &&
               deletion.items.length > 0 && (
-                <caption className="sr-only">
-                  <output>{labels.loading}</output>
+                <caption className="caption-bottom py-2 text-end">
+                  <LoadingBadge label={labels.loading} />
                 </caption>
               )
             }

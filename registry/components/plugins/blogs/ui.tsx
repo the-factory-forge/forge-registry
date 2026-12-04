@@ -10,6 +10,7 @@ import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import type { BlogsLabels } from "@/components/plugins/blogs/labels";
+import { ErrorBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { cn } from "@/components/utils/cn";
 import { editorInvalidClass } from "@/components/utils/editor-form";
@@ -45,13 +46,9 @@ export function errorMessage(error: unknown, labels: BlogsLabels) {
     : labels.error;
 }
 export function Feedback({ message, error = false }: { message?: string; error?: boolean }) {
+  if (error && message) return <ErrorBadge>{message}</ErrorBadge>;
   return message ? (
-    <p
-      role={error ? "alert" : "status"}
-      className={cn("text-sm", error ? "text-destructive" : "text-muted-foreground")}
-    >
-      {message}
-    </p>
+    <output className="block text-sm text-muted-foreground">{message}</output>
   ) : null;
 }
 /** Private operation owner; replacing it invalidates completions without resetting editor inputs. */

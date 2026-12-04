@@ -34,6 +34,7 @@ import {
 } from "@/components/plugins/customers/ui";
 import { customerDisplayName } from "@/components/plugins/customers/utils";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
+import { ErrorBadge } from "@/components/status";
 import { TableSearch } from "@/components/table-search";
 import {
   TableBulkDelete,
@@ -261,8 +262,8 @@ function CustomersPageContent({
             caption={
               loading &&
               customers.length > 0 && (
-                <caption className="sr-only">
-                  <output>{labels.loading}</output>
+                <caption className="caption-bottom py-2 text-end">
+                  <LoadingBadge label={labels.loading} />
                 </caption>
               )
             }
@@ -276,11 +277,11 @@ function CustomersPageContent({
                     className={cn(tableCellClass, "py-10 text-center text-muted-foreground")}
                   >
                     {error && !loading ? (
-                      <p role="alert" className="text-destructive">
-                        {error}
-                      </p>
+                      <ErrorBadge>{error}</ErrorBadge>
+                    ) : loading ? (
+                      <LoadingBadge label={labels.loading} />
                     ) : (
-                      <output>{loading ? labels.loading : labels.empty}</output>
+                      <output>{labels.empty}</output>
                     )}
                   </td>
                 </tr>

@@ -14,6 +14,7 @@ import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { useHydrated } from "@/components/plugins/auth/auth-controls";
 import { passwordLabels, type PasswordLabels } from "@/components/plugins/auth/password-labels";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 
@@ -162,9 +163,9 @@ export function ForgotPasswordForm({
             />
           </div>
           {state.failed && (
-            <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
-              {labels.resetRequestError}
-            </p>
+            <div id={`${id}-error`}>
+              <ErrorBadge>{labels.resetRequestError}</ErrorBadge>
+            </div>
           )}
           <Button
             variant="primary"
@@ -310,14 +311,13 @@ function PasswordFormContent({
                   ? labels.resetSubmit
                   : labels.changePassword}
             </Button>
-            <p
+            <div
               id={`${id}-error`}
-              role={state.failed ? "alert" : undefined}
               aria-hidden={!state.failed}
-              className={cn("text-sm text-destructive", !state.failed && "invisible")}
+              className={!state.failed ? "invisible" : undefined}
             >
-              {reset ? labels.resetError : labels.changePasswordError}
-            </p>
+              <ErrorBadge>{reset ? labels.resetError : labels.changePasswordError}</ErrorBadge>
+            </div>
           </div>
         </form>
       )}
@@ -369,9 +369,7 @@ export function ResetPasswordForm({
       {!enabled ? (
         <output className="text-sm">{labels.resetUnavailable}</output>
       ) : !validLink ? (
-        <p role="alert" className="text-sm text-destructive">
-          {labels.invalidResetLink}
-        </p>
+        <ErrorBadge>{labels.invalidResetLink}</ErrorBadge>
       ) : (
         <PasswordForm
           mode="reset"

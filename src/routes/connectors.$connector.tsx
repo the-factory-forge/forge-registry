@@ -6,6 +6,7 @@ import { BexioContactLinkCard, BexioSyncAllButton } from "@/components/connector
 import { ProjectDrive, projectDriveScope } from "@/components/connectors/projects-drive";
 import { CustomerDetailPage } from "@/components/plugins/customers";
 import { ProjectDetailPage, type Project } from "@/components/plugins/projects";
+import { ErrorBadge } from "@/components/status";
 import { OffersPreview } from "@/showroom/accounting/offers-preview";
 import { SwissQrPreview } from "@/showroom/accounting/swiss-qr-preview";
 import { createCustomersBexioMock } from "@/showroom/customers-bexio-mock";
@@ -269,11 +270,7 @@ function ConnectorExample({ connector }: { connector: keyof typeof connectors })
       )}
       {connector === "customers-bexio" && (
         <div className="mt-4 min-h-6 text-sm" aria-live="polite">
-          {syncWarning && (
-            <p role="alert" className="text-destructive">
-              {syncWarning}
-            </p>
-          )}
+          {syncWarning && <ErrorBadge>{syncWarning}</ErrorBadge>}
         </div>
       )}
     </ShowroomPreview>

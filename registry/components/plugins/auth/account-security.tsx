@@ -7,6 +7,7 @@ import { useLoadingActivity } from "@/components/loading-indicator";
 import { securityLabels, type SecurityLabels } from "@/components/plugins/auth/account-labels";
 import { accountCardClass, accountDate } from "@/components/plugins/auth/account-styles";
 import { passwordLabels, type PasswordLabels } from "@/components/plugins/auth/password-labels";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 export interface AccountSecurityData {
@@ -75,8 +76,8 @@ export function AccountSecurity({
         <h2 className="font-semibold">{labels.signInMethods}</h2>
         <div className="mt-4 min-h-24 space-y-4" aria-busy={loading}>
           {error && (
-            <div role="alert" className="space-y-3">
-              <p>{labels.securityError}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <ErrorBadge>{labels.securityError}</ErrorBadge>
               <Button className="md:min-h-10" disabled={loading} onClick={onRetry}>
                 <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
                 {labels.retry}
@@ -84,7 +85,7 @@ export function AccountSecurity({
             </div>
           )}
           {!data ? (
-            !error && <output>{labels.loadingSecurity}</output>
+            !error && <LoadingBadge label={labels.loadingSecurity} />
           ) : (
             <>
               <p className="text-muted-foreground">
@@ -135,11 +136,7 @@ export function AccountSecurity({
                 {reset === "success" && (
                   <output className="text-muted-foreground">{passwords.resetSent}</output>
                 )}
-                {reset === "error" && (
-                  <p role="alert" className="text-destructive">
-                    {passwords.resetRequestError}
-                  </p>
-                )}
+                {reset === "error" && <ErrorBadge>{passwords.resetRequestError}</ErrorBadge>}
               </div>
               {data.providers.includes("credential") && passwordForm && !error && (
                 <div className="max-w-md space-y-4 border-t border-border pt-4">
@@ -156,7 +153,11 @@ export function AccountSecurity({
         <p className="mt-2 text-sm text-muted-foreground">{labels.sessionsDescription}</p>
         <div className="mt-4 min-h-24" aria-busy={loading}>
           {!data ? (
-            <output>{error ? labels.sessionsUnavailable : labels.loadingSecurity}</output>
+            error ? (
+              <ErrorBadge>{labels.sessionsUnavailable}</ErrorBadge>
+            ) : (
+              <LoadingBadge label={labels.loadingSecurity} />
+            )
           ) : (
             <ul className="divide-y divide-border">
               {data.sessions.map((session) => (
@@ -206,7 +207,7 @@ export function AccountSecurity({
             </ul>
           )}
           <div className="mt-3 min-h-5 text-sm text-destructive">
-            {revokeFailed && <p role="alert">{labels.revokeError}</p>}
+            {revokeFailed && <ErrorBadge>{labels.revokeError}</ErrorBadge>}
           </div>
         </div>
       </section>

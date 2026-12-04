@@ -16,6 +16,7 @@ import type { CustomersLabels } from "@/components/plugins/customers/labels";
 import type { Customer } from "@/components/plugins/customers/types";
 import { customerDisplayName, customerInitials } from "@/components/plugins/customers/utils";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
+import { ErrorBadge } from "@/components/status";
 import { statusBadgeTargetClass } from "@/components/status-toggle";
 import { tableStatusBadgeClass } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
@@ -47,13 +48,9 @@ export function useCustomerAction(errorMessage: string, scope?: unknown) {
 }
 
 export function Feedback({ feedback }: { feedback?: { error: boolean; message: string } }) {
+  if (feedback?.error) return <ErrorBadge>{feedback.message}</ErrorBadge>;
   return feedback ? (
-    <p
-      role={feedback.error ? "alert" : "status"}
-      className={cn("text-sm", feedback.error ? "text-destructive" : "text-muted-foreground")}
-    >
-      {feedback.message}
-    </p>
+    <output className="block text-sm text-muted-foreground">{feedback.message}</output>
   ) : null;
 }
 

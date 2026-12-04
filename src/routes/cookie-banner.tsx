@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/buttons";
 import { CookieBanner, type ConsentState } from "@/components/cookie-banner";
 import { ManageCookiesButton } from "@/components/manage-cookies-button";
+import { ErrorBadge } from "@/components/status";
 import { createConsentAnalytics } from "@/components/utils/consent-analytics";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
@@ -103,9 +104,7 @@ function CookieBannerPage() {
         </output>
         {loadError && (
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <p role="alert" className="text-sm text-destructive">
-              The analytics script could not load.
-            </p>
+            <ErrorBadge>The analytics script could not load.</ErrorBadge>
             <Button
               className="px-3 py-2"
               onClick={() => {

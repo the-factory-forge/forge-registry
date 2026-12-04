@@ -27,6 +27,7 @@ import {
   type UpdateEmployee,
 } from "@/components/plugins/employees/schema";
 import { inputClass } from "@/components/plugins/employees/styles";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { useMutationAction, useOptimisticAction } from "@/components/utils/use-optimistic-action";
@@ -108,18 +109,14 @@ function EmployeeEditor({
                 })
               }
             />
-            {website.error && (
-              <p role="alert" className="text-sm text-destructive">
-                {labels.websiteError}
-              </p>
-            )}
+            {website.error && <ErrorBadge>{labels.websiteError}</ErrorBadge>}
           </div>
         )}
       </div>
       {loading ? (
-        <output>{labels.loading}</output>
+        <LoadingBadge label={labels.loading} />
       ) : error ? (
-        <p role="alert">{labels.error}</p>
+        <ErrorBadge>{labels.error}</ErrorBadge>
       ) : !employee ? (
         <output>{labels.notFound}</output>
       ) : (
@@ -243,11 +240,7 @@ function EmployeeEditor({
                     labels={labels}
                   />
                 </div>
-                {save.error && (
-                  <p role="alert" className="text-destructive">
-                    {labels.editError}
-                  </p>
-                )}
+                {save.error && <ErrorBadge>{labels.editError}</ErrorBadge>}
                 <div className="flex justify-end">
                   <Button variant="primary" type="submit" disabled={pending}>
                     {save.pending ? labels.saving : labels.saveChanges}

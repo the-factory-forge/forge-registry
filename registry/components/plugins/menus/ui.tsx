@@ -6,6 +6,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Button, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { editorInvalidClass } from "@/components/utils/editor-form";
 
@@ -19,11 +20,7 @@ export const primary = buttonStyles("primary");
 export const page = "mx-auto w-full max-w-5xl space-y-6 px-4 py-8 text-foreground";
 export const iconButton = buttonStyles("outline", "icon");
 export function ErrorMessage({ message }: { message?: string }) {
-  return message ? (
-    <p role="alert" className="text-sm text-destructive">
-      {message}
-    </p>
-  ) : null;
+  return message ? <ErrorBadge>{message}</ErrorBadge> : null;
 }
 
 export function MenuConfirmation({

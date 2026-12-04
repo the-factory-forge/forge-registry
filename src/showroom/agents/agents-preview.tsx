@@ -6,6 +6,7 @@ import { Button } from "@/components/buttons";
 import { createAgentConversationsOperation } from "@/components/connectors/agents-conversations/server";
 import { AgentDrivePicker } from "@/components/connectors/agents-drive";
 import { AgentsPage } from "@/components/plugins/agents";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { createAgentsMock } from "@/showroom/agents/agents-mock";
 import { McpDemoSettings } from "@/showroom/agents/mcp-demo-settings";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
@@ -158,9 +159,11 @@ function SampleRecord({
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">{record?.operation}</p>
         <p className="text-lg break-words">
-          {record === undefined
-            ? "Loading…"
-            : (record?.name ?? "This sample record is unavailable.")}
+          {record === undefined ? (
+            <LoadingBadge label="Loading…" />
+          ) : (
+            (record?.name ?? <ErrorBadge>This sample record is unavailable.</ErrorBadge>)
+          )}
         </p>
       </div>
     </section>

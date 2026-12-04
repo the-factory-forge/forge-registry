@@ -9,6 +9,7 @@ import { useLoadingActivity } from "@/components/loading-indicator";
 import type { OfferLabels } from "@/components/plugins/accounting/offers/labels";
 import type { OfferRow } from "@/components/plugins/accounting/offers/model";
 import { moneyFormatter } from "@/components/plugins/accounting/pricing";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { TablePagination, type TablePaginationProps } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
@@ -128,16 +129,26 @@ export function AccountingDirectory<S extends string, F extends string>(
               </th>,
             ),
           ]}
+          caption={
+            props.loading &&
+            !!visible.length && (
+              <caption className="caption-bottom py-2 text-end">
+                <LoadingBadge label={l.loading} />
+              </caption>
+            )
+          }
           headerRowClassName={tableRowClass}
           afterRows={
             (!visible.length || props.error) && (
               <tr>
-                <td
-                  colSpan={columns.length + 1}
-                  className="p-6 text-center"
-                  role={props.error ? "alert" : "status"}
-                >
-                  {props.error ?? (props.loading ? l.loading : l.empty)}
+                <td colSpan={columns.length + 1} className="p-6 text-center">
+                  {props.error ? (
+                    <ErrorBadge>{props.error}</ErrorBadge>
+                  ) : props.loading ? (
+                    <LoadingBadge label={l.loading} />
+                  ) : (
+                    <output>{l.empty}</output>
+                  )}
                 </td>
               </tr>
             )

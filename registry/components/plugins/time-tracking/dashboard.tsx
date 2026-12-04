@@ -8,6 +8,7 @@ import { DialogCloseButton } from "@/components/dialog-close-button";
 import type { TeamTimeDashboardData } from "@/components/plugins/time-tracking/dashboard-model";
 import { headingStyle, panelStyle } from "@/components/plugins/time-tracking/fields";
 import { entryVersion, type TimeEntry } from "@/components/plugins/time-tracking/model";
+import { ErrorBadge } from "@/components/status";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 const defaultLabels = {
@@ -97,11 +98,7 @@ export function TeamTimeDashboard({
     { duration: 0, billable: 0 },
   );
   const [expanded, setExpanded] = useState<string[]>([]);
-  const error = (
-    <p role="alert" className="text-sm text-destructive">
-      {l.error}
-    </p>
-  );
+  const error = <ErrorBadge>{l.error}</ErrorBadge>;
   function start(entry: RecentEntry, expected: string | null) {
     void action.run(
       () => onStart(entry.projectId, entry.task, expected),

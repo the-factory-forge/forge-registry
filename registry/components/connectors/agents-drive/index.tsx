@@ -7,6 +7,7 @@ import { Button } from "@/components/buttons";
 import { driveLabels, type DriveLabels } from "@/components/plugins/drive/labels";
 import type { DriveClient, DriveEntry, DriveScope } from "@/components/plugins/drive/types";
 import { useDriveListing } from "@/components/plugins/drive/use-listing";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
 
@@ -126,10 +127,10 @@ export function AgentDrivePicker({
       />
       <div aria-busy={loading || reading} className="min-h-20">
         {loading ? (
-          <output className="text-sm text-muted-foreground">{labels.loading}</output>
+          <LoadingBadge label={labels.loading} />
         ) : error ? (
-          <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
-            {labels.error}
+          <div className="flex flex-wrap items-center gap-2">
+            <ErrorBadge>{labels.error}</ErrorBadge>
             <Button onClick={() => setRevision((value) => value + 1)}>{labels.retry}</Button>
           </div>
         ) : !data?.items.length ? (
@@ -162,12 +163,8 @@ export function AgentDrivePicker({
           </ul>
         )}
       </div>
-      {reading && <output className="text-sm text-muted-foreground">{labels.loading}</output>}
-      {readError && (
-        <p role="alert" className="text-sm text-destructive">
-          {labels.error}
-        </p>
-      )}
+      {reading && <LoadingBadge label={labels.loading} />}
+      {readError && <ErrorBadge>{labels.error}</ErrorBadge>}
       {(cursor || data?.nextCursor) && (
         <TablePagination
           page={cursors.length + 1}

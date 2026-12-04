@@ -40,6 +40,7 @@ import {
   useReservationAction,
   useReservationLoad,
 } from "@/components/plugins/reservations/ui";
+import { LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
@@ -74,7 +75,7 @@ export function ReservationBookingPage({
           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
         </IconButton>
       ) : !data.value ? (
-        <output className="block">{labels.loading}</output>
+        <LoadingBadge label={labels.loading} />
       ) : receipt ? (
         <div className={cn(panelClass, "space-y-5")}>
           <output className="block">{labels.booked}</output>
@@ -280,7 +281,7 @@ export function BookingForm({
                   <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
                 </IconButton>
               ) : !slots.value ? (
-                <output className="block">{labels.loading}</output>
+                <LoadingBadge label={labels.loading} />
               ) : (
                 <SlotPicker
                   slots={slots.value}
@@ -441,7 +442,7 @@ export function ReservationManagePage({
           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
         </IconButton>
       ) : !r ? (
-        <output className="block">{labels.loading}</output>
+        <LoadingBadge label={labels.loading} />
       ) : (
         <div className={cn(panelClass, "space-y-5")}>
           <ReservationSummary reservation={r} locale={locale} labels={labels} />
@@ -686,7 +687,7 @@ export function RescheduleDialog({
               zone={timeZone}
             />
           ) : (
-            !slots.error && <output className="block">{labels.loading}</output>
+            !slots.error && <LoadingBadge label={labels.loading} />
           )}
           {!!slots.error && (
             <IconButton label={labels.refresh} onClick={slots.reload}>

@@ -97,7 +97,10 @@ void test("confirmation gates export, keyboard crop matches WebP pixels, cancel 
     [1200, 675, "image/webp", "WEBP"],
   );
   assert.ok(output.pixel[1] > 240 && output.pixel[0] < 15 && output.pixel[2] < 15);
-  assert.match(await page.getByRole("status").last().textContent(), /landscape.*\.webp/);
+  assert.match(
+    await page.getByRole("status").filter({ hasText: "image/webp" }).textContent(),
+    /landscape.*\.webp/,
+  );
   const previous = await image.getAttribute("src");
   await input.focus();
   await input.setInputFiles(file);

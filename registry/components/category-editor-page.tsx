@@ -20,6 +20,7 @@ import {
 import type { LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
+import { ErrorBadge } from "@/components/status";
 import {
   categoryName,
   type CategoriesClient,
@@ -246,7 +247,7 @@ function NamedCategoryEditor({
       }}
       feedback={
         Boolean(error) && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorBadge>
             {code === "CATEGORY_IN_USE"
               ? labels.categoryInUse
               : code === "CATEGORY_NAME_TAKEN"
@@ -254,7 +255,7 @@ function NamedCategoryEditor({
                 : code === "CONFLICT"
                   ? labels.categoryConflict
                   : labels.saveError}
-          </p>
+          </ErrorBadge>
         )
       }
     >

@@ -17,6 +17,7 @@ import {
   type VacationInput,
   type VacationRequest,
 } from "@/components/plugins/time-tracking/leave/model";
+import { ErrorBadge } from "@/components/status";
 import { statusBadgeClass } from "@/components/status-toggle";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
@@ -329,11 +330,7 @@ export function EmployeeVacation({
           </div>
         </form>
       )}
-      {!!action.error && (
-        <p role="alert" className="text-destructive">
-          {l.error}
-        </p>
-      )}
+      {!!action.error && <ErrorBadge>{l.error}</ErrorBadge>}
     </section>
   );
 }
@@ -425,11 +422,7 @@ export function PublicHolidays({
           </Button>
         </form>
       )}
-      {!!action.error && (
-        <p role="alert" className="text-destructive">
-          {l.error}
-        </p>
-      )}
+      {!!action.error && <ErrorBadge>{l.error}</ErrorBadge>}
     </section>
   );
 }

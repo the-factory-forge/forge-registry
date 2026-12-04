@@ -4,7 +4,6 @@ import { Tabs } from "@base-ui/react/tabs";
 import { Toast } from "@base-ui/react/toast";
 import {
   HistoryIcon,
-  LoaderCircleIcon,
   RefreshCwIcon,
   Bold,
   Code,
@@ -103,6 +102,7 @@ import {
   safeAssetUrl,
 } from "@/components/plugins/blogs/utils";
 import { emptyContent } from "@/components/plugins/blogs/utils";
+import { LoadingBadge } from "@/components/status";
 import { statusBadgeClass, StatusToggle } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
@@ -203,10 +203,11 @@ function Editor({
                   className="my-1.5 h-6 w-64 max-w-full rounded bg-foreground/15 motion-safe:animate-pulse"
                 />
               </PageBreadcrumb>
-              <output className={cn(statusBadgeClass, "shrink-0", blogStatusClass.draft)}>
-                <LoaderCircleIcon aria-hidden="true" className="size-3 motion-safe:animate-spin" />
-                {props.labels?.loadingStatus ?? props.labels?.loading ?? blogsLabels.loadingStatus}
-              </output>
+              <LoadingBadge
+                label={
+                  props.labels?.loadingStatus ?? props.labels?.loading ?? blogsLabels.loadingStatus
+                }
+              />
             </header>
             <BlogDetailsCard labels={labels} disabled />
           </div>

@@ -51,6 +51,7 @@ import {
   useBlogAction,
 } from "@/components/plugins/blogs/ui";
 import { safeAssetUrl } from "@/components/plugins/blogs/utils";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { editorActionsClass } from "@/components/utils/editor-form";
 
@@ -517,7 +518,7 @@ function HistoryImage(props: ImageProps) {
   const [failed, setFailed] = useState(false);
   return failed ? (
     <span className="flex min-h-20 items-center justify-center rounded-lg bg-muted p-4 text-sm text-muted-foreground">
-      {unavailable}
+      <ErrorBadge polite>{unavailable}</ErrorBadge>
     </span>
   ) : (
     <BlogImage {...props} onError={() => setFailed(true)} />

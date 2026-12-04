@@ -13,6 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { useActionToast } from "@/components/action-toast";
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import {
   tableSelectionLabels,
   type TableSelectionLabels,
@@ -325,15 +326,11 @@ export function TableBulkDelete<T extends { id: string }>({
                 aria-busy={selection.pending && !deletion.ready}
               >
                 {deletion.details ??
-                  (selection.pending && (
-                    <output className="block text-sm text-muted-foreground">
-                      {labels.bulkPending}
-                    </output>
-                  ))}
+                  (selection.pending && <LoadingBadge label={labels.bulkPending} />)}
               </div>
             )}
             <div className="h-10 overflow-y-auto text-sm text-destructive">
-              {failure && <p role="alert">{failure}</p>}
+              {failure && <ErrorBadge>{failure}</ErrorBadge>}
             </div>
             <div
               data-dialog-footer

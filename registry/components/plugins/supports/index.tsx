@@ -45,6 +45,7 @@ import {
   primaryClass,
   supportError,
 } from "@/components/plugins/supports/ui";
+import { ErrorBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
@@ -278,12 +279,12 @@ function SupportsContent({
                 {cancellation.error && (
                   <tr>
                     <td colSpan={client.setPriority ? 6 : 5} className="p-4">
-                      <p role="alert" className="text-destructive">
+                      <ErrorBadge>
                         {supportError(cancellation.error, {
                           ...labels,
                           saveError: labels.cancelError,
                         })}
-                      </p>
+                      </ErrorBadge>
                     </td>
                   </tr>
                 )}
@@ -291,9 +292,7 @@ function SupportsContent({
                   <tr>
                     <td colSpan={client.setPriority ? 6 : 5} className="p-4">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p role="alert" className="text-destructive">
-                          {labels.loadError}
-                        </p>
+                        <ErrorBadge>{labels.loadError}</ErrorBadge>
                         {onRetry && <Button onClick={onRetry}>{labels.retry}</Button>}
                       </div>
                     </td>
@@ -305,7 +304,8 @@ function SupportsContent({
                       colSpan={client.setPriority ? 6 : 5}
                       className="p-8 text-center text-muted-foreground"
                     >
-                      <output>{loading ? labels.loading : labels.empty}</output>
+                      loading ? <LoadingBadge label={labels.loading} /> :{" "}
+                      <output>{labels.empty}</output>
                     </td>
                   </tr>
                 )}
@@ -525,15 +525,11 @@ function DetailContent({
         </header>
         {integrationContent}
         {status.error && !confirming && (
-          <p role="alert" className="text-sm text-destructive">
-            {supportError(status.error, labels)}
-          </p>
+          <ErrorBadge>{supportError(status.error, labels)}</ErrorBadge>
         )}
         {error && (
           <div className="flex flex-wrap items-center gap-2">
-            <p role="alert" className="text-sm text-destructive">
-              {labels.loadError}
-            </p>
+            <ErrorBadge>{labels.loadError}</ErrorBadge>
             <Button onClick={onChanged}>{labels.retry}</Button>
           </div>
         )}
@@ -611,7 +607,7 @@ function DetailContent({
               {labels.closeDescription}
             </Dialog.Description>
             <div className="min-h-5 text-sm text-destructive">
-              {status.error && <p role="alert">{supportError(status.error, labels)}</p>}
+              {status.error && <ErrorBadge>{supportError(status.error, labels)}</ErrorBadge>}
             </div>
             <div
               data-dialog-footer

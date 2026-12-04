@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { Button, IconButton } from "@/components/buttons";
 import { accountInputClass } from "@/components/plugins/auth/account-styles";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 const server = import.meta.env.VITE_MCP_DEMO_URL ?? "http://127.0.0.1:3222";
@@ -241,17 +242,21 @@ export function McpDemoSettings({ simulated = false }: { simulated?: boolean }) 
         Creating a key replaces the previous one. Closing Settings hides the key.
       </p>
       {error && (
-        <div role="alert" className="space-y-2 text-destructive">
-          <p>{error}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <ErrorBadge>{error}</ErrorBadge>
           {!simulated && <code className="block text-xs">pnpm demo:mcp</code>}
           <Button className="md:min-h-10" disabled={busy} onClick={() => void run()}>
             Retry
           </Button>
         </div>
       )}
-      <output className="block min-h-5 text-muted-foreground">
-        {busy ? "Updating…" : feedback}
-      </output>
+      <div className="min-h-5">
+        {busy ? (
+          <LoadingBadge label="Updating…" />
+        ) : (
+          <output className="text-muted-foreground">{feedback}</output>
+        )}
+      </div>
     </section>
   );
 }

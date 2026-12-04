@@ -67,6 +67,7 @@ import {
   outlineButton,
 } from "@/components/plugins/menus/ui";
 import { moveMenuEntry, useMenuDrag } from "@/components/plugins/menus/use-menu-drag";
+import { ErrorBadge } from "@/components/status";
 import { StatusToggle, statusBadgeClass, statusBadgeTargetClass } from "@/components/status-toggle";
 import { TableSearch, matchesTableSearch } from "@/components/table-search";
 import { cn } from "@/components/utils/cn";
@@ -291,8 +292,8 @@ function WorkspaceContent(props: MenuWorkspaceProps) {
           />
         )}
         {(menus.isError || categories.isError) && (
-          <div role="alert">
-            <p>{copy("Could not load menus.")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <ErrorBadge>{copy("Could not load menus.")}</ErrorBadge>
             <Button
               onClick={() => {
                 void menus.refetch();
@@ -337,7 +338,10 @@ function WorkspaceContent(props: MenuWorkspaceProps) {
             {dishes.isPending ? (
               <output>{copy("Loading dishes…")}</output>
             ) : dishes.isError ? (
-              <Button onClick={() => void dishes.refetch()}>{copy("Retry")}</Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <ErrorBadge>{copy("Could not load the dishes.")}</ErrorBadge>
+                <Button onClick={() => void dishes.refetch()}>{copy("Retry")}</Button>
+              </div>
             ) : (
               <ul className="divide-y divide-border">
                 {unassigned.map((category) => {
@@ -538,8 +542,8 @@ function UnassignedDishes({ categories }: { categories: MenuCategory[] }) {
             )}
           </div>
           {items.isError ? (
-            <div role="alert" className="space-y-2">
-              <p>{copy("Could not load the dishes.")}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <ErrorBadge>{copy("Could not load the dishes.")}</ErrorBadge>
               <Button onClick={() => void items.refetch()}>{copy("Retry")}</Button>
             </div>
           ) : items.isPending ? (
@@ -995,11 +999,7 @@ function MenuSettings({
           {copy("A new menu stays unpublished until you publish it.")}
         </p>
       </fieldset>
-      {error && (
-        <p role="alert" className="text-sm text-destructive sm:col-span-2">
-          {error}
-        </p>
-      )}
+      {error && <ErrorBadge className="sm:col-span-2">{error}</ErrorBadge>}
       {!inDialog && (
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <Button variant="primary" type="submit" disabled={pending}>
@@ -1105,11 +1105,7 @@ function CategoryForm({
           </>
         )}
       </MenuLanguageTabs>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <ErrorBadge>{error}</ErrorBadge>}
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" type="submit" disabled={pending}>
           {copy("Save")}
@@ -1419,11 +1415,7 @@ function MenuWorkspaceSection({
             });
         }}
       />
-      {error && (
-        <p role="alert" className="my-4 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <ErrorBadge className="my-4">{error}</ErrorBadge>}
       {adding === "new" && (
         <CategoryForm
           onCancel={() => setAdding(null)}
@@ -1471,8 +1463,8 @@ function MenuWorkspaceSection({
         </form>
       )}
       {items.isError && (
-        <div role="alert" className="space-y-2">
-          <p>{copy("Could not load the dishes.")}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <ErrorBadge>{copy("Could not load the dishes.")}</ErrorBadge>
           <Button onClick={() => void items.refetch()}>{copy("Retry")}</Button>
         </div>
       )}

@@ -25,6 +25,7 @@ import {
   outlineButtonClass,
   primaryButtonClass,
 } from "@/components/plugins/employees/styles";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -108,7 +109,7 @@ export function EmployeeCreateDialog({
           </div>
           {deliveryFailed ? (
             <div className="contents space-y-4">
-              <p role="alert">{labels.invitationFailed}</p>
+              <ErrorBadge>{labels.invitationFailed}</ErrorBadge>
               <div
                 data-dialog-footer
                 className="sticky bottom-0 z-10 -mx-6 flex justify-end bg-background px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80"
@@ -169,11 +170,7 @@ export function EmployeeCreateDialog({
                 </NativeSelect>
               </div>
               <EmployeeFunctionField id={`${id}-function`} disabled={pending} labels={labels} />
-              {failed && (
-                <p role="alert" className="text-destructive">
-                  {labels.createError}
-                </p>
-              )}
+              {failed && <ErrorBadge>{labels.createError}</ErrorBadge>}
               <div
                 data-dialog-footer
                 className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-3 bg-background px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80"

@@ -1,12 +1,13 @@
 "use client";
 
-import { DownloadIcon, EyeIcon, LoaderCircleIcon, MailIcon } from "lucide-react";
+import { DownloadIcon, EyeIcon, MailIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/buttons";
 import { contentSidebarHeadingClass } from "@/components/layouts/content-sidebar-layout";
-import type { OfferLabels } from "@/components/plugins/accounting/offers/labels";
+import { offerLabels, type OfferLabels } from "@/components/plugins/accounting/offers/labels";
 import { StatusBadge } from "@/components/plugins/customers/ui";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { buttonClass } from "@/components/utils/table-controls";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -102,14 +103,7 @@ export function AccountingPdfActions({
       headingId={headingId}
       title={labels.sendHeading}
       headerAction={
-        <output>
-          {preparing && (
-            <>
-              <span className="sr-only">{labels.preparingPdf}</span>
-              <LoaderCircleIcon className="size-4 motion-safe:animate-spin" aria-hidden="true" />
-            </>
-          )}
-        </output>
+        preparing && <LoadingBadge label={labels.preparingPdf ?? offerLabels.preparingPdf} />
       }
     >
       {onGeneratePdf || (preparing && (pdfHref || pdfLoading)) ? (
@@ -164,11 +158,7 @@ export function AccountingPdfActions({
           )}
         </div>
       )}
-      {!!request.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {labels.failed}
-        </p>
-      )}
+      {!!request.error && <ErrorBadge>{labels.failed}</ErrorBadge>}
     </AccountingActionSection>
   );
 }

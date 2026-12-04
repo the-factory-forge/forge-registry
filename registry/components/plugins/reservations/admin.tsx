@@ -58,6 +58,7 @@ import {
   useReservationLoad,
 } from "@/components/plugins/reservations/ui";
 import { ReservationYearView } from "@/components/plugins/reservations/year";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableStatusFilter } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
@@ -370,7 +371,7 @@ export function ReservationsCalendar({
         </>
       )}
       {((!data.value && !listView) || !config.value) && !data.error && !config.error && (
-        <output className="block">{labels.loading}</output>
+        <LoadingBadge label={labels.loading} />
       )}
       {mounted && config.value && (
         <div className="reservations-calendar min-w-0 overflow-x-auto rounded-xl border border-border p-3">
@@ -555,9 +556,7 @@ export function ReservationsCalendar({
           {selected.outsideHours && (
             <output className="block text-sm text-destructive">{labels.outsideHours}</output>
           )}
-          {selected.emailFailed && (
-            <output className="block text-sm text-destructive">{labels.emailFailed}</output>
-          )}
+          {selected.emailFailed && <ErrorBadge polite>{labels.emailFailed}</ErrorBadge>}
           <div
             data-dialog-footer
             className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-2 bg-popover px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-popover/80"
@@ -759,7 +758,7 @@ export function ReservationNewPage({
           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
         </IconButton>
       ) : !config.value ? (
-        <output className="block">{labels.loading}</output>
+        <LoadingBadge label={labels.loading} />
       ) : !catalog(config.value).services.length ? (
         <output className="block">{labels.emptyServices}</output>
       ) : (
@@ -857,7 +856,11 @@ function ReservationRows({
   return (
     <div className="min-h-40">
       {!reservations ? (
-        <output>{error ? labels.error : labels.loading}</output>
+        error ? (
+          <ErrorBadge polite>{labels.error}</ErrorBadge>
+        ) : (
+          <LoadingBadge label={labels.loading} />
+        )
       ) : !reservations.length ? (
         <output>{emptyLabel}</output>
       ) : (

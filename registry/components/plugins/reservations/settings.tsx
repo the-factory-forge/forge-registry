@@ -37,6 +37,7 @@ import {
   useReservationAction,
   useReservationLoad,
 } from "@/components/plugins/reservations/ui";
+import { LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
@@ -148,7 +149,7 @@ function ReservationSettingsPageContent({
           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
         </IconButton>
       ) : !config ? (
-        <output className="block">{labels.loading}</output>
+        <LoadingBadge label={labels.loading} />
       ) : editor ? (
         editor.id !== "new" && !item ? (
           <p role="alert">{labels.invalid}</p>

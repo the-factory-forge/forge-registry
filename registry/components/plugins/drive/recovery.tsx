@@ -33,6 +33,7 @@ import {
 } from "@/components/plugins/drive/ui";
 import { useDriveListing, useDriveTableOrder } from "@/components/plugins/drive/use-listing";
 import { errorCode, scopeKey, validName } from "@/components/plugins/drive/utils";
+import { LoadingBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
 import { TableSelectionCheckbox, useTableSelection } from "@/components/table-selection";
@@ -376,18 +377,20 @@ function TrashRecovery({
                     colSpan={5 + (capabilities?.delete ? 1 : 0)}
                     className={cn(tableCellClass, "py-8")}
                   >
-                    <DriveFeedback
-                      message={
-                        error
-                          ? messageFor(error, labels)
-                          : loading
-                            ? labels.loading
+                    {loading && !error ? (
+                      <LoadingBadge label={labels.loading} />
+                    ) : (
+                      <DriveFeedback
+                        message={
+                          error
+                            ? messageFor(error, labels)
                             : search
                               ? labels.noMatches
                               : labels.emptyTrash
-                      }
-                      error={!!error}
-                    />
+                        }
+                        error={!!error}
+                      />
+                    )}
                   </td>
                 </tr>
               )
@@ -670,10 +673,11 @@ function RestoreDialog({
                   ))}
               </NativeSelect>
               <div className="min-h-10">
-                <DriveFeedback
-                  message={loading ? labels.loading : folderError}
-                  error={!!folderError}
-                />
+                {loading ? (
+                  <LoadingBadge label={labels.loading} />
+                ) : (
+                  <DriveFeedback message={folderError} error={!!folderError} />
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 <TablePagination

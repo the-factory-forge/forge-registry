@@ -30,6 +30,7 @@ import type {
 import { useDriveDeletion } from "@/components/plugins/drive/use-deletion";
 import type { useUploads } from "@/components/plugins/drive/use-uploads";
 import { errorCode, validName } from "@/components/plugins/drive/utils";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
 import { useActionLifetime } from "@/components/utils/use-optimistic-action";
@@ -141,13 +142,9 @@ export function DriveOwner({ owner, fallback }: { owner?: DriveSpace["owner"]; f
 }
 
 export function DriveFeedback({ message, error = false }: { message?: string; error?: boolean }) {
+  if (error && message) return <ErrorBadge>{message}</ErrorBadge>;
   return message ? (
-    <p
-      role={error ? "alert" : "status"}
-      className={cn("text-sm", error ? "text-destructive" : "text-muted-foreground")}
-    >
-      {message}
-    </p>
+    <output className="block text-sm text-muted-foreground">{message}</output>
   ) : null;
 }
 
@@ -567,17 +564,11 @@ export function EntryDialog({
               </div>
             )}
             <div className={deleting ? "min-h-5" : undefined}>
-              <DriveFeedback
-                message={
-                  feedback ??
-                  (deleting && (pending || previewLoading)
-                    ? pending
-                      ? labels.pending
-                      : labels.loading
-                    : undefined)
-                }
-                error={Boolean(feedback)}
-              />
+              {deleting && (previewLoading || pending) && !feedback ? (
+                <LoadingBadge label={pending ? labels.pending : labels.loading} />
+              ) : (
+                <DriveFeedback message={feedback} error={Boolean(feedback)} />
+              )}
             </div>
             <div
               data-dialog-footer

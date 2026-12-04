@@ -15,6 +15,7 @@ import {
   primaryClass,
   supportStatusBadgeClass,
 } from "@/components/plugins/supports/ui";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { statusBadgeTargetClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -170,13 +171,19 @@ function GithubCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{labels.title}</h2>
         <div className="flex items-center gap-2">
-          <span aria-live="polite" className="text-sm text-muted-foreground">
-            {connection
-              ? labels[connection.failure === "UNCERTAIN" ? "unconfirmed" : connection.state]
-              : current?.error
-                ? labels.loadError
-                : labels.loading}
-          </span>
+          {connection?.state === "failed" || connection?.state === "blocked" ? (
+            <ErrorBadge polite>
+              {labels[connection.failure === "UNCERTAIN" ? "unconfirmed" : connection.state]}
+            </ErrorBadge>
+          ) : connection ? (
+            <span aria-live="polite" className="text-sm text-muted-foreground">
+              {labels[connection.failure === "UNCERTAIN" ? "unconfirmed" : connection.state]}
+            </span>
+          ) : current?.error ? (
+            <ErrorBadge>{labels.loadError}</ErrorBadge>
+          ) : (
+            <LoadingBadge label={labels.loading} />
+          )}
           <IconButton
             label={labels.refresh}
             disabled={mutation.pending}

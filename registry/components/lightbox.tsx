@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { buttonStyles, Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 export interface LightboxCollectionImage {
@@ -174,9 +175,9 @@ export function Lightbox({
                 }}
               >
                 {failedSrc === current.src ? (
-                  <output className="px-4 py-12 text-center text-dark-foreground">
-                    {imageErrorLabel}
-                  </output>
+                  <div className="px-4 py-12 text-center">
+                    <ErrorBadge polite>{imageErrorLabel}</ErrorBadge>
+                  </div>
                 ) : (
                   <img
                     key={current.id}

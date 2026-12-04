@@ -28,6 +28,7 @@ import {
   type SaveResult,
 } from "@/components/plugins/time-tracking/model";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
+import { ErrorBadge } from "@/components/status";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 type ClosedEntry = TimeEntry & { end: number };
@@ -438,11 +439,7 @@ export function TimeEntries({
                     </ul>
                   </div>
                 )}
-                {!!entryAction.error && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {l.error}
-                  </p>
-                )}
+                {!!entryAction.error && <ErrorBadge>{l.error}</ErrorBadge>}
               </div>
               <footer
                 data-dialog-footer

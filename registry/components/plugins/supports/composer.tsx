@@ -20,6 +20,7 @@ import type {
   SupportType,
 } from "@/components/plugins/supports/types";
 import { inputClass, SupportPrioritySelect, supportError } from "@/components/plugins/supports/ui";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { editorActionsClass } from "@/components/utils/editor-form";
@@ -296,11 +297,7 @@ export function SupportComposer({
             </ul>
           )}
         </fieldset>
-        {failure && (
-          <p role="alert" className="text-sm text-destructive">
-            {failure}
-          </p>
-        )}
+        {failure && <ErrorBadge>{failure}</ErrorBadge>}
         <div className={cn("flex flex-wrap justify-end gap-2", ticketId && editorActionsClass)}>
           {actions}
           {onCancel && (

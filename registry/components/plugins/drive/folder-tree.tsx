@@ -11,9 +11,10 @@ import type {
   DriveEntry,
   DriveFolderResult,
 } from "@/components/plugins/drive/types";
-import { DriveFeedback, DriveFolderIcon, messageFor } from "@/components/plugins/drive/ui";
+import { DriveFolderIcon, messageFor } from "@/components/plugins/drive/ui";
 import { useDriveFolderListing } from "@/components/plugins/drive/use-listing";
 import { sidebarNavActiveClass, sidebarNavItemClass } from "@/components/sidebar-navigation";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 type FolderTreeProps = Pick<DriveBrowserProps, "client" | "scope" | "getFolderHref"> & {
@@ -59,18 +60,12 @@ export function DriveFolderTree(props: FolderTreeProps) {
           <FolderNode key={entry.id} {...props} entry={entry} disabled={loading || !!error} />
         ))}
       </ul>
-      {loading && (
-        <div className="sr-only">
-          <DriveFeedback message={labels.loading} />
-        </div>
-      )}
+      {loading && <LoadingBadge label={labels.loading} />}
       {(!!error || !!nextCursor) && (
-        <div className="flex h-10 items-center gap-1 px-2 md:h-8">
+        <div className="flex min-h-10 items-center gap-1 px-2 md:min-h-8">
           {error ? (
             <>
-              <p role="alert" className="min-w-0 flex-1 truncate text-sm text-destructive">
-                {messageFor(error, labels)}
-              </p>
+              <ErrorBadge>{messageFor(error, labels)}</ErrorBadge>
               <IconButton
                 variant="secondary"
                 label={`${messageFor(error, labels)} ${labels.retry}`}

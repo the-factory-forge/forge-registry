@@ -55,6 +55,7 @@ import {
   ErrorMessage,
   DeleteControl,
 } from "@/components/plugins/menus/ui";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitDialogOnShortcut, submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { editorActionsClass, useEditorValidation } from "@/components/utils/editor-form";
@@ -671,13 +672,10 @@ function MenuItemEditorPageContent({
             }
           />
         )}
-        {feedback ? (
-          <p
-            role={feedback.error ? "alert" : "status"}
-            className={feedback.error ? "text-destructive" : "text-muted-foreground"}
-          >
-            {feedback.text}
-          </p>
+        {feedback?.error ? (
+          <ErrorBadge>{feedback.text}</ErrorBadge>
+        ) : feedback ? (
+          <output className="block text-muted-foreground">{feedback.text}</output>
         ) : null}
         <div className={editorActionsClass}>
           <Button variant="primary" type="submit" disabled={pending}>

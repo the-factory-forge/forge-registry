@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { Button } from "@/components/buttons";
+import { ErrorBadge } from "@/components/status";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
@@ -80,11 +81,7 @@ function ActionToastExample() {
         <Button variant="primary" type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save changes"}
         </Button>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            The action failed. Please try again.
-          </p>
-        )}
+        {error && <ErrorBadge>The action failed. Please try again.</ErrorBadge>}
       </form>
       <BackgroundActionExample fail={fail} />
     </ShowroomPreview>

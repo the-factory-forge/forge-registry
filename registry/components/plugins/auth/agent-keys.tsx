@@ -15,6 +15,7 @@ import {
   accountDialogClass,
   accountDate,
 } from "@/components/plugins/auth/account-styles";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { statusBadgeClass } from "@/components/status-toggle";
 import { useTableSelection, type TableDeletionOptions } from "@/components/table-selection";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
@@ -230,8 +231,8 @@ function AgentKeysContent({
       </div>
       <div className="mt-5 min-h-24 min-w-0" aria-busy={loading}>
         {error && (
-          <div role="alert" className="space-y-3">
-            <p>{labels.keysError}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <ErrorBadge>{labels.keysError}</ErrorBadge>
             <Button className="md:min-h-10" disabled={loading} onClick={onRetry}>
               <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
               {labels.retry}
@@ -239,7 +240,7 @@ function AgentKeysContent({
           </div>
         )}
         {!keys ? (
-          !error && <output>{labels.loadingKeys}</output>
+          !error && <LoadingBadge label={labels.loadingKeys} />
         ) : !sortedKeys.length ? (
           <p className="py-6 text-muted-foreground">
             {status ? labels.noMatchingKeys : labels.noKeys}
@@ -431,7 +432,7 @@ function AgentKeysContent({
             />
           </div>
           <div className="min-h-5 text-sm text-destructive">
-            {failure && <p role="alert">{failure}</p>}
+            {failure && <ErrorBadge>{failure}</ErrorBadge>}
           </div>
           <div
             data-dialog-footer
@@ -463,7 +464,7 @@ function AgentKeysContent({
           onFocus={(e) => e.target.select()}
         />
         <div className="min-h-5 text-sm text-destructive">
-          {failure && <p role="alert">{failure}</p>}
+          {failure && <ErrorBadge>{failure}</ErrorBadge>}
         </div>
         <div
           data-dialog-footer
@@ -506,9 +507,9 @@ function AgentKeysContent({
       >
         <div className="min-h-5 text-sm text-destructive">
           {deletion.failure && (
-            <p role="alert">
+            <ErrorBadge>
               {deletion.attempted > 1 ? labels.deleteKeysError : labels.deleteError}
-            </p>
+            </ErrorBadge>
           )}
         </div>
         <div

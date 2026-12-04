@@ -1,6 +1,5 @@
 "use client";
 
-import { LoaderCircleIcon } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -12,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { statusBadgeClass } from "@/components/status-toggle";
+import { LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { createLoadingStore } from "@/components/utils/loading-store";
 
@@ -38,19 +37,7 @@ export function useLoadingActivity(loading: boolean) {
   }, [loading, store]);
 }
 
-export function LoadingBadge({ label }: { label: string }) {
-  return (
-    <output
-      className={cn(
-        statusBadgeClass,
-        "max-w-full bg-status-not-started text-status-not-started-foreground",
-      )}
-    >
-      <LoaderCircleIcon aria-hidden="true" className="size-3 shrink-0 motion-safe:animate-spin" />
-      {label}
-    </output>
-  );
-}
+export { LoadingBadge };
 
 export function LoadingSkeleton({ className }: { className?: string }) {
   return (

@@ -61,6 +61,7 @@ import {
   scopeKey,
 } from "@/components/plugins/drive/utils";
 import { sidebarNavActiveClass, sidebarNavItemClass } from "@/components/sidebar-navigation";
+import { LoadingBadge } from "@/components/status";
 import { SubpageSidebar } from "@/components/subpage-sidebar";
 import { TablePagination } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
@@ -162,11 +163,12 @@ export function DrivePage({
               ),
             ]}
             caption={
-              <caption className="sr-only">
-                <DriveFeedback
-                  message={loading && data?.items.length ? labels.loading : undefined}
-                />
-              </caption>
+              loading &&
+              !!data?.items.length && (
+                <caption className="caption-bottom py-2 text-end">
+                  <LoadingBadge label={labels.loading} />
+                </caption>
+              )
             }
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
@@ -175,16 +177,14 @@ export function DrivePage({
                 <tr>
                   <td colSpan={5} className={cn(tableCellClass, "py-8")}>
                     <div className="flex flex-wrap items-center gap-2">
-                      <DriveFeedback
-                        message={
-                          error
-                            ? messageFor(error, labels)
-                            : loading
-                              ? labels.loading
-                              : labels.emptySpaces
-                        }
-                        error={!!error}
-                      />
+                      {loading && !error ? (
+                        <LoadingBadge label={labels.loading} />
+                      ) : (
+                        <DriveFeedback
+                          message={error ? messageFor(error, labels) : labels.emptySpaces}
+                          error={!!error}
+                        />
+                      )}
                       {!!error && (
                         <Button
                           variant="secondary"
@@ -999,11 +999,12 @@ function Browser({
                       ),
                     ]}
                     caption={
-                      <caption className="sr-only">
-                        <DriveFeedback
-                          message={loading && data?.items.length ? labels.loading : undefined}
-                        />
-                      </caption>
+                      loading &&
+                      !!data?.items.length && (
+                        <caption className="caption-bottom py-2 text-end">
+                          <LoadingBadge label={labels.loading} />
+                        </caption>
+                      )
                     }
                     headerRowClassName={tableRowClass}
                     bodyClassName="[&_tr:last-child]:border-0"
@@ -1015,18 +1016,20 @@ function Browser({
                             className={cn(tableCellClass, "py-8")}
                           >
                             <div className="flex flex-wrap items-center gap-2">
-                              <DriveFeedback
-                                message={
-                                  error
-                                    ? messageFor(error, labels)
-                                    : loading
-                                      ? labels.loading
+                              {loading && !error ? (
+                                <LoadingBadge label={labels.loading} />
+                              ) : (
+                                <DriveFeedback
+                                  message={
+                                    error
+                                      ? messageFor(error, labels)
                                       : search
                                         ? labels.noMatches
                                         : labels.empty
-                                }
-                                error={!!error}
-                              />
+                                  }
+                                  error={!!error}
+                                />
+                              )}
                               {!!error && (
                                 <Button variant="secondary" onClick={refresh}>
                                   <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />

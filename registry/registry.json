@@ -164,8 +164,7 @@
           "target": "@components/utils/loading-store.ts"
         }
       ],
-      "dependencies": ["lucide-react"],
-      "registryDependencies": ["@forge/cn", "@forge/status-toggle"]
+      "registryDependencies": ["@forge/cn", "@forge/status"]
     },
     {
       "name": "icon-tooltip",
@@ -330,7 +329,8 @@
         "@forge/action-toast",
         "@forge/record-deletion",
         "@forge/optimistic-action",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/status"
       ]
     },
     {
@@ -452,7 +452,8 @@
         "@forge/action-toast",
         "@forge/optimistic-action",
         "@forge/buttons",
-        "@forge/dialog-close-button"
+        "@forge/dialog-close-button",
+        "@forge/status"
       ]
     },
     {
@@ -474,7 +475,8 @@
         "@forge/icon-tooltip",
         "@forge/optimistic-action",
         "@forge/buttons",
-        "@forge/dialog-close-button"
+        "@forge/dialog-close-button",
+        "@forge/status"
       ]
     },
     {
@@ -703,7 +705,8 @@
         "@forge/cn",
         "@forge/ui-shims",
         "@forge/icon-tooltip",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/status"
       ]
     },
     {
@@ -811,7 +814,12 @@
           "target": "@components/newsletter-example.tsx"
         }
       ],
-      "registryDependencies": ["@forge/cn", "@forge/dialog-submit", "@forge/buttons"]
+      "registryDependencies": [
+        "@forge/cn",
+        "@forge/dialog-submit",
+        "@forge/buttons",
+        "@forge/status"
+      ]
     },
     {
       "name": "cookie-banner",
@@ -1222,7 +1230,8 @@
         "@forge/auth",
         "@forge/icon-tooltip",
         "@forge/sidebar-navigation",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/status"
       ],
       "files": [
         {
@@ -1329,7 +1338,8 @@
         "@forge/dialog-submit",
         "@forge/table-sort",
         "@forge/buttons",
-        "@forge/section-navigation"
+        "@forge/section-navigation",
+        "@forge/status"
       ]
     },
     {
@@ -1356,7 +1366,8 @@
         "@forge/record-deletion",
         "@forge/loading-indicator",
         "@forge/buttons",
-        "@forge/section-navigation"
+        "@forge/section-navigation",
+        "@forge/status"
       ],
       "files": [
         {
@@ -1620,7 +1631,8 @@
         "@forge/dialog-submit",
         "@forge/table-sort",
         "@forge/buttons",
-        "@forge/section-navigation"
+        "@forge/section-navigation",
+        "@forge/status"
       ]
     },
     {
@@ -1650,7 +1662,8 @@
         "@forge/loading-indicator",
         "@forge/table-sort",
         "@forge/buttons",
-        "@forge/dialog-close-button"
+        "@forge/dialog-close-button",
+        "@forge/status"
       ],
       "files": [
         {
@@ -1817,7 +1830,8 @@
         "@forge/dialog-submit",
         "@forge/table-sort",
         "@forge/buttons",
-        "@forge/dialog-close-button"
+        "@forge/dialog-close-button",
+        "@forge/status"
       ],
       "files": [
         {
@@ -1970,7 +1984,8 @@
         "@forge/editor-form",
         "@forge/optimistic-action",
         "@forge/record-deletion",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/status"
       ],
       "files": [
         {
@@ -2073,7 +2088,8 @@
         "@forge/lightbox",
         "@forge/table-sort",
         "@forge/buttons",
-        "@forge/dialog-close-button"
+        "@forge/dialog-close-button",
+        "@forge/status"
       ],
       "files": [
         {
@@ -2316,7 +2332,8 @@
         "@forge/dialog-submit",
         "@forge/table-sort",
         "@forge/buttons",
-        "@forge/dialog-close-button"
+        "@forge/dialog-close-button",
+        "@forge/status"
       ],
       "dependencies": ["lucide-react", "@base-ui/react"]
     },
@@ -2426,7 +2443,8 @@
         "@forge/loading-indicator",
         "@forge/table-sort",
         "@forge/buttons",
-        "@forge/dialog-close-button"
+        "@forge/dialog-close-button",
+        "@forge/status"
       ],
       "dependencies": ["@base-ui/react", "lucide-react", "zod@^4.0.0"]
     },
@@ -2513,7 +2531,8 @@
         "@forge/icon-tooltip",
         "@forge/loading-indicator",
         "@forge/buttons",
-        "@forge/dialog-close-button"
+        "@forge/dialog-close-button",
+        "@forge/status"
       ],
       "files": [
         {
@@ -2657,7 +2676,7 @@
       "title": "Attachments",
       "description": "Single image attachment with upload states and a browsable library.",
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": ["@forge/buttons", "@forge/dialog-close-button"],
+      "registryDependencies": ["@forge/buttons", "@forge/dialog-close-button", "@forge/status"],
       "files": [
         {
           "path": "registry/components/attachments.tsx",
@@ -2704,7 +2723,8 @@
         "@forge/dialog-submit",
         "@forge/icon-tooltip",
         "@forge/buttons",
-        "@forge/dialog-close-button"
+        "@forge/dialog-close-button",
+        "@forge/status"
       ]
     },
     {
@@ -2801,7 +2821,8 @@
         "@forge/loading-indicator",
         "@forge/optimistic-action",
         "@forge/dialog-submit",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/status"
       ],
       "files": [
         {
@@ -2933,7 +2954,8 @@
         "@forge/ui-shims",
         "@forge/dialog-submit",
         "@forge/buttons",
-        "@forge/dialog-close-button"
+        "@forge/dialog-close-button",
+        "@forge/status"
       ],
       "files": [
         {
@@ -3044,7 +3066,7 @@
       "title": "WebMCP connector",
       "description": "Browser-session tools with explicit page context and visible write reviews.",
       "dependencies": ["@base-ui/react", "zod@4.6.7"],
-      "registryDependencies": ["@forge/agents"],
+      "registryDependencies": ["@forge/agents", "@forge/status"],
       "files": [
         {
           "path": "registry/components/connectors/agents-webmcp/index.tsx",
@@ -3148,7 +3170,8 @@
         "@forge/drive",
         "@forge/buttons",
         "@forge/table-search",
-        "@forge/table-pagination"
+        "@forge/table-pagination",
+        "@forge/status"
       ],
       "files": [
         {
@@ -3259,7 +3282,8 @@
         "@forge/dialog-submit",
         "@forge/editor-form",
         "@forge/buttons",
-        "@forge/dialog-close-button"
+        "@forge/dialog-close-button",
+        "@forge/status"
       ],
       "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7", "@tanstack/markdown@0.0.16"]
     },
@@ -3329,7 +3353,8 @@
         "@forge/icon-tooltip",
         "@forge/optimistic-action",
         "@forge/cn",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/status"
       ]
     },
     {
@@ -3429,7 +3454,12 @@
         }
       ],
       "dependencies": ["pdfjs-dist@6.5.438", "lucide-react"],
-      "registryDependencies": ["@forge/buttons", "@forge/table-pagination", "@forge/cn"]
+      "registryDependencies": [
+        "@forge/buttons",
+        "@forge/table-pagination",
+        "@forge/cn",
+        "@forge/status"
+      ]
     },
     {
       "name": "time-entries",
@@ -3452,7 +3482,8 @@
         "@forge/cn",
         "@forge/optimistic-action",
         "@forge/icon-tooltip",
-        "@forge/record-deletion"
+        "@forge/record-deletion",
+        "@forge/status"
       ],
       "files": [
         {
@@ -3492,7 +3523,8 @@
         "@forge/time-entries",
         "@forge/category-editor",
         "@forge/buttons",
-        "@forge/optimistic-action"
+        "@forge/optimistic-action",
+        "@forge/status"
       ],
       "files": [
         {
@@ -3547,7 +3579,8 @@
         "@forge/buttons",
         "@forge/table-styles",
         "@forge/status-toggle",
-        "@forge/optimistic-action"
+        "@forge/optimistic-action",
+        "@forge/status"
       ],
       "files": [
         {

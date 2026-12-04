@@ -14,6 +14,7 @@ import { Button, IconButton } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { GoogleSignInButton, useAuthAction } from "@/components/plugins/auth/auth-controls";
 import { loginLabels, type LoginLabels } from "@/components/plugins/auth/labels";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 
@@ -163,11 +164,7 @@ function LoginFormContent({
         </output>
       )}
 
-      {verificationStatus === "error" && (
-        <p role="alert" className="text-sm text-destructive">
-          {labels.verificationError}
-        </p>
-      )}
+      {verificationStatus === "error" && <ErrorBadge>{labels.verificationError}</ErrorBadge>}
       {passwordFailed && (
         <p id={errorId} hidden>
           {labels.loginError}

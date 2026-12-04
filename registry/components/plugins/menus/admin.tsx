@@ -33,6 +33,7 @@ import {
 } from "@/components/plugins/menus/ui";
 import { useMenuCategoriesAndLabels } from "@/components/plugins/menus/use-categories-and-labels";
 import { useMenuItems } from "@/components/plugins/menus/use-menu-items";
+import { LoadingBadge } from "@/components/status";
 import { matchesTableSearch, TableSearch } from "@/components/table-search";
 import {
   TableBulkDelete,
@@ -318,7 +319,7 @@ function MenuItemsPageContent({
                 : labels.reorderSortHelp}
           </p>
         )}
-        {reordering ? <output className="block text-sm">{labels.saving}</output> : null}
+        {reordering ? <LoadingBadge label={labels.saving} /> : null}
         {items.mutationError ? <ErrorMessage message={labels.error} /> : null}
         <div className="mt-5 overflow-x-auto">
           <DataTable
@@ -365,8 +366,8 @@ function MenuItemsPageContent({
             caption={
               loading &&
               filteredItems.length > 0 && (
-                <caption className="sr-only">
-                  <output>{labels.loading}</output>
+                <caption className="caption-bottom py-2 text-end">
+                  <LoadingBadge label={labels.loading} />
                 </caption>
               )
             }
@@ -389,13 +390,11 @@ function MenuItemsPageContent({
                             {labels.retry}
                           </Button>
                         </>
+                      ) : loading ? (
+                        <LoadingBadge label={labels.loading} />
                       ) : (
                         <output className="text-muted-foreground">
-                          {loading
-                            ? labels.loading
-                            : filtering
-                              ? labels.noMatches
-                              : labels.emptyItems}
+                          {filtering ? labels.noMatches : labels.emptyItems}
                         </output>
                       )}
                     </div>
@@ -638,7 +637,7 @@ function MenuTaxonomyPageContent({
           </Button>
         </div>
       ) : null}
-      {!data && !error ? <output>{labels.loading}</output> : null}
+      {!data && !error ? <LoadingBadge label={labels.loading} /> : null}
       {data ? (
         <>
           {!labelsOnly && (

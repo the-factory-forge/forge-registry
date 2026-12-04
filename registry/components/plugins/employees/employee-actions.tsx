@@ -17,6 +17,7 @@ import { EmployeeWebsiteStatus } from "@/components/plugins/employees/employee-w
 import { employeeLabels, type EmployeeLabels } from "@/components/plugins/employees/labels";
 import type { Employee, VerificationResult } from "@/components/plugins/employees/schema";
 import { iconButtonClass, dialogClass } from "@/components/plugins/employees/styles";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import {
   tableActionCellClass,
@@ -174,11 +175,7 @@ function EmployeeActionsContent({
                     {labels.deleteDescription.replace("{name}", employee.name)}
                   </Dialog.Description>
                 </div>
-                {failedAction === "remove" && (
-                  <p role="alert" className="text-destructive">
-                    {labels.deleteError}
-                  </p>
-                )}
+                {failedAction === "remove" && <ErrorBadge>{labels.deleteError}</ErrorBadge>}
                 <div
                   data-dialog-footer
                   className="sticky bottom-0 z-10 -mx-6 flex flex-wrap justify-end gap-3 bg-background px-6 pt-0 pb-5 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80"
@@ -205,21 +202,15 @@ function EmployeeActionsContent({
           </Dialog.Root>
         )}
       </div>
-      {failedAction === "send" && (
-        <p role="alert" className="text-xs text-destructive">
-          {labels.emailError}
-        </p>
-      )}
-      {feedback && (
-        <p
-          role={feedback.error ? "alert" : "status"}
-          className={cn(
-            "max-w-60 text-xs whitespace-normal",
-            feedback.error ? "text-destructive" : "text-muted-foreground",
-          )}
-        >
-          {feedback.message}
-        </p>
+      {failedAction === "send" && <ErrorBadge>{labels.emailError}</ErrorBadge>}
+      {feedback?.error ? (
+        <ErrorBadge className="max-w-60">{feedback.message}</ErrorBadge>
+      ) : (
+        feedback && (
+          <output className="block max-w-60 text-xs whitespace-normal text-muted-foreground">
+            {feedback.message}
+          </output>
+        )
       )}
     </div>
   );
@@ -243,9 +234,7 @@ function EmployeeActionsContent({
           }
         />
         {failedAction === "website" && (
-          <p role="alert" className="max-w-60 text-xs whitespace-normal text-destructive">
-            {labels.websiteError}
-          </p>
+          <ErrorBadge className="max-w-60">{labels.websiteError}</ErrorBadge>
         )}
       </td>
       <td className={tableActionCellClass}>{actions}</td>

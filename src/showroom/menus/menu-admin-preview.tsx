@@ -19,6 +19,7 @@ import {
 import { MENU_SORT_FIELDS } from "@/components/plugins/menus/admin";
 import { localized, visibleMenuCategoryIds } from "@/components/plugins/menus/model";
 import { MenuConfirmation } from "@/components/plugins/menus/ui";
+import { ErrorBadge } from "@/components/status";
 import { useShowroomDriveOrder } from "@/showroom/drive/drive-preview";
 import {
   useShowroomTablePage,
@@ -183,7 +184,7 @@ export function MenuAdminPreview() {
       />
     );
   }
-  if (scoped && !menu) return <p role="alert">Menu not found.</p>;
+  if (scoped && !menu) return <ErrorBadge>Menu not found.</ErrorBadge>;
   if (id === "card-preview" || (id === "preview" && menu)) {
     const view = buildMenuCard(
       menu ?? {
@@ -374,7 +375,7 @@ export function MenuAdminPreview() {
         />
       </>
     );
-  if (id !== "items") return <p role="alert">Menu item not found.</p>;
+  if (id !== "items") return <ErrorBadge>Menu item not found.</ErrorBadge>;
   return (
     <MenuItemsPage
       {...order}

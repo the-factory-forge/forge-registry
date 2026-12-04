@@ -22,6 +22,7 @@ import {
   type TimeEntriesProps,
 } from "@/components/plugins/time-tracking/time-entries";
 import { TrackerBar } from "@/components/plugins/time-tracking/tracker-bar";
+import { ErrorBadge } from "@/components/status";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 export { TeamTimeDashboard } from "@/components/plugins/time-tracking/dashboard";
@@ -150,11 +151,7 @@ export function TimeTracking({
           </form>
         </section>
       )}
-      {!!action.error && (
-        <p role="alert" className="text-destructive">
-          {l.error}
-        </p>
-      )}
+      {!!action.error && <ErrorBadge>{l.error}</ErrorBadge>}
     </section>
   );
 }

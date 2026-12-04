@@ -11,6 +11,7 @@ import {
   SignOutButton,
   useAuthAction,
 } from "@/components/plugins/auth";
+import { ErrorBadge } from "@/components/status";
 import { ShowroomLink, useShowroomParams } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 
@@ -141,9 +142,7 @@ function Preview({ view, defaultEmail }: { view: View; defaultEmail?: string }) 
                   }
                 />
                 {signOutAction.failed && (
-                  <p role="alert" className="text-sm text-destructive">
-                    Could not sign out. Please try again.
-                  </p>
+                  <ErrorBadge>Could not sign out. Please try again.</ErrorBadge>
                 )}
               </div>
             )}

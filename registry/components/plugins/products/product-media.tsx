@@ -13,6 +13,7 @@ import {
   type ProductPhoto,
 } from "@/components/plugins/products/model";
 import { productsLabels } from "@/components/plugins/products/presentation";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import type { useEditorValidation } from "@/components/utils/editor-form";
 
 type Labels = typeof productsLabels;
@@ -79,14 +80,8 @@ export function ProductMediaFields({
     }
   }
   function status(slot: Slot) {
-    if (busy === slot)
-      return <output className="text-sm text-muted-foreground">{labels.uploading}</output>;
-    if (failure?.slot === slot)
-      return (
-        <p role="alert" className="text-sm text-destructive">
-          {failure.message}
-        </p>
-      );
+    if (busy === slot) return <LoadingBadge label={labels.uploading} />;
+    if (failure?.slot === slot) return <ErrorBadge>{failure.message}</ErrorBadge>;
   }
   function field(slot: Slot, title: string, photo?: ProductPhoto) {
     const id = `${prefix}-photo-${slot}`;

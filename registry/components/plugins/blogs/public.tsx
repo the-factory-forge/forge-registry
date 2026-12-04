@@ -18,6 +18,7 @@ import type {
 import { blogStatusClass } from "@/components/plugins/blogs/ui";
 import { assetIdFromUrl, MAX_MARKDOWN_BYTES, safeAssetUrl } from "@/components/plugins/blogs/utils";
 import { PublicListingHeader } from "@/components/public-listing-header";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { viewPreferenceKey } from "@/components/utils/view-preference";
 
@@ -157,9 +158,9 @@ export function BlogIndexPage<Post extends BlogPagePost>({
         />
         <div className="space-y-8">
           {error ? (
-            <p role="alert">{error}</p>
-          ) : loading ? (
-            <output>{labels.loading}</output>
+            <ErrorBadge>{error}</ErrorBadge>
+          ) : loading && !data.items.length ? (
+            <LoadingBadge label={labels.loading} />
           ) : !data.items.length ? (
             <output>{labels.empty}</output>
           ) : (

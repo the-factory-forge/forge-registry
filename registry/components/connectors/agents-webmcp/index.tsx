@@ -14,6 +14,7 @@ import type {
 import { AgentActionReview } from "@/components/plugins/agents";
 import { agentsLabels, type AgentsLabels } from "@/components/plugins/agents/labels";
 import { AgentsError } from "@/components/plugins/agents/types";
+import { ErrorBadge } from "@/components/status";
 
 export type * from "@/components/connectors/agents-webmcp/types";
 export {
@@ -177,11 +178,7 @@ export function AgentsWebMcp({
   }
   return (
     <>
-      {!proposal && error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {!proposal && error && <ErrorBadge>{error}</ErrorBadge>}
       <Dialog.Root
         open={!!proposal}
         onOpenChange={(open) => {
@@ -223,11 +220,7 @@ export function AgentsWebMcp({
                 labels={labels}
               />
             )}
-            {error && (
-              <p role="alert" className="mb-4 text-sm text-destructive">
-                {error}
-              </p>
-            )}
+            {error && <ErrorBadge className="mb-4">{error}</ErrorBadge>}
             <Dialog.Close
               disabled={busy}
               className="min-h-10 rounded-md border border-border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"

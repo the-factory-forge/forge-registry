@@ -26,6 +26,7 @@ import {
   sortEmployees,
   type EmployeeSort,
 } from "@/components/plugins/employees/schema";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
 export { EmployeeDeleteDialog } from "@/components/plugins/employees/employee-delete-dialog";
 export type {
@@ -313,15 +314,15 @@ function EmployeesPageContent({
                 </th>,
               ),
             ]}
+            headClassName="[&_tr]:border-b"
             caption={
               loading &&
               filteredEmployees.length > 0 && (
-                <caption className="sr-only">
-                  <output>{labels.loading}</output>
+                <caption className="caption-bottom py-2 text-end">
+                  <LoadingBadge label={labels.loading} />
                 </caption>
               )
             }
-            headClassName="[&_tr]:border-b"
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             afterRows={
@@ -329,16 +330,12 @@ function EmployeesPageContent({
                 <tr>
                   <td colSpan={7} className={cn(tableCellClass, "py-8")}>
                     {error && !loading ? (
-                      <p role="alert" className="text-destructive">
-                        {labels.error}
-                      </p>
+                      <ErrorBadge>{labels.error}</ErrorBadge>
+                    ) : loading ? (
+                      <LoadingBadge label={labels.loading} />
                     ) : (
                       <output className="text-muted-foreground">
-                        {loading
-                          ? labels.loading
-                          : search.trim() || status
-                            ? labels.noMatches
-                            : labels.empty}
+                        {search.trim() || status ? labels.noMatches : labels.empty}
                       </output>
                     )}
                   </td>

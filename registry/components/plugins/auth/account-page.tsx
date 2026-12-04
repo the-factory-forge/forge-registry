@@ -12,6 +12,7 @@ import {
 } from "@/components/plugins/auth/account-email-change";
 import { accountLabels, type AccountLabels } from "@/components/plugins/auth/account-labels";
 import { accountCardClass, accountInputClass } from "@/components/plugins/auth/account-styles";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 
@@ -200,7 +201,7 @@ function DefaultAccountSections({
             </div>
           </section>
           <div className="min-h-5 text-sm text-destructive">
-            {failed && <p role="alert">{labels.saveError}</p>}
+            {failed && <ErrorBadge>{labels.saveError}</ErrorBadge>}
           </div>
           <Button
             variant="primary"

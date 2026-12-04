@@ -60,6 +60,7 @@ import {
 import { languageTabClass, blogStatusClass } from "@/components/plugins/blogs/ui";
 import { sortBlogItems } from "@/components/plugins/blogs/utils";
 import { hasUnpublishedChanges } from "@/components/plugins/blogs/utils";
+import { LoadingBadge } from "@/components/status";
 import { StatusToggle, statusBadgeClass } from "@/components/status-toggle";
 import { TableSearch } from "@/components/table-search";
 import {
@@ -360,8 +361,8 @@ function BlogsPageContent({
             caption={
               loading &&
               matchingItems.length > 0 && (
-                <caption className="sr-only">
-                  <output>{labels.loading}</output>
+                <caption className="caption-bottom py-2 text-end">
+                  <LoadingBadge label={labels.loading} />
                 </caption>
               )
             }
@@ -372,10 +373,11 @@ function BlogsPageContent({
                 <tr>
                   <td colSpan={7 + (showDelete ? 1 : 0)} className={cn(tableCellClass, "py-8")}>
                     <div className="flex flex-wrap items-center gap-2">
-                      <Feedback
-                        message={loading ? labels.loading : error || labels.empty}
-                        error={!loading && !!error}
-                      />
+                      {loading ? (
+                        <LoadingBadge label={labels.loading} />
+                      ) : (
+                        <Feedback message={error || labels.empty} error={!!error} />
+                      )}
                       {error && !loading && onRetry && (
                         <Button variant="secondary" onClick={onRetry}>
                           <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />

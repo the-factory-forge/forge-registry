@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } 
 
 import { Button, IconButton } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 export interface AttachmentEntry {
   id: string;
   name: string;
@@ -110,12 +111,15 @@ export function Attachment({
         >
           {caption ?? name}
         </span>
-        <output
-          data-slot="attachment-description"
-          className="block text-xs text-muted-foreground group-data-[state=error]/attachment:text-destructive"
-        >
-          {description}
-        </output>
+        <div data-slot="attachment-description" className="text-xs text-muted-foreground">
+          {description && state === "uploading" ? (
+            <LoadingBadge label={description} />
+          ) : description && state === "error" ? (
+            <ErrorBadge polite>{description}</ErrorBadge>
+          ) : (
+            <output>{description}</output>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -437,11 +441,12 @@ function LibraryContents({
       </header>
       <div className="min-h-20 space-y-3">
         {failed ? (
-          <div role="alert">
-            {labels.failure} <Button onClick={() => setRetry((v) => v + 1)}>{labels.retry}</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <ErrorBadge>{labels.failure}</ErrorBadge>{" "}
+            <Button onClick={() => setRetry((v) => v + 1)}>{labels.retry}</Button>
           </div>
         ) : !page ? (
-          <output className="text-sm text-muted-foreground">{labels.loading}</output>
+          <LoadingBadge label={labels.loading} />
         ) : page.items.length === 0 ? (
           <output>{labels.empty}</output>
         ) : null}

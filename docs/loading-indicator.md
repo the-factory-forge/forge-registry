@@ -49,3 +49,8 @@ The showroom additionally reports router navigation through its framework adapte
 Consumers place the provider and indicator once in their own app shell and wire
 any host-owned loading states; registry source does not import a framework router.
 Existing installed copies and deployed sites require a reviewed source update.
+
+## Inline status
+
+Use the gray `LoadingBadge` for pending reads. Display the failure message in the
+shared [ErrorBadge](./status.md) beside its retry control in the affected region.

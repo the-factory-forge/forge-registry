@@ -16,6 +16,7 @@ import { MenuSizePrices } from "@/components/plugins/menus/size-prices";
 import { MenuSpiceBadge } from "@/components/plugins/menus/spice-badge";
 import type { MenuCardView, MenuViewCategory } from "@/components/plugins/menus/types";
 import { WeeklyMenu } from "@/components/plugins/menus/weekly";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 export interface MenuPrintPageProps {
@@ -292,11 +293,7 @@ export function MenuPrintPage({
         </div>
       </fieldset>
       <p className="text-sm text-muted-foreground">{labels.printHelp}</p>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {labels.printError}
-        </p>
-      )}
+      {error && <ErrorBadge>{labels.printError}</ErrorBadge>}
       {!visibleSections.length ? (
         <output className="block">{labels.emptyPrintMenu}</output>
       ) : (

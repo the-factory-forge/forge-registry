@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/buttons";
 import { useLoadingActivity } from "@/components/loading-indicator";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 import type { BexioBulkSyncResult } from "./contracts";
@@ -60,13 +61,11 @@ export function BexioSyncAllButton({
         <RefreshCwIcon className="size-4" aria-hidden="true" />
         {labels.action}
       </Button>
-      <div className="min-h-6 text-sm" aria-live="polite">
+      <div className="min-h-6 text-sm">
         {mutation.pending ? (
-          labels.pending
+          <LoadingBadge label={labels.pending} />
         ) : mutation.error ? (
-          <p role="alert" className="text-destructive">
-            {labels.error}
-          </p>
+          <ErrorBadge>{labels.error}</ErrorBadge>
         ) : null}
       </div>
       {result && (

@@ -13,6 +13,7 @@ import {
   type Reservation,
   type ReservationSlot,
 } from "@/components/plugins/reservations/types";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { tableStatusBadgeClass } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
@@ -110,11 +111,7 @@ export function useReservationAction(scope?: unknown) {
 }
 
 export function ErrorNotice({ error, labels }: { error: unknown; labels: ReservationLabels }) {
-  return error ? (
-    <p role="alert" className="text-sm text-destructive">
-      {message(error, labels)}
-    </p>
-  ) : null;
+  return error ? <ErrorBadge>{message(error, labels)}</ErrorBadge> : null;
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -409,7 +406,7 @@ export function DatePicker({
               <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
             </IconButton>
           ) : !dates.value ? (
-            <output className="text-sm text-muted-foreground">{labels.loading}</output>
+            <LoadingBadge label={labels.loading} />
           ) : null}
         </div>
       )}

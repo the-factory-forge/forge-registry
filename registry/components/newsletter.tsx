@@ -2,6 +2,7 @@
 import * as React from "react";
 
 import { Button } from "@/components/buttons";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 
@@ -163,14 +164,15 @@ export function Newsletter({
         ) : null}
 
         {inlineError ? (
-          <p
-            className="mt-2 text-sm text-destructive"
-            id={errorId}
-            role="alert"
-            aria-live="assertive"
-          >
-            {inlineError}
-          </p>
+          <div id={errorId} className="mt-2">
+            {validationError ? (
+              <p role="alert" className="text-sm text-destructive">
+                {validationError}
+              </p>
+            ) : (
+              <ErrorBadge>{inlineError}</ErrorBadge>
+            )}
+          </div>
         ) : null}
 
         {inlineSuccess ? (

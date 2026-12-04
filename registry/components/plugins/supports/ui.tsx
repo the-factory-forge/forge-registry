@@ -13,6 +13,7 @@ import type {
   SupportType,
   SupportsClient,
 } from "@/components/plugins/supports/types";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { TableStatusFilter, tableStatusBadgeClass } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 
@@ -180,15 +181,11 @@ function Attachment({
             />
           </a>
         ) : (
-          <span className="text-xs text-muted-foreground">{labels.loading}</span>
+          <LoadingBadge label={labels.loading} />
         )}
       </div>
       <figcaption className="text-xs break-words text-muted-foreground">{file.name}</figcaption>
-      {state.error && (
-        <p role="alert" className="text-xs text-destructive">
-          {labels.imageError}
-        </p>
-      )}
+      {state.error && <ErrorBadge>{labels.imageError}</ErrorBadge>}
     </figure>
   );
 }

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { IconButton } from "@/components/buttons";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { cn } from "@/components/utils/cn";
 
@@ -118,11 +119,9 @@ function PdfDocument({
         </div>
       )}
       {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {labels.error}
-        </p>
+        <ErrorBadge>{labels.error}</ErrorBadge>
       ) : pages.length === 0 ? (
-        <output className="block text-sm text-muted-foreground">{labels.loading}</output>
+        <LoadingBadge label={labels.loading} />
       ) : null}
       <div
         ref={scroller}
@@ -234,9 +233,9 @@ function PdfPage({
       aria-busy={visible && !rendered}
     >
       {visible && !rendered && (
-        <output className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-          {loadingLabel}
-        </output>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <LoadingBadge label={loadingLabel} />
+        </div>
       )}
       <canvas
         ref={canvas}

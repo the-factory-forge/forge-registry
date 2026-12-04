@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type MouseEventHandler, type RefObject } f
 import { useActionToast } from "@/components/action-toast";
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
+import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
 
@@ -154,7 +155,7 @@ export function useRecordDeletion<T extends { id: string }>({
               {session && labels.deleteDescription(current ? getName(current) : session.name)}
             </Dialog.Description>
             <div className="min-h-5 text-sm text-destructive">
-              {session?.error && <p role="alert">{session.error}</p>}
+              {session?.error && <ErrorBadge>{session.error}</ErrorBadge>}
             </div>
             <div
               data-dialog-footer

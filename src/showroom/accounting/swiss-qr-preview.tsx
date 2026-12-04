@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { PdfPreview } from "@/components/pdf-preview";
+import { ErrorBadge } from "@/components/status";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 export function SwissQrPreview() {
@@ -44,9 +45,7 @@ export function SwissQrPreview() {
           Download example
         </a>
         {failed ? (
-          <p role="alert" className="text-destructive">
-            Unable to load the example. Download the PDF to open it.
-          </p>
+          <ErrorBadge>Unable to load the example. Download the PDF to open it.</ErrorBadge>
         ) : content ? (
           <PdfPreview content={content} title="Swiss QR invoice example" />
         ) : (

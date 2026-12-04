@@ -11,6 +11,7 @@ import { useLoadingActivity } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import { employeeLabels, type EmployeeLabels } from "@/components/plugins/employees/labels";
 import { outlineButtonClass, dialogClass, inputClass } from "@/components/plugins/employees/styles";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 export interface EmployeeDeletionGroup {
@@ -134,12 +135,8 @@ export function EmployeeDeleteDialog({
               targets.map((employee) => employee.name).join(", "),
             )}
           </Dialog.Description>
-          {status === "loading" && <output>{labels.loadingRelatedData}</output>}
-          {status === "error" && (
-            <p role="alert" className="text-destructive">
-              {labels.deleteError}
-            </p>
-          )}
+          {status === "loading" && <LoadingBadge label={labels.loadingRelatedData} />}
+          {status === "error" && <ErrorBadge>{labels.deleteError}</ErrorBadge>}
           {preview?.groups.map((group) => (
             <fieldset
               key={group.id}

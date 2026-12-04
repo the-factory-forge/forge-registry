@@ -61,6 +61,7 @@ import type {
   AgentsSettingsClient,
 } from "@/components/plugins/agents/types";
 import { safeAgentResultHref } from "@/components/plugins/agents/types";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { pluginIcons } from "@/components/utils/plugin-icons";
@@ -546,10 +547,10 @@ function ModelSettingsForm({
             ))}
           </NativeSelect>
           <div className="min-h-20 pt-1">
-            {error ? (
-              <p role="alert" className="text-sm leading-5 text-destructive">
-                {error}
-              </p>
+            {loading ? (
+              <LoadingBadge label={labels.loading} />
+            ) : error ? (
+              <ErrorBadge>{error}</ErrorBadge>
             ) : (
               <p className="text-xs leading-5 text-muted-foreground">{labels.modelHelp}</p>
             )}
@@ -647,10 +648,10 @@ function AttachmentView({
         >
           {attachment.name}
         </a>
+      ) : failed ? (
+        <ErrorBadge>{labels.fileUnavailable}</ErrorBadge>
       ) : (
-        <span className="text-sm text-muted-foreground">
-          {failed ? labels.fileUnavailable : attachment.name}
-        </span>
+        <span className="text-sm text-muted-foreground">{attachment.name}</span>
       )}
     </div>
   );
@@ -682,16 +683,15 @@ export function AgentActionReview({
           <h3 className="font-semibold break-words">{action.preview.title}</h3>
           <p className="text-sm break-words text-muted-foreground">{action.preview.target}</p>
         </div>
-        <output
-          className={cn(
-            "max-w-prose text-sm",
-            action.status === "unresolved" || action.status === "stale"
-              ? "text-destructive"
-              : "text-muted-foreground",
-          )}
-        >
-          {labels[action.status]}
-        </output>
+        {action.status === "unresolved" || action.status === "stale" ? (
+          <ErrorBadge polite>{labels[action.status]}</ErrorBadge>
+        ) : action.status === "executing" ? (
+          <LoadingBadge label={labels.executing} />
+        ) : (
+          <output className="max-w-prose text-sm text-muted-foreground">
+            {labels[action.status]}
+          </output>
+        )}
       </div>
       <dl className="space-y-3">
         {action.preview.changes.map((change, index) => (
@@ -1189,11 +1189,8 @@ function AgentsContent({
           )}
         >
           {errorText && (
-            <div
-              role="alert"
-              className="mt-4 flex flex-wrap items-center gap-2 text-sm text-destructive"
-            >
-              <p>{errorText}</p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <ErrorBadge>{errorText}</ErrorBadge>
               <IconButton
                 label={labels.refresh}
                 disabled={busy}
@@ -1223,7 +1220,7 @@ function AgentsContent({
             )}
           >
             {loading ? (
-              <output className="block text-sm text-muted-foreground">{labels.loading}</output>
+              <LoadingBadge label={labels.loading} />
             ) : !started ? (
               operations.length ? (
                 <Questionnaire.Root
@@ -1429,9 +1426,7 @@ function AgentsContent({
                 </div>
               </article>
             )}
-            {busy && (
-              <output className="block text-sm text-muted-foreground">{labels.thinking}</output>
-            )}
+            {busy && <LoadingBadge label={labels.thinking} />}
           </div>
           <form
             onKeyDownCapture={submitFormOnShortcut}
@@ -1502,13 +1497,10 @@ function AgentsContent({
               </ul>
             )}
             {failedFile && (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center gap-2 text-sm text-destructive"
-              >
-                <span>
+              <div className="flex flex-wrap items-center gap-2">
+                <ErrorBadge>
                   {labels.attachmentFailed} {failedFile.name}
-                </span>
+                </ErrorBadge>
                 <Button className="py-2" disabled={busy} onClick={() => void upload(failedFile)}>
                   {labels.retry}
                 </Button>
@@ -1730,11 +1722,7 @@ function AgentsContent({
                 {deleting?.title || labels.untitled}
               </span>
             </Dialog.Description>
-            {errorText && (
-              <p role="alert" className="text-sm text-destructive">
-                {errorText}
-              </p>
-            )}
+            {errorText && <ErrorBadge>{errorText}</ErrorBadge>}
             <div className="flex flex-wrap justify-end gap-2">
               <Dialog.Close disabled={busy} className={buttonStyles()}>
                 {labels.cancel}
