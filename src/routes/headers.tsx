@@ -107,12 +107,6 @@ function HeadersPreview() {
           </fieldset>
         </>
       }
-      navigation={
-        <>
-          <ShowroomLink href="/en/faq">FAQ page</ShowroomLink>
-          <ShowroomLink href="/en/contact">Contact page</ShowroomLink>
-        </>
-      }
     >
       <ShowroomIntro title="Headers">
         Use the page header for public pages and the child header for record details.
