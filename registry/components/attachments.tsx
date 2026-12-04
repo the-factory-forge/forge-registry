@@ -93,6 +93,7 @@ export function Attachment({
       data-orientation="vertical"
       className="group/attachment relative flex w-full min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-2 text-card-foreground focus-within:ring-1 focus-within:ring-ring/50 data-[state=error]:border-destructive/50 data-[state=idle]:border-dashed"
     >
+      {removeAction && <div className="flex items-start justify-end px-1 py-1">{removeAction}</div>}
       {(media || actions || removeAction) && (
         <div className="relative">
           <div
@@ -102,9 +103,6 @@ export function Attachment({
           >
             {media ?? <ImageIcon aria-hidden="true" />}
           </div>
-          {removeAction && (
-            <div className="absolute top-2 right-2 rounded-md bg-card">{removeAction}</div>
-          )}
           {actions && (
             <div data-slot="attachment-actions" className="absolute right-2 bottom-2 flex gap-1">
               {actions}
