@@ -22,7 +22,7 @@ await test("the Buttons catalog previews button styles and indexes registry and 
   await main.getByRole("button", { name: "Delete", exact: true }).click();
   assert.equal(await main.getByText("Delete the example?").count(), 0);
   await main.getByRole("button", { name: "Refresh", exact: true }).click();
-  assert.equal(await main.locator("output").count(), 0);
+  assert.equal(await main.getByRole("status").filter({ hasText: /\S/ }).count(), 0);
   const search = main.getByRole("searchbox");
   for (const path of ["plugins/accounting/editor.tsx", "showroom/header/theme-control.tsx"]) {
     await search.fill(path);

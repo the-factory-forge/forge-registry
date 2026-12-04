@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { CopyEmailButton } from "@/components/copy-email-button";
+import { LivePreview } from "@/showroom/live-preview";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
@@ -11,10 +12,12 @@ function CopyEmailExample() {
       <ShowroomIntro title="Copy email address">
         Copy the address beside the button to your clipboard.
       </ShowroomIntro>
-      <div className="flex min-w-0 items-center gap-1">
-        <span className="truncate text-muted-foreground">{email}</span>
-        <CopyEmailButton email={email} />
-      </div>
+      <LivePreview title="Copy email address" item="@forge/copy-email-button">
+        <div className="flex min-w-0 items-center gap-1 p-4 sm:px-8">
+          <span className="truncate text-muted-foreground">{email}</span>
+          <CopyEmailButton email={email} />
+        </div>
+      </LivePreview>
     </ShowroomPreview>
   );
 }

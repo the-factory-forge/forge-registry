@@ -24,6 +24,7 @@ import { ErrorBadge } from "@/components/status";
 import { Tabs } from "@/components/tabs";
 import { CategoryError, validateCategory } from "@/components/utils/named-category";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
+import { LivePreview } from "@/showroom/live-preview";
 import { ShowroomLink } from "@/showroom/routing";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { timeSections, type PreviewRole, type TimeSection } from "@/showroom/time-routing";
@@ -239,51 +240,55 @@ export function TimePreview({
         />
       )}
       {section === "categories" && (
-        <TimeCategoriesPage
-          key={role}
-          locale={locale}
-          locales={[
-            { code: "en", name: "English" },
-            { code: "fr", name: "Français" },
-          ]}
-          categories={categories}
-          className="showroom-page"
-          labels={isFrench ? timeCategoryFr : { back: "Back to tracking" }}
-          backHref={backHref}
-          linkComponent={ShowroomLink}
-          onSave={
-            role === "admin"
-              ? async (input, current) =>
-                  change((d) => {
-                    const assigned =
-                      !!current && d.entries.some((e) => e.categoryId === current.id);
-                    const value = validateCategory(input, d.categories, current, assigned);
-                    const record = {
-                      ...value,
-                      id: current?.id ?? crypto.randomUUID(),
-                      version: (current?.version ?? 0) + 1,
-                    };
-                    d.categories = [...d.categories.filter((c) => c.id !== record.id), record];
-                    return record;
-                  })
-              : undefined
-          }
-          onDelete={
-            role === "admin"
-              ? async (id, version) =>
-                  change((d) => {
-                    if (d.categories.find((c) => c.id === id)?.version !== version)
-                      throw new CategoryError("CONFLICT");
-                    if (
-                      d.categories.some((c) => c.parentId === id) ||
-                      d.entries.some((e) => e.categoryId === id)
-                    )
-                      throw new CategoryError("CATEGORY_IN_USE");
-                    d.categories = d.categories.filter((c) => c.id !== id);
-                  })
-              : undefined
-          }
-        />
+        <LivePreview title={titles.categories} item="@forge/category-editor">
+          <div className="min-w-0 p-4 sm:px-8">
+            <TimeCategoriesPage
+              key={role}
+              locale={locale}
+              locales={[
+                { code: "en", name: "English" },
+                { code: "fr", name: "Français" },
+              ]}
+              categories={categories}
+              className="showroom-page"
+              labels={isFrench ? timeCategoryFr : { back: "Back to tracking" }}
+              backHref={backHref}
+              linkComponent={ShowroomLink}
+              onSave={
+                role === "admin"
+                  ? async (input, current) =>
+                      change((d) => {
+                        const assigned =
+                          !!current && d.entries.some((e) => e.categoryId === current.id);
+                        const value = validateCategory(input, d.categories, current, assigned);
+                        const record = {
+                          ...value,
+                          id: current?.id ?? crypto.randomUUID(),
+                          version: (current?.version ?? 0) + 1,
+                        };
+                        d.categories = [...d.categories.filter((c) => c.id !== record.id), record];
+                        return record;
+                      })
+                  : undefined
+              }
+              onDelete={
+                role === "admin"
+                  ? async (id, version) =>
+                      change((d) => {
+                        if (d.categories.find((c) => c.id === id)?.version !== version)
+                          throw new CategoryError("CONFLICT");
+                        if (
+                          d.categories.some((c) => c.parentId === id) ||
+                          d.entries.some((e) => e.categoryId === id)
+                        )
+                          throw new CategoryError("CATEGORY_IN_USE");
+                        d.categories = d.categories.filter((c) => c.id !== id);
+                      })
+                  : undefined
+              }
+            />
+          </div>
+        </LivePreview>
       )}
     </ShowroomPreview>
   );

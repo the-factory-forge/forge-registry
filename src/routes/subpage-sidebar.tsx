@@ -3,6 +3,7 @@ import { FileTextIcon, FolderIcon, LayoutDashboardIcon, SettingsIcon } from "luc
 import { useSyncExternalStore } from "react";
 
 import { SubpageSidebar, type SidebarNavGroup } from "@/components/subpage-sidebar";
+import { LivePreview } from "@/showroom/live-preview";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
@@ -79,17 +80,19 @@ function SubpageSidebarExample() {
         Reuse the intranet navigation within a page. Nested links expand beside the content on
         desktop and open in a drawer on mobile.
       </ShowroomIntro>
-      <div className="flex min-h-96 min-w-0 flex-col gap-5 md:flex-row">
-        <SubpageSidebar groups={groups} pathname={pathname} />
-        <section className="min-w-0 flex-1 py-4" aria-labelledby="factory-subpage-title">
-          <h2 id="factory-subpage-title" className="text-xl font-semibold">
-            {page.title}
-          </h2>
-          <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
-            {page.description}
-          </p>
-        </section>
-      </div>
+      <LivePreview title="Subpage sidebar" item="@forge/subpage-sidebar">
+        <div className="flex min-h-96 min-w-0 flex-col gap-5 p-4 sm:px-8 md:flex-row">
+          <SubpageSidebar groups={groups} pathname={pathname} />
+          <section className="min-w-0 flex-1 py-4" aria-labelledby="factory-subpage-title">
+            <h2 id="factory-subpage-title" className="text-xl font-semibold">
+              {page.title}
+            </h2>
+            <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
+              {page.description}
+            </p>
+          </section>
+        </div>
+      </LivePreview>
     </ShowroomPreview>
   );
 }

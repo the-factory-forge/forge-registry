@@ -12,41 +12,56 @@ import {
   tablePanelClass,
   tableRowClass,
 } from "@/components/utils/table-styles";
+import { LivePreview } from "@/showroom/live-preview";
 import { useShowroomTableSort } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
+import { ShowroomItemPreview } from "@/showroom/showroom-item-preview";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
 const fields = ["name", "details"] as const;
 const byName = { field: "name", direction: "asc" } as const;
-function SearchableTable({ title, rows }: { title: string; rows: string[][] }) {
+function ExampleTable({
+  title,
+  rows,
+  mode = "search",
+}: {
+  title: string;
+  rows: string[][];
+  mode?: "search" | "sort" | "data";
+}) {
   const [search, setSearch] = useState("");
   const key = "table-search-" + title.toLowerCase();
   const sortProps = useShowroomTableSort(title.toLowerCase(), fields);
   const order = useTableSort(sortProps, byName, undefined, { key, fields });
-  const filteredRows = sortTableRows(
-    rows.filter((row) => matchesTableSearch(search, ...row)),
-    order.value ?? byName,
-    (row, field) => row[field === "name" ? 0 : 1],
-    (row) => row[0],
-  );
+  const filteredRows =
+    mode === "data"
+      ? rows
+      : sortTableRows(
+          rows.filter((row) => matchesTableSearch(search, ...row)),
+          order.value ?? byName,
+          (row, field) => row[field === "name" ? 0 : 1],
+          (row) => row[0],
+        );
   return (
     <section className={tablePanelClass} aria-label={title}>
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">{title}</h2>
-        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-          <TableSearch
-            value={search}
-            onValueChange={setSearch}
-            label={`Search ${title.toLowerCase()}`}
-          />
-          <Button
-            variant="primary"
-            className="min-h-10 px-3 focus-visible:outline-offset-2 md:min-h-8"
-            onClick={() => setSearch("")}
-          >
-            Show all
-          </Button>
-        </div>
+        {mode === "search" && (
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+            <TableSearch
+              value={search}
+              onValueChange={setSearch}
+              label={`Search ${title.toLowerCase()}`}
+            />
+            <Button
+              variant="primary"
+              className="min-h-10 px-3 focus-visible:outline-offset-2 md:min-h-8"
+              onClick={() => setSearch("")}
+            >
+              Show all
+            </Button>
+          </div>
+        )}
       </header>
       <div className="overflow-x-auto">
         <DataTable
@@ -57,11 +72,17 @@ function SearchableTable({ title, rows }: { title: string; rows: string[][] }) {
             ...fields.map((field) =>
               tableColumn(
                 field,
-                <TableSortHeader
-                  field={field}
-                  {...order}
-                  label={field === "name" ? "Name" : "Details"}
-                />,
+                mode === "data" ? (
+                  <th scope="col" className={tableCellClass}>
+                    {field === "name" ? "Name" : "Details"}
+                  </th>
+                ) : (
+                  <TableSortHeader
+                    field={field}
+                    {...order}
+                    label={field === "name" ? "Name" : "Details"}
+                  />
+                ),
               ),
             ),
           ]}
@@ -94,27 +115,63 @@ function SearchableTable({ title, rows }: { title: string; rows: string[][] }) {
 function TableSearchExample() {
   return (
     <ShowroomPreview>
-      <div className="space-y-6">
-        <ShowroomIntro title="Table search">
-          Open or focus a search control to filter its table. Each table keeps its own search. Press
-          Escape to clear the focused search.
-        </ShowroomIntro>
-        <SearchableTable
-          title="Employees"
-          rows={[
-            ["Alex Morgan", "Admin"],
-            ["Sam Rivera", "Designer"],
-            ["Zoë Martin", "Developer"],
-          ]}
-        />
-        <SearchableTable
-          title="Projects"
-          rows={[
-            ["Studio website", "Requested"],
-            ["Customer portal", "Production"],
-            ["Café menu", "Requested"],
-          ]}
-        />
+      <ShowroomIntro title="Table search">
+        Open or focus a search control to filter its table. Each table keeps its own search. Press
+        Escape to clear the focused search.
+      </ShowroomIntro>
+      <div className="space-y-8">
+        <LivePreview title="Table search" item="@forge/table-search">
+          <div className="min-w-0 space-y-6 p-4 sm:px-8">
+            <ExampleTable
+              title="Employees"
+              rows={[
+                ["Alex Morgan", "Admin"],
+                ["Sam Rivera", "Designer"],
+                ["Zoë Martin", "Developer"],
+              ]}
+            />
+            <ExampleTable
+              title="Projects"
+              rows={[
+                ["Studio website", "Requested"],
+                ["Customer portal", "Production"],
+                ["Café menu", "Requested"],
+              ]}
+            />
+          </div>
+        </LivePreview>
+        <ShowroomItemPreview
+          id="factory-table-search-data"
+          title="Data table"
+          item="@forge/data-table"
+        >
+          <div className="p-4 sm:px-8">
+            <ExampleTable
+              title="Workshops"
+              mode="data"
+              rows={[
+                ["Writing", "Room A"],
+                ["Design", "Room B"],
+              ]}
+            />
+          </div>
+        </ShowroomItemPreview>
+        <ShowroomItemPreview
+          id="factory-table-search-sort"
+          title="Column sorting"
+          item="@forge/table-sort"
+        >
+          <div className="p-4 sm:px-8">
+            <ExampleTable
+              title="Courses"
+              mode="sort"
+              rows={[
+                ["Illustration", "Beginner"],
+                ["Photography", "Advanced"],
+              ]}
+            />
+          </div>
+        </ShowroomItemPreview>
       </div>
     </ShowroomPreview>
   );

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useId, useState } from "react";
 
 import { NativeSelect } from "@/components/native-select";
+import { LivePreview } from "@/showroom/live-preview";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
@@ -17,34 +18,36 @@ function NativeSelectExample() {
         Choose an option with the mouse or keyboard. The arrow stays inset from the border, with
         room for long labels in either theme.
       </ShowroomIntro>
-      <div className="max-w-sm space-y-6">
-        <label htmlFor={id} className="block space-y-2">
-          <span>Directory state</span>
-          <NativeSelect
-            id={id}
-            name="state"
-            className={fieldClass}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-          >
-            <option value="ready">Ready</option>
-            <option value="loading">Loading</option>
-            <option value="unavailable">Current owner unavailable for this project</option>
-          </NativeSelect>
-        </label>
-        <label htmlFor={`${id}-disabled`} className="block space-y-2">
-          <span>Unavailable directory</span>
-          <NativeSelect
-            id={`${id}-disabled`}
-            className={fieldClass}
-            disabled
-            defaultValue="loading"
-          >
-            <option value="loading">Loading</option>
-          </NativeSelect>
-        </label>
-        <output className="block text-sm text-muted-foreground">Selected value: {value}</output>
-      </div>
+      <LivePreview title="Native select" item="@forge/native-select">
+        <div className="max-w-sm space-y-6 p-4 sm:px-8">
+          <label htmlFor={id} className="block space-y-2">
+            <span>Directory state</span>
+            <NativeSelect
+              id={id}
+              name="state"
+              className={fieldClass}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+            >
+              <option value="ready">Ready</option>
+              <option value="loading">Loading</option>
+              <option value="unavailable">Current owner unavailable for this project</option>
+            </NativeSelect>
+          </label>
+          <label htmlFor={`${id}-disabled`} className="block space-y-2">
+            <span>Unavailable directory</span>
+            <NativeSelect
+              id={`${id}-disabled`}
+              className={fieldClass}
+              disabled
+              defaultValue="loading"
+            >
+              <option value="loading">Loading</option>
+            </NativeSelect>
+          </label>
+          <output className="block text-sm text-muted-foreground">Selected value: {value}</output>
+        </div>
+      </LivePreview>
     </ShowroomPreview>
   );
 }

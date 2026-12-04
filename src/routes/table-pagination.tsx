@@ -27,8 +27,10 @@ import {
   tablePanelClass,
   tableRowClass,
 } from "@/components/utils/table-styles";
+import { LivePreview } from "@/showroom/live-preview";
 import { ShowroomLink as Link } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
+import { ShowroomItemPreview } from "@/showroom/showroom-item-preview";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
 const statusOptions = blogStatuses.map((value) => ({
@@ -114,6 +116,19 @@ function TablePaginationExample() {
       hash: true,
       resetScroll: false,
     });
+  const setSearch = (value: string) =>
+    void navigate({
+      search: (previous) => ({ ...previous, q: value || undefined, postPage: undefined }),
+      replace: true,
+      hash: true,
+      resetScroll: false,
+    });
+  const setStatus = (value: (typeof blogStatuses)[number] | undefined) =>
+    void navigate({
+      search: (previous) => ({ ...previous, postStatus: value, postPage: undefined }),
+      hash: true,
+      resetScroll: false,
+    });
   const returnFocus = useRef<HTMLHeadingElement>(null);
   const [state, setState] = useState("ready");
   const disabled = state === "loading" || state === "error";
@@ -158,207 +173,255 @@ function TablePaginationExample() {
         </div>
       }
     >
-      <div className="space-y-6">
-        <ShowroomIntro title="Table search, filtering, sorting & pagination">
-          Posts start with the most recently updated. Searching, filtering or sorting returns to the
-          first page. Selection applies to the current page. Post actions are shown for
-          illustration.
-        </ShowroomIntro>
-        <section
-          className={tablePanelClass}
-          aria-label="Blog posts"
-          aria-busy={state === "loading"}
-        >
-          <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 ref={returnFocus} tabIndex={-1} className="font-semibold">
-              Blog posts
-            </h2>
-            <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-              <TableSearch
-                value={search}
-                onValueChange={(value) => {
-                  void navigate({
-                    search: (previous) => ({
-                      ...previous,
-                      q: value || undefined,
-                      postPage: undefined,
-                    }),
-                    replace: true,
-                    hash: true,
-                    resetScroll: false,
-                  });
-                }}
-                label="Search blog posts"
-              />
-              <TableStatusFilter
-                status={postStatus}
-                options={statusOptions}
-                onChange={(value) => {
-                  void navigate({
-                    search: (previous) => ({ ...previous, postStatus: value, postPage: undefined }),
-                    hash: true,
-                    resetScroll: false,
-                  });
-                }}
-              />
-            </div>
-          </header>
-          <section
-            className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
-            aria-label="Scrollable blog posts"
-          >
-            <DataTable
-              className={cn(tableClass, "min-w-[56rem]")}
-              data={pagePosts}
-              getRowId={(post) => post.id}
-              columns={[
-                tableColumn(
-                  "select",
-                  <th scope="col" className="w-10 p-2">
-                    <TableSelectionCheckbox
-                      label="Select all posts on this page"
-                      checked={selection.all}
-                      mixed={selection.mixed}
-                      disabled={disabled || !pagePosts.length}
-                      onChange={selection.toggleAll}
-                    />
-                  </th>,
-                ),
-                ...Object.entries(postSortField.enum).map(([label, column]) =>
-                  tableColumn(
-                    column,
-                    <TableSortHeader field={column} label={label} {...headers} />,
-                  ),
-                ),
-                tableColumn(
-                  "actions",
-                  <th scope="col" className={tableActionHeaderClass}>
-                    <div className={tableActionsClass}>
-                      <span className="sr-only">Actions</span>
-                      <IconButton label="Create post" disabled>
-                        <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
-                      </IconButton>
-                      <IconButton
-                        label={`Delete selected posts (${selection.selected.length})`}
-                        disabled
-                      >
-                        <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-                      </IconButton>
-                    </div>
-                  </th>,
-                ),
-              ]}
-              headerRowClassName={tableRowClass}
-              beforeRows={
-                total === 0 && (
-                  <tr>
-                    <td colSpan={7} className={tableCellClass}>
-                      <output>{state === "empty" ? "No posts." : "No matches."}</output>
-                    </td>
-                  </tr>
-                )
-              }
+      <ShowroomIntro title="Table search, filtering, sorting & pagination">
+        Posts start with the most recently updated. Searching, filtering or sorting returns to the
+        first page. Selection applies to the current page. Post actions are shown for illustration.
+      </ShowroomIntro>
+      <div className="space-y-8">
+        <LivePreview title="Blog posts" item="@forge/data-table">
+          <div className="min-w-0 space-y-6 p-4 sm:px-8">
+            <section
+              className={tablePanelClass}
+              aria-label="Blog posts"
+              aria-busy={state === "loading"}
             >
-              {(post) => (
-                <tr className={tableRowClass}>
-                  <td className="w-10 p-2">
-                    <TableSelectionCheckbox
-                      label={`Select ${post.title}`}
-                      checked={selection.isSelected(post.id)}
-                      disabled={disabled}
-                      onChange={(checked) => selection.toggle(post.id, checked)}
-                    />
-                  </td>
-                  <td className={cn(tableCellClass, "min-w-64 font-medium")}>{post.title}</td>
-                  <td className={cn(tableCellClass, "whitespace-nowrap")}>{post.author}</td>
-                  <td className={cn(tableCellClass, "whitespace-nowrap")}>{post.category}</td>
-                  <td className={tableCellClass}>
-                    <span
-                      className={cn(
-                        tableStatusBadgeClass,
-                        "whitespace-nowrap",
-                        blogStatusClass[post.status],
-                      )}
-                    >
-                      {blogsLabels[post.status]}
-                    </span>
-                  </td>
-                  <td className={cn(tableCellClass, "whitespace-nowrap")}>
-                    <time dateTime={post.updatedAt}>{post.updatedAt.slice(0, 10)}</time>
-                  </td>
-                  <td className={tableActionCellClass}>
-                    <div className={tableActionsClass}>
-                      <IconButton label={`Edit ${post.title}`} disabled>
-                        <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
-                      </IconButton>
-                      <IconButton label={`Delete ${post.title}`} disabled>
-                        <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
-                      </IconButton>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </DataTable>
-          </section>
-          <div className="min-h-12 pt-2 text-sm">
-            {state === "loading" && <LoadingBadge label="Loading posts…" />}
-            {state === "error" && (
-              <div className="flex flex-wrap items-center gap-2">
-                <ErrorBadge>Could not load posts.</ErrorBadge>
-                <IconButton
-                  label="Reload posts"
-                  onClick={() => {
-                    setState("ready");
-                    returnFocus.current?.focus({ preventScroll: true });
-                  }}
+              <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <h2 ref={returnFocus} tabIndex={-1} className="font-semibold">
+                  Blog posts
+                </h2>
+                <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+                  <TableSearch value={search} onValueChange={setSearch} label="Search blog posts" />
+                  <TableStatusFilter
+                    status={postStatus}
+                    options={statusOptions}
+                    onChange={setStatus}
+                  />
+                </div>
+              </header>
+              <section
+                className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+                aria-label="Scrollable blog posts"
+              >
+                <DataTable
+                  className={cn(tableClass, "min-w-[56rem]")}
+                  data={pagePosts}
+                  getRowId={(post) => post.id}
+                  columns={[
+                    tableColumn(
+                      "select",
+                      <th scope="col" className="w-10 p-2">
+                        <TableSelectionCheckbox
+                          label="Select all posts on this page"
+                          checked={selection.all}
+                          mixed={selection.mixed}
+                          disabled={disabled || !pagePosts.length}
+                          onChange={selection.toggleAll}
+                        />
+                      </th>,
+                    ),
+                    ...Object.entries(postSortField.enum).map(([label, column]) =>
+                      tableColumn(
+                        column,
+                        <TableSortHeader field={column} label={label} {...headers} />,
+                      ),
+                    ),
+                    tableColumn(
+                      "actions",
+                      <th scope="col" className={tableActionHeaderClass}>
+                        <div className={tableActionsClass}>
+                          <span className="sr-only">Actions</span>
+                          <IconButton label="Create post" disabled>
+                            <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
+                          </IconButton>
+                          <IconButton
+                            label={`Delete selected posts (${selection.selected.length})`}
+                            disabled
+                          >
+                            <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+                          </IconButton>
+                        </div>
+                      </th>,
+                    ),
+                  ]}
+                  headerRowClassName={tableRowClass}
+                  beforeRows={
+                    total === 0 && (
+                      <tr>
+                        <td colSpan={7} className={tableCellClass}>
+                          <output>{state === "empty" ? "No posts." : "No matches."}</output>
+                        </td>
+                      </tr>
+                    )
+                  }
                 >
-                  <RefreshCwIcon aria-hidden="true" />
-                </IconButton>
+                  {(post) => (
+                    <tr className={tableRowClass}>
+                      <td className="w-10 p-2">
+                        <TableSelectionCheckbox
+                          label={`Select ${post.title}`}
+                          checked={selection.isSelected(post.id)}
+                          disabled={disabled}
+                          onChange={(checked) => selection.toggle(post.id, checked)}
+                        />
+                      </td>
+                      <td className={cn(tableCellClass, "min-w-64 font-medium")}>{post.title}</td>
+                      <td className={cn(tableCellClass, "whitespace-nowrap")}>{post.author}</td>
+                      <td className={cn(tableCellClass, "whitespace-nowrap")}>{post.category}</td>
+                      <td className={tableCellClass}>
+                        <span
+                          className={cn(
+                            tableStatusBadgeClass,
+                            "whitespace-nowrap",
+                            blogStatusClass[post.status],
+                          )}
+                        >
+                          {blogsLabels[post.status]}
+                        </span>
+                      </td>
+                      <td className={cn(tableCellClass, "whitespace-nowrap")}>
+                        <time dateTime={post.updatedAt}>{post.updatedAt.slice(0, 10)}</time>
+                      </td>
+                      <td className={tableActionCellClass}>
+                        <div className={tableActionsClass}>
+                          <IconButton label={`Edit ${post.title}`} disabled>
+                            <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
+                          </IconButton>
+                          <IconButton label={`Delete ${post.title}`} disabled>
+                            <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+                          </IconButton>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </DataTable>
+              </section>
+              <div className="min-h-12 pt-2 text-sm">
+                {state === "loading" && <LoadingBadge label="Loading posts…" />}
+                {state === "error" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ErrorBadge>Could not load posts.</ErrorBadge>
+                    <IconButton
+                      label="Reload posts"
+                      onClick={() => {
+                        setState("ready");
+                        returnFocus.current?.focus({ preventScroll: true });
+                      }}
+                    >
+                      <RefreshCwIcon aria-hidden="true" />
+                    </IconButton>
+                  </div>
+                )}
               </div>
-            )}
+              <TablePagination
+                summary={`${total} ${total === 1 ? "post" : "posts"}`}
+                page={page}
+                pageCount={pageCount}
+                label="Blog post pages"
+                previousDisabled={page <= 1}
+                nextDisabled={page >= pageCount}
+                disabled={disabled}
+                onPrevious={() => setPage(page - 1)}
+                onNext={() => setPage(page + 1)}
+              />
+            </section>
           </div>
-          <TablePagination
-            summary={`${total} ${total === 1 ? "post" : "posts"}`}
-            page={page}
-            pageCount={pageCount}
-            label="Blog post pages"
-            previousDisabled={page <= 1}
-            nextDisabled={page >= pageCount}
-            disabled={disabled}
-            onPrevious={() => setPage(page - 1)}
-            onNext={() => setPage(page + 1)}
-          />
-        </section>
-        <section className={tablePanelClass} aria-label="Cursor paging">
-          <h2 className="font-semibold">Cursor paging</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Sample batch {cursor + 1} of files. Previous returns one batch at a time, as it does in
-            Drive.
-          </p>
-          <TablePagination
-            label="File batches"
-            page={cursor + 1}
-            previousDisabled={cursor === 0}
-            nextDisabled={cursor === 2}
-            onPrevious={() =>
-              void navigate({
-                search: (previous) => ({
-                  ...previous,
-                  cursor: cursor === 1 ? undefined : cursor - 1,
-                }),
-                hash: true,
-                resetScroll: false,
-              })
-            }
-            onNext={() =>
-              void navigate({
-                search: (previous) => ({ ...previous, cursor: cursor + 1 }),
-                hash: true,
-                resetScroll: false,
-              })
-            }
-          />
-        </section>
+        </LivePreview>
+        <ShowroomItemPreview
+          id="factory-cursor-paging"
+          title="Cursor paging"
+          item="@forge/table-pagination"
+        >
+          <div className="space-y-2 p-4 sm:px-8">
+            <p className="mt-2 text-sm text-muted-foreground">
+              Sample batch {cursor + 1} of files. Previous returns one batch at a time, as it does
+              in Drive.
+            </p>
+            <TablePagination
+              label="File batches"
+              page={cursor + 1}
+              previousDisabled={cursor === 0}
+              nextDisabled={cursor === 2}
+              onPrevious={() =>
+                void navigate({
+                  search: (previous) => ({
+                    ...previous,
+                    cursor: cursor === 1 ? undefined : cursor - 1,
+                  }),
+                  hash: true,
+                  resetScroll: false,
+                })
+              }
+              onNext={() =>
+                void navigate({
+                  search: (previous) => ({ ...previous, cursor: cursor + 1 }),
+                  hash: true,
+                  resetScroll: false,
+                })
+              }
+            />
+          </div>
+        </ShowroomItemPreview>
+        <ShowroomItemPreview
+          id="factory-post-search"
+          title="Table search"
+          item="@forge/table-search"
+        >
+          <div className="space-y-2 p-4 sm:px-8">
+            <TableSearch label="Search posts by title" value={search} onValueChange={setSearch} />
+            <p className="text-sm text-muted-foreground">Matching blog posts: {total}</p>
+          </div>
+        </ShowroomItemPreview>
+        <ShowroomItemPreview id="factory-post-sort" title="Column sorting" item="@forge/table-sort">
+          <div className="p-4 sm:px-8">
+            <table className={cn(tableClass, "min-w-0")} aria-label="Post title sorting">
+              <thead>
+                <tr className={tableRowClass}>
+                  <TableSortHeader field="title" label="Post title" {...headers} />
+                </tr>
+              </thead>
+              <tbody>
+                {pagePosts.map((post) => (
+                  <tr key={post.id} className={tableRowClass}>
+                    <td className={tableCellClass}>{post.title}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </ShowroomItemPreview>
+        <ShowroomItemPreview
+          id="factory-post-status-filter"
+          title="Status filter"
+          item="@forge/table-status-filter"
+        >
+          <div className="space-y-2 p-4 sm:px-8">
+            <TableStatusFilter
+              label="Filter blog posts by status"
+              status={postStatus}
+              options={statusOptions}
+              onChange={setStatus}
+            />
+            <p className="text-sm text-muted-foreground">Matching blog posts: {total}</p>
+          </div>
+        </ShowroomItemPreview>
+        <ShowroomItemPreview
+          id="factory-post-selection"
+          title="Row selection"
+          item="@forge/table-selection"
+        >
+          <div className="flex flex-wrap items-center gap-x-2 px-4 py-2 sm:px-8">
+            <TableSelectionCheckbox
+              label="Select all visible blog posts"
+              checked={selection.all}
+              mixed={selection.mixed}
+              disabled={disabled || !pagePosts.length}
+              onChange={selection.toggleAll}
+            />
+            <p className="text-sm text-muted-foreground">
+              Selected blog posts: {selection.selected.length}
+            </p>
+          </div>
+        </ShowroomItemPreview>
       </div>
     </ShowroomPreview>
   );

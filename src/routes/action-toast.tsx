@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { Button } from "@/components/buttons";
 import { ErrorBadge } from "@/components/status";
+import { LivePreview } from "@/showroom/live-preview";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
@@ -65,25 +66,29 @@ function ActionToastExample() {
         dismissed with its Close button. Form errors stay beside the form. Background actions use
         the same toast, with their status on the left and actions on the right.
       </ShowroomIntro>
-      <form
-        className="space-y-4"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (pending) return;
-          setPending(true);
-          setError(false);
-          await new Promise((resolve) => setTimeout(resolve, 400));
-          setPending(false);
-          if (fail) setError(true);
-          else notify("Project updated.");
-        }}
-      >
-        <Button variant="primary" type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Save changes"}
-        </Button>
-        {error && <ErrorBadge>The action failed. Please try again.</ErrorBadge>}
-      </form>
-      <BackgroundActionExample fail={fail} />
+      <LivePreview title="Action toast" item="@forge/action-toast">
+        <div className="min-w-0 space-y-6 p-4 sm:px-8">
+          <form
+            className="space-y-4"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (pending) return;
+              setPending(true);
+              setError(false);
+              await new Promise((resolve) => setTimeout(resolve, 400));
+              setPending(false);
+              if (fail) setError(true);
+              else notify("Project updated.");
+            }}
+          >
+            <Button variant="primary" type="submit" disabled={pending}>
+              {pending ? "Saving…" : "Save changes"}
+            </Button>
+            {error && <ErrorBadge>The action failed. Please try again.</ErrorBadge>}
+          </form>
+          <BackgroundActionExample fail={fail} />
+        </div>
+      </LivePreview>
     </ShowroomPreview>
   );
 }

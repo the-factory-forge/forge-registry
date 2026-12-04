@@ -64,11 +64,11 @@ await test("the status picker exposes each choice and returns focus after keyboa
     const trigger = page.getByRole("button", { name: "Project status: Open", exact: true });
     const gapBelowPicker = () =>
       page.getByRole("button", { name: /^Project status:/ }).evaluate((button) => {
-        const following = button.closest("section").nextElementSibling;
-        return following.getBoundingClientRect().top - button.getBoundingClientRect().bottom;
+        const preview = button.closest("figure");
+        return preview.getBoundingClientRect().bottom - button.getBoundingClientRect().bottom;
       });
     const closedGap = await gapBelowPicker();
-    assert.ok(closedGap <= 16, `Expected a compact gap below the picker, got ${closedGap}px`);
+    assert.ok(closedGap <= 18, `Expected a compact gap below the picker, got ${closedGap}px`);
     await trigger.press("Enter");
     const choices = page.getByRole("menuitemradio");
     assert.deepEqual(await choices.allTextContents(), ["Open", "In progress", "Done", "Canceled"]);

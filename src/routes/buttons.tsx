@@ -9,6 +9,7 @@ import { ContentSidebarToggle } from "@/components/layouts/content-sidebar-layou
 import { AgentConversationRow, agentsLabels } from "@/components/plugins/agents";
 import { ShareButton } from "@/components/share-button";
 import { showroomHead } from "@/showroom/seo";
+import { ShowroomItemPreview } from "@/showroom/showroom-item-preview";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
 const variants = [
@@ -57,63 +58,77 @@ function ButtonsExample() {
         Compare button styles and find each control in the registry and showroom.
       </ShowroomIntro>
       <div className="space-y-8">
-        <section aria-label="Button styles" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {variants.map(([title, label, variant]) => (
-            <div
-              key={variant}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border p-3"
+        <ShowroomItemPreview
+          id="factory-button-preview"
+          title="Button variants"
+          item="@forge/buttons"
+        >
+          <div className="min-w-0 space-y-8 p-4 sm:px-8">
+            <section
+              aria-label="Button styles"
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
             >
-              <span className="text-sm text-muted-foreground">{title}</span>
-              <Button variant={variant}>{label}</Button>
-            </div>
-          ))}
-        </section>
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Labels and states</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button>
-              <PlusIcon aria-hidden="true" />
-              Create
-            </Button>
-            <IconButton label="Edit">
-              <PencilIcon aria-hidden="true" />
-            </IconButton>
-            <IconButton label="Refresh">
-              <RefreshCwIcon aria-hidden="true" />
-            </IconButton>
-            <Button disabled>Unavailable</Button>
-            <ContentSidebarToggle
-              label="Actions"
-              open={actionsOpen}
-              onOpenChange={setActionsOpen}
-            />
-          </div>
-        </section>
-        <section aria-labelledby="factory-conversation-buttons" className="space-y-3">
-          <h2 id="factory-conversation-buttons" className="text-lg font-semibold">
-            Sidebar row actions
-          </h2>
-          <ul className="w-full max-w-60 space-y-1">
-            {[
-              ["projects", "Project updates", "Projects"],
-              ["employees", "Team directory", "Employees"],
-            ].map(([id, title, operationLabel]) => (
-              <li key={id}>
-                <AgentConversationRow
-                  title={title}
-                  operationId={id}
-                  operationLabel={operationLabel}
-                  current={conversation === id}
-                  deleteLabel={agentsLabels.deleteConversation}
-                  onSelect={() => setConversation(id)}
+              {variants.map(([title, label, variant]) => (
+                <div
+                  key={variant}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-border p-3"
+                >
+                  <span className="text-sm text-muted-foreground">{title}</span>
+                  <Button variant={variant}>{label}</Button>
+                </div>
+              ))}
+            </section>
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold">Labels and states</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button>
+                  <PlusIcon aria-hidden="true" />
+                  Create
+                </Button>
+                <IconButton label="Edit">
+                  <PencilIcon aria-hidden="true" />
+                </IconButton>
+                <IconButton label="Refresh">
+                  <RefreshCwIcon aria-hidden="true" />
+                </IconButton>
+                <Button disabled>Unavailable</Button>
+                <ContentSidebarToggle
+                  label="Actions"
+                  open={actionsOpen}
+                  onOpenChange={setActionsOpen}
                 />
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Call-to-action links</h2>
-          <div className="flex flex-wrap items-center gap-2">
+              </div>
+            </section>
+            <section aria-labelledby="factory-conversation-buttons" className="space-y-3">
+              <h2 id="factory-conversation-buttons" className="text-lg font-semibold">
+                Sidebar row actions
+              </h2>
+              <ul className="w-full max-w-60 space-y-1">
+                {[
+                  ["projects", "Project updates", "Projects"],
+                  ["employees", "Team directory", "Employees"],
+                ].map(([id, title, operationLabel]) => (
+                  <li key={id}>
+                    <AgentConversationRow
+                      title={title}
+                      operationId={id}
+                      operationLabel={operationLabel}
+                      current={conversation === id}
+                      deleteLabel={agentsLabels.deleteConversation}
+                      onSelect={() => setConversation(id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        </ShowroomItemPreview>
+        <ShowroomItemPreview
+          id="factory-cta-links"
+          title="Call-to-action links"
+          item="@forge/cta-button"
+        >
+          <div className="flex flex-wrap items-center gap-2 p-4 sm:px-8">
             <CtaLink href="/en/contact">Contact</CtaLink>
             <CtaLink href="/en/faq" variant="secondary">
               FAQ
@@ -127,12 +142,20 @@ function ButtonsExample() {
               </CtaLink>
             </span>
           </div>
-        </section>
+        </ShowroomItemPreview>
+        <ShowroomItemPreview
+          id="factory-share-button"
+          title="Share button"
+          item="@forge/share-button"
+        >
+          <div className="p-4 sm:px-8">
+            <ShareButton title="Registry buttons" text="Buttons catalog" />
+          </div>
+        </ShowroomItemPreview>
         <section aria-labelledby="factory-button-custom-controls" className="space-y-3">
           <h2 id="factory-button-custom-controls" className="text-lg font-semibold">
             Custom controls
           </h2>
-          <ShareButton title="Registry buttons" text="Buttons catalog" />
           <ul className="grid gap-2 text-sm sm:grid-cols-2">
             {controls.map(([name, href]) => (
               <li key={href}>
