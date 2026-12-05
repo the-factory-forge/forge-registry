@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "view-preference",
   "title": "View preferences",
-  "description": "Browser-local layout choices scoped to their owning view. Restoring a default removes its key.",
+  "description": "Remember a view’s layout or whether its panel is open across visits in the same browser.",
   "files": [
     {
       "path": "registry/components/utils/view-preference.ts",

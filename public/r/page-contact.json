@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "page-contact",
   "title": "Contact page",
-  "description": "Contact page with a breadcrumb hero and configurable content. The host owns routing, translations, and metadata.",
+  "description": "Build a dedicated contact page with a breadcrumb header, contact details, opening hours and an optional map.",
   "registryDependencies": [
     "@forge/cn",
     "@forge/page-hero",

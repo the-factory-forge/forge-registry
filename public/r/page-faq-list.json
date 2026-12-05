@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "page-faq-list",
   "title": "FAQ List",
-  "description": "Accordion FAQ section with optional category filter tabs and color variant.",
+  "description": "Embed frequently asked questions in an existing page, with expandable answers and filters for multiple categories.",
   "registryDependencies": [
     "@forge/cn",
     "@forge/section-heading",

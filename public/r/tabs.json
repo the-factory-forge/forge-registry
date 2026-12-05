@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "tabs",
   "title": "Tabs",
-  "description": "Underlined section links and keyboard-accessible panel tabs with optional link counts and status dots.",
+  "description": "Link between page sections or switch between keyboard-accessible panels on the same screen.",
   "dependencies": [
     "@base-ui/react"
   ],

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "share-button",
   "title": "Share Button",
-  "description": "Web Share API button with clipboard fallback.",
+  "description": "Share a page through the device’s share menu or copy its text and link to the clipboard.",
   "dependencies": [
     "lucide-react"
   ],

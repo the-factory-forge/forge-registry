@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "newsletter",
   "title": "Newsletter",
-  "description": "Reusable newsletter signup form with accessible states and async submit support.",
+  "description": "Collect newsletter signups with email validation and submission feedback using the site’s subscription handler.",
   "registryDependencies": [
     "@forge/cn",
     "@forge/dialog-submit",

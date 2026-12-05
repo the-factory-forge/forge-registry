@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "table-styles",
   "title": "Plugin table styles",
-  "description": "Shared semantic layout classes for plugin data tables.",
+  "description": "Style custom plugin tables with shared row, cell and sticky action-column classes.",
   "registryDependencies": [
     "@forge/cn",
     "@forge/buttons"

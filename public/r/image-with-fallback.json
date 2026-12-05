@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "image-with-fallback",
   "title": "Image with Fallback",
-  "description": "next/image wrapper with error fallback placeholder, quality control, and accessibility.",
+  "description": "Display a photo with a labeled placeholder when its source is missing or fails to load.",
   "dependencies": [
     "lucide-react"
   ],

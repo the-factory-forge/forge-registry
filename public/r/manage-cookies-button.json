@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "manage-cookies-button",
   "title": "Manage Cookies Button",
-  "description": "Client-side button that dispatches a manage-cookies event for the cookie banner.",
+  "description": "Let visitors reopen cookie preferences from a footer or settings page to change their choices.",
   "registryDependencies": [
     "@forge/cn",
     "@forge/buttons"

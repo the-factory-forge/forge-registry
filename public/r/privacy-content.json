@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "privacy-content",
   "title": "Privacy Policy Content",
-  "description": "Reference legal content for the privacy policy page (Swiss nLPD/FADP), in fr/en/de/it. Source of truth for site dictionaries. Includes data controller, collected data, purposes, cookies/tracking, retention, rights.",
+  "description": "Adapt Swiss privacy policy reference text (FADP/nLPD) to the site’s data practices in French, English, German or Italian.",
   "files": [
     {
       "path": "registry/components/utils/privacy-sections.ts",

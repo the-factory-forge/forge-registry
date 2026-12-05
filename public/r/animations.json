@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "animations",
   "title": "Animations",
-  "description": "Scroll-triggered animation wrappers: FadeUp, FadeIn, ScaleIn, StaggerContainer, HeroAnimation, ImageReveal.",
+  "description": "Animate a hero on entry, reveal images on scroll or stagger the appearance of a group of items.",
   "dependencies": [
     "motion"
   ],

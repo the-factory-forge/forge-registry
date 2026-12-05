@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "sheet",
   "title": "Sheet",
-  "description": "Slide-out panel (drawer) built on Base UI Dialog with top/right/bottom/left variants.",
+  "description": "Open navigation or supporting content in a dismissible drawer from any edge of the page.",
   "dependencies": [
     "lucide-react",
     "@base-ui/react"

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "attachment-action",
   "title": "Attachment action",
-  "description": "A dashed action tile with file attachment and audio note variants.",
+  "description": "Give users a button to start a file attachment or audio recording through a host-provided action.",
   "dependencies": [
     "lucide-react"
   ],

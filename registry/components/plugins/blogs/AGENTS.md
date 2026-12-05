@@ -29,6 +29,7 @@ for the affected flow.
   publications and retained history protect references from cleanup. `readImage`
   authorizes current public references and returns `no-store`; publication never
   makes an object's ACL public. Text-only operations work without image storage.
+  For Drive-backed images, follow the [connector’s attachment and read rules](../../connectors/blogs-drive/AGENTS.md).
 
 ## Change boundaries
 

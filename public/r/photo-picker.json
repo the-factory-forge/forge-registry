@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "photo-picker",
   "title": "Photo picker",
-  "description": "A keyboard-accessible image file picker with an upload button beside or over a preview.",
+  "description": "Let users choose a new photo for an avatar or image field from their device or a connected image library.",
   "dependencies": [
     "lucide-react"
   ],

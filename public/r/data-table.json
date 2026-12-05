@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "data-table",
   "title": "Data table",
-  "description": "TanStack Table rows and column headers with custom row markup.",
+  "description": "Display records in a table when the caller needs custom column headers, row markup or actions.",
   "dependencies": [
     "@tanstack/react-table@9.3.1"
   ],

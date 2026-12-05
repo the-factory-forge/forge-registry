@@ -21,11 +21,12 @@ await test("every registry item ships complete portable source and current gener
   await assertRegistryDistribution(new URL("../", import.meta.url));
 });
 
-await test("shadcn finds plugins, companions and connectors by customer task", async (t) => {
+await test("shadcn finds registry items by customer task", async (t) => {
   const catalog = await readFile(new URL("../public/r/registry.json", import.meta.url), "utf8");
   t.mock.method(globalThis, "fetch", async () => new Response(catalog));
 
   const queries = {
+    accordion: "expand related sections",
     accounting: "quotes",
     "accounting-mailing": "email invoices",
     "accounting-pdf": "print invoices",
@@ -60,9 +61,12 @@ await test("shadcn finds plugins, companions and connectors by customer task", a
     "drive-storage": "private file storage",
     employees: "staff directory",
     "employees-server": "staff account provisioning",
+    "image-with-fallback": "labeled placeholder",
     mailing: "send email",
     menus: "restaurant menu",
     "menus-storage": "save restaurant dishes",
+    "page-contact": "dedicated contact page",
+    "page-contact-info": "add contact details",
     products: "product catalog",
     "products-storage": "product database",
     projects: "project management",

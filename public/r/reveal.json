@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "reveal",
   "title": "Reveal",
-  "description": "Lightweight scroll-reveal wrapper with configurable fade-up animation.",
+  "description": "Fade a single block upward the first time it scrolls into view.",
   "dependencies": [
     "motion"
   ],

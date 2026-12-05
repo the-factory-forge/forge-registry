@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "page-not-found",
   "title": "404 Page",
-  "description": "Styled 404 page with themed branding: optional logo, icon pastille, badge, dual CTAs and foot line.",
+  "description": "Show a 404 page for a missing route and direct visitors home or to another destination.",
   "registryDependencies": [
     "@forge/cn",
     "@forge/cta-button"

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "record-deletion",
   "title": "Record Deletion",
-  "description": "Single-record confirmation with optimistic removal, retry and focus recovery; demonstrated by Customers and Projects.",
+  "description": "Ask for confirmation before deleting one record, update the list immediately and offer a retry if deletion fails.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react"

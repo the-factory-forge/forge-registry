@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "page-home-hero",
   "title": "Home Hero",
-  "description": "Full-viewport hero section with background image, gradient overlay, and CTA buttons.",
+  "description": "Introduce a homepage with a prominent heading, a primary call to action and an optional background image.",
   "registryDependencies": [
     "@forge/cn",
     "@forge/cta-button",

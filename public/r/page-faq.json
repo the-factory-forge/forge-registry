@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "page-faq",
   "title": "FAQ page",
-  "description": "FAQ page with a breadcrumb hero and configurable content. The host owns routing, translations, and metadata.",
+  "description": "Build a dedicated FAQ page with a breadcrumb header, expandable answers and optional category filters.",
   "registryDependencies": [
     "@forge/cn",
     "@forge/page-hero",

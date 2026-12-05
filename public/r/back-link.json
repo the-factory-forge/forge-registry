@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "back-link",
   "title": "Back link",
-  "description": "Return navigation with a labeled, motion-aware arrow and host link support.",
+  "description": "Give a detail or editor page a labeled link back to its parent.",
   "dependencies": [
     "lucide-react"
   ],

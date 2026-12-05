@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "content-sidebar-layout",
   "title": "Content Sidebar Layout",
-  "description": "Responsive content with optional toolbar and a sticky, independently scrolling supporting panel.",
+  "description": "Place workflow actions or supporting details beside the main content in a collapsible panel that can remember the user’s choice.",
   "dependencies": [
     "lucide-react"
   ],

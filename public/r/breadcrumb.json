@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "breadcrumb",
   "title": "Breadcrumb",
-  "description": "Semantic breadcrumb navigation with accessible markup.",
+  "description": "Show where the current page sits in the site hierarchy and link back to its ancestors.",
   "dependencies": [
     "lucide-react"
   ],

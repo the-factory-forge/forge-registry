@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "language-switcher",
   "title": "Language Switcher",
-  "description": "Locale dropdown switcher for i18n navigation.",
+  "description": "Switch languages on the current page using locale-prefixed paths or translated URLs supplied by the site.",
   "dependencies": [
     "lucide-react"
   ],

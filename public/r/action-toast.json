@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "action-toast",
   "title": "Action toast",
-  "description": "Shared toast queue, status indicators and action footers for confirmations and background operations.",
+  "description": "Notify users when an action completes or a background operation needs attention, with room for actions such as Undo.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react"

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "loading-indicator",
   "title": "Loading indicator",
-  "description": "App-wide loading feedback with concurrent activity tracking and a 300ms completion hold.",
+  "description": "Show one app-wide progress bar while multiple requests are in flight, with inline loading feedback for individual sections.",
   "registryDependencies": [
     "@forge/cn",
     "@forge/status"

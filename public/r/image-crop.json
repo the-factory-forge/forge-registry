@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "image-crop",
   "title": "Image crop",
-  "description": "Required crop confirmation at host-supplied dimensions with local WebP preparation.",
+  "description": "Let users crop an image to the required dimensions and confirm the crop to create a WebP file for upload.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react"

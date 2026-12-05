@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "optimistic-action",
   "title": "Optimistic action",
-  "description": "TanStack Query mutations with temporary UI updates and automatic rollback for callback-driven plugins.",
+  "description": "Show the result of a plugin edit immediately while it saves, and roll back the pending change if the save fails.",
   "dependencies": [
     "@tanstack/react-query@5.104.5"
   ],

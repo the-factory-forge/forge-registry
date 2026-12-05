@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "page-testimonials",
   "title": "Testimonials",
-  "description": "Social proof section displaying client testimonials with color variant.",
+  "description": "Feature customer quotes with the speaker’s name and optional role or company.",
   "dependencies": [
     "lucide-react"
   ],

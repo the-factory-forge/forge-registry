@@ -20,7 +20,7 @@
       "name": "cn",
       "type": "registry:lib",
       "title": "cn Utility",
-      "description": "Class name utility via cn.",
+      "description": "Combine CSS class names when a component has defaults, conditional styles and caller-supplied classes.",
       "files": [
         {
           "path": "registry/components/utils/cn.ts",
@@ -34,7 +34,7 @@
       "name": "destructive-action",
       "type": "registry:lib",
       "title": "Destructive action styles",
-      "description": "Semantic danger colors for enabled destructive buttons.",
+      "description": "Apply the shared destructive colors to enabled delete and remove buttons.",
       "files": [
         {
           "path": "registry/components/utils/destructive-action.ts",
@@ -76,7 +76,7 @@
       "name": "back-link",
       "type": "registry:ui",
       "title": "Back link",
-      "description": "Return navigation with a labeled, motion-aware arrow and host link support.",
+      "description": "Give a detail or editor page a labeled link back to its parent.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["@forge/cn", "@forge/ui-shims", "@forge/buttons"],
       "files": [
@@ -91,7 +91,7 @@
       "name": "data-table",
       "type": "registry:ui",
       "title": "Data table",
-      "description": "TanStack Table rows and column headers with custom row markup.",
+      "description": "Display records in a table when the caller needs custom column headers, row markup or actions.",
       "dependencies": ["@tanstack/react-table@9.3.1"],
       "files": [
         {
@@ -105,7 +105,7 @@
       "name": "table-styles",
       "type": "registry:lib",
       "title": "Plugin table styles",
-      "description": "Shared semantic layout classes for plugin data tables.",
+      "description": "Style custom plugin tables with shared row, cell and sticky action-column classes.",
       "registryDependencies": ["@forge/cn", "@forge/buttons"],
       "files": [
         {
@@ -171,7 +171,7 @@
       "name": "loading-indicator",
       "type": "registry:component",
       "title": "Loading indicator",
-      "description": "App-wide loading feedback with concurrent activity tracking and a 300ms completion hold.",
+      "description": "Show one app-wide progress bar while multiple requests are in flight, with inline loading feedback for individual sections.",
       "files": [
         {
           "path": "registry/components/loading-indicator.tsx",
@@ -209,7 +209,7 @@
       "name": "native-select",
       "type": "registry:ui",
       "title": "Native select",
-      "description": "Native select with a consistently inset chevron, reserved text spacing, and standard keyboard and form behavior.",
+      "description": "Let users choose one or more form values using the browser’s native select control.",
       "files": [
         {
           "path": "registry/components/native-select.tsx",
@@ -224,7 +224,7 @@
       "name": "status",
       "type": "registry:ui",
       "title": "Status",
-      "description": "Status badges, numeric counts, compact dots and a binary status toggle.",
+      "description": "Show a record’s status as a badge or labeled dot, display a count, or toggle a binary state.",
       "files": [
         {
           "path": "registry/components/status.tsx",
@@ -239,7 +239,7 @@
       "name": "status-picker",
       "type": "registry:ui",
       "title": "Status picker",
-      "description": "A compact status badge with a keyboard-accessible menu of color-coded choices.",
+      "description": "Let users choose from several named statuses in a menu opened from the current status badge.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "@forge/status",
@@ -260,7 +260,7 @@
       "name": "status-toggle",
       "type": "registry:ui",
       "title": "Status toggle",
-      "description": "Compact toggle button for changing a visible status, with a switch indicator and a stable accessible label.",
+      "description": "Let users switch between two states, such as visible and hidden, with a labeled toggle.",
       "files": [
         {
           "path": "registry/components/status-toggle.tsx",
@@ -294,7 +294,7 @@
       "name": "category-manager",
       "type": "registry:ui",
       "title": "Category manager",
-      "description": "Two-level category navigation with a responsive inline editor.",
+      "description": "Build a custom category editor with a two-level category list beside the selected category’s form.",
       "files": [
         {
           "path": "registry/components/category-manager.tsx",
@@ -317,7 +317,7 @@
       "name": "named-category",
       "type": "registry:lib",
       "title": "Named categories",
-      "description": "Localized two-level category names, hierarchy checks and revision validation.",
+      "description": "Validate translated category names, slugs and parent relationships, and plan replacements when removing a category.",
       "files": [
         {
           "path": "registry/components/utils/named-category.ts",
@@ -352,7 +352,7 @@
       "name": "category-editor",
       "type": "registry:ui",
       "title": "Category editor",
-      "description": "Two-level category management with translated names, revision-aware editing and confirmed deletion.",
+      "description": "Give staff a page to create, translate, rename and delete shared categories and subcategories.",
       "files": [
         {
           "path": "registry/components/category-editor-page.tsx",
@@ -416,7 +416,7 @@
       "name": "view-preference",
       "type": "registry:lib",
       "title": "View preferences",
-      "description": "Browser-local layout choices scoped to their owning view. Restoring a default removes its key.",
+      "description": "Remember a view’s layout or whether its panel is open across visits in the same browser.",
       "files": [
         {
           "path": "registry/components/utils/view-preference.ts",
@@ -503,7 +503,7 @@
       "name": "record-deletion",
       "type": "registry:ui",
       "title": "Record Deletion",
-      "description": "Single-record confirmation with optimistic removal, retry and focus recovery; demonstrated by Customers and Projects.",
+      "description": "Ask for confirmation before deleting one record, update the list immediately and offer a retry if deletion fails.",
       "files": [
         {
           "path": "registry/components/record-deletion.tsx",
@@ -546,7 +546,7 @@
       "name": "section-variants",
       "type": "registry:lib",
       "title": "Section Variants",
-      "description": "Shared SectionVariant type and color map for theming section backgrounds, text, cards, and icons.",
+      "description": "Apply a coordinated set of background, text, card and icon colors to a page section.",
       "files": [
         {
           "path": "registry/components/utils/section-variants.ts",
@@ -559,7 +559,7 @@
       "name": "build-metadata",
       "type": "registry:lib",
       "title": "Build Metadata",
-      "description": "SEO metadata builder with canonical, hreflang, Open Graph, and Twitter card support.",
+      "description": "Set SEO metadata for multilingual pages, including canonical URLs, hreflang links and Open Graph previews for social sharing.",
       "files": [
         {
           "path": "registry/components/utils/seo/build-metadata.ts",
@@ -572,7 +572,7 @@
       "name": "json-ld",
       "type": "registry:lib",
       "title": "JSON-LD Schemas",
-      "description": "Structured data helpers for Organization, Breadcrumb, FAQ, and Service schemas.",
+      "description": "Add structured data that describes a local business, breadcrumb trail, FAQ or service to search engines.",
       "files": [
         {
           "path": "registry/components/utils/seo/json-ld.tsx",
@@ -598,7 +598,7 @@
       "name": "accordion",
       "type": "registry:ui",
       "title": "Accordion",
-      "description": "Base UI accordion with height keyframes animation (measured --accordion-panel-height).",
+      "description": "Let readers expand related sections, such as FAQ answers, with one or several open at a time.",
       "files": [
         {
           "path": "registry/components/accordion.tsx",
@@ -618,7 +618,7 @@
       "name": "animations",
       "type": "registry:ui",
       "title": "Animations",
-      "description": "Scroll-triggered animation wrappers: FadeUp, FadeIn, ScaleIn, StaggerContainer, HeroAnimation, ImageReveal.",
+      "description": "Animate a hero on entry, reveal images on scroll or stagger the appearance of a group of items.",
       "files": [
         {
           "path": "registry/components/animations.tsx",
@@ -633,7 +633,7 @@
       "name": "reveal",
       "type": "registry:ui",
       "title": "Reveal",
-      "description": "Lightweight scroll-reveal wrapper with configurable fade-up animation.",
+      "description": "Fade a single block upward the first time it scrolls into view.",
       "files": [
         {
           "path": "registry/components/reveal.tsx",
@@ -677,7 +677,7 @@
       "name": "share-button",
       "type": "registry:ui",
       "title": "Share Button",
-      "description": "Web Share API button with clipboard fallback.",
+      "description": "Share a page through the device’s share menu or copy its text and link to the clipboard.",
       "files": [
         {
           "path": "registry/components/share-button.tsx",
@@ -720,7 +720,7 @@
       "name": "image-with-fallback",
       "type": "registry:ui",
       "title": "Image with Fallback",
-      "description": "next/image wrapper with error fallback placeholder, quality control, and accessibility.",
+      "description": "Display a photo with a labeled placeholder when its source is missing or fails to load.",
       "files": [
         {
           "path": "registry/components/image-with-fallback.tsx",
@@ -735,7 +735,7 @@
       "name": "cta-button",
       "type": "registry:ui",
       "title": "CTA Button",
-      "description": "Call-to-action button with CtaLink (internal) and CtaExternal (new tab) variants in 4 styles.",
+      "description": "Highlight a primary destination with a call-to-action link, including external links that open in a new tab.",
       "files": [
         {
           "path": "registry/components/cta-button.tsx",
@@ -749,7 +749,7 @@
       "name": "breadcrumb",
       "type": "registry:ui",
       "title": "Breadcrumb",
-      "description": "Semantic breadcrumb navigation with accessible markup.",
+      "description": "Show where the current page sits in the site hierarchy and link back to its ancestors.",
       "files": [
         {
           "path": "registry/components/breadcrumb.tsx",
@@ -764,7 +764,7 @@
       "name": "dropdown-menu",
       "type": "registry:ui",
       "title": "Dropdown Menu",
-      "description": "Base UI dropdown menu with items, groups, separators, and submenus.",
+      "description": "Group related actions or choices under one menu trigger, with support for checkboxes, radio options and submenus.",
       "files": [
         {
           "path": "registry/components/dropdown-menu.tsx",
@@ -779,7 +779,7 @@
       "name": "sheet",
       "type": "registry:ui",
       "title": "Sheet",
-      "description": "Slide-out panel (drawer) built on Base UI Dialog with top/right/bottom/left variants.",
+      "description": "Open navigation or supporting content in a dismissible drawer from any edge of the page.",
       "files": [
         {
           "path": "registry/components/sheet.tsx",
@@ -794,7 +794,7 @@
       "name": "ui-shims",
       "type": "registry:ui",
       "title": "Framework Shims (link/image/script/pathname)",
-      "description": "Framework-agnostic shims isolating next/link, next/image, next/script and next/navigation. Every site must install this item (each site provides its own implementation per framework).",
+      "description": "Use shared components across frameworks with portable links, images, scripts and pathname access. Hosts can adapt the browser defaults to their router.",
       "files": [
         {
           "path": "registry/components/link.tsx",
@@ -823,7 +823,7 @@
       "name": "newsletter",
       "type": "registry:ui",
       "title": "Newsletter",
-      "description": "Reusable newsletter signup form with accessible states and async submit support.",
+      "description": "Collect newsletter signups with email validation and submission feedback using the site’s subscription handler.",
       "files": [
         {
           "path": "registry/components/newsletter.tsx",
@@ -861,7 +861,7 @@
       "name": "language-switcher",
       "type": "registry:ui",
       "title": "Language Switcher",
-      "description": "Locale dropdown switcher for i18n navigation.",
+      "description": "Switch languages on the current page using locale-prefixed paths or translated URLs supplied by the site.",
       "files": [
         {
           "path": "registry/components/language-switcher.tsx",
@@ -900,7 +900,7 @@
       "name": "manage-cookies-button",
       "type": "registry:ui",
       "title": "Manage Cookies Button",
-      "description": "Client-side button that dispatches a manage-cookies event for the cookie banner.",
+      "description": "Let visitors reopen cookie preferences from a footer or settings page to change their choices.",
       "files": [
         {
           "path": "registry/components/manage-cookies-button.tsx",
@@ -937,7 +937,7 @@
       "name": "page-home-hero",
       "type": "registry:block",
       "title": "Home Hero",
-      "description": "Full-viewport hero section with background image, gradient overlay, and CTA buttons.",
+      "description": "Introduce a homepage with a prominent heading, a primary call to action and an optional background image.",
       "files": [
         {
           "path": "registry/components/pages/page-home-hero.tsx",
@@ -970,7 +970,7 @@
       "name": "page-cta-band",
       "type": "registry:block",
       "title": "CTA Band",
-      "description": "Full-width call-to-action banner with title, description, button, and color variant.",
+      "description": "Direct visitors to one next step, such as booking a visit, with a full-width banner and a prominent link.",
       "files": [
         {
           "path": "registry/components/pages/page-cta-band.tsx",
@@ -984,7 +984,7 @@
       "name": "page-trust-section",
       "type": "registry:block",
       "title": "Trust Section",
-      "description": "Social proof section with icon grid for expertise, responsiveness, and quality badges.",
+      "description": "Explain why customers should choose a service with a grid of icons, headings and short descriptions.",
       "files": [
         {
           "path": "registry/components/pages/page-trust-section.tsx",
@@ -1004,7 +1004,7 @@
       "name": "service-card",
       "type": "registry:block",
       "title": "Service Card",
-      "description": "Service card with image banner, floating icon, hover effect, and link.",
+      "description": "Link to one service from a card with an image, title and summary.",
       "files": [
         {
           "path": "registry/components/service-card.tsx",
@@ -1038,7 +1038,7 @@
       "name": "page-faq-list",
       "type": "registry:block",
       "title": "FAQ List",
-      "description": "Accordion FAQ section with optional category filter tabs and color variant.",
+      "description": "Embed frequently asked questions in an existing page, with expandable answers and filters for multiple categories.",
       "files": [
         {
           "path": "registry/components/pages/page-faq-list.tsx",
@@ -1058,7 +1058,7 @@
       "name": "page-testimonials",
       "type": "registry:block",
       "title": "Testimonials",
-      "description": "Social proof section displaying client testimonials with color variant.",
+      "description": "Feature customer quotes with the speaker’s name and optional role or company.",
       "files": [
         {
           "path": "registry/components/pages/page-testimonials.tsx",
@@ -1097,7 +1097,7 @@
       "name": "page-pricing-table",
       "type": "registry:block",
       "title": "Pricing Table",
-      "description": "Service pricing table with name, duration, price, description, and color variant.",
+      "description": "Publish a searchable, sortable service price list with optional service codes, descriptions and durations.",
       "files": [
         {
           "path": "registry/components/pages/page-pricing-table.tsx",
@@ -1118,7 +1118,7 @@
       "name": "page-contact-info",
       "type": "registry:block",
       "title": "Contact Info",
-      "description": "Contact information section with address, phone, email, hours, map, and color variant.",
+      "description": "Add contact details, opening hours and an optional map to an existing page.",
       "files": [
         {
           "path": "registry/components/pages/page-contact-info.tsx",
@@ -1152,7 +1152,7 @@
       "name": "page-not-found",
       "type": "registry:block",
       "title": "404 Page",
-      "description": "Styled 404 page with themed branding: optional logo, icon pastille, badge, dual CTAs and foot line.",
+      "description": "Show a 404 page for a missing route and direct visitors home or to another destination.",
       "files": [
         {
           "path": "registry/components/pages/page-not-found.tsx",
@@ -1166,7 +1166,7 @@
       "name": "privacy-content",
       "type": "registry:lib",
       "title": "Privacy Policy Content",
-      "description": "Reference legal content for the privacy policy page (Swiss nLPD/FADP), in fr/en/de/it. Source of truth for site dictionaries. Includes data controller, collected data, purposes, cookies/tracking, retention, rights.",
+      "description": "Adapt Swiss privacy policy reference text (FADP/nLPD) to the site’s data practices in French, English, German or Italian.",
       "files": [
         {
           "path": "registry/components/utils/privacy-sections.ts",
@@ -1179,7 +1179,7 @@
       "name": "footer-helpers",
       "type": "registry:lib",
       "title": "Footer Helpers",
-      "description": "getFooterProps() — builds Footer props from site data with copyright placeholders and default The Corner attribution.",
+      "description": "Build footer props from site details and translated labels, filling in the copyright year and site name.",
       "files": [
         {
           "path": "registry/components/utils/footer-helpers.ts",
@@ -1193,7 +1193,7 @@
       "name": "sidebar-navigation",
       "type": "registry:component",
       "title": "Sidebar navigation",
-      "description": "Shared grouped and nested navigation for intranet and subpage sidebars.",
+      "description": "Render grouped links and expandable navigation inside a custom sidebar, highlighting the active page.",
       "dependencies": ["@base-ui/react", "lucide-react"],
       "registryDependencies": [
         "@forge/cn",
@@ -1286,7 +1286,7 @@
       "name": "content-sidebar-layout",
       "type": "registry:block",
       "title": "Content Sidebar Layout",
-      "description": "Responsive content with optional toolbar and a sticky, independently scrolling supporting panel.",
+      "description": "Place workflow actions or supporting details beside the main content in a collapsible panel that can remember the user’s choice.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "@forge/cn",
@@ -1306,7 +1306,7 @@
       "name": "intranet-shell",
       "type": "registry:block",
       "title": "Intranet Shell",
-      "description": "Authenticated intranet layout using the shared intranet sidebar, with customer branding, navigation, user profile, optional banner, topbar and controls. Works with or without a topbar.",
+      "description": "Wrap staff pages in a shared intranet sidebar and optional topbar. The host controls access and supplies permitted navigation.",
       "registryDependencies": ["@forge/intranet-sidebar", "@forge/cn"],
       "files": [
         {
@@ -2421,7 +2421,7 @@
       "name": "employees",
       "type": "registry:block",
       "title": "Employees",
-      "description": "Staff directory for administrators to invite employees, edit staff profiles, verify email addresses, select team members and delete accounts.",
+      "description": "Staff directory for administrators to invite employees, edit staff profiles, send verification emails, select team members and delete accounts.",
       "docs": "Add @forge/employees-server for Better Auth account operations. Guard the directory and profile routes with a fresh administrator session, then supply authorized records, invitation delivery and any photo or retention callbacks.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#employee-ui",
       "files": [
         {
@@ -2550,7 +2550,7 @@
       "name": "page-faq",
       "type": "registry:block",
       "title": "FAQ page",
-      "description": "FAQ page with a breadcrumb hero and configurable content. The host owns routing, translations, and metadata.",
+      "description": "Build a dedicated FAQ page with a breadcrumb header, expandable answers and optional category filters.",
       "files": [
         {
           "path": "registry/components/pages/page-faq.tsx",
@@ -2564,7 +2564,7 @@
       "name": "page-contact",
       "type": "registry:block",
       "title": "Contact page",
-      "description": "Contact page with a breadcrumb hero and configurable content. The host owns routing, translations, and metadata.",
+      "description": "Build a dedicated contact page with a breadcrumb header, contact details, opening hours and an optional map.",
       "files": [
         {
           "path": "registry/components/pages/page-contact.tsx",
@@ -2708,7 +2708,7 @@
       "name": "action-toast",
       "type": "registry:ui",
       "title": "Action toast",
-      "description": "Shared toast queue, status indicators and action footers for confirmations and background operations.",
+      "description": "Notify users when an action completes or a background operation needs attention, with room for actions such as Undo.",
       "dependencies": ["@base-ui/react", "lucide-react"],
       "files": [
         {
@@ -2723,7 +2723,7 @@
       "name": "optimistic-action",
       "type": "registry:lib",
       "title": "Optimistic action",
-      "description": "TanStack Query mutations with temporary UI updates and automatic rollback for callback-driven plugins.",
+      "description": "Show the result of a plugin edit immediately while it saves, and roll back the pending change if the save fails.",
       "dependencies": ["@tanstack/react-query@5.104.5"],
       "files": [
         {
@@ -2762,7 +2762,7 @@
       "name": "attachment-action",
       "type": "registry:ui",
       "title": "Attachment action",
-      "description": "A dashed action tile with file attachment and audio note variants.",
+      "description": "Give users a button to start a file attachment or audio recording through a host-provided action.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["@forge/cn"],
       "files": [
@@ -2806,7 +2806,7 @@
       "name": "photo-picker",
       "type": "registry:ui",
       "title": "Photo picker",
-      "description": "A keyboard-accessible image file picker with an upload button beside or over a preview.",
+      "description": "Let users choose a new photo for an avatar or image field from their device or a connected image library.",
       "files": [
         {
           "path": "registry/components/photo-picker.tsx",
@@ -2821,7 +2821,7 @@
       "name": "image-crop",
       "type": "registry:ui",
       "title": "Image crop",
-      "description": "Required crop confirmation at host-supplied dimensions with local WebP preparation.",
+      "description": "Let users crop an image to the required dimensions and confirm the crop to create a WebP file for upload.",
       "files": [
         {
           "path": "registry/components/image-crop.tsx",
@@ -2848,7 +2848,7 @@
       "name": "database",
       "type": "registry:lib",
       "title": "Plugin database",
-      "description": "Server-only typed Drizzle queries, bounded directory reads, persistent transaction locks and migration-journal preflight.",
+      "description": "Build server-side PostgreSQL storage for a plugin with Drizzle helpers to bound directory queries, lock concurrent writes and check applied migrations.",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "postgres@3.4.9", "zod"],
       "files": [
         {
@@ -3600,7 +3600,7 @@
       "name": "tabs",
       "type": "registry:ui",
       "title": "Tabs",
-      "description": "Underlined section links and keyboard-accessible panel tabs with optional link counts and status dots.",
+      "description": "Link between page sections or switch between keyboard-accessible panels on the same screen.",
       "registryDependencies": [
         "@forge/buttons",
         "@forge/cn",
@@ -3622,7 +3622,7 @@
       "name": "section-navigation",
       "type": "registry:lib",
       "title": "Section navigation styles",
-      "description": "Shared underlined section navigation with horizontal scrolling and visible focus.",
+      "description": "Style a custom row of section links with an active underline, horizontal scrolling and visible keyboard focus.",
       "files": [
         {
           "path": "registry/components/utils/section-navigation.ts",

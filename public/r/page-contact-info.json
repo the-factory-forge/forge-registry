@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "page-contact-info",
   "title": "Contact Info",
-  "description": "Contact information section with address, phone, email, hours, map, and color variant.",
+  "description": "Add contact details, opening hours and an optional map to an existing page.",
   "dependencies": [
     "lucide-react"
   ],

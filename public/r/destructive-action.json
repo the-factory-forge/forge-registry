@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "destructive-action",
   "title": "Destructive action styles",
-  "description": "Semantic danger colors for enabled destructive buttons.",
+  "description": "Apply the shared destructive colors to enabled delete and remove buttons.",
   "files": [
     {
       "path": "registry/components/utils/destructive-action.ts",

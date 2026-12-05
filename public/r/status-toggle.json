@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "status-toggle",
   "title": "Status toggle",
-  "description": "Compact toggle button for changing a visible status, with a switch indicator and a stable accessible label.",
+  "description": "Let users switch between two states, such as visible and hidden, with a labeled toggle.",
   "registryDependencies": [
     "@forge/status"
   ],

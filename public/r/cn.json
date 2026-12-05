@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "cn",
   "title": "cn Utility",
-  "description": "Class name utility via cn.",
+  "description": "Combine CSS class names when a component has defaults, conditional styles and caller-supplied classes.",
   "dependencies": [
     "cn"
   ],

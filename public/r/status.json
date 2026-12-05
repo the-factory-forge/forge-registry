@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "status",
   "title": "Status",
-  "description": "Status badges, numeric counts, compact dots and a binary status toggle.",
+  "description": "Show a record’s status as a badge or labeled dot, display a count, or toggle a binary state.",
   "dependencies": [
     "lucide-react"
   ],

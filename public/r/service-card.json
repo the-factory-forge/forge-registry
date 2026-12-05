@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "service-card",
   "title": "Service Card",
-  "description": "Service card with image banner, floating icon, hover effect, and link.",
+  "description": "Link to one service from a card with an image, title and summary.",
   "dependencies": [
     "lucide-react"
   ],

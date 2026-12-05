@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "section-variants",
   "title": "Section Variants",
-  "description": "Shared SectionVariant type and color map for theming section backgrounds, text, cards, and icons.",
+  "description": "Apply a coordinated set of background, text, card and icon colors to a page section.",
   "files": [
     {
       "path": "registry/components/utils/section-variants.ts",

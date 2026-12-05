@@ -146,7 +146,7 @@ supply their own translations and theme configuration.
 | `table-styles`                                                                  | Shared layout classes for plugin tables                                                   |
 | `section-variants`                                                              | Shared SectionVariant type and color map for themeable sections                           |
 | `build-metadata`                                                                | Canonical, hreflang, Open Graph, Twitter cards                                            |
-| `json-ld`                                                                       | Organization, Breadcrumb, FAQ, Service schemas                                            |
+| `json-ld`                                                                       | Structured data for a local business, breadcrumb trail, FAQ or service                    |
 | `privacy-content`                                                               | Reference privacy-policy content in fr/en/de/it for site adaptation                       |
 | `footer-helpers`                                                                | Builds footer props from site data, including attribution defaults                        |
 
@@ -200,7 +200,7 @@ The attachment card opens its selected image with **Click to enlarge**. Pass `pr
 | [subpage-sidebar](./docs/subpage-sidebar.md)          | Page-local nested navigation with a mobile drawer, reused by Drive                                          |
 | [intranet-sidebar](./docs/intranet-sidebar.md)        | Customer branding, configurable nested navigation, user profile, and responsive built-in or external toggle |
 | `footer`                                              | Multi-column with brand, contact, socials, legal links                                                      |
-| `page-home-hero`                                      | Full-viewport hero with image, gradient, CTA                                                                |
+| `page-home-hero`                                      | Homepage introduction with a primary call to action and an optional background image                        |
 | [page-hero](./docs/faq-contact.md#shared-page-header) | Shared FAQ and Contact header with breadcrumb, eyebrow, title, and subtitle                                 |
 | `page-cta-band`                                       | Full-width CTA banner                                                                                       |
 | `page-trust-section`                                  | Trust/expertise icon grid                                                                                   |

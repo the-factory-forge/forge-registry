@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "category-manager",
   "title": "Category manager",
-  "description": "Two-level category navigation with a responsive inline editor.",
+  "description": "Build a custom category editor with a two-level category list beside the selected category’s form.",
   "dependencies": [
     "lucide-react"
   ],

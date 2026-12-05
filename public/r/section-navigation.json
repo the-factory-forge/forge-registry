@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "section-navigation",
   "title": "Section navigation styles",
-  "description": "Shared underlined section navigation with horizontal scrolling and visible focus.",
+  "description": "Style a custom row of section links with an active underline, horizontal scrolling and visible keyboard focus.",
   "registryDependencies": [
     "@forge/cn"
   ],

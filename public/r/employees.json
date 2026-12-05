@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "employees",
   "title": "Employees",
-  "description": "Staff directory for administrators to invite employees, edit staff profiles, verify email addresses, select team members and delete accounts.",
+  "description": "Staff directory for administrators to invite employees, edit staff profiles, send verification emails, select team members and delete accounts.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react",

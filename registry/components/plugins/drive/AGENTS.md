@@ -28,6 +28,7 @@ before changing a transfer, listing or deletion flow.
 ## Change boundaries
 
 Scope resolution, download authorization and reference guards remain server-side.
+For trash or deletion of files linked from blog posts, follow the [Blogs–Drive reference checks](../../connectors/blogs-drive/AGENTS.md).
 Trusted file access is for server callers, including Menus, and is not a public
 download endpoint. Entity removal must coordinate with `deleteSpace`'s transaction
 or the host's durable deletion protocol, rather than a separate emptiness check.

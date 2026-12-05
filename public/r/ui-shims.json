@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "ui-shims",
   "title": "Framework Shims (link/image/script/pathname)",
-  "description": "Framework-agnostic shims isolating next/link, next/image, next/script and next/navigation. Every site must install this item (each site provides its own implementation per framework).",
+  "description": "Use shared components across frameworks with portable links, images, scripts and pathname access. Hosts can adapt the browser defaults to their router.",
   "registryDependencies": [
     "@forge/cn"
   ],

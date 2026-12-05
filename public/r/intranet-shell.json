@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "intranet-shell",
   "title": "Intranet Shell",
-  "description": "Authenticated intranet layout using the shared intranet sidebar, with customer branding, navigation, user profile, optional banner, topbar and controls. Works with or without a topbar.",
+  "description": "Wrap staff pages in a shared intranet sidebar and optional topbar. The host controls access and supplies permitted navigation.",
   "registryDependencies": [
     "@forge/intranet-sidebar",
     "@forge/cn"

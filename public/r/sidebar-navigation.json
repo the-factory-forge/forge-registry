@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "sidebar-navigation",
   "title": "Sidebar navigation",
-  "description": "Shared grouped and nested navigation for intranet and subpage sidebars.",
+  "description": "Render grouped links and expandable navigation inside a custom sidebar, highlighting the active page.",
   "dependencies": [
     "@base-ui/react",
     "lucide-react"

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "page-pricing-table",
   "title": "Pricing Table",
-  "description": "Service pricing table with name, duration, price, description, and color variant.",
+  "description": "Publish a searchable, sortable service price list with optional service codes, descriptions and durations.",
   "registryDependencies": [
     "@forge/data-table",
     "@forge/cn",

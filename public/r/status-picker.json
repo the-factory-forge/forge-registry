@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "status-picker",
   "title": "Status picker",
-  "description": "A compact status badge with a keyboard-accessible menu of color-coded choices.",
+  "description": "Let users choose from several named statuses in a menu opened from the current status badge.",
   "dependencies": [
     "lucide-react"
   ],

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "native-select",
   "title": "Native select",
-  "description": "Native select with a consistently inset chevron, reserved text spacing, and standard keyboard and form behavior.",
+  "description": "Let users choose one or more form values using the browser’s native select control.",
   "dependencies": [
     "lucide-react"
   ],

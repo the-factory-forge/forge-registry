@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "build-metadata",
   "title": "Build Metadata",
-  "description": "SEO metadata builder with canonical, hreflang, Open Graph, and Twitter card support.",
+  "description": "Set SEO metadata for multilingual pages, including canonical URLs, hreflang links and Open Graph previews for social sharing.",
   "files": [
     {
       "path": "registry/components/utils/seo/build-metadata.ts",

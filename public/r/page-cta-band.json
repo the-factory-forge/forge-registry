@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "page-cta-band",
   "title": "CTA Band",
-  "description": "Full-width call-to-action banner with title, description, button, and color variant.",
+  "description": "Direct visitors to one next step, such as booking a visit, with a full-width banner and a prominent link.",
   "registryDependencies": [
     "@forge/cn",
     "@forge/cta-button",

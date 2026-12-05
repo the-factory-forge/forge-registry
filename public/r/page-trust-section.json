@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "page-trust-section",
   "title": "Trust Section",
-  "description": "Social proof section with icon grid for expertise, responsiveness, and quality badges.",
+  "description": "Explain why customers should choose a service with a grid of icons, headings and short descriptions.",
   "dependencies": [
     "lucide-react"
   ],

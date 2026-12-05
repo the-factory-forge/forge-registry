@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "json-ld",
   "title": "JSON-LD Schemas",
-  "description": "Structured data helpers for Organization, Breadcrumb, FAQ, and Service schemas.",
+  "description": "Add structured data that describes a local business, breadcrumb trail, FAQ or service to search engines.",
   "files": [
     {
       "path": "registry/components/utils/seo/json-ld.tsx",

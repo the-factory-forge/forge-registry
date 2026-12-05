@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "named-category",
   "title": "Named categories",
-  "description": "Localized two-level category names, hierarchy checks and revision validation.",
+  "description": "Validate translated category names, slugs and parent relationships, and plan replacements when removing a category.",
   "dependencies": [
     "zod@4.6.7"
   ],

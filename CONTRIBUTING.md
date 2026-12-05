@@ -256,7 +256,7 @@ After creating a component, add it to `registry/registry.json`:
   "name": "my-component",
   "type": "registry:ui",
   "title": "My Component",
-  "description": "Short description of what it does.",
+  "description": "Describe the task someone would install this item to do.",
   "files": [
     {
       "path": "registry/components/my-component.tsx",
@@ -276,7 +276,9 @@ After creating a component, add it to `registry/registry.json`:
 | `registryDependencies` | Required registry items, using `@forge/item-name` for local items                                                                                                    |
 | File `target`          | Use `@components/*`, `@components/pages/*`, `@components/layouts/*`, `@components/plugins/{name}/*`, or `@components/utils/*` according to the placement rules above |
 
-Describe plugins, connectors and their companions in the words a customer would search for, such as “file manager” or “email invoices”. Use shadcn's `docs` field to name optional items, explain what the host wires, and link the integration guide at a published commit containing the relevant instructions. Refresh the link when those instructions change. Check the customer phrase with the pinned CLI and add it to the [registry search tests](tests/registry-structure.test.mjs).
+Describe each item in the words someone would search for, such as “file manager” or “email invoices”. When two items serve similar tasks, explain what would make someone choose each one.
+
+For plugins, connectors and their companions, use shadcn's `docs` field to name optional items, explain what the host wires, and link the integration guide at a published commit containing the relevant instructions. Refresh the link when those instructions change. Check the customer phrase with the pinned CLI and add it to the [registry search tests](tests/registry-structure.test.mjs).
 
 Use `@/components/...`, `@/components/pages/...`, `@/components/layouts/...`, and
 `@/components/utils/...` source imports to match those installation paths. The showroom's TypeScript aliases resolve them to `registry/`;

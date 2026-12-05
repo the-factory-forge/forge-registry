@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "footer-helpers",
   "title": "Footer Helpers",
-  "description": "getFooterProps() — builds Footer props from site data with copyright placeholders and default The Corner attribution.",
+  "description": "Build footer props from site details and translated labels, filling in the copyright year and site name.",
   "registryDependencies": [
     "@forge/footer"
   ],

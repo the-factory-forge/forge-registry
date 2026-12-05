@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "cta-button",
   "title": "CTA Button",
-  "description": "Call-to-action button with CtaLink (internal) and CtaExternal (new tab) variants in 4 styles.",
+  "description": "Highlight a primary destination with a call-to-action link, including external links that open in a new tab.",
   "registryDependencies": [
     "@forge/cn",
     "@forge/ui-shims",

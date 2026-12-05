@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "category-editor",
   "title": "Category editor",
-  "description": "Two-level category management with translated names, revision-aware editing and confirmed deletion.",
+  "description": "Give staff a page to create, translate, rename and delete shared categories and subcategories.",
   "dependencies": [],
   "registryDependencies": [
     "@forge/named-category",
