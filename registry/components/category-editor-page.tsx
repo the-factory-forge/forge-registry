@@ -80,7 +80,7 @@ export interface CategoryEditorPageProps extends EditorNavigationProps {
   /** The first language is the primary name and fallback. */
   locales: readonly { code: string; name: string }[];
   labels?: Partial<typeof categoryEditorLabels>;
-  backHref: string;
+  backHref?: string;
   linkComponent?: ComponentType<LinkProps>;
   className?: string;
   /** Supply callbacks that update host data only to authorized category managers. */

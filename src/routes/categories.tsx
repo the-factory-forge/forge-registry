@@ -20,7 +20,6 @@ const description =
   "Manage shared categories for Products, Blogs and Time Tracking with the React category editor.";
 
 const frenchLabels: CategoryEditorPageProps["labels"] = {
-  back: "Tous les composants",
   cancel: "Annuler",
   categories: "Catégories",
   categoryConflict: "Cette catégorie a changé. Rouvrez-la pour vérifier sa nouvelle version.",
@@ -126,9 +125,7 @@ function CategoriesExample() {
             locales={blogLocales}
             locale={locale}
             className="showroom-page"
-            backHref="/"
-            labels={locale === "fr" ? frenchLabels : { back: "All components" }}
-            linkComponent={ShowroomLink}
+            labels={locale === "fr" ? frenchLabels : undefined}
             getPublicPath={(language, { id, slug }) =>
               `/${language}/blogs?${new URLSearchParams({ category: slug || id })}`
             }

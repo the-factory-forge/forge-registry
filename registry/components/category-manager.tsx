@@ -29,7 +29,7 @@ export interface CategoryManagerProps {
   onSelect: (id: string) => void;
   title: string;
   backLabel: string;
-  backHref: string;
+  backHref?: string;
   linkComponent?: ComponentType<LinkProps>;
   onCreate?: () => void;
   createLabel: string;
@@ -92,12 +92,22 @@ export function CategoryManager({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <PageBreadcrumb
           backLink={
-            <BreadcrumbLink href={backHref} linkComponent={linkComponent}>
-              {backLabel}
-            </BreadcrumbLink>
+            backHref && (
+              <BreadcrumbLink href={backHref} linkComponent={linkComponent}>
+                {backLabel}
+              </BreadcrumbLink>
+            )
           }
         >
-          <h1 className="font-serif text-3xl font-semibold">{title}</h1>
+          <h1
+            className={
+              backHref
+                ? "font-serif text-3xl font-semibold"
+                : "min-w-0 text-xl font-semibold wrap-anywhere sm:text-2xl"
+            }
+          >
+            {title}
+          </h1>
         </PageBreadcrumb>
         {onCreate && (
           <Button variant="primary" disabled={disabled} onClick={onCreate}>
