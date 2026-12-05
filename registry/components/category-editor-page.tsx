@@ -14,7 +14,6 @@ import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { Button } from "@/components/buttons";
 import {
   CategoryEditorForm,
-  CategoryLanguageFields,
   CategoryManager,
   categoryInputClass,
 } from "@/components/category-manager";
@@ -365,25 +364,7 @@ function NamedCategoryEditor({
   const primary =
     locales.find(({ code }) => code === current?.nameLocale) ??
     (current?.nameLocale ? { code: current.nameLocale, name: current.nameLocale } : locales[0]);
-  const secondary = locales.filter(({ code }) => code !== primary?.code);
-  const nameFieldClass = cn(
-    "grid min-w-0 gap-1 self-start text-sm",
-    !getPublicPath && "sm:col-span-2",
-  );
-  const primaryField = (
-    <label className={nameFieldClass}>
-      {labels.name}
-      <input
-        aria-label={primary ? `${labels.name} (${primary.name})` : undefined}
-        className={categoryInputClass}
-        required
-        maxLength={150}
-        lang={primary?.code}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-      />
-    </label>
-  );
+  const languages = [primary, ...locales.filter(({ code }) => code !== primary?.code)];
   return (
     <>
       <EditorLeaveDialog
@@ -458,32 +439,52 @@ function NamedCategoryEditor({
               ))}
           </NativeSelect>
         </label>
-        {primary ? (
-          <CategoryLanguageFields name={primary.name}>
-            {primaryField}
-            {slugField(primary.code)}
-          </CategoryLanguageFields>
-        ) : (
-          primaryField
-        )}
-        {secondary.map(({ code, name }) => (
-          <CategoryLanguageFields key={code} name={name}>
-            <label className={nameFieldClass}>
-              {labels.name}
+        {languages.map((language) => {
+          const isPrimary = language === primary;
+          const nameField = (
+            <label
+              key={language?.code ?? "primary"}
+              className={cn(
+                "grid min-w-0 items-center gap-y-1 self-start text-sm",
+                language && "grid-cols-[auto_minmax(0,1fr)] gap-x-2",
+              )}
+            >
+              <span className={language ? "col-start-2" : undefined}>{labels.name}</span>
+              {language && (
+                <span aria-hidden="true" className="font-medium text-muted-foreground">
+                  {language.code.toUpperCase()}:
+                </span>
+              )}
               <input
-                aria-label={`${labels.name} (${name})`}
+                aria-label={language ? `${labels.name} (${language.name})` : undefined}
                 className={categoryInputClass}
+                required={isPrimary}
                 maxLength={150}
-                lang={code}
-                value={translations[code] ?? ""}
-                onChange={(event) =>
-                  setTranslations({ ...translations, [code]: event.target.value })
-                }
+                lang={language?.code}
+                value={language && !isPrimary ? (translations[language.code] ?? "") : name}
+                onChange={(event) => {
+                  if (language && !isPrimary) {
+                    setTranslations({ ...translations, [language.code]: event.target.value });
+                  } else {
+                    setName(event.target.value);
+                  }
+                }}
               />
             </label>
-            {slugField(code)}
-          </CategoryLanguageFields>
-        ))}
+          );
+          return language ? (
+            <fieldset
+              key={language.code}
+              className={cn("grid min-w-0 gap-4", getPublicPath && "sm:grid-cols-2")}
+            >
+              <legend className="sr-only">{language.name}</legend>
+              {nameField}
+              {slugField(language.code)}
+            </fieldset>
+          ) : (
+            nameField
+          );
+        })}
       </CategoryEditorForm>
     </>
   );
