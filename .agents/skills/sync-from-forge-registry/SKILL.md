@@ -51,6 +51,12 @@ reverse dependent of shared files, including site items outside the requested
 subset. Preserve compatible existing shared copies; if required changes affect
 another installed item, review that impact rather than silently broadening a refresh.
 
+When a prop controls a visible change, compare its use in upstream example routes
+at the selected revision with its use in the corresponding customer routes.
+Check passed values, omitted props and defaults in each affected state,
+including loading and loaded views. Preserve documented customer decisions
+and verify the intended result on the customer route.
+
 Materialize three trees: proven pristine installed baseline, current customer
 source, and incoming installed source. The base must reproduce post-install
 paths/imports/alias rewrites and relevant dependency resolution. Use retained
