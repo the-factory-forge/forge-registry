@@ -200,21 +200,24 @@ function ReportEditor({
               {report ? (
                 report.versions.length ? (
                   <ul className="space-y-2">
-                    {report.versions.toReversed().map((version) => (
-                      <li key={version.number}>
-                        <details>
-                          <summary className="cursor-pointer text-sm font-medium">
-                            {labels.version(version.number)}
-                            {version.approved && (
-                              <StatusBadge className="ms-2" tone="success">
-                                {labels.approved}
-                              </StatusBadge>
-                            )}
-                          </summary>
-                          <p className={reportTextClass}>{version.text}</p>
-                        </details>
-                      </li>
-                    ))}
+                    {report.versions
+                      .slice()
+                      .reverse()
+                      .map((version) => (
+                        <li key={version.number}>
+                          <details>
+                            <summary className="cursor-pointer text-sm font-medium">
+                              {labels.version(version.number)}
+                              {version.approved && (
+                                <StatusBadge className="ms-2" tone="success">
+                                  {labels.approved}
+                                </StatusBadge>
+                              )}
+                            </summary>
+                            <p className={reportTextClass}>{version.text}</p>
+                          </details>
+                        </li>
+                      ))}
                   </ul>
                 ) : (
                   <p>{labels.noVersions}</p>
