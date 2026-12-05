@@ -35,7 +35,7 @@ Depends on the preceding groups. No source release or rollout is implied.
 
 - [x] 4.1 Update the Menus definition/requirement, labels, neutral showroom and actual manifest/dependency closure, inspecting reverse dependents including `agents-menus-server`; verify affected adapters compile and showroom discovery exposes the supported behavior.
 - [x] 4.2 Run required registry formatting/lint, focused persistence/browser tests, `registry:sync`, `registry:check`, type/check/build and a real named-item shadcn install in a disposable consumer; verify imports and dependencies without customer-only source.
-- [x] 4.3 Record Terminal60's scoped consumer evidence and affected/unknown follow-ups in the central inventory without overwriting unrelated records; verify originating-site tests and exact installed scope before marking local adoption, then validate this change and review only the task diff for transfer.
+- [x] 4.3 Record the originating site's scoped adoption evidence (the historical inventory entry now lives with the site); verify originating-site tests and exact installed scope before marking local adoption, then validate this change and review only the task diff for transfer.
 
 ## 5. Unassigned dishes follow-up
 

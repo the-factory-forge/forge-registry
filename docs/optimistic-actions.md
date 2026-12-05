@@ -151,9 +151,5 @@ Rebuild with `pnpm registry:sync` and install updated plugin items in each consu
 Installing the helper alone does not update an already copied plugin. No storage
 migration or server-companion change is required.
 
-Recorded consumer follow-ups are forge-template and Soleva (Employees), l-aspic
-(Employees, Blogs, Reservations), osthoepathie-seebach (Employees, Blogs), Sinigest
-(Employees, Drive, Customers), and Terminal60 (Employees, Menus, Drive). Verify
-current adapters against the [consumer inventory](https://github.com/the-factory-forge/forge-specs/blob/main/consumers/sites.yaml)
-before adoption; custom features and marketing listings do not establish installed
-plugin usage. This source change does not update or deploy those websites.
+Check the adopting site's own sync record and current adapters before updating installed
+source. Record adoption and verification there.

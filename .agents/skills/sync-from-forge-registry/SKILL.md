@@ -16,13 +16,11 @@ become a second maintained source.
 
 ## Establish scope and evidence
 
-Locate the site, `forge-registry` and `forge-spec` by their actual paths/remotes.
-Read each applicable `AGENTS.md`, the affected registry item guides, and shared
-`registry-distribution`, `site-template`, `plugins` and relevant UI contracts.
-Use existing site sync/install notes and `forge-spec/consumers/` evidence; read a
-site adoption record if present. The proposed `factory/adoption.yaml` format is
-not assumed to exist. The [adoption design](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/changes/track-customer-source-adoption/design.md)
-describes a future rollout, not permission to create records across customer sites.
+Locate the site and registry by their actual paths or remotes. Read their agent
+instructions, the affected registry item guides and any shared requirement whose
+interface changes. Read this site's adoption notes, `.sync-template/config.json`
+deviations and evidence from its source. Verify both installed and deliberately
+removed capabilities, including schema, migrations, seeds and generated files.
 
 Record the customer's starting commit, branch and dirty changes. Use an isolated
 branch/worktree per repository instructions, preserving unrelated work. Confirm
@@ -112,7 +110,10 @@ exists. Record target, base evidence and retained baseline inputs, item/companio
 scope, path transformations, exclusions, local deviations, passed/blocked checks
 and outstanding work. A partial update advances only its proven scope; unknown
 baselines remain unknown. Do not mark an entire plugin current after one backport.
-Update any existing adoption record consistently without assuming the future schema.
+Keep install and verification evidence in this site. For a choice future syncs must
+preserve, update its existing config deviation or add one with the paths, reason and
+a reference to the local evidence. Verify that incoming source, schema and seed data
+respect it. Use a link instead of duplicating the adoption history.
 
 In that same record, distinguish source installed, host integration connected,
 journey verified, intentionally excluded with decision evidence, and pending work
@@ -122,9 +123,8 @@ changes require affected checks again; documentation-only changes may reuse test
 when the relevant runtime files are proved unchanged. Surface missing expected
 behavior in the handoff, not only in a linked technical report.
 
-Refresh the central inventory's dated evidence and update status for the authorized
-site, preserving unrelated follow-ups. Failed/incomplete work stays pending; local
-adoption does not establish deployment. Existing explicit authorization covers
+Keep the handoff scoped to this site. Failed or incomplete work stays pending;
+local adoption does not establish deployment. Existing explicit authorization covers
 normal reversible update work without routine reapproval; ask only for genuinely
 missing scope. Commits, pushes, live migrations, deployment and other-site rollouts
 need their own applicable authority. Finish with the reviewable diff, exact source

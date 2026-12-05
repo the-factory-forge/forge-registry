@@ -2,8 +2,8 @@ schema: spec-driven
 
 context: |
   This is forge-registry, The Forge's reusable shadcn source registry and showroom.
-  Read AGENTS.md and ../forge-spec/AGENTS.md, then the-forge, registry-distribution
-  and relevant shared-ui/host-integration specs in ../forge-spec/openspec/specs/.
+  Read AGENTS.md and the affected local guide. For an interface shared with hosts,
+  consult the applicable registry-distribution, shared-ui or host-integration requirement.
   Read local openspec/specs/plugins, blogs, reservations, registry-showroom and registry-releases
   for registry-specific behavior. Template specs and change history live in forge-specs.
   For Blogs storage, Mailing rendering/transport or plugin persistence, read the local

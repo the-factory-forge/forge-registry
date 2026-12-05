@@ -30,7 +30,7 @@ customer checks. Unknown consumers SHALL remain explicit follow-ups.
 
 - **WHEN** several plugins depend on a changed helper
 - **THEN** the release lists those affected paths through reverse dependencies
-- **AND** matching consumer inventory entries are reviewed without authorizing their updates
+- **AND** impact is traced through manifest dependencies and any in-scope site’s own adoption evidence; unknown usage remains explicit
 
 ### Requirement: Source distribution release gate
 

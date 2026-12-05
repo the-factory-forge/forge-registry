@@ -50,14 +50,10 @@ Both registry sync directions are maintained here. Package maintenance uses
 
 ## Shared Forge specifications
 
-Before implementation, resolve `forge-specs` from the workspace or Git remotes.
-Read its `AGENTS.md`, `the-forge`, `registry-distribution` and, for UI/CSS/Tailwind
-work, `shared-ui` specs under its `openspec/specs/`. Read `host-integration` when consumer integration
-is affected. Template application details live in
-`forge-specs/openspec/specs/site-template/spec.md`. If that checkout is elsewhere,
-use its supplied location or the
-[canonical forge-specs repository](https://github.com/the-factory-forge/forge-specs).
-Report inaccessible context rather than assuming it was loaded.
+Read registry-owned guides for local work. When distribution, UI or host
+integration changes, consult its applicable requirement in
+[Forge Specs](https://github.com/the-factory-forge/forge-specs/tree/main/openspec/specs).
+Read the affected site's source and sync records for adoption or host decisions.
 
 `openspec/config.yaml` supplies Forge context for OpenSpec artifact generation.
 Keep registry-specific specs and changes here, including plugin definitions,

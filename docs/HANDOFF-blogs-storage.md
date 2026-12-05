@@ -135,8 +135,8 @@ simply reverting code would expose stale article data.
 - Run the host's lint/type checks and affected browser suite. Record actual results.
 - Schedule `storage.maintenance(100)` through a trusted server job and back up both
   stores. A database-only backup no longer contains newly uploaded image bytes.
-- Update host integration notes and `forge-spec/consumers/sites.yaml` with the
-  adopted revision, deployment steps and any other consumers still pending.
+- Update the site's integration notes with its adopted revision and deployment steps.
+  Record any durable sync decision in the site's tracking config.
 
 Report source adoption separately from production migration. Do not claim the
 feature is deployed or migrate a live database as part of testing.

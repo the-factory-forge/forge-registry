@@ -49,9 +49,8 @@ not installed registry versions or deployed state.
 | Terminal60         | `487436539604f77f449cf9e2808d85e57b6a6605` | Review Auth, Employees, Menus and Drive after reconciling existing local changes; preserve linked-file restrictions.                                                                 |
 | The Corner Factory | Checkout unavailable                       | Re-establish the recorded Auth subset and sidebar/shell dependencies before adoption.                                                                                                |
 
-Projects has no recorded installed consumer. Generic helper users and sites outside
-the inventory remain uninspected. The central [consumer inventory](https://github.com/the-factory-forge/forge-specs/blob/main/consumers/sites.yaml)
-tracks these pending updates separately from deployment.
+Use the adopting site's own source, integration notes and sync decisions for
+current impact and pending work. The table above is a dated inspection.
 
 ## Verify each adoption
 

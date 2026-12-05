@@ -3,7 +3,7 @@
 ## 1. Candidate and impact review
 
 - [ ] 1.1 Refresh canonical remote tags, releases and settings; record the selected source SHA, previous release, version rationale and immutable-release prerequisites, preserving unrelated edits and existing tag targets.
-- [ ] 1.2 Inspect every advertised item for the first publication and trace affected files through old/new manifests, shared-file owners and direct/reverse dependencies; deliver an impact list covering companions, npm/CSS dependencies, targets, host setup, consumer inventory and unknown consumers.
+- [ ] 1.2 Inspect every advertised item for the first publication and trace affected files through old/new manifests, shared-file owners and direct/reverse dependencies; deliver an impact list covering companions, npm/CSS dependencies, targets, host setup, in-scope site-owned evidence and unknown consumers.
 - [ ] 1.3 Write matching `package.json` and `docs/releases/v<version>.md` notes with supported baseline, item impact, breaking integration, migrations or their absence, adoption checks and limitations; verify the version/tag is unused or already identifies exactly this candidate.
 
 ## 2. Distribution and behavior checks

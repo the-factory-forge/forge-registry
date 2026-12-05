@@ -50,7 +50,5 @@ helpers, Base UI dependency and semantic Tailwind classes; the host owns theme v
 Installed copies remain unchanged until the consumer adopts new source.
 Blogs crops covers by default; `imageDimensions` overrides output sizes or disables
 cropping explicitly. Translate with `imageCropLabels`; see [integration](./blogs.md#crop-new-thumbnail-and-banner-uploads).
-Review each site's recorded integration in the
-[consumer inventory](https://github.com/the-factory-forge/forge-specs/blob/main/consumers/sites.yaml)
-before updating it. Source adoption, output dimensions and deployment remain
+Review each site's own integration notes and current source before updating it. Source adoption, output dimensions and deployment remain
 separate consumer decisions.

@@ -37,8 +37,8 @@ baseline. Review public props, install targets, npm and CSS dependencies, server
 companions and host setup. Rebuild `public/r/` with the official builder after
 formatting. Test clean shadcn consumers without showroom aliases; all `@forge`
 requests must resolve to the same candidate output. A local registry server may
-exercise unpublished output without pushing it. Read the consumer inventory for
-impact, preserving unknowns and leaving site updates to their own changes.
+exercise unpublished output without pushing it. Trace impact through manifest dependencies and available in-scope sites’ own
+adoption records. Keep unverified usage explicit.
 
 ### Keep the handoff concrete
 

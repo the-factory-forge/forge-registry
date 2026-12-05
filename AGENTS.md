@@ -54,13 +54,11 @@ made in the task; continue independent, authorized work while awaiting a decisio
 
 ## Shared Forge specifications
 
-Resolve actual provider checkouts from the workspace or Git remotes; `forge-specs`
-may be named `forge-spec` locally. Follow the
-[specification guide](docs/agent-workflow.md#shared-forge-specifications) before
-implementation; use canonical links if local sources are unavailable and report
-missing context. Registry-only specs and ADRs stay here. Contracts constraining
-both registry and template belong to Forge Specs. Keep one owning change root.
-Reading another repository does not authorize unrelated changes there.
+Start with the affected registry item, its guide and its local requirements.
+For changes to a contract shared with a host, follow the
+[specification guide](docs/agent-workflow.md#shared-forge-specifications).
+Record customer adoption and durable sync decisions in the customer's repository.
+Keep one owning change root.
 
 ## Task guides
 

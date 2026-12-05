@@ -64,9 +64,8 @@ does not adopt the new module.
 | L’Aspic  | `ff31f79f3ec3219b7a557aba2fe1ba81d6641811` | Reconcile `src/intranet/components/forge/plugins/blogs/` with its storage adapter. Migrate the direct model call in `src/intranet/blogs/ownership.test.ts`; retain its creator-preservation assertion, custom immutable `creatorId`, legacy Markdown hydration and bundled-image access. Review history/authorship adoption against those host rules.       |
 | Seebach  | `f1658fe6f55157733cef0171ac361cc5a4a37384` | Obtain and review the newer source recorded by the consumer inventory (`b9a57f39f81b82cfa8031c01540fc3d844dc9835`), unavailable locally during this task. Reconcile installed `src/intranet/components/forge/blogs/`, its storage adapter and host `src/intranet/blogs/` integration, preserving clinical translations and newer collaboration adaptations. |
 
-The template does not install Blogs. Consumers outside the maintained inventory
-remain uninspected. Record each actual adoption separately in
-`forge-spec/consumers/sites.yaml`; a registry change is not proof of deployment.
+Record each adoption in that site's own registry sync notes. A registry change
+provides no evidence of deployment.
 
 ## Verify adoption
 

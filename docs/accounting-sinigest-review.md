@@ -72,7 +72,7 @@ transport (CAMT, bLink or EBICS) remain outside this change.
   PostgreSQL/MinIO and fake mail. These results certify its recorded integration
   snapshot, not later WORKFLOW edits.
 
-The central consumer inventory is prepared separately in Forge Specs. SiniGest is
+At the time of this review, SiniGest was
 adopted locally; inspected Template and Corner Website sources do not use this
 Registry Accounting engine. Uninspected consumers remain pending review. Source
 publication, consumer adoption and deployment are separate actions.

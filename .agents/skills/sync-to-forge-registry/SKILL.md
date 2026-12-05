@@ -30,12 +30,10 @@ all dirty files or a commit containing unrelated work.
 
 ## Trace ownership before editing
 
-Locate the source website, `forge-registry` and `forge-spec` from the actual
-workspace or their Git remotes. Read their `AGENTS.md`, the affected item guide,
-and Forge Spec's `registry-distribution`, `plugins` and relevant host/UI contracts.
-Resolve paths from those checkouts; do not assume siblings or a developer's home
-directory. If a required checkout is inaccessible, finish independent authorized
-work and report the exact missing context.
+Locate the source site and registry by their verified paths or remotes. Read their
+agent instructions, the affected item's guide, and its registry-owned plugin spec.
+Load the applicable Forge distribution, host or UI requirement when an interface
+crosses repositories.
 
 Inspect staged, unstaged and untracked changes. Follow the
 registry's isolated-worktree and transfer procedure, recording any copied baseline.
@@ -57,26 +55,13 @@ the scoped acceptance check, report that evidence instead of copying older code.
 
 ## Find consumers
 
-Read `forge-spec/consumers/README.md` and `consumers/sites.yaml`. Refresh the
-originating site's entry against imports, routes and server wiring. Source files
-alone prove presence, not an enabled feature; a similarly named custom feature
-is not evidence of an installed Forge plugin.
-
-For each changed item or shared file:
-
-- Find every manifest item shipping it, then recursively follow reverse
-  `registryDependencies`, including server companions, to find affected plugins.
-- Match those item IDs to the inventory. Inspect recorded host adaptations and
-  actual usage before deciding which sites need changes. Include the template as
-  a separate consumer; updating it does not update already-generated websites.
-- Check known renamed or relocated copies and explicitly recorded standalone
-  items. Plugin coverage does not establish that every generic UI consumer is
-  known. Flag stale, uninspected or inaccessible consumers as needing review;
-  never silently treat unknown usage as absence.
-
-Record affected consumers and reasons in the inventory's `updates` list. Preserve
-existing unrelated follow-ups. Distinguish pending review, verified local adoption,
-and a documented decision that a change does not apply.
+Trace the changed files to every owning manifest item and follow reverse
+`registryDependencies`, including server companions. In the originating site and
+other checkouts covered by the request, verify usage through imports, routes and
+server wiring, including relocated and standalone copies. Read that site's
+`docs/registry-sync.md` and `.sync-template/config.json` for its own adaptations.
+Include the template separately when relevant. Report other affected items and
+unknown consumer reach in the handoff. Keep each site's evidence in that site.
 
 ## Promote and reconcile
 
@@ -116,16 +101,13 @@ originating site's checks and affected journey if its source changed. A showroom
 preview or `registry:check` alone does not prove consumer installation. For visual
 changes check relevant narrow/wide, theme, keyboard and error states.
 
-Refresh the inventory's inspection date, site commit, dirty-tree qualification,
-plugin/companion paths, integration evidence and local differences. Record an
-installed registry SHA only when the installation/reconciliation proves it; mark
-partial or unpublished adoption as such. Do not claim an entire plugin is current
-because one helper was installed or one correction was backported.
-
-Leave other affected websites as explicit follow-ups unless their updates are
-already authorized. Reuse that authorization without asking again. Mark an update
-`applied-local` only after its relevant consumer checks pass; failed or incomplete
-work remains `pending-review` with the blocker. Deployment is separately verified.
+When an authorized site adopts the change, record its source revision, scope,
+installed paths, checks and remaining work in its own registry sync notes. Keep
+decisions a later foundation or registry sync must preserve in its
+`.sync-template/config.json` deviations, referencing the site evidence. Update an
+existing decision for the same behavior. Keep records for other sites out of this
+checkout. A partial adoption proves only the checked scope. Report potential
+downstream follow-ups in the handoff and keep deployment separately verified.
 
 Finish with the requested behavior and acceptance result, shared items changed,
 the origin site's preserved adaptations,
