@@ -259,7 +259,6 @@ function Categories({
           }}
           headingRef={heading}
           error={save.error}
-          onCancel={() => select()}
           onSave={onSave && saveCategory}
           deleteAction={
             current &&
@@ -289,7 +288,6 @@ function NamedCategoryEditor({
   pending,
   error,
   onSave,
-  onCancel,
   deleteAction,
   headingRef,
   getPublicPath,
@@ -306,7 +304,6 @@ function NamedCategoryEditor({
   onSave?: (input: NamedCategoryInput, createId?: string, proceed?: () => void) => void;
   getPublicPath?: PublicRecordPath;
   slugLinkLabels?: SlugLinkLabels;
-  onCancel: () => void;
   deleteAction?: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
@@ -430,16 +427,14 @@ function NamedCategoryEditor({
                 </ErrorBadge>
               )}
               {onSave && (
-                <div className="ms-auto flex flex-wrap justify-end gap-2">
-                  {(current || dirty) && (
-                    <Button disabled={pending} onClick={onCancel}>
-                      {labels.cancel}
-                    </Button>
-                  )}
-                  <Button variant="primary" type="submit" disabled={pending || pristine}>
-                    {labels.save}
-                  </Button>
-                </div>
+                <Button
+                  className="ms-auto"
+                  variant="primary"
+                  type="submit"
+                  disabled={pending || pristine}
+                >
+                  {labels.save}
+                </Button>
               )}
             </div>
           )
