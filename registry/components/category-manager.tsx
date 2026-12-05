@@ -1,5 +1,7 @@
 "use client";
 import { PlusIcon } from "lucide-react";
+import { motion } from "motion/react";
+import { useId } from "react";
 import type { ComponentType, ReactNode, Ref, SubmitEvent } from "react";
 
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
@@ -58,6 +60,7 @@ export function CategoryManager({
   feedback,
   children,
 }: CategoryManagerProps) {
+  const guideId = `factory-category-guide-${useId()}`;
   const childrenByParent = new Map<string, CategoryManagerItem[]>();
   for (const category of categories) {
     if (!category.parentId) continue;
@@ -129,14 +132,20 @@ export function CategoryManager({
                     <li key={parent.id}>
                       {categoryButton(parent)}
                       {nested.length > 0 && (
-                        <ul
-                          className={cn(
-                            "ms-3 mt-1 space-y-1 border-s border-border ps-2",
-                            nested.some((child) => child.id === selectedId) && "border-primary",
-                          )}
-                        >
+                        <ul className="ms-3 mt-1 space-y-1 border-s border-border">
                           {nested.map((child) => (
-                            <li key={child.id}>{categoryButton(child)}</li>
+                            <li key={child.id} className="relative ps-2">
+                              {child.id === selectedId && (
+                                <motion.span
+                                  aria-hidden="true"
+                                  layout="position"
+                                  layoutId={guideId}
+                                  transition={{ layout: { duration: 0.2, ease: "easeOut" } }}
+                                  className="pointer-events-none absolute inset-y-0 -start-px w-px bg-primary motion-reduce:transform-none!"
+                                />
+                              )}
+                              {categoryButton(child)}
+                            </li>
                           ))}
                         </ul>
                       )}

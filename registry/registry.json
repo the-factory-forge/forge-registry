@@ -302,7 +302,7 @@
           "target": "@components/category-manager.tsx"
         }
       ],
-      "dependencies": ["lucide-react"],
+      "dependencies": ["lucide-react", "motion"],
       "registryDependencies": [
         "@forge/back-link",
         "@forge/cn",
