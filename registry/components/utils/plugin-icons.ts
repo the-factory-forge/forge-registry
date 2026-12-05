@@ -3,6 +3,7 @@ import {
   CircleHelpIcon,
   Clock3Icon,
   CalendarDaysIcon,
+  FileTextIcon,
   FolderKanbanIcon,
   CalculatorIcon,
   HardDriveIcon,
@@ -29,6 +30,7 @@ export const pluginIcons = {
   accounting: CalculatorIcon,
   products: PackageIcon,
   projects: FolderKanbanIcon,
+  reports: FileTextIcon,
   reservations: CalendarDaysIcon,
   supports: CircleHelpIcon,
 };

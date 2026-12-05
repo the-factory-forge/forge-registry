@@ -616,6 +616,20 @@
       "registryDependencies": ["@forge/cn", "@forge/buttons"]
     },
     {
+      "name": "workflow-steps",
+      "type": "registry:ui",
+      "title": "Workflow Steps",
+      "description": "Guide people through numbered, reopenable steps that show their status and move focus as work advances.",
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/workflow-steps.tsx",
+          "type": "registry:component",
+          "target": "@components/workflow-steps.tsx"
+        }
+      ]
+    },
+    {
       "name": "animations",
       "type": "registry:ui",
       "title": "Animations",
@@ -2016,6 +2030,38 @@
           "path": "registry/components/plugins/blogs/server/input.ts",
           "type": "registry:lib",
           "target": "@components/plugins/blogs/server/input.ts"
+        }
+      ]
+    },
+    {
+      "name": "reports",
+      "type": "registry:block",
+      "title": "Reports",
+      "description": "Write report drafts, review saved versions and approve the current version while retaining earlier approvals.",
+      "docs": "Mount one report per authorized workspace. Supply the saved report and callbacks that check edit or approval permission and the expected revision before each write. Reports integration: https://github.com/the-factory-forge/forge-registry/blob/main/docs/reports.md\nShared host conventions: https://github.com/the-factory-forge/forge-registry/blob/b83858b8cac2f0a425ccfce7ccf91479c801cd35/docs/plugins.md",
+      "dependencies": ["lucide-react", "zod@4.6.7"],
+      "registryDependencies": [
+        "@forge/workflow-steps",
+        "@forge/buttons",
+        "@forge/status",
+        "@forge/loading-indicator",
+        "@forge/optimistic-action"
+      ],
+      "files": [
+        {
+          "path": "registry/components/plugins/reports/index.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/reports/index.ts"
+        },
+        {
+          "path": "registry/components/plugins/reports/model.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/reports/model.ts"
+        },
+        {
+          "path": "registry/components/plugins/reports/report-workflow.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/reports/report-workflow.tsx"
         }
       ]
     },

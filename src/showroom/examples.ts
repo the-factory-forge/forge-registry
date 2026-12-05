@@ -78,6 +78,21 @@ export const examples = (
       keywords: ["connector", "adapter", "projects", "drive", "files", "scope"],
     },
     {
+      href: "/workflow-steps",
+      category: "Component",
+      title: "Workflow Steps",
+      description: "Move between steps and reopen an earlier step to update its content.",
+      keywords: ["workflow", "steps", "progress", "accordion", "form"],
+    },
+    {
+      href: "/en/reports",
+      category: "Plugin",
+      title: "Reports",
+      icon: pluginIcons.reports,
+      description: "Write a report, prepare a version for review and approve its contents.",
+      keywords: ["reports", "draft", "version history", "approval", "review"],
+    },
+    {
       href: "/tabs",
       category: "Component",
       title: "Tabs",

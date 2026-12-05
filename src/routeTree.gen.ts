@@ -37,6 +37,7 @@ import { Route as SubpageSidebarRouteImport } from './routes/subpage-sidebar'
 import { Route as TablePaginationRouteImport } from './routes/table-pagination'
 import { Route as TableSearchRouteImport } from './routes/table-search'
 import { Route as TabsRouteImport } from './routes/tabs'
+import { Route as WorkflowStepsRouteImport } from './routes/workflow-steps'
 import { Route as LocaleAccessDeniedRouteImport } from './routes/$locale.access-denied'
 import { Route as LocaleAccountRouteImport } from './routes/$locale.account'
 import { Route as LocaleAgentsRouteImport } from './routes/$locale.agents'
@@ -46,6 +47,7 @@ import { Route as LocaleForgotPasswordRouteImport } from './routes/$locale.forgo
 import { Route as LocaleIntranetRouteImport } from './routes/$locale.intranet'
 import { Route as LocaleIntranetSidebarRouteImport } from './routes/$locale.intranet-sidebar'
 import { Route as LocaleLoginRouteImport } from './routes/$locale.login'
+import { Route as LocaleReportsRouteImport } from './routes/$locale.reports'
 import { Route as LocaleResetPasswordRouteImport } from './routes/$locale.reset-password'
 import { Route as AttachmentsIndexRouteImport } from './routes/attachments/index'
 import { Route as AttachmentsLightboxRouteImport } from './routes/attachments/lightbox'
@@ -206,6 +208,11 @@ const TabsRoute = TabsRouteImport.update({
   path: '/tabs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkflowStepsRoute = WorkflowStepsRouteImport.update({
+  id: '/workflow-steps',
+  path: '/workflow-steps',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LocaleAccessDeniedRoute = LocaleAccessDeniedRouteImport.update({
   id: '/$locale/access-denied',
   path: '/$locale/access-denied',
@@ -249,6 +256,11 @@ const LocaleIntranetSidebarRoute = LocaleIntranetSidebarRouteImport.update({
 const LocaleLoginRoute = LocaleLoginRouteImport.update({
   id: '/$locale/login',
   path: '/$locale/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleReportsRoute = LocaleReportsRouteImport.update({
+  id: '/$locale/reports',
+  path: '/$locale/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LocaleResetPasswordRoute = LocaleResetPasswordRouteImport.update({
@@ -414,6 +426,7 @@ export interface FileRoutesByFullPath {
   '/table-pagination': typeof TablePaginationRoute
   '/table-search': typeof TableSearchRoute
   '/tabs': typeof TabsRoute
+  '/workflow-steps': typeof WorkflowStepsRoute
   '/$locale/access-denied': typeof LocaleAccessDeniedRoute
   '/$locale/account': typeof LocaleAccountRoute
   '/$locale/agents': typeof LocaleAgentsRoute
@@ -423,6 +436,7 @@ export interface FileRoutesByFullPath {
   '/$locale/intranet': typeof LocaleIntranetRoute
   '/$locale/intranet-sidebar': typeof LocaleIntranetSidebarRoute
   '/$locale/login': typeof LocaleLoginRoute
+  '/$locale/reports': typeof LocaleReportsRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/attachments/lightbox': typeof AttachmentsLightboxRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
@@ -472,6 +486,7 @@ export interface FileRoutesByTo {
   '/table-pagination': typeof TablePaginationRoute
   '/table-search': typeof TableSearchRoute
   '/tabs': typeof TabsRoute
+  '/workflow-steps': typeof WorkflowStepsRoute
   '/$locale/access-denied': typeof LocaleAccessDeniedRoute
   '/$locale/account': typeof LocaleAccountRoute
   '/$locale/agents': typeof LocaleAgentsRoute
@@ -481,6 +496,7 @@ export interface FileRoutesByTo {
   '/$locale/intranet': typeof LocaleIntranetRoute
   '/$locale/intranet-sidebar': typeof LocaleIntranetSidebarRoute
   '/$locale/login': typeof LocaleLoginRoute
+  '/$locale/reports': typeof LocaleReportsRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/attachments/lightbox': typeof AttachmentsLightboxRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
@@ -537,6 +553,7 @@ export interface FileRoutesById {
   '/table-pagination': typeof TablePaginationRoute
   '/table-search': typeof TableSearchRoute
   '/tabs': typeof TabsRoute
+  '/workflow-steps': typeof WorkflowStepsRoute
   '/$locale/access-denied': typeof LocaleAccessDeniedRoute
   '/$locale/account': typeof LocaleAccountRoute
   '/$locale/agents': typeof LocaleAgentsRoute
@@ -546,6 +563,7 @@ export interface FileRoutesById {
   '/$locale/intranet': typeof LocaleIntranetRoute
   '/$locale/intranet-sidebar': typeof LocaleIntranetSidebarRoute
   '/$locale/login': typeof LocaleLoginRoute
+  '/$locale/reports': typeof LocaleReportsRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/attachments/lightbox': typeof AttachmentsLightboxRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
@@ -597,6 +615,7 @@ export interface FileRouteTypes {
     | '/table-pagination'
     | '/table-search'
     | '/tabs'
+    | '/workflow-steps'
     | '/$locale/access-denied'
     | '/$locale/account'
     | '/$locale/agents'
@@ -606,6 +625,7 @@ export interface FileRouteTypes {
     | '/$locale/intranet'
     | '/$locale/intranet-sidebar'
     | '/$locale/login'
+    | '/$locale/reports'
     | '/$locale/reset-password'
     | '/attachments/lightbox'
     | '/connectors/$connector'
@@ -655,6 +675,7 @@ export interface FileRouteTypes {
     | '/table-pagination'
     | '/table-search'
     | '/tabs'
+    | '/workflow-steps'
     | '/$locale/access-denied'
     | '/$locale/account'
     | '/$locale/agents'
@@ -664,6 +685,7 @@ export interface FileRouteTypes {
     | '/$locale/intranet'
     | '/$locale/intranet-sidebar'
     | '/$locale/login'
+    | '/$locale/reports'
     | '/$locale/reset-password'
     | '/attachments/lightbox'
     | '/connectors/$connector'
@@ -719,6 +741,7 @@ export interface FileRouteTypes {
     | '/table-pagination'
     | '/table-search'
     | '/tabs'
+    | '/workflow-steps'
     | '/$locale/access-denied'
     | '/$locale/account'
     | '/$locale/agents'
@@ -728,6 +751,7 @@ export interface FileRouteTypes {
     | '/$locale/intranet'
     | '/$locale/intranet-sidebar'
     | '/$locale/login'
+    | '/$locale/reports'
     | '/$locale/reset-password'
     | '/attachments/lightbox'
     | '/connectors/$connector'
@@ -784,6 +808,7 @@ export interface RootRouteChildren {
   TablePaginationRoute: typeof TablePaginationRoute
   TableSearchRoute: typeof TableSearchRoute
   TabsRoute: typeof TabsRoute
+  WorkflowStepsRoute: typeof WorkflowStepsRoute
   LocaleAccessDeniedRoute: typeof LocaleAccessDeniedRoute
   LocaleAccountRoute: typeof LocaleAccountRoute
   LocaleAgentsRoute: typeof LocaleAgentsRoute
@@ -793,6 +818,7 @@ export interface RootRouteChildren {
   LocaleIntranetRoute: typeof LocaleIntranetRoute
   LocaleIntranetSidebarRoute: typeof LocaleIntranetSidebarRoute
   LocaleLoginRoute: typeof LocaleLoginRoute
+  LocaleReportsRoute: typeof LocaleReportsRoute
   LocaleResetPasswordRoute: typeof LocaleResetPasswordRoute
   AttachmentsLightboxRoute: typeof AttachmentsLightboxRoute
   ConnectorsConnectorRoute: typeof ConnectorsConnectorRoute
@@ -1000,6 +1026,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TabsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/workflow-steps': {
+      id: '/workflow-steps'
+      path: '/workflow-steps'
+      fullPath: '/workflow-steps'
+      preLoaderRoute: typeof WorkflowStepsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$locale/access-denied': {
       id: '/$locale/access-denied'
       path: '/$locale/access-denied'
@@ -1061,6 +1094,13 @@ declare module '@tanstack/react-router' {
       path: '/$locale/login'
       fullPath: '/$locale/login'
       preLoaderRoute: typeof LocaleLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale/reports': {
+      id: '/$locale/reports'
+      path: '/$locale/reports'
+      fullPath: '/$locale/reports'
+      preLoaderRoute: typeof LocaleReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$locale/reset-password': {
@@ -1365,6 +1405,7 @@ const rootRouteChildren: RootRouteChildren = {
   TablePaginationRoute: TablePaginationRoute,
   TableSearchRoute: TableSearchRoute,
   TabsRoute: TabsRoute,
+  WorkflowStepsRoute: WorkflowStepsRoute,
   LocaleAccessDeniedRoute: LocaleAccessDeniedRoute,
   LocaleAccountRoute: LocaleAccountRoute,
   LocaleAgentsRoute: LocaleAgentsRoute,
@@ -1374,6 +1415,7 @@ const rootRouteChildren: RootRouteChildren = {
   LocaleIntranetRoute: LocaleIntranetRoute,
   LocaleIntranetSidebarRoute: LocaleIntranetSidebarRoute,
   LocaleLoginRoute: LocaleLoginRoute,
+  LocaleReportsRoute: LocaleReportsRoute,
   LocaleResetPasswordRoute: LocaleResetPasswordRoute,
   AttachmentsLightboxRoute: AttachmentsLightboxRoute,
   ConnectorsConnectorRoute: ConnectorsConnectorRoute,

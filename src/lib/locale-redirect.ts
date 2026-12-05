@@ -8,6 +8,7 @@ const localizedDemos = new Set([
   "customers",
   "projects",
   "products",
+  "reports",
   "drive",
   "blogs",
   "admin",
