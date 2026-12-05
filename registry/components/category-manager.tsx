@@ -162,6 +162,7 @@ export interface CategoryEditorFormProps {
   headingRef?: Ref<HTMLHeadingElement>;
   onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
   feedback?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -173,6 +174,7 @@ export function CategoryEditorForm({
   headingRef,
   onSubmit,
   feedback,
+  footer,
   children,
 }: CategoryEditorFormProps) {
   return (
@@ -196,6 +198,7 @@ export function CategoryEditorForm({
         {children}
       </fieldset>
       {feedback}
+      {footer}
     </form>
   );
 }

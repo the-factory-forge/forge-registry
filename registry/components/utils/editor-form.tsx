@@ -32,7 +32,7 @@ export function SlugInput({
   const url = host && publicPath?.startsWith("/") ? `https://${host}${publicPath}` : undefined;
   const hintId = url ? `${input.id}-url` : undefined;
   return (
-    <div className="grid min-w-0 gap-0.5">
+    <div className="grid min-w-0 grid-cols-1 gap-0.5">
       <input
         {...input}
         aria-describedby={
@@ -47,7 +47,7 @@ export function SlugInput({
             target="_blank"
             rel="noopener noreferrer"
             title={linkLabels?.openInNewTab ?? "Opens in a new tab"}
-            className="min-w-0 rounded-sm py-1 wrap-anywhere underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            className="min-w-0 truncate rounded-sm py-1 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             {url}
           </a>

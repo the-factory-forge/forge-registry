@@ -364,6 +364,7 @@
       "registryDependencies": [
         "@forge/named-category",
         "@forge/category-manager",
+        "@forge/cn",
         "@forge/native-select",
         "@forge/ui-shims",
         "@forge/action-toast",

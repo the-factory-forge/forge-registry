@@ -22,7 +22,8 @@ import type { LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { ErrorBadge } from "@/components/status";
-import { SlugInput, type SlugLinkLabels } from "@/components/utils/editor-form";
+import { cn } from "@/components/utils/cn";
+import { editorActionsClass, SlugInput, type SlugLinkLabels } from "@/components/utils/editor-form";
 import {
   EditorLeaveDialog,
   useEditorNavigation,
@@ -260,7 +261,7 @@ function Categories({
           error={save.error}
           onCancel={() => select()}
           onSave={onSave && saveCategory}
-          actions={
+          deleteAction={
             current &&
             onDelete && (
               <RecordDeleteButton
@@ -289,7 +290,7 @@ function NamedCategoryEditor({
   error,
   onSave,
   onCancel,
-  actions,
+  deleteAction,
   headingRef,
   getPublicPath,
   slugLinkLabels,
@@ -306,7 +307,7 @@ function NamedCategoryEditor({
   getPublicPath?: PublicRecordPath;
   slugLinkLabels?: SlugLinkLabels;
   onCancel: () => void;
-  actions?: ReactNode;
+  deleteAction?: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const fieldsId = `factory-category-${useId()}`;
@@ -368,8 +369,12 @@ function NamedCategoryEditor({
     locales.find(({ code }) => code === current?.nameLocale) ??
     (current?.nameLocale ? { code: current.nameLocale, name: current.nameLocale } : locales[0]);
   const secondary = locales.filter(({ code }) => code !== primary?.code);
+  const nameFieldClass = cn(
+    "grid min-w-0 gap-1 self-start text-sm",
+    !getPublicPath && "sm:col-span-2",
+  );
   const primaryField = (
-    <label className="grid min-w-0 gap-1 text-sm sm:col-span-2">
+    <label className={nameFieldClass}>
       {labels.name}
       <input
         aria-label={primary ? `${labels.name} (${primary.name})` : undefined}
@@ -403,22 +408,40 @@ function NamedCategoryEditor({
         title={current ? labels.editCategory : labels.newCategory}
         headingRef={headingRef}
         disabled={!onSave || pending}
-        actions={actions}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
-        feedback={
-          Boolean(error) && (
-            <ErrorBadge>
-              {code === "CATEGORY_IN_USE"
-                ? labels.categoryInUse
-                : code === "CATEGORY_NAME_TAKEN"
-                  ? labels.categoryNameTaken
-                  : code === "CONFLICT"
-                    ? labels.categoryConflict
-                    : labels.saveError}
-            </ErrorBadge>
+        footer={
+          (deleteAction || onSave) && (
+            <div
+              className={cn(editorActionsClass, "bg-card supports-[backdrop-filter]:bg-card/80")}
+            >
+              {deleteAction}
+              {Boolean(error) && (
+                <ErrorBadge>
+                  {code === "CATEGORY_IN_USE"
+                    ? labels.categoryInUse
+                    : code === "CATEGORY_NAME_TAKEN"
+                      ? labels.categoryNameTaken
+                      : code === "CONFLICT"
+                        ? labels.categoryConflict
+                        : labels.saveError}
+                </ErrorBadge>
+              )}
+              {onSave && (
+                <div className="ms-auto flex flex-wrap justify-end gap-2">
+                  {(current || dirty) && (
+                    <Button disabled={pending} onClick={onCancel}>
+                      {labels.cancel}
+                    </Button>
+                  )}
+                  <Button variant="primary" type="submit" disabled={pending || pristine}>
+                    {labels.save}
+                  </Button>
+                </div>
+              )}
+            </div>
           )
         }
       >
@@ -450,7 +473,7 @@ function NamedCategoryEditor({
         )}
         {secondary.map(({ code, name }) => (
           <CategoryLanguageFields key={code} name={name}>
-            <label className="grid min-w-0 gap-1 text-sm sm:col-span-2">
+            <label className={nameFieldClass}>
               {labels.name}
               <input
                 aria-label={`${labels.name} (${name})`}
@@ -466,14 +489,6 @@ function NamedCategoryEditor({
             {slugField(code)}
           </CategoryLanguageFields>
         ))}
-        {onSave && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" type="submit" disabled={pristine}>
-              {labels.save}
-            </Button>
-            {(current || dirty) && <Button onClick={onCancel}>{labels.cancel}</Button>}
-          </div>
-        )}
       </CategoryEditorForm>
     </>
   );
