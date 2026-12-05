@@ -69,7 +69,10 @@ export function InlineOfferField({
     onChange?.(next);
   }
 
-  if (!onChange) return <span className="wrap-anywhere whitespace-pre-wrap">{display}</span>;
+  const valueClass = contentEditable
+    ? "block max-w-72 truncate print:max-w-none print:overflow-visible print:whitespace-pre-wrap"
+    : "wrap-anywhere whitespace-pre-wrap";
+  if (!onChange) return <span className={valueClass}>{display}</span>;
   const Icon = type === "date" ? CalendarDaysIcon : PencilIcon;
   if (editing && contentEditable) {
     return (
@@ -131,7 +134,7 @@ export function InlineOfferField({
       variant="plain"
       ref={trigger}
       aria-label={display && display !== label ? label + ": " + display : label}
-      className="group/field inline-flex max-w-full cursor-pointer items-center gap-2 rounded-sm text-start hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="group/field inline-flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm text-start hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       onClick={() => {
         original.current = value;
         if (type !== "date") {
@@ -146,7 +149,7 @@ export function InlineOfferField({
         }
       }}
     >
-      <span className="wrap-anywhere whitespace-pre-wrap">{display || label}</span>
+      <span className={valueClass}>{display || label}</span>
       {indicator && (
         <Icon
           aria-hidden="true"

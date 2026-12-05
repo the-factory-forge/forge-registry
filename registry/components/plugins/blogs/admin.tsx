@@ -427,8 +427,8 @@ function BlogsPageContent({
                       {post.categoryNames?.join(", ") || "—"}
                     </p>
                   </td>
-                  <td className={cn(tableCellClass, "whitespace-nowrap")}>
-                    <div className={cn("flex flex-wrap gap-2", canPublish && "gap-y-6 md:gap-y-3")}>
+                  <td className={tableCellClass}>
+                    <div className="flex w-max items-center gap-2">
                       {post.translations.map(({ locale, status }) =>
                         canPublish ? (
                           <StatusToggle
@@ -465,8 +465,19 @@ function BlogsPageContent({
                       )}
                     </div>
                   </td>
-                  <td className={tableCellClass}>{(post.author ?? post.editor).name}</td>
-                  <td className={tableCellClass}>{post.editor.name}</td>
+                  <td className={tableCellClass}>
+                    <span
+                      className="block max-w-32 truncate"
+                      title={(post.author ?? post.editor).name}
+                    >
+                      {(post.author ?? post.editor).name}
+                    </span>
+                  </td>
+                  <td className={tableCellClass}>
+                    <span className="block max-w-32 truncate" title={post.editor.name}>
+                      {post.editor.name}
+                    </span>
+                  </td>
                   <td className={cn(tableCellClass, "whitespace-nowrap")}>
                     <time dateTime={post.updatedAt}>{formatDate(post.updatedAt, "")}</time>
                   </td>

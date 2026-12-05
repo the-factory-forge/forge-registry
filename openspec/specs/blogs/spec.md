@@ -330,8 +330,9 @@ restore the prior status and show an error.
 
 The administrative article table SHALL show the requested language's current
 draft category names, falling back to an available category translation. Long
-titles and category lists SHALL truncate visually while retaining the full text
-for assistive technology.
+titles, category lists and staff names SHALL truncate to one line while retaining
+the full text for assistive technology. Language badges and action buttons SHALL
+remain on one line and accessible as the table scrolls horizontally.
 Existing list adapters MAY omit category names until they refresh their source or data mapping.
 
 #### Scenario: Scanning article categories

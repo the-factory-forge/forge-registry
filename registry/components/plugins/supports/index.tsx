@@ -331,7 +331,7 @@ function SupportsContent({
                 <td className={tableCellClass}>
                   <TicketLink
                     href={getTicketHref(ticket)}
-                    className="inline-block min-h-10 content-center rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"
+                    className="inline-block min-h-10 max-w-72 content-center truncate rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"
                   >
                     <span className="text-muted-foreground">
                       {overrides?.[ticket.type] ?? supportTypeShortLabels[ticket.type]}:

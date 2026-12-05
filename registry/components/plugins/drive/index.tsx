@@ -209,7 +209,9 @@ export function DrivePage({
                     className={cn(buttonClass, "group/drive-folder -ml-3 justify-start text-left")}
                   >
                     <DriveFolderIcon />
-                    {space.name}
+                    <span className="max-w-72 truncate" title={space.name}>
+                      {space.name}
+                    </span>
                   </HostLink>
                   {!Object.entries(space.capabilities).some(
                     ([key, value]) => key !== "download" && value,
@@ -1077,7 +1079,9 @@ function Browser({
                                 )}
                               >
                                 <DriveFolderIcon className="size-5 text-muted-foreground" />
-                                <span>{entry.name}</span>
+                                <span className="max-w-72 truncate" title={entry.name}>
+                                  {entry.name}
+                                </span>
                               </HostLink>
                             ) : (
                               <>
@@ -1092,7 +1096,9 @@ function Browser({
                                     aria-hidden="true"
                                   />
                                 )}
-                                <span className="break-all">{entry.name}</span>
+                                <span className="max-w-72 truncate" title={entry.name}>
+                                  {entry.name}
+                                </span>
                               </>
                             )}
                           </div>

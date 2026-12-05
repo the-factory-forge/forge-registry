@@ -297,7 +297,14 @@ function InvoiceContent({
             {content.lines.map((line, i) => (
               <tr className={tableRowClass} key={i}>
                 <td className={tableCellClass}>{i + 1}</td>
-                <th scope="row" className={tableCellClass + " text-start whitespace-pre-line"}>
+                <th
+                  scope="row"
+                  className={
+                    tableCellClass +
+                    " text-start not-print:max-w-72 not-print:truncate print:whitespace-pre-line"
+                  }
+                  title={line.description}
+                >
                   {line.description}
                 </th>
                 {[

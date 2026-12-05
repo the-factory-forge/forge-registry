@@ -494,7 +494,9 @@ function MenuItemsPageContent({
                         <GripVerticalIcon className="size-4 shrink-0" aria-hidden="true" />
                       </IconButton>
                     )}
-                    {item.translations[baseLocale]?.name}
+                    <span className="max-w-72 truncate" title={item.translations[baseLocale]?.name}>
+                      {item.translations[baseLocale]?.name}
+                    </span>
                   </div>
                 </td>
                 <td className={tableCellClass}>{categoryName(item.categoryId)}</td>

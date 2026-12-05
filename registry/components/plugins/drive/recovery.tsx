@@ -416,15 +416,20 @@ function TrashRecovery({
                     />
                   </td>
                 )}
-                <td className={cn(tableCellClass, "max-w-64 break-all")}>
-                  {entry.name}
+                <td className={tableCellClass}>
+                  <span className="block max-w-64 truncate" title={entry.name}>
+                    {entry.name}
+                  </span>
                   {entry.state === "deleting" && (
                     <output className="mt-1 block text-xs text-muted-foreground">
                       {labels.deleting}
                     </output>
                   )}
                 </td>
-                <td className={cn(tableCellClass, "max-w-64 break-all text-muted-foreground")}>
+                <td
+                  className={cn(tableCellClass, "max-w-64 text-muted-foreground")}
+                  title={entry.originalPath || labels.root}
+                >
                   {entry.originalPath || labels.root}
                 </td>
                 <td className={cn(tableCellClass, "whitespace-nowrap text-muted-foreground")}>

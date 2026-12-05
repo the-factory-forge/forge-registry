@@ -325,7 +325,7 @@ function ProjectsListContent({
                   <ProjectLink
                     href={getProjectHref(project)}
                     title={project.name}
-                    className="line-clamp-2 max-w-lg font-medium break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    className="block max-w-lg truncate font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {project.name}
                   </ProjectLink>
@@ -337,13 +337,13 @@ function ProjectsListContent({
                         <ProjectLink
                           href={getCustomerHref(owner)}
                           title={customerDisplayName(owner)}
-                          className="line-clamp-2 max-w-lg break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                          className="block max-w-lg truncate hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {customerDisplayName(owner)}
                         </ProjectLink>
                       ) : (
                         <span
-                          className="line-clamp-2 max-w-lg break-words"
+                          className="block max-w-lg truncate"
                           title={customerDisplayName(owner)}
                         >
                           {customerDisplayName(owner)}

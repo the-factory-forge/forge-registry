@@ -356,11 +356,7 @@ export function AccountingLineTable<T extends { key: string }>(
   return (
     <div className="overflow-x-auto">
       <DataTable
-        className={cn(
-          tableClass,
-          inlineEditing &&
-            "not-print:min-w-[42rem] not-print:table-fixed not-print:wrap-anywhere not-print:[&_td]:whitespace-normal",
-        )}
+        className={cn(tableClass, inlineEditing && "not-print:min-w-[64rem] not-print:table-fixed")}
         aria-label={l.lines}
         data={props.rows ?? []}
         getRowId={(line) => line.key}
@@ -393,12 +389,7 @@ export function AccountingLineTable<T extends { key: string }>(
               field,
               <th
                 scope="col"
-                className={cn(
-                  tableHeaderClass,
-                  numericColumnClass,
-                  inlineEditing && "not-print:whitespace-normal",
-                  inlineEditing && width,
-                )}
+                className={cn(tableHeaderClass, numericColumnClass, inlineEditing && width)}
               >
                 {l[field]}
                 {(field === "price" || field === "net") && ` (${currency})`}

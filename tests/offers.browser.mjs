@@ -189,6 +189,16 @@ await test("Contenteditable offer fields keep column widths stable across viewpo
     await description.press("Tab");
     const descriptionTrigger = table.getByRole("button", { name: /^Description 4: Extended/ });
     assert.equal(await descriptionTrigger.textContent(), firstLine + "\nSecond line");
+    assert.ok(
+      await descriptionTrigger
+        .locator("span")
+        .first()
+        .evaluate(
+          (node) =>
+            getComputedStyle(node).textOverflow === "ellipsis" &&
+            node.scrollWidth > node.clientWidth,
+        ),
+    );
 
     await table.getByRole("button", { name: "Unit 1: project", exact: true }).click();
     const unit = table.getByRole("textbox", { name: "Unit 1", exact: true });

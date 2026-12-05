@@ -3025,7 +3025,7 @@ support arrow-key focus, keyboard activation and associated tab panels.
 
 - **WHEN** a host opens full customer, project or Drive space directories at the same viewport
 - **THEN** their default maximum width and gutters match the shared table frame
-- **AND** long customer names wrap within two lines without stretching the directory
+- **AND** long customer names truncate to one line without stretching the directory
 - **AND** section navigation scrolls within a narrow page with visible keyboard focus
 
 #### Scenario: Embedding a scoped Drive browser

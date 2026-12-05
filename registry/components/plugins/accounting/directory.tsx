@@ -165,12 +165,20 @@ export function AccountingDirectory<S extends string, F extends string>(
                     {props.formatNumber(r.number)}
                   </A>
                 </td>
-                <th scope="row" className={tableCellClass + " text-left font-medium"}>
+                <th
+                  scope="row"
+                  className={tableCellClass + " max-w-72 truncate text-left font-medium"}
+                  title={r.title}
+                >
                   {r.title}
                 </th>
                 {!customerId && (
                   <td className={tableCellClass}>
-                    <A href={props.getCustomerHref(r.customerId)} className="underline">
+                    <A
+                      href={props.getCustomerHref(r.customerId)}
+                      className="block max-w-72 truncate underline"
+                      title={r.customer}
+                    >
                       {r.customer}
                     </A>
                   </td>

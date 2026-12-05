@@ -170,6 +170,9 @@ interface.
 
 ### Table action alignment
 
+Keep each value in a data row on one line. Truncate long text with an ellipsis.
+Keep badges and buttons at their intrinsic width and let the table scroll horizontally.
+
 Keep action headers and cells sticky at the right edge on every screen size,
 including mobile. Use the shared table styles so horizontally scrolling content
 passes beneath the themed action surface while controls remain visible.

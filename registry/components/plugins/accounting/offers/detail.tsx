@@ -463,7 +463,7 @@ function OfferDetailContent({
                   {lineField(line, i, "description", l.description)}
                 </td>
                 <td className={cn(tableCellClass, "text-end tabular-nums")}>
-                  <div className="flex flex-wrap items-center justify-end gap-x-1">
+                  <div className="flex items-center justify-end gap-x-1">
                     {lineField(
                       line,
                       i,

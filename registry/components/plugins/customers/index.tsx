@@ -316,18 +316,25 @@ function CustomersPageContent({
                       <CustomerLink
                         href={getCustomerHref(customer, "about")}
                         title={customerDisplayName(customer)}
-                        className="line-clamp-2 max-w-lg font-medium break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        className="block max-w-lg truncate font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {customerDisplayName(customer)}
                       </CustomerLink>
                       {customer.companyName?.trim() && (
-                        <p className="text-xs text-muted-foreground">{customer.name}</p>
+                        <p
+                          className="max-w-lg truncate text-xs text-muted-foreground"
+                          title={customer.name}
+                        >
+                          {customer.name}
+                        </p>
                       )}
                     </div>
                   </div>
                 </td>
                 <td className={tableCellClass}>
-                  <span className="whitespace-nowrap">{customer.email}</span>
+                  <span className="block max-w-72 truncate" title={customer.email}>
+                    {customer.email}
+                  </span>
                 </td>
                 <td className={tableCellClass}>
                   <CustomerStatusBadge

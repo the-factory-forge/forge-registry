@@ -389,16 +389,19 @@ function ProductRow({
     : "bg-status-not-started text-status-not-started-foreground";
   return (
     <tr className={tableRowClass}>
-      <th scope="row" className={cn(tableCellClass, "text-left font-medium wrap-anywhere")}>
+      <th scope="row" className={cn(tableCellClass, "text-left font-medium")}>
         {editHref ? (
           <HostLink
             href={editHref}
-            className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            title={product.name}
+            className="block max-w-72 truncate rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             {product.name}
           </HostLink>
         ) : (
-          product.name
+          <span className="block max-w-72 truncate" title={product.name}>
+            {product.name}
+          </span>
         )}
         {Boolean(action.error) && <ErrorBadge>{labels.visibilityError}</ErrorBadge>}
       </th>

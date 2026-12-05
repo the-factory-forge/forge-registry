@@ -536,6 +536,14 @@ await suite("Blogs browser", async () => {
         (await category.getAttribute("title")).split(", ").sort(),
         [categoryName, "Design"].sort(),
       );
+      const languages = row.getByRole("cell").nth(3);
+      const badges = await languages
+        .locator(":scope > div > *")
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top));
+      assert.ok(badges.length >= 2);
+      assert.equal(new Set(badges).size, 1);
+      const author = row.getByRole("cell").nth(4).locator("span");
+      assert.equal(await author.getAttribute("title"), await author.textContent());
       for (const text of [link, category]) {
         assert.equal(
           await text.evaluate((node) => {
