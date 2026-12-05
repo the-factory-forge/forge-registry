@@ -1532,6 +1532,16 @@
           "path": "registry/components/plugins/accounting/pdf/render.server.tsx",
           "type": "registry:component",
           "target": "@components/plugins/accounting/pdf/render.server.tsx"
+        },
+        {
+          "path": "registry/components/plugins/accounting/pdf/fonts.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/pdf/fonts.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/pdf/NOTICE.md",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/pdf/NOTICE.md"
         }
       ]
     },

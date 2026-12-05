@@ -91,6 +91,12 @@ Offers and invoices can contain more than 200 lines. Normalized serialized line 
 
 The shared PDF layout paginates complete line descriptions and notes, preserves every line and keeps page numbers within the page. Swiss QR hosts append the payment sheet after the complete commercial document.
 
+The PDF companion embeds regular and bold Liberation Sans 2.1.5. Names such as
+Łukasz Ștefan and Dvořák Žaneta remain readable in the commercial document and Swiss
+payment sheet. The fonts travel with the named installation as base64 TTF data;
+rendering needs no remote font download or host font files. Keep the shipped
+`pdf/NOTICE.md` and its SIL Open Font License when redistributing the source.
+
 Staff can save another draft under the same number after issuance. The directory, PDF, email and decision refer to the issued copy until reissue. Reissue replaces the document and sets the offer to Pending with a fresh delivery token. Only pending offers can be accepted or declined.
 
 The send handler takes the issued token the staff member reviewed. It locks the record, resolves the recipient (current for offers, frozen for invoices), renders the attachment, and sends to that recipient’s email. It marks the revision sent after the provider accepts the request. Repeating a completed send returns the existing receipt. After an ambiguous provider failure, retry with the same token, sender configuration and message copy within the transport’s idempotency window. Reconcile with the provider before retrying outside that window. A Sent indicator records provider acceptance.
