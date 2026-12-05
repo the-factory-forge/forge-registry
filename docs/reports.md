@@ -35,6 +35,18 @@ Supply `renderDraftEditor` to display a sectioned editor or host actions in the 
 
 The showroom uses this slot for a section list with content-status dots and an audio-notes disclosure. Recorded notes belong to the preview session. Hosts choose how to store or incorporate them.
 
+## Document-based reports
+
+Use `ReportStages` from `@/components/plugins/reports/report-stages` when the host already writes, versions and approves documents. Supply a title, optional status and content for each stage. A content callback receives `advance`, which opens and focuses the next stage after a successful operation. The host keeps its existing document formats, storage and approval rules.
+
+```tsx
+<ReportStages
+  draft={{ title: "Writing", content: (advance) => <DraftEditor onSaved={advance} /> }}
+  versions={{ title: "Documents", content: (advance) => <Versions onContinue={advance} /> }}
+  approval={{ title: "Review", content: <Approval /> }}
+/>
+```
+
 ## Workflow Steps on its own
 
 Install `@forge/workflow-steps` to use the same interaction for another task. Pass stable, unique step IDs, titles, optional statuses and content. The first step starts open. Each numbered circle and its status sit in a native summary. The summaries toggle independently, and collapsed content retains its local inputs.

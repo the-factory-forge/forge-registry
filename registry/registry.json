@@ -2059,6 +2059,11 @@
           "target": "@components/plugins/reports/model.ts"
         },
         {
+          "path": "registry/components/plugins/reports/report-stages.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/reports/report-stages.tsx"
+        },
+        {
           "path": "registry/components/plugins/reports/report-workflow.tsx",
           "type": "registry:component",
           "target": "@components/plugins/reports/report-workflow.tsx"
