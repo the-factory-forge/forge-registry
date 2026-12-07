@@ -33,6 +33,15 @@ await suite("Showroom site consent", async () => {
     t.after(() => context.close());
     await stubGoogle(context);
     const page = await context.newPage();
+    await page.addInitScript(() => {
+      window.cookieBannerInserted = false;
+      const observer = new MutationObserver(() => {
+        if (!document.getElementById("factory-cookie-banner")) return;
+        window.cookieBannerInserted = true;
+        observer.disconnect();
+      });
+      observer.observe(document, { childList: true, subtree: true });
+    });
     const tracking = [];
     page.on("request", (request) => {
       if (/google-analytics\.com|googletagmanager\.com/.test(request.url()))
@@ -41,6 +50,7 @@ await suite("Showroom site consent", async () => {
     await page.goto(baseURL);
     const dialog = page.getByRole("dialog", { name: "Registry cookies", exact: true });
     await dialog.waitFor();
+    assert.equal(await page.evaluate(() => window.cookieBannerInserted), true);
     assert.equal(await page.locator("#factory-cookie-banner").count(), 1);
     assert.deepEqual(await dialog.getByRole("button").allTextContents(), [
       "Custom selection",
@@ -59,7 +69,7 @@ await suite("Showroom site consent", async () => {
     await page.goto(`${baseURL}/en/faq?search=private-demo#demo`);
     await page.waitForFunction(() => window.__forgeGoogleConsent?.analytics === false);
     assert.deepEqual(tracking, []);
-    assert.equal(await dialog.isVisible(), false);
+    assert.equal(await page.evaluate(() => window.cookieBannerInserted), false);
     await page.getByRole("button", { name: "Cookie settings", exact: true }).click();
     await dialog.getByRole("button", { name: "Accept all", exact: true }).click();
     await waitForTag(page);
@@ -100,7 +110,7 @@ await suite("Showroom site consent", async () => {
     await page.reload();
     await page.waitForFunction(() => window.__forgeGoogleConsent?.analytics === true);
     await waitForTag(page);
-    assert.equal(await dialog.isVisible(), false);
+    assert.equal(await page.evaluate(() => window.cookieBannerInserted), false);
     await page.getByRole("button", { name: "Cookie settings", exact: true }).click();
     await dialog.getByRole("button", { name: "Custom selection", exact: true }).click();
     assert.equal(await dialog.getByRole("checkbox", { name: /^Statistics/ }).isChecked(), true);

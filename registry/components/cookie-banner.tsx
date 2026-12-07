@@ -124,7 +124,7 @@ export function CookieBanner({
   const evaluate = useCallback(() => {
     const stored = readConsent(consentKey);
     const state = normalizeConsent(stored ?? DEFAULT_CONSENT);
-    setDraft(state);
+    if (stored === null) setDraft(state);
     setCustomizing(false);
     setVisible(stored === null);
     notifyConsent(state);
