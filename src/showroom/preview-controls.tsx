@@ -2,7 +2,6 @@ import { SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { IconButton } from "@/components/buttons";
-import { cn } from "@/components/utils/cn";
 
 function PreviewNavigationSection({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -39,18 +38,15 @@ export function PreviewControls({
   notice,
 }: {
   children?: ReactNode;
-  open: boolean;
+  open?: boolean;
   onToggle: () => void;
   navigation?: ReactNode;
   notice?: ReactNode;
 }) {
   return (
-    <aside
-      aria-label="Preview controls"
-      className={cn("showroom-controls min-w-0 text-sm print:hidden", open && "bg-primary/5")}
-    >
+    <aside aria-label="Preview controls" className="showroom-controls min-w-0 text-sm print:hidden">
       <div className="flex items-center justify-end gap-2">
-        <h2 hidden={!open} className="me-auto text-base font-semibold">
+        <h2 className="showroom-controls-heading me-auto text-base font-semibold">
           Preview controls
         </h2>
         <IconButton
@@ -59,17 +55,12 @@ export function PreviewControls({
           aria-expanded={open}
           aria-controls="factory-showroom-controls"
           onClick={onToggle}
-          className={cn(
-            "inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-            open
-              ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
-              : "border-border bg-background text-foreground hover:bg-primary/5 hover:text-primary",
-          )}
+          className="showroom-settings-toggle inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
         </IconButton>
       </div>
-      <div id="factory-showroom-controls" hidden={!open} className="mt-4">
+      <div id="factory-showroom-controls" className="mt-4">
         {navigation && (
           <nav
             aria-label="Preview navigation"

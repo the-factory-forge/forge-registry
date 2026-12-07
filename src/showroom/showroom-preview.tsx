@@ -2,11 +2,16 @@
 
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
-import { usePanelPreference, viewPreferenceKey } from "@/components/utils/view-preference";
 import { useShowroomHeadingLinks } from "@/showroom/heading-links";
 import { PreviewControls } from "@/showroom/preview-controls";
 
-const subscribeReady = () => () => {};
+const settingsBreakpoint = "(min-width: 40rem)";
+
+function subscribeToSettingsBreakpoint(notify: () => void) {
+  const media = window.matchMedia(settingsBreakpoint);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
 
 export function ShowroomIntro({
   title,
@@ -45,26 +50,16 @@ export function ShowroomPreview({
   width?: "standard" | "narrow" | "full";
 }) {
   const stage = useRef<HTMLDivElement>(null);
-  const initialSettingsOpen = useSyncExternalStore(
-    subscribeReady,
-    () => window.matchMedia("(min-width: 40rem)").matches,
-    () => null,
+  const [settingsOverride, setSettingsOverride] = useState<boolean>();
+  const wideViewport = useSyncExternalStore(
+    subscribeToSettingsBreakpoint,
+    () => window.matchMedia(settingsBreakpoint).matches,
+    () => undefined,
   );
-  const [initialDefault, setInitialDefault] = useState<boolean | null>(null);
-  if (initialDefault === null && initialSettingsOpen !== null) {
-    setInitialDefault(initialSettingsOpen);
-  }
-  // Keep this visit’s initial layout while the reviewer resizes the preview.
-  const [settingsOpen, setSettingsOpen] = usePanelPreference(
-    viewPreferenceKey("showroom", "preview", "settings"),
-    initialDefault ?? true,
-  );
-  const ready = useSyncExternalStore(
-    subscribeReady,
-    () => true,
-    () => false,
-  );
-  useShowroomHeadingLinks(stage, initialDefault !== null);
+  const ready = wideViewport !== undefined;
+  // CSS applies the same viewport default while the server markup is on screen.
+  const settingsOpen = settingsOverride ?? wideViewport;
+  useShowroomHeadingLinks(stage, ready);
   // Full-page examples already supply their own main landmark.
   const Content = width === "full" ? "div" : "main";
   return (
@@ -78,7 +73,7 @@ export function ShowroomPreview({
       {(controls || navigation) && (
         <PreviewControls
           open={settingsOpen}
-          onToggle={() => setSettingsOpen(!settingsOpen)}
+          onToggle={() => setSettingsOverride(!settingsOpen)}
           navigation={navigation}
           notice={notice}
         >

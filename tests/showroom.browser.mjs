@@ -893,7 +893,7 @@ await suite("Showroom browser", async () => {
     assert.deepEqual(errors, []);
   });
 
-  await test("settings default to closed on phones and open on larger screens", async (t) => {
+  await test("settings match the viewport from the first paint through hydration", async (t) => {
     const context = await browser.newContext();
     t.after(() => context.close());
     const page = await context.newPage();
@@ -901,26 +901,45 @@ await suite("Showroom browser", async () => {
     page.on("pageerror", (error) => errors.push(error.message));
     for (const width of [320, 639, 640, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(`${baseURL}/en/admin/blogs`);
-      await page.locator('[data-preview-ready="true"]').waitFor();
+      await page.goto(baseURL + "/cookie-banner");
       const toggle = page.getByRole("button", { name: "Settings", exact: true });
       const panel = page.locator("#factory-showroom-controls");
+      const heading = page.getByRole("heading", { name: "Cookie banner", level: 1 });
       const defaultOpen = width >= 640;
-      assert.equal(await panel.isVisible(), defaultOpen);
       assert.equal(await toggle.getAttribute("aria-expanded"), String(defaultOpen));
-      await toggle.click();
+      await toggle.press("Enter");
       assert.equal(await panel.isVisible(), !defaultOpen);
       await page.setViewportSize({ width: defaultOpen ? 320 : 1440, height: 900 });
       assert.equal(await panel.isVisible(), !defaultOpen);
       await page.setViewportSize({ width, height: 900 });
-      await page.reload();
-      await page.locator('[data-preview-ready="true"]').waitFor();
-      assert.equal(await panel.isVisible(), !defaultOpen);
-      await toggle.click();
-      assert.equal(
-        await page.evaluate(() => localStorage.getItem("forge:showroom:preview:settings")),
-        null,
-      );
+
+      const scripts = Promise.withResolvers();
+      const holdScripts = async (route) => {
+        if (route.request().resourceType() === "script") await scripts.promise;
+        await route.continue();
+      };
+      await page.route("**/*", holdScripts);
+      const reload = page.reload({ waitUntil: "commit" });
+      let initialHeading;
+      try {
+        await page.locator('.showroom-frame[data-preview-ready="false"]').waitFor();
+        await page.waitForFunction(
+          () =>
+            getComputedStyle(document.querySelector(".showroom-content")).containerName ===
+            "showroom",
+        );
+        assert.equal(await toggle.isVisible(), true);
+        assert.equal(await panel.isVisible(), defaultOpen);
+        initialHeading = await heading.boundingBox();
+        assert.ok(initialHeading);
+      } finally {
+        scripts.resolve();
+        await reload;
+        await page.unrouteAll({ behavior: "wait" });
+      }
+      assert.equal(await toggle.getAttribute("aria-expanded"), String(defaultOpen));
+      assert.equal(await panel.isVisible(), defaultOpen);
+      assert.deepEqual(await heading.boundingBox(), initialHeading);
     }
     assert.deepEqual(errors, []);
   });

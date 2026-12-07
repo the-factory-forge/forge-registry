@@ -265,10 +265,11 @@ For a demo that displays an unsaved step in the main content, apply
 Every demo uses `ShowroomPreview`. Supply `controls` and `navigation` as React
 content; the frame places them in a right sidebar on desktop
 and above the preview below 64rem. An icon-only Settings button beside
-Preview controls shows or hides the panel content. Settings start hidden below 40rem and open on larger screens; hiding
-them preserves their values and leaves only the gear available to reopen them. Demos without settings omit the button
-and keep the full width. A manual visibility choice survives navigation and reloads. Toggling back to the
-initial viewport default removes the preference.
+Preview controls shows or hides the panel content. CSS starts the panel closed
+below 40rem and open on larger screens, including on reload. Hiding the panel
+preserves its values and leaves the gear available to reopen it. Manual changes
+apply to the current preview. Demos without settings omit the button and keep
+the full width.
 
 Each plugin or page supplies its own preview navigation. Use the showroom header
 to move between unrelated examples.

@@ -275,29 +275,74 @@
   --intranet-top-offset: var(--showroom-top-offset);
   --showroom-preview-height: max(0px, calc(100svh - var(--showroom-top-offset)));
   min-width: 0;
+  --showroom-controls-display: block;
+  --showroom-controls-border: 1px solid var(--border);
+  --showroom-controls-highlight: color-mix(in oklab, var(--primary) 5%, transparent);
+  --showroom-controls-background: var(--showroom-controls-highlight);
+  --showroom-toggle-border: var(--primary);
+  --showroom-toggle-background: var(--primary);
+  --showroom-toggle-foreground: var(--primary-foreground);
+  --showroom-toggle-hover: color-mix(in oklab, var(--primary) 90%, transparent);
 }
 
 .showroom-controls {
   padding: 1.5rem;
   overflow-wrap: anywhere;
+  border-bottom: var(--showroom-controls-border);
+  background: var(--showroom-controls-background);
 }
 
-.showroom-frame[data-controls-open="true"] > .showroom-controls {
-  border-bottom: 1px solid var(--border);
+.showroom-controls :is(.showroom-controls-heading, #factory-showroom-controls) {
+  display: var(--showroom-controls-display);
+}
+
+.showroom-controls .showroom-settings-toggle {
+  border-color: var(--showroom-toggle-border);
+  background: var(--showroom-toggle-background);
+  color: var(--showroom-toggle-foreground);
+}
+
+.showroom-controls .showroom-settings-toggle:hover {
+  background: var(--showroom-toggle-hover);
+  color: var(--showroom-toggle-hover-foreground, var(--showroom-toggle-foreground));
+}
+
+.showroom-frame[data-controls-open="false"] {
+  --showroom-controls-display: none;
+  --showroom-controls-border: 0;
+  --showroom-controls-background: transparent;
+  --showroom-toggle-border: var(--border);
+  --showroom-toggle-background: var(--background);
+  --showroom-toggle-foreground: var(--foreground);
+  --showroom-toggle-hover: var(--showroom-controls-highlight);
+  --showroom-toggle-hover-foreground: var(--primary);
+}
+
+@media (width < 40rem) {
+  .showroom-frame:not([data-controls-open]) {
+    --showroom-controls-display: none;
+    --showroom-controls-border: 0;
+    --showroom-controls-background: transparent;
+    --showroom-toggle-border: var(--border);
+    --showroom-toggle-background: var(--background);
+    --showroom-toggle-foreground: var(--foreground);
+    --showroom-toggle-hover: var(--showroom-controls-highlight);
+    --showroom-toggle-hover-foreground: var(--primary);
+  }
 }
 
 @container showroom (width < 40rem) {
-  .showroom-frame[data-controls-open="false"] {
+  .showroom-frame:not([data-controls-open="true"]) {
     display: flow-root;
   }
-  .showroom-frame[data-controls-open="false"] > .showroom-controls {
+  .showroom-frame:not([data-controls-open="true"]) > .showroom-controls {
     float: right;
     position: relative;
     z-index: 1;
     margin: var(--showroom-gutter);
     padding: 0;
   }
-  .showroom-frame[data-controls-open="false"][data-width="full"] > .showroom-stage {
+  .showroom-frame:not([data-controls-open="true"])[data-width="full"] > .showroom-stage {
     clear: both;
   }
 }
@@ -309,7 +354,7 @@
     grid-template-columns: minmax(0, 1fr) var(--showroom-controls-width);
     align-items: start;
   }
-  .showroom-frame[data-has-controls="true"][data-controls-open="true"] {
+  .showroom-frame[data-has-controls="true"]:not([data-controls-open="false"]) {
     --showroom-controls-width: 18rem;
   }
   .showroom-controls {
@@ -321,7 +366,7 @@
     overflow: auto;
     overscroll-behavior: none;
   }
-  .showroom-frame[data-controls-open="true"] > .showroom-controls {
+  .showroom-frame:not([data-controls-open="false"]) > .showroom-controls {
     height: var(--showroom-preview-height);
     border-bottom: 0;
     border-left: 1px solid var(--border);
