@@ -61,7 +61,7 @@ function Home() {
         ref={measureFilterBar}
         className="showroom-sticky z-30 flex flex-wrap items-center justify-between gap-4 border-y border-border/70 bg-background py-4 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80 print:static"
       >
-        <fieldset className="flex min-w-0 flex-wrap gap-2">
+        <fieldset className="flex max-w-full min-w-0 gap-2 overflow-x-auto p-1">
           <legend className="sr-only">Filter by type</legend>
           {types.map((option) => {
             const Icon = option === "All" ? null : categoryIcons[option];
@@ -73,7 +73,12 @@ function Home() {
                 aria-pressed={type === option}
                 data-showroom-category={option === "All" ? undefined : option}
                 onClick={() => updateFilters({ category: option === "All" ? undefined : option })}
-                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none ${
+                onFocus={({ currentTarget }) => {
+                  if (currentTarget.matches(":focus-visible")) {
+                    currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+                  }
+                }}
+                className={`inline-flex min-h-11 shrink-0 cursor-pointer scroll-mx-1 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none ${
                   option !== "All"
                     ? "border-transparent bg-showroom-category text-showroom-category-foreground hover:border-showroom-category-foreground aria-pressed:border-showroom-category-foreground aria-pressed:bg-showroom-category-foreground aria-pressed:text-showroom-category"
                     : type === option
