@@ -26,8 +26,8 @@ await test("Report sections show their content state and keep recorded notes whi
   });
   await page.goto(base + "/en/reports");
   const sections = page.getByRole("group", { name: "Report sections" });
-  const overview = sections.getByRole("button", { name: "Overview", exact: true });
-  const findings = sections.getByRole("button", { name: "Findings", exact: true });
+  const overview = sections.getByRole("button", { name: "1 Overview", exact: true });
+  const findings = sections.getByRole("button", { name: "2 Findings", exact: true });
   await overview.getByRole("img", { name: "Empty" }).waitFor();
   await page.getByRole("textbox", { name: "Overview", exact: true }).fill("Reviewed the handover.");
   await overview.getByRole("img", { name: "Has text" }).waitFor();

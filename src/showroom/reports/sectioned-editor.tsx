@@ -54,21 +54,25 @@ export function SectionedEditor({ field, locale }: { field: ReportDraftField; lo
           <legend className="sr-only">{labels.group}</legend>
           <div className="grid gap-1">
             {labels.sections.map((title, index) => {
+              const number = index + 1;
               const filled = !!parts[index].trim();
               const statusId = `${field.id}-section-${index}-status`;
               return (
                 <Button
                   key={index}
                   variant="secondary"
-                  aria-label={title}
+                  aria-label={`${number} ${title}`}
                   aria-pressed={active === index}
                   aria-controls={field.id}
                   aria-describedby={statusId}
                   onClick={() => setActive(index)}
-                  className="min-h-10 w-full justify-between text-start aria-pressed:bg-primary/10 aria-pressed:font-semibold aria-pressed:text-primary"
+                  className="min-h-10 w-full text-start aria-pressed:bg-primary/10 aria-pressed:font-semibold aria-pressed:text-primary"
                 >
-                  {title}
-                  <span id={statusId} className="inline-flex">
+                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                    {number}
+                  </span>
+                  <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
+                  <span id={statusId} className="inline-flex shrink-0">
                     <StatusDot
                       tone="neutral"
                       label={filled ? labels.filled : labels.empty}

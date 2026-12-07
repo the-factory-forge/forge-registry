@@ -22,6 +22,10 @@ await test("workflow steps preserve drafts across independent toggles and focus 
   const notes = page.getByRole("textbox", { name: "Overview", exact: true });
   assert.equal(await isOpen(brief), true);
   assert.equal(await isOpen(review), false);
+  const sections = page.getByRole("group", { name: "Report sections" });
+  for (const name of ["1 Overview", "2 Findings", "3 Next steps"]) {
+    await sections.getByRole("button", { name, exact: true }).waitFor();
+  }
   await notes.fill("Keep the customer's draft");
 
   await review.press("Enter");
