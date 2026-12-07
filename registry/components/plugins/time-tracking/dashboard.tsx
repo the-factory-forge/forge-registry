@@ -9,6 +9,7 @@ import type { TeamTimeDashboardData } from "@/components/plugins/time-tracking/d
 import { headingStyle, panelStyle } from "@/components/plugins/time-tracking/fields";
 import { entryVersion, type TimeEntry } from "@/components/plugins/time-tracking/model";
 import { ErrorBadge } from "@/components/status";
+import { cn } from "@/components/utils/cn";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 const defaultLabels = {
@@ -37,6 +38,8 @@ const defaultLabels = {
   error: "Could not start the timer. Refresh and try again.",
 };
 export type DashboardLabels = typeof defaultLabels;
+const dashboardPanelClass = cn(panelStyle, "@max-[32rem]/time-dashboard:p-4");
+
 type RecentEntry = TeamTimeDashboardData["recent"][number];
 
 export function TeamTimeDashboard({
@@ -106,10 +109,13 @@ export function TeamTimeDashboard({
     );
   }
   return (
-    <section aria-label={l.dashboard} className="min-w-0 space-y-4 sm:space-y-6">
+    <section
+      aria-label={l.dashboard}
+      className="@container/time-dashboard min-w-0 space-y-4 sm:space-y-6"
+    >
       <h1 className="sr-only">{l.dashboard}</h1>
-      <div className="grid items-stretch gap-4 lg:grid-cols-3">
-        <section className={panelStyle}>
+      <div className="grid grid-cols-1 gap-4 @min-[38rem]/time-dashboard:grid-cols-2 @min-[62rem]/time-dashboard:grid-cols-3">
+        <section className={dashboardPanelClass}>
           <h2 className={headingStyle}>{l.recent}</h2>
           {data.recent.length === 0 && (
             <p className="text-sm text-muted-foreground">{l.emptyRecent}</p>
@@ -150,7 +156,7 @@ export function TeamTimeDashboard({
           </ul>
           {!!action.error && !review && error}
         </section>
-        <section className={panelStyle}>
+        <section className={dashboardPanelClass}>
           <h2 className={headingStyle}>{l.lastSeven}</h2>
           <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_max-content] gap-x-3 gap-y-2.5 text-sm">
             {lastSeven.map((d, i) => (
@@ -175,7 +181,12 @@ export function TeamTimeDashboard({
             ))}
           </dl>
         </section>
-        <section className={panelStyle}>
+        <section
+          className={cn(
+            dashboardPanelClass,
+            "@min-[38rem]/time-dashboard:col-span-full @min-[62rem]/time-dashboard:col-span-1",
+          )}
+        >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className={headingStyle}>{l.activity}</h2>
             <span className="text-xs text-muted-foreground">{l.twelveWeeks}</span>
@@ -186,13 +197,20 @@ export function TeamTimeDashboard({
           >
             <thead>
               <tr>
-                <th scope="col">
+                <th scope="col" className="w-5">
                   <span className="sr-only">{l.day}</span>
                 </th>
                 {weeks.map(([d], i) => (
-                  <th key={d.date} scope="col" className="overflow-visible text-start font-normal">
+                  <th key={d.date} scope="col" className="text-start font-normal whitespace-nowrap">
                     <span className="sr-only">{fullDate.format(d.start)}</span>
-                    <span aria-hidden="true">
+                    <span
+                      aria-hidden="true"
+                      className={
+                        i === 0 && monthLabels[0] !== monthLabels[1]
+                          ? "grid justify-end"
+                          : undefined
+                      }
+                    >
                       {i === 0 || monthLabels[i - 1] !== monthLabels[i] ? monthLabels[i] : ""}
                     </span>
                   </th>
@@ -230,17 +248,20 @@ export function TeamTimeDashboard({
           </table>
         </section>
       </div>
-      <section className={panelStyle}>
+      <section className={dashboardPanelClass}>
         <h2 className={headingStyle}>{l.thisWeek}</h2>
-        <ol className="grid grid-cols-7 gap-1 sm:gap-3">
+        <ol className="grid grid-cols-7 gap-1 @min-[32rem]/time-dashboard:gap-3">
           {week.map((d) => (
-            <li key={d.date} className="flex min-w-0 flex-col items-center gap-2 text-xs">
+            <li
+              key={d.date}
+              className="flex min-w-0 flex-col items-center gap-2 text-center text-xs"
+            >
               <span className="tabular-nums">
                 {d.date <= data.today ? format(d.duration) : "—"}
               </span>
               <div
                 aria-hidden="true"
-                className="flex h-24 w-full items-end justify-center border-b border-border sm:h-32"
+                className="flex h-24 w-full items-end justify-center border-b border-border @min-[32rem]/time-dashboard:h-32"
               >
                 <div
                   className="w-2/3 max-w-20 rounded-t-sm bg-primary"

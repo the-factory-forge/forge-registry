@@ -65,40 +65,40 @@ export function TrackerBar({
       }}
     >
       <EntryBar labels={labels} pending={pending} taskName={taskName} onTaskChange={setTaskName}>
-        <div className="flex min-w-0 items-center gap-1">
-          <ProjectPicker
-            projects={projects}
-            selected={selected}
-            open={pickerOpen}
-            onOpen={setPickerOpen}
-            labels={labels}
-            disabled={pending}
-            onSelect={(project) => {
-              if (project.id === projectId) return;
-              setProjectId(project.id);
-              if (running && project.id === running.projectId) {
-                setTaskName(running.taskName ?? "");
-                setBillable(!!running.billable);
-                setCategoryId(running.categoryId ?? null);
-              } else if (stopping) {
-                if (taskName === (running.taskName ?? "")) setTaskName("");
-                setBillable(true);
-              }
-            }}
-          />
-          <EntryCategoryPicker
-            categories={categories}
-            value={categoryId}
-            onChange={setCategoryId}
-            disabled={pending}
-            labels={labels}
-          />
-          <BillableButton
-            value={billable}
-            onChange={setBillable}
-            disabled={pending || selected?.allowBillable === false}
-            labels={labels}
-          />
+        <ProjectPicker
+          projects={projects}
+          selected={selected}
+          open={pickerOpen}
+          onOpen={setPickerOpen}
+          labels={labels}
+          disabled={pending}
+          onSelect={(project) => {
+            if (project.id === projectId) return;
+            setProjectId(project.id);
+            if (running && project.id === running.projectId) {
+              setTaskName(running.taskName ?? "");
+              setBillable(!!running.billable);
+              setCategoryId(running.categoryId ?? null);
+            } else if (stopping) {
+              if (taskName === (running.taskName ?? "")) setTaskName("");
+              setBillable(true);
+            }
+          }}
+        />
+        <EntryCategoryPicker
+          categories={categories}
+          value={categoryId}
+          onChange={setCategoryId}
+          disabled={pending}
+          labels={labels}
+        />
+        <BillableButton
+          value={billable}
+          onChange={setBillable}
+          disabled={pending || selected?.allowBillable === false}
+          labels={labels}
+        />
+        <div className="ms-auto flex shrink-0 items-center gap-1">
           <IconButton
             type="submit"
             variant="primary"
@@ -112,14 +112,14 @@ export function TrackerBar({
               <PlayIcon className="ms-0.5 fill-current" aria-hidden="true" />
             )}
           </IconButton>
+          <span
+            role="timer"
+            aria-label={labels.elapsed}
+            className="border-s border-border px-2 font-mono text-sm tabular-nums @min-[32rem]/entry:px-3"
+          >
+            {clock}
+          </span>
         </div>
-        <span
-          role="timer"
-          aria-label={labels.elapsed}
-          className="ms-auto shrink-0 border-s border-border px-2 font-mono text-sm tabular-nums sm:px-3"
-        >
-          {clock}
-        </span>
       </EntryBar>
     </form>
   );

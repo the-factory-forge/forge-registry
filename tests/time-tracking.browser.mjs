@@ -484,3 +484,48 @@ await test("team dashboard reports shared hours and confirms switching a persona
   await page.reload();
   await dashboard.getByRole("button", { name: /Review · Studio website · Sam Rivera/ }).waitFor();
 });
+
+await test("Time dashboard reflows within the showroom device preview", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.clock.install({ time: new Date("2026-12-07T12:00:00Z") });
+  const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
+  await page.goto(base + "/en/time/dashboard");
+  await page.locator('[data-preview-ready="true"]').waitFor();
+  await page.getByRole("button", { name: "Accept all", exact: true }).click();
+
+  const recent = page.getByRole("heading", { name: "Recent time entries" });
+  const days = page.getByRole("heading", { name: "Last 7 days" });
+  const activity = page.getByRole("heading", { name: "Team activity" });
+  assert.equal((await recent.boundingBox()).y, (await activity.boundingBox()).y);
+
+  const preview = page.getByRole("button", { name: /preview — switch to/ });
+  await preview.click();
+  assert.ok((await recent.boundingBox()).y < (await days.boundingBox()).y);
+  assert.ok((await days.boundingBox()).y < (await activity.boundingBox()).y);
+  const nav = page.getByRole("navigation", { name: "Time", exact: true });
+  assert.ok(await nav.evaluate((node) => node.scrollWidth <= node.clientWidth));
+  const months = await page
+    .getByRole("table", { name: "Team activity" })
+    .locator('thead [aria-hidden="true"]')
+    .evaluateAll((labels) => {
+      const range = document.createRange();
+      return labels
+        .filter((label) => label.textContent)
+        .map((label) => {
+          range.selectNodeContents(label);
+          const { left, right } = range.getBoundingClientRect();
+          return { left, right };
+        });
+    });
+  assert.ok(months.slice(1).every((month, index) => month.left >= months[index].right));
+  const play = await page.getByRole("button", { name: "Start timer", exact: true }).boundingBox();
+  const clock = await page.getByRole("timer").boundingBox();
+  assert.ok(clock.y >= play.y && clock.y + clock.height <= play.y + play.height);
+  assert.ok(await page.evaluate(() => innerWidth === 1440));
+
+  await preview.click();
+  assert.equal((await recent.boundingBox()).y, (await days.boundingBox()).y);
+  assert.ok((await days.boundingBox()).y < (await activity.boundingBox()).y);
+});

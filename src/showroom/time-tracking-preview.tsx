@@ -118,7 +118,7 @@ export function TimePreview({
         label={isFrench ? "Temps" : "Time"}
         value={section}
         linkComponent={TimeSectionLink}
-        className="mb-4 max-sm:grid max-sm:grid-cols-2 sm:mb-6"
+        className="mb-4 @max-[32rem]/showroom:grid @max-[32rem]/showroom:grid-cols-2 @min-[32rem]/showroom:mb-6"
         items={timeSections.map((value) => ({
           value,
           label: titles[value],
