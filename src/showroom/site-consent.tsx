@@ -58,6 +58,22 @@ export function SiteConsent() {
   return (
     <div className="print:hidden">
       <footer className="px-4 py-3 text-center sm:px-6">
+        <p className="mb-2 text-xs">
+          <a
+            href="https://the-corner.swiss/"
+            className="inline-flex items-center gap-1.5 rounded-sm align-middle text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <img
+              src="https://assets.the-corner.swiss/logos/the_corner-icon.svg"
+              alt=""
+              width={16}
+              height={16}
+              className="size-4 shrink-0 dark:invert"
+              aria-hidden="true"
+            />
+            Forged by The Corner Factory SA
+          </a>
+        </p>
         <p className="text-xs text-muted-foreground/90">v{version}</p>
         <ManageCookiesButton
           label="Cookie settings"

@@ -31,18 +31,19 @@ export function ShowroomHeader() {
           Skip to preview
         </a>
         <div className="flex min-w-0 items-center gap-1 sm:gap-2">
-          <a
-            href="https://the-corner.swiss/forge/intranet"
+          <Link
+            href="/"
+            aria-current={isList ? "page" : false}
             className="inline-flex shrink-0 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <img
               src="https://assets.the-corner.swiss/logos/the_corner-icon.svg"
-              alt="The Corner"
+              alt="Registry home"
               width={32}
               height={32}
               className="size-8 shrink-0 dark:invert"
             />
-          </a>
+          </Link>
           <Link
             href="/"
             aria-current={isList ? "page" : undefined}
