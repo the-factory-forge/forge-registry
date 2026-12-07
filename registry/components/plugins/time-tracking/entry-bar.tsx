@@ -99,11 +99,13 @@ export function BillableButton({
   disabled,
   onChange,
   labels,
+  className,
 }: {
   value: boolean;
   disabled?: boolean;
   onChange: (value: boolean) => void;
   labels: TimeLabels;
+  className?: string;
 }) {
   return (
     <IconButton
@@ -112,7 +114,10 @@ export function BillableButton({
       aria-pressed={value}
       disabled={disabled}
       onClick={() => onChange(!value)}
-      className="inline-grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 [&_svg]:size-5"
+      className={cn(
+        "inline-grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 [&_svg]:size-5",
+        className,
+      )}
     >
       <DollarSignIcon aria-hidden="true" />
     </IconButton>
@@ -127,6 +132,7 @@ export function ProjectPicker({
   onSelect,
   disabled,
   labels,
+  className,
 }: {
   projects: readonly TimeProject[];
   selected: TimeProject | null;
@@ -135,6 +141,7 @@ export function ProjectPicker({
   onSelect: (project: TimeProject) => void;
   disabled: boolean;
   labels: TimeLabels;
+  className?: string;
 }) {
   const groups = useMemo(() => {
     const customers = new Map<string, TimeProject[]>();
@@ -165,6 +172,7 @@ export function ProjectPicker({
           buttonStyles("plain"),
           statusBadgeClass,
           "h-10 max-w-full min-w-0 gap-2 border border-border bg-background px-3 text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-expanded:border-primary md:h-9",
+          className,
         )}
       >
         <span

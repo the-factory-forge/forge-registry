@@ -520,12 +520,52 @@ await test("Time dashboard reflows within the showroom device preview", async (t
         });
     });
   assert.ok(months.slice(1).every((month, index) => month.left >= months[index].right));
-  const play = await page.getByRole("button", { name: "Start timer", exact: true }).boundingBox();
-  const clock = await page.getByRole("timer").boundingBox();
-  assert.ok(clock.y >= play.y && clock.y + clock.height <= play.y + play.height);
+  const form = page.getByRole("form", { name: "Time tracking" });
+  const project = form.getByRole("combobox", { name: /^Project:/ });
+  const billable = form.getByRole("button", { name: "Billable", exact: true });
+  const timer = form.getByRole("timer");
+  async function assertTimerRow(action) {
+    const bounds = await form.boundingBox();
+    const controls = [
+      project,
+      form.getByRole("button", { name: /^Category:/ }),
+      billable,
+      form.getByRole("button", { name: action, exact: true }),
+      timer,
+    ];
+    const boxes = await Promise.all(controls.map((control) => control.boundingBox()));
+    const center = boxes[0].y + boxes[0].height / 2;
+    for (const [index, box] of boxes.entries()) {
+      assert.ok(Math.abs(box.y + box.height / 2 - center) <= 2, "timer controls share one row");
+      assert.ok(box.x >= bounds.x && box.x + box.width <= bounds.x + bounds.width);
+      if (index > 0) assert.ok(box.x >= boxes[index - 1].x + boxes[index - 1].width + 3);
+    }
+    assert.equal(await timer.evaluate((node) => getComputedStyle(node).fontSize), "12px");
+    assert.ok(boxes[2].width < 40);
+  }
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  await assertTimerRow("Start timer");
+  await settings.click();
+  await assertTimerRow("Start timer");
+  await settings.click();
   assert.ok(await page.evaluate(() => innerWidth === 1440));
 
   await preview.click();
   assert.equal((await recent.boundingBox()).y, (await days.boundingBox()).y);
   assert.ok((await days.boundingBox()).y < (await activity.boundingBox()).y);
+
+  await page.setViewportSize({ width: 320, height: 900 });
+  await settings.click();
+  await assertTimerRow("Start timer");
+  assert.ok(
+    await project
+      .locator("span.truncate")
+      .evaluate((label) => label.scrollWidth <= label.clientWidth),
+  );
+  await project.click();
+  await page.getByRole("combobox", { name: "Search projects or customers" }).fill("studio");
+  await page.getByRole("option", { name: "Studio website" }).click();
+  await form.getByRole("button", { name: "Start timer", exact: true }).click();
+  await form.getByRole("button", { name: "Stop timer", exact: true }).waitFor();
+  await assertTimerRow("Stop timer");
 });

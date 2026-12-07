@@ -245,7 +245,7 @@ function PreviewTimer({
   const now = useRunningClock(entryList.entries, !!running);
   const labels = { ...timeLabels, ...entryList.labels };
   return (
-    <div className="mb-4 min-w-0 space-y-2 sm:mb-6">
+    <div className="mb-4 min-w-0 space-y-2 sm:mb-6 @max-[25rem]/showroom:clear-both">
       <TrackerBar
         key={running?.id ?? "idle"}
         running={running}
