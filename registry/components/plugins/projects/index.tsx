@@ -75,6 +75,7 @@ export type {
   ProjectDetailPageLoadingProps,
   ProjectDetailPageProps,
   ProjectNewPageProps,
+  ProjectDeleteControlProps,
 } from "@/components/plugins/projects/types";
 export type { ProjectsLabels } from "@/components/plugins/projects/labels";
 
@@ -92,7 +93,8 @@ function ProjectsListContent({
   createHref,
   getProjectHref,
   getCustomerHref,
-  onDelete,
+  onDelete: deleteProject,
+  deleteControl: DeleteControl,
   onStatusChange,
   labels: overrides,
   linkComponent: ProjectLink = Link,
@@ -132,9 +134,11 @@ function ProjectsListContent({
       ),
     [projects, customerId, status],
   );
+  const scope = JSON.stringify([customerId, search, status]);
+  const onDelete = DeleteControl ? undefined : deleteProject;
   const deletion = useRecordDeletion({
     items: visibleProjects,
-    scope: JSON.stringify([customerId, search, status]),
+    scope,
     getName: (project) => project.name,
     onDelete,
     label: labels.deleteProject,
@@ -143,7 +147,7 @@ function ProjectsListContent({
     returnFocus: root,
   });
   const selectable = onDelete ? deletion.items : [];
-  const selection = useTableSelection(selectable, JSON.stringify([customerId, search, status]));
+  const selection = useTableSelection(selectable, scope);
   const selectionDisabled =
     loading || !!loadError || optimistic.pending || deletion.pending || selection.pending;
   const owners = useMemo(
@@ -389,6 +393,14 @@ function ProjectsListContent({
                         <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
                       </ProjectLink>
                     </IconTooltip>
+                    {DeleteControl && (
+                      <DeleteControl
+                        project={project}
+                        scope={scope}
+                        disabled={selectionDisabled}
+                        returnFocus={root}
+                      />
+                    )}
                     {onDelete && (
                       <RecordDeleteButton
                         label={labels.deleteProject}
@@ -503,6 +515,7 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
               )
             }
             disabled={optimistic.pending}
+            deleteControl={ready.deleteControl}
             onDelete={
               onDelete
                 ? (id) =>

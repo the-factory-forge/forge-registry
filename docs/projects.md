@@ -233,6 +233,48 @@ each returned project. An empty authorized page can still have a next cursor.
 Compose `TablePagination` without an unfiltered total and retain URL-owned search,
 owner and page state. See the [bounded directory contract](./persistence.md#bounded-customer-and-project-directories).
 
+## Deleting projects with linked time
+
+Install `@forge/projects-time-tracking` for the confirmation, or install
+`@forge/projects-time-tracking-server` to include the PostgreSQL integration.
+Use `deleteControl` on project lists and detail pages, or mount
+`ProjectTimeDeleteButton` beside a host-owned project action.
+
+```tsx
+function DeleteProjectWithTime(control: ProjectDeleteControlProps) {
+  return <ProjectTimeDeleteButton {...control} client={deletionClient} />;
+}
+
+<ProjectsPage {...props} deleteControl={DeleteProjectWithTime} />;
+```
+
+The connector checks for linked entries when the dialog opens. Empty projects
+use a plain confirmation. When entries exist, staff must choose to transfer them
+to an eligible project or permanently delete them. Transfer keeps the original
+entry IDs, dates, billability and running timers. Deleting linked entries also
+discards any running timer on that project. While the slot is supplied, project
+lists use the supplied control for individual deletions and omit bulk deletion.
+
+Bind `deletionClient.details` and `deletionClient.remove` to authenticated host
+routes using `createProjectTimeDeletion(options).client(context)`. Supply the
+installed time entry table and implement these host callbacks:
+
+- `staff` identifies active staff and the admin permission to manage entries
+  logged by others.
+- `authorizeDelete` checks the persisted source project. For removal, take its
+  row lock with `FOR UPDATE` on the supplied transaction before authorizing it.
+- `transferTargets` returns only eligible destination IDs and names, filtered by
+  the current actor’s permissions and the supplied billable flag. Recheck
+  destination access and billability inside the transaction on submission.
+- `deleteProject` deletes the source using that transaction and throws on failure.
+  Host project guards and related persistence checks still apply.
+
+Translate labels as needed. Refresh project data and time reports when a mutation
+returns `deleted`. Other results leave the dialog open and are safe to pass from
+the server. Map unknown errors to your normal safe error response. The connector
+uses the existing restrictive foreign key and category lock, with no migration.
+It rechecks permissions and the reviewed entry count before changing data.
+
 ## List sorting
 
 The list sorts project names, displayed owner and assignee names, and status. The customer-scoped list omits the common owner column. Bind `sort` and `onSortChange` to the host URL and supply all matching projects. Both lists start with ascending project name and remember their selections independently.

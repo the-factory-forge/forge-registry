@@ -195,3 +195,57 @@ for (const kind of ["customer-form", "project-form"]) {
     assert.equal(await page.locator("fieldset").getAttribute("disabled"), null);
   });
 }
+
+void test("linked time waits for a decision and asks for confirmation again if the count changes", async (t) => {
+  const page = await fixture(t, "project-time", {
+    viewport: { width: 375, height: 650 },
+    colorScheme: "dark",
+  });
+  assert.equal(await page.getByRole("checkbox").count(), 0);
+  await trigger(page, "project-time").click();
+  await dialog(page)
+    .getByRole("status")
+    .filter({ hasText: "Checking linked time entries…" })
+    .waitFor();
+  assert.equal(await confirm(page).isDisabled(), true);
+  await page.evaluate(() => window.projectTimeTest.finishRead());
+  await dialog(page).getByText("1 linked time entry").waitFor();
+  assert.equal(await confirm(page).isDisabled(), true);
+
+  await dialog(page).getByRole("radio", { name: "Transfer to another project" }).check();
+  assert.equal(await confirm(page).isDisabled(), true);
+  await dialog(page).getByRole("combobox", { name: "Destination project" }).selectOption("beta");
+  const transfer = dialog(page).getByRole("button", { name: "Transfer time and delete project" });
+  await transfer.click();
+  await dialog(page).getByText("2 linked time entries").waitFor();
+  await dialog(page)
+    .getByRole("alert")
+    .filter({ hasText: /Linked time changed/ })
+    .waitFor();
+  await transfer.click();
+  await dialog(page).waitFor({ state: "hidden" });
+  assert.deepEqual(await page.evaluate(() => window.projectTimeTest.calls), [
+    { action: "transfer", count: 1, targetId: "beta" },
+    { action: "transfer", count: 2, targetId: "beta" },
+  ]);
+});
+
+void test("the project dialog can explicitly delete linked time", async (t) => {
+  const page = await fixture(t, "project-time");
+  await page.evaluate(() => window.projectTimeTest.finishRead());
+  const button = trigger(page, "project-time");
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await dialog(page).getByRole("button", { name: "Cancel", exact: true }).waitFor();
+  await page.locator("[role='dialog'] button:focus").filter({ hasText: "Cancel" }).waitFor();
+  await page.evaluate(() => window.deletionTest.changeView());
+  await dialog(page).waitFor({ state: "hidden" });
+  assert.deepEqual(await page.evaluate(() => window.projectTimeTest.calls), []);
+  await button.click();
+  await dialog(page).getByRole("radio", { name: "Permanently delete linked time entries" }).check();
+  await dialog(page).getByRole("button", { name: "Delete project and time entries" }).click();
+  await dialog(page).waitFor({ state: "hidden" });
+  assert.deepEqual(await page.evaluate(() => window.projectTimeTest.calls), [
+    { action: "delete", count: 1 },
+  ]);
+});

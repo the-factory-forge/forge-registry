@@ -24,7 +24,9 @@ Projects supplies customer-owned project lists and basic editing. Read the
 Keep assignment controls and customer selection in the host. Embedded lists filter
 by their supplied customer context and omit its redundant owner column. They still
 require server authorization. Single deletion uses `record-deletion`; bulk deletion
-uses `table-selection`, including embedded lists.
+uses `table-selection`, including embedded lists. The `deleteControl` slot replaces
+the built-in single and bulk actions for hosts that must resolve another plugin’s
+records. See [linked time entries](../../../../docs/projects.md#deleting-projects-with-linked-time).
 
 Inspect Customers imports when changing shared UI. The optional
 [Projects–Drive connector](../../../../docs/projects-drive.md) owns that composition;

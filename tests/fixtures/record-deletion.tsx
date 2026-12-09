@@ -1,10 +1,19 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 
+import {
+  ProjectTimeDeleteButton,
+  type ProjectTimeChoice,
+  type ProjectTimeDeletionClient,
+} from "@/components/connectors/projects-time-tracking";
 import { CustomersPage, type Customer } from "@/components/plugins/customers";
 import { CustomerForm } from "@/components/plugins/customers/customer-form";
 import { customerLabels } from "@/components/plugins/customers/labels";
-import { ProjectsList, type Project } from "@/components/plugins/projects";
+import {
+  ProjectsList,
+  type Project,
+  type ProjectDeleteControlProps,
+} from "@/components/plugins/projects";
 import { projectLabels } from "@/components/plugins/projects/labels";
 import { ProjectForm } from "@/components/plugins/projects/project-form";
 
@@ -29,6 +38,26 @@ const initial = [
   },
 ];
 const calls: string[] = [];
+let count = 1;
+const timeCalls: (ProjectTimeChoice | undefined)[] = [];
+let finishRead: () => void;
+const initialRead = new Promise<void>((resolve) => {
+  finishRead = resolve;
+});
+const timeClient: ProjectTimeDeletionClient = {
+  async details() {
+    await initialRead;
+    return { count, canManage: true, targets: [{ id: "beta", name: "Beta" }] };
+  },
+  async remove(_, choice) {
+    timeCalls.push(choice);
+    if (timeCalls.length === 1 && choice?.action === "transfer") {
+      count = 2;
+      return "changed";
+    }
+    return "deleted";
+  },
+};
 let resolveRequest: () => void;
 let rejectRequest: () => void;
 const onDelete = (id: string) => {
@@ -38,8 +67,12 @@ const onDelete = (id: string) => {
     rejectRequest = () => reject(new Error("Rejected deletion"));
   });
 };
+function DeleteProjectWithTime(control: ProjectDeleteControlProps) {
+  return <ProjectTimeDeleteButton {...control} client={timeClient} />;
+}
 declare global {
   interface Window {
+    projectTimeTest: { calls: typeof timeCalls; finishRead: () => void };
     deletionTest: {
       calls: string[];
       rename: (id: string, name: string) => void;
@@ -58,6 +91,7 @@ function Fixture() {
   const [search, setSearch] = useState("");
   const [allowed, setAllowed] = useState(true);
   useEffect(() => {
+    window.projectTimeTest = { calls: timeCalls, finishRead };
     window.deletionTest = {
       calls,
       rename: (id, name) =>
@@ -81,7 +115,7 @@ function Fixture() {
           getCustomerHref={() => "#"}
           onDelete={deletion}
         />
-      ) : kind === "projects" ? (
+      ) : kind === "projects" || kind === "project-time" ? (
         <ProjectsList
           projects={items}
           customers={[]}
@@ -89,6 +123,7 @@ function Fixture() {
           onSearchChange={setSearch}
           getProjectHref={() => "#"}
           onDelete={deletion}
+          deleteControl={kind === "project-time" ? DeleteProjectWithTime : undefined}
         />
       ) : kind === "customer-form" ? (
         <CustomerForm

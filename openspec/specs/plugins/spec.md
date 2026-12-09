@@ -1322,6 +1322,15 @@ and detail pages.
 Single-record deletion SHALL follow the target, refresh and focus behavior in
 the optimistic mutation isolation requirement.
 
+#### Scenario: Deleting a project with linked time entries
+
+- **WHEN** a host wires the optional Projects–Time Tracking connector and staff open project deletion
+- **THEN** the confirmation loads linked time and requires an explicit choice to transfer or permanently delete any linked entries
+- **AND** authorized destinations preserve entry metadata, including billability and running timers
+- **AND** the server rechecks project access, entry permissions, the reviewed count and destination eligibility
+- **AND** the time resolution and project deletion succeed or roll back together
+- **AND** projects with zero linked entries can be deleted with the ordinary confirmation
+
 #### Scenario: Integrating project forms and ownership
 
 - **WHEN** a host installs Projects and connects creation or editing

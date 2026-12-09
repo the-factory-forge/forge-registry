@@ -3869,6 +3869,54 @@
           "target": "@components/plugins/time-tracking/leave/server.ts"
         }
       ]
+    },
+    {
+      "name": "projects-time-tracking",
+      "type": "registry:block",
+      "title": "Projects and Time Tracking",
+      "description": "Transfer or permanently delete linked time entries before deleting a project.",
+      "docs": "Use ProjectTimeDeleteButton with the Projects deleteControl slot or in a custom project screen. Supply authorized details and removal actions or install @forge/projects-time-tracking-server for PostgreSQL.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects.md",
+      "registryDependencies": [
+        "@forge/projects",
+        "@forge/customers",
+        "@forge/record-deletion",
+        "@forge/native-select",
+        "@forge/status",
+        "@forge/buttons"
+      ],
+      "files": [
+        {
+          "path": "registry/components/connectors/projects-time-tracking/index.tsx",
+          "type": "registry:component",
+          "target": "@components/connectors/projects-time-tracking/index.tsx"
+        },
+        {
+          "path": "registry/components/connectors/projects-time-tracking/types.ts",
+          "type": "registry:lib",
+          "target": "@components/connectors/projects-time-tracking/types.ts"
+        }
+      ]
+    },
+    {
+      "name": "projects-time-tracking-server",
+      "type": "registry:block",
+      "title": "Project time deletion storage",
+      "description": "Resolve linked time entries and delete a project in one PostgreSQL transaction.",
+      "docs": "Supply trusted staff and project authorization, eligible transfer destinations and transactional project deletion. Keep the existing time entry foreign key and schema.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects.md",
+      "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
+      "registryDependencies": [
+        "@forge/projects-time-tracking",
+        "@forge/time-tracking-storage",
+        "@forge/database",
+        "@forge/category-storage"
+      ],
+      "files": [
+        {
+          "path": "registry/components/connectors/projects-time-tracking/server.ts",
+          "type": "registry:lib",
+          "target": "@components/connectors/projects-time-tracking/server.ts"
+        }
+      ]
     }
   ]
 }

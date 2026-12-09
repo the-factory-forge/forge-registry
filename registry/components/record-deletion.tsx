@@ -68,7 +68,7 @@ export function useRecordDeletion<T extends { id: string }>({
     name: string;
     scope: string;
     submitted: boolean;
-    error?: string;
+    error?: boolean;
   } | null>(null);
   const pending = !!session?.submitted && !session.error;
   const current =
@@ -101,8 +101,7 @@ export function useRecordDeletion<T extends { id: string }>({
         notify(labels.deleted);
       }
     } catch {
-      if (mounted.current)
-        setSession((previous) => previous && { ...previous, error: labels.actionError });
+      if (mounted.current) setSession((previous) => previous && { ...previous, error: true });
     } finally {
       lock.current = false;
       if (mounted.current) onPendingChange?.(false);
@@ -167,7 +166,7 @@ export function useRecordDeletion<T extends { id: string }>({
             </Dialog.Description>
             {confirmationContent?.(pending)}
             <div className="min-h-5 text-sm text-destructive">
-              {session?.error && <ErrorBadge>{session.error}</ErrorBadge>}
+              {session?.error && <ErrorBadge>{labels.actionError}</ErrorBadge>}
             </div>
             <div
               data-dialog-footer

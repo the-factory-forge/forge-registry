@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type ComponentType, type FormEvent } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
 import { Button } from "@/components/buttons";
@@ -11,7 +11,11 @@ import {
   useCustomerAction,
 } from "@/components/plugins/customers/ui";
 import { projectStatusLabel, type ProjectsLabels } from "@/components/plugins/projects/labels";
-import type { Project, ProjectFormValues } from "@/components/plugins/projects/types";
+import type {
+  Project,
+  ProjectFormValues,
+  ProjectDeleteControlProps,
+} from "@/components/plugins/projects/types";
 import {
   projectFormValues,
   projectStatuses,
@@ -30,12 +34,14 @@ export interface ProjectFormProps {
   labels: ProjectsLabels;
   onSubmit: (values: ProjectFormValues) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
+  deleteControl?: ComponentType<ProjectDeleteControlProps>;
 }
 
 type ProjectFormLoadingProps = Pick<ProjectFormProps, "labels" | "className"> & {
   project: null;
   onSubmit?: never;
   onDelete?: never;
+  deleteControl?: never;
   disabled?: never;
   statusUpdate?: never;
 };
@@ -44,7 +50,8 @@ function ProjectFormContent({
   project,
   labels,
   onSubmit,
-  onDelete,
+  onDelete: deleteProject,
+  deleteControl: DeleteControl,
   className,
   disabled,
   statusUpdate,
@@ -55,6 +62,7 @@ function ProjectFormContent({
   const pristine = !!project && JSON.stringify(values) === JSON.stringify(savedValues);
   const { formRef, issues: errors, setIssues: setErrors, clear } = useEditorValidation();
   const action = useCustomerAction(labels.actionError, project?.id);
+  const onDelete = DeleteControl ? undefined : deleteProject;
   const deletion = useRecordDeletion({
     items: project ? [project] : [],
     scope: project?.id,
@@ -188,6 +196,9 @@ function ProjectFormContent({
         <Feedback feedback={action.feedback} />
         {!loading && (
           <div className={editorActionsClass}>
+            {project && DeleteControl && (
+              <DeleteControl project={project} disabled={pending} returnFocus={formRef} />
+            )}
             {project && onDelete && (
               <RecordDeleteButton
                 label={labels.deleteProject}

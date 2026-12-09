@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, ReactNode, RefObject } from "react";
 
 import type { LinkProps } from "@/components/link";
 import type { Customer } from "@/components/plugins/customers";
@@ -46,6 +46,13 @@ export const projectDefaultSort = {
   direction: "asc",
 } as const satisfies TableSort<ProjectSortField>;
 
+export interface ProjectDeleteControlProps {
+  project: Project;
+  scope?: string;
+  disabled?: boolean;
+  returnFocus?: RefObject<HTMLElement | null>;
+}
+
 export interface ProjectsListProps
   extends
     TableSortProps<ProjectSortField>,
@@ -63,6 +70,7 @@ export interface ProjectsListProps
   getProjectHref: (project: Project) => string;
   getCustomerHref?: (customer: Customer) => string;
   onDelete?: (projectId: string) => Promise<void>;
+  deleteControl?: ComponentType<ProjectDeleteControlProps>;
   onStatusChange?: (projectId: string, status: ProjectStatus) => Promise<void>;
 }
 
@@ -75,6 +83,7 @@ export interface ProjectDetailPageProps extends ProjectsAppearanceProps {
   sectionHrefs: Record<ProjectSection, string>;
   onSave: (values: ProjectFormValues) => Promise<void>;
   onDelete?: (projectId: string) => Promise<void>;
+  deleteControl?: ComponentType<ProjectDeleteControlProps>;
   onStatusChange?: (projectId: string, status: ProjectStatus) => Promise<void>;
   driveContent?: ReactNode;
 }
