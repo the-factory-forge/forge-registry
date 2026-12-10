@@ -39,6 +39,6 @@
       "target": "@components/plugins/time-tracking/dashboard-model.ts"
     }
   ],
-  "docs": "Add @forge/time-tracking-storage for PostgreSQL and @forge/time-tracking-leave for vacation requests as needed. Wire staff sessions, authorized projects, the business time zone and timer and timesheet actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md",
+  "docs": "Add @forge/time-tracking-storage for PostgreSQL. Its install instructions cover the optional browser extension endpoint. Add @forge/time-tracking-leave for vacation requests as needed. Wire staff sessions, authorized projects, the business time zone and timer and timesheet actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md",
   "type": "registry:block"
 }

@@ -20,6 +20,7 @@ import {
   weekBounds,
   type EntryInput,
   type SaveResult,
+  type TimeEntry,
   type TimeSheet,
 } from "@/components/plugins/time-tracking/model";
 import type { createTimeTrackingSchema } from "@/components/plugins/time-tracking/server/schema";
@@ -151,6 +152,15 @@ export function createTimeTrackingService<C>({
         .orderBy(desc(t.start), desc(t.id));
       return summarizeTeamTime(rows, rows.slice(0, recentEntryLimit), scope, zone, now);
     },
+    async running(this: void, context: C): Promise<TimeEntry | null> {
+      const { id } = await actor(context);
+      const [entry] = await db
+        .select()
+        .from(t)
+        .where(and(eq(t.employeeId, id), isNull(t.end)))
+        .limit(1);
+      return entry ?? null;
+    },
     async sheet(context: C, date: string, employeeId?: string): Promise<TimeSheet> {
       const person = await actor(context);
       const id = employeeId ?? person.id;
@@ -265,6 +275,19 @@ export function createTimeTrackingService<C>({
             })),
           );
         return { saved: true };
+      });
+    },
+    async deleteRunning(this: void, context: C, expectedVersion: string) {
+      const { id } = await actor(context);
+      const expected = z.string().min(1).max(4000).parse(expectedVersion);
+      await db.transaction(async (tx) => {
+        await lockSharedCategories(tx, "time-tracking");
+        await lockPlugin(tx, "time:" + id);
+        const where = and(eq(t.employeeId, id), isNull(t.end));
+        const [entry] = await tx.select().from(t).where(where);
+        if (!entry || entryVersion(entry) !== expected) throw new Error("STALE_ENTRY");
+        await project(context, entry.projectId);
+        await tx.delete(t).where(and(where, eq(t.id, entry.id)));
       });
     },
     async deleteEntry(context: C, entryId: string, expectedVersion: string) {

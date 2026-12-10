@@ -3763,7 +3763,7 @@
       "type": "registry:block",
       "title": "Time tracking",
       "description": "Employee timesheets and project timers. Clock in on a project, log billable hours and review weekly targets and overtime on the team dashboard.",
-      "docs": "Add @forge/time-tracking-storage for PostgreSQL and @forge/time-tracking-leave for vacation requests as needed. Wire staff sessions, authorized projects, the business time zone and timer and timesheet actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md",
+      "docs": "Add @forge/time-tracking-storage for PostgreSQL. Its install instructions cover the optional browser extension endpoint. Add @forge/time-tracking-leave for vacation requests as needed. Wire staff sessions, authorized projects, the business time zone and timer and timesheet actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md",
       "dependencies": ["lucide-react@1.60.0"],
       "registryDependencies": [
         "@forge/time-entries",
@@ -3799,8 +3799,8 @@
       "name": "time-tracking-storage",
       "type": "registry:block",
       "title": "Time tracking storage",
-      "description": "Store timesheets in PostgreSQL, track running project timers and billable hours, and save weekly targets and time categories for each employee.",
-      "docs": "Compose the time tables with host staff and project identities, include pluginLocks, and apply the Drizzle migration. Supply staff membership, project access, team dashboard scope and the business time zone.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#host-setup",
+      "description": "Store timesheets in PostgreSQL, track running project timers and billable hours, and save weekly targets and time categories. Includes the browser extension timer handler.",
+      "docs": "Compose the time tables with host staff and project identities, include pluginLocks, and apply the Drizzle migration. Supply staff membership, project access, team dashboard scope and the business time zone. For browser tracking, mount createTimeTrackingExtensionHandler from plugins/time-tracking/server/extension.server on POST and OPTIONS at /api/extensions/time-tracking. Set extensionOrigin to the installed extension’s origin. authenticateSession must verify a fresh, active employee session, reject impersonation and forward each Set-Cookie header. To enable toolbar polling, supply authenticateStatusSession with the same eligibility checks and session renewal disabled. Supply projectOptions for authorized projects and running and timer from the time service. Wire deleteRunning from the same service to enable confirmed deletion of the employee’s current entry. For confirmed creation from a GitHub issue, supply projectCreation with canCreate and createAndStart. The host must recheck project permission, repository matches and the reviewed timer revision and commit the project and timer together. Employees sign in on the host and enter the full endpoint URL in the extension.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#host-setup",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
       "registryDependencies": [
         "@forge/named-category",
@@ -3818,6 +3818,11 @@
           "path": "registry/components/plugins/time-tracking/server/service.server.ts",
           "type": "registry:lib",
           "target": "@components/plugins/time-tracking/server/service.server.ts"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/server/extension.server.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/time-tracking/server/extension.server.ts"
         }
       ]
     },

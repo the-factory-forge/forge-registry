@@ -38,6 +38,36 @@ const leave = createLeaveService({
 
 `resolveStaff(context)` obtains the current employee ID and permissions from a fresh server session. Return null for guests and customer accounts. Supply the explicit `canApprove` permission for managers. `isEmployee(id)` verifies staff membership before admin access to another employee. `canUseProject(context, projectId)` checks the actual project and its persisted owner. Keep these callbacks, transports and migrations in the host. Map validation, permission and stale-write errors to safe localized responses.
 
+## Browser extension
+
+Staff can start or switch their project timer from a GitHub issue. From any tab, the extension toolbar lets them choose a project, enter a task and start tracking, or stop the running timer. Follow the [extension setup](https://github.com/the-factory-forge/forge-browser-extensions#install-and-connect) to connect it to the employee’s signed-in Forge site.
+
+The `@forge/time-tracking-storage` item ships the HTTP handler. A host adopting this feature mounts `POST` and `OPTIONS` at `/api/extensions/time-tracking` and supplies the origin of its installed extension.
+
+```ts
+import { createTimeTrackingExtensionHandler } from "@/components/plugins/time-tracking/server/extension.server";
+
+export const handleTimerRequest = createTimeTrackingExtensionHandler({
+  extensionOrigin,
+  authenticateSession: resolveEmployeeSession,
+  authenticateStatusSession: resolveEmployeeSessionWithoutRenewal,
+  projectOptions: listTrackableProjects,
+  running: time.running,
+  timer: time.timer,
+  deleteRunning: time.deleteRunning,
+});
+```
+
+`resolveEmployeeSession(request, appendSetCookie)` validates the current site session. To enable toolbar polling, supply `authenticateStatusSession` with the same checks and disable session renewal for that callback. The toolbar sends `{ action: "status" }` while the popup is closed. The handler reads the employee’s current timer and returns `{ running: boolean }`. Both callbacks check active employment and reject impersonation. Pass each cookie returned by the session provider to `appendSetCookie` to renew or clear the browser session. Return `null` for a missing or expired session and throw `Error("FORBIDDEN")` for an ineligible employee.
+
+`listTrackableProjects(employee)` returns the same project choices the employee can use in the intranet. Use the version from the state response to confirm switches and stops.
+
+Wire `deleteRunning: time.deleteRunning` to let employees discard their current entry from the popup. State includes `canDeleteRunning: true` when the running project is among the employee’s choices. After confirmation, send `{ action: "deleteRunning", actorId, expected }` with the reviewed running version. The service rechecks ownership, project access and revision under the employee lock and removes the entry, including its elapsed time.
+
+When a repository has no matching project, a host can offer to create one and start the issue timer after the employee confirms. Supply `projectCreation.canCreate(employee)` using the host’s existing project-creation permission. Only eligible employees receive `canCreateProject: true` in the state response. `projectCreation.createAndStart(employee, repo, taskName, expected)` must recheck permission, repository matches and the reviewed timer under locks, then create the project and start its timer in one transaction. An ambiguous match requires resolution before tracking. Throw `Error("STALE_ENTRY")` if the review is stale.
+
+The handler accepts JSON actions `state`, `start` and `stop`, plus the host-wired `status`, `deleteRunning` and `createAndStart` actions from the configured extension origin. State includes `actorId`, project IDs and names, and the employee's running timer with its version. Writes must match the reviewed employee and timer version. Re-read state after a conflict. Installing the source alone does not expose the route.
+
 ## Team dashboard
 
 Open Time on `/{locale}/time/dashboard`. The Dashboard tab comes first. Keep direct links to `/{locale}/time/tracking` for the personal timesheet. Mount the shared tracker above the navigation so its draft survives tab changes.

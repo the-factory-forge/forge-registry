@@ -90,11 +90,58 @@ await test("employee time and leave survive reads, enforce permissions and seria
       }
     },
   );
+  await t.test(
+    "deleting a running timer removes only the employee’s reviewed active entry",
+    async (t) => {
+      const owner = "extension-owner",
+        peer = "extension-peer";
+      await db.insert(user).values([{ id: owner }, { id: peer }]);
+      let now = Date.parse("2026-11-24T09:00Z");
+      t.mock.method(Date, "now", () => now);
+      await time.timer(owner, "client", null);
+      const first = await time.running(owner);
+      now += 60000;
+      await time.timer(owner, "internal", entryVersion(first));
+      const active = await time.running(owner);
+      const reviewed = entryVersion(active);
+      const [completed] = await pool`select * from time_entry where id = ${first.id}`;
+      await time.timer(peer, "client", null);
+      const other = await time.running(peer);
+      now += 120000;
+      const restricted = createTimeTrackingService({
+        ...options,
+        schema,
+        zone: "UTC",
+        canUseProject: async () => false,
+      });
+      await assert.rejects(time.deleteRunning("guest", reviewed), /FORBIDDEN/);
+      await assert.rejects(restricted.deleteRunning(owner, reviewed), /FORBIDDEN/);
+      await assert.rejects(time.deleteRunning(peer, reviewed), /STALE_ENTRY/);
+      await assert.rejects(time.deleteRunning(owner, entryVersion(first)), /STALE_ENTRY/);
+      assert.deepEqual(await time.running(owner), active);
+      const attempts = await Promise.allSettled([
+        time.deleteRunning(owner, reviewed),
+        time.deleteRunning(owner, reviewed),
+      ]);
+      assert.equal(attempts.filter((result) => result.status === "fulfilled").length, 1);
+      assert.match(
+        attempts.find((result) => result.status === "rejected").reason.message,
+        /STALE_ENTRY/,
+      );
+      assert.equal(await time.running(owner), null);
+      assert.equal((await pool`select id from time_entry where id = ${active.id}`).length, 0);
+      assert.deepEqual((await pool`select * from time_entry where id = ${first.id}`)[0], completed);
+      assert.deepEqual(await time.running(peer), other);
+    },
+  );
   const date = "2026-11-25",
     start = Date.parse(date + "T09:00Z"),
     hour = 3600000;
   await time.timer("manager", "client", null, { taskName: "First" });
   const original = (await time.sheet("manager", date)).running;
+  assert.equal((await time.running("manager")).id, original.id);
+  assert.equal(await time.running("a"), null);
+  await assert.rejects(time.running("guest"), /FORBIDDEN/);
   await time.timer("manager", "client", entryVersion(original), { taskName: "Next" }, "new-entry");
   const switched = (await time.sheet("manager", date)).running;
   assert.notEqual(switched.id, original.id);
@@ -104,6 +151,7 @@ await test("employee time and leave survive reads, enforce permissions and seria
     /STALE_ENTRY/,
   );
   await time.timer("manager", null, entryVersion(switched));
+  assert.equal(await time.running("manager"), null);
   const rootInput = { name: "Client work", parentId: null };
   await assert.rejects(time.categories("guest"), /FORBIDDEN/);
   await assert.rejects(time.saveCategory("guest", rootInput), /FORBIDDEN/);

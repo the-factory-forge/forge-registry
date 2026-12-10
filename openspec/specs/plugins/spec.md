@@ -3116,6 +3116,31 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **THEN** a new entry belongs to the viewer and uses that project and task
 - **AND** switching an active timer requires confirmation against its reviewed revision, including within one project; cancellation preserves the active timer
 
+#### Scenario: Tracking from a browser extension
+
+- **WHEN** a host mounts the Time Tracking storage companion's extension handler
+- **THEN** only requests from its configured extension origin with a current, eligible employee session can read state or change the timer
+- **AND** session authentication checks current employment, rejects impersonation and forwards session renewal or deletion cookies
+- **AND** state returns the employee identifier, authorized project choices and their running timer with its revision
+- **AND** state advertises project creation only when the host supports it and the employee has permission
+- **WHEN** a GitHub issue has no matching project and an authorized employee confirms creating one and starting or switching the timer
+- **THEN** the host rechecks permission, repository matches and the reviewed timer revision, and commits project creation and the issue timer together
+- **AND** cancellation, an ambiguous match or a rejected write creates no project and preserves the running timer
+- **WHEN** a host enables passive status checks and the toolbar checks timer status in the background
+- **THEN** the host verifies the current employee without extending the session and returns only whether their timer is running
+- **WHEN** the employee starts or switches a timer
+- **THEN** the existing timer service checks project access and applies the project’s billable default, including a new entry for a different task on the same project
+- **AND** a stop preserves the active entry’s details
+- **AND** a changed employee or timer revision rejects the write and requires fresh state
+
+#### Scenario: Discarding a running timer from the extension
+
+- **WHEN** the host supports running-entry deletion and the employee can access the running project
+- **THEN** the extension state advertises deletion of the employee’s current entry
+- **WHEN** the employee confirms deletion
+- **THEN** the service checks ownership, project access and the reviewed running revision under the employee lock and permanently removes that entry regardless of its elapsed time
+- **AND** cancellation or a rejected request preserves the entry, and completed entries and other employees’ timers are unaffected
+
 #### Scenario: Recording a task and its billable status
 
 - **WHEN** an employee starts a timer or saves a manual entry

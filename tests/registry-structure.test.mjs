@@ -85,7 +85,11 @@ await test("shadcn finds registry items by customer task", async (t) => {
     "time-tracking-storage": "store timesheets",
   };
 
-  for (const [name, query] of Object.entries(queries)) {
+  const searches = [
+    ...Object.entries(queries),
+    ["time-tracking-storage", "browser extension timer"],
+  ];
+  for (const [name, query] of searches) {
     const { items } = await searchRegistries(["https://forge.test/r/registry.json"], {
       query,
       limit: 3,
