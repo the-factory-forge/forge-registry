@@ -45,6 +45,57 @@ function fixture(overrides = {}) {
   };
 }
 
+const { requestExtensionConnection, storeExtensionId, unpackedExtensionId } =
+  await import("../registry/components/plugins/time-tracking/browser-extension.ts");
+const storeOrigin = `chrome-extension://${storeExtensionId}`;
+const nonce = "2dcfcd65-46db-477d-9a6d-fc881ba21d21";
+
+await test("pairing opens a confirmation only for a known build and a valid nonce", async (t) => {
+  const sendMessage = t.mock.fn(async () => ({ nonce, url: "https://example.test/untrusted" }));
+  const message = { type: "forge-time-tracking:connect" };
+  assert.equal(
+    await requestExtensionConnection({ sendMessage }),
+    storeOrigin + "/connect.html#" + nonce,
+  );
+  assert.deepEqual(sendMessage.mock.calls[0].arguments, [storeExtensionId, message]);
+
+  sendMessage.mock.mockImplementationOnce(async () => {
+    throw new Error("No receiver");
+  });
+  assert.equal(
+    await requestExtensionConnection({ sendMessage }),
+    origin + "/connect.html#" + nonce,
+  );
+  assert.deepEqual(sendMessage.mock.calls.at(-1).arguments, [unpackedExtensionId, message]);
+  sendMessage.mock.mockImplementation(async () => ({ nonce: "https://example.test/untrusted" }));
+  assert.equal(await requestExtensionConnection({ sendMessage }), undefined);
+  assert.equal(await requestExtensionConnection(), undefined);
+});
+
+await test("store builds work by default and legacy hosts keep their exact origin policy", async () => {
+  const custom = "moz-extension://site-owned";
+  for (const [configured, accepted] of [
+    [undefined, [storeOrigin]],
+    [origin, [origin, storeOrigin]],
+    [custom, [custom]],
+  ]) {
+    const send = fixture({ extensionOrigin: configured });
+    for (const Origin of [storeOrigin, origin, custom]) {
+      for (const method of ["POST", "OPTIONS"]) {
+        const response = await send({ action: "state" }, { Origin }, method);
+        assert.equal(
+          response.status,
+          accepted.includes(Origin) ? (method === "OPTIONS" ? 204 : 200) : 403,
+        );
+        assert.equal(
+          response.headers.get("Access-Control-Allow-Origin"),
+          accepted.includes(Origin) ? Origin : null,
+        );
+      }
+    }
+  }
+});
+
 await test("extension timer checks the exact origin, request method and JSON type before session lookup", async (t) => {
   const authenticateSession = t.mock.fn(async () => null);
   const send = fixture({ authenticateSession });

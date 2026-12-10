@@ -49,6 +49,15 @@ await test("time entry deletion confirms, recovers from stale data and removes t
   await page.goto(base + "/en/time/tracking?week=2026-11-30");
   await page.locator('[data-preview-ready="true"]').waitFor();
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
+  await page.getByRole("button", { name: "Connect browser extension" }).click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Install or update Forge Time Tracking" })
+    .waitFor();
+  assert.equal(
+    await page.getByRole("link", { name: "Open Chrome Web Store" }).getAttribute("href"),
+    "https://chromewebstore.google.com/detail/cendminghofpnifmgijgjjighmidoiao",
+  );
   const entries = page.locator('section[aria-label="Time entries"]');
   const overnight = entries.getByRole("listitem").filter({ hasText: "Overnight work" });
   assert.equal(await overnight.count(), 2);

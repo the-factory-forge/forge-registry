@@ -1,12 +1,18 @@
 import { z } from "zod";
 
 import {
+  storeExtensionId,
+  unpackedExtensionId,
+} from "@/components/plugins/time-tracking/browser-extension";
+import {
   entryDetails,
   entryVersion,
   type TimeEntry,
 } from "@/components/plugins/time-tracking/model";
 import type { createTimeTrackingService } from "@/components/plugins/time-tracking/server/service.server";
 
+const storeOrigin = `chrome-extension://${storeExtensionId}`;
+const unpackedOrigin = `chrome-extension://${unpackedExtensionId}`;
 const identity = z.string().min(1).max(250);
 const version = z.string().min(1).max(4000);
 const command = z.discriminatedUnion("action", [
@@ -40,7 +46,7 @@ const command = z.discriminatedUnion("action", [
 ]);
 
 interface Options<TEmployee extends { id: string }> {
-  extensionOrigin: string;
+  extensionOrigin?: string;
   /** Resolve a fresh, non-impersonated staff session and forward any renewed or cleared cookies. */
   authenticateSession(
     this: void,
@@ -67,7 +73,7 @@ interface Options<TEmployee extends { id: string }> {
 }
 
 export function createTimeTrackingExtensionHandler<TEmployee extends { id: string }>({
-  extensionOrigin,
+  extensionOrigin = storeOrigin,
   authenticateSession,
   authenticateStatusSession,
   projectOptions,
@@ -79,11 +85,14 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
   z.string()
     .regex(/^(?:chrome-extension|moz-extension):\/\/[a-z0-9-]+$/)
     .parse(extensionOrigin);
+  const origins = new Set([extensionOrigin]);
+  if (extensionOrigin === unpackedOrigin) origins.add(storeOrigin);
   return async function handleTimeTrackingExtension(request: Request) {
     const headers = new Headers({ "Cache-Control": "private, no-store", Vary: "Origin" });
     const fail = (status: number, error: string) => Response.json({ error }, { status, headers });
-    if (request.headers.get("Origin") !== extensionOrigin) return fail(403, "FORBIDDEN");
-    headers.set("Access-Control-Allow-Origin", extensionOrigin);
+    const origin = request.headers.get("Origin");
+    if (!origin || !origins.has(origin)) return fail(403, "FORBIDDEN");
+    headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Credentials", "true");
     if (request.method === "OPTIONS") {
       headers.set("Access-Control-Allow-Methods", "POST");

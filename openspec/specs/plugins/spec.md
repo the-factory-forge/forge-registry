@@ -3116,10 +3116,17 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **THEN** a new entry belongs to the viewer and uses that project and task
 - **AND** switching an active timer requires confirmation against its reviewed revision, including within one project; cancellation preserves the active timer
 
+#### Scenario: Connecting the browser extension from the tracker
+
+- **WHEN** a signed-in user chooses **Connect browser extension** on the tracker
+- **THEN** the page requests a one-time confirmation from an installed official build and opens that build’s confirmation page in the same tab
+- **AND** the user confirms the initiating site in the extension without entering an endpoint or token
+- **AND** a missing or incompatible extension leaves the tracker usable and offers the store listing
+
 #### Scenario: Tracking from a browser extension
 
 - **WHEN** a host mounts the Time Tracking storage companion's extension handler
-- **THEN** only requests from its configured extension origin with a current, eligible employee session can read state or change the timer
+- **THEN** only requests from an allowed extension origin (the Web Store build by default) with a current, eligible employee session can read state or change the timer
 - **AND** session authentication checks current employment, rejects impersonation and forwards session renewal or deletion cookies
 - **AND** state returns the employee identifier, authorized project choices and their running timer with its revision
 - **AND** state advertises project creation only when the host supports it and the employee has permission

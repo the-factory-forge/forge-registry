@@ -40,15 +40,14 @@ const leave = createLeaveService({
 
 ## Browser extension
 
-Staff can start or switch their project timer from a GitHub issue. From any tab, the extension toolbar lets them choose a project, enter a task and start tracking, or stop the running timer. Follow the [extension setup](https://github.com/the-factory-forge/forge-browser-extensions#install-and-connect) to connect it to the employee’s signed-in Forge site.
+Staff can start or switch their project timer from a GitHub issue. From any tab, the extension toolbar lets them choose a project, enter a task and start tracking, or stop the running timer. Sign in to the customer’s site in Chrome, choose **Connect browser extension** next to the timer, confirm the displayed site in the extension and grant site access when Chrome asks. The extension uses the existing login session. If the extension is missing or outdated, the tracker links to its Chrome Web Store listing. See the [extension setup](https://github.com/the-factory-forge/forge-browser-extensions#install-and-connect).
 
-The `@forge/time-tracking-storage` item ships the HTTP handler. A host adopting this feature mounts `POST` and `OPTIONS` at `/api/extensions/time-tracking` and supplies the origin of its installed extension.
+The `@forge/time-tracking-storage` item ships the HTTP handler. A host adopting this feature mounts `POST` and `OPTIONS` at `/api/extensions/time-tracking` with its own session, project and timer callbacks. The handler trusts the Chrome Web Store build by default. Hosts already configured with the project’s unpacked build (`chrome-extension://hlhbbgmbfabhkeijojpahcfnkehdjagl`) continue to support it alongside the store build. Any other explicit `extensionOrigin` remains exclusive to that origin.
 
 ```ts
 import { createTimeTrackingExtensionHandler } from "@/components/plugins/time-tracking/server/extension.server";
 
 export const handleTimerRequest = createTimeTrackingExtensionHandler({
-  extensionOrigin,
   authenticateSession: resolveEmployeeSession,
   authenticateStatusSession: resolveEmployeeSessionWithoutRenewal,
   projectOptions: listTrackableProjects,
@@ -66,7 +65,7 @@ Wire `deleteRunning: time.deleteRunning` to let employees discard their current 
 
 When a repository has no matching project, a host can offer to create one and start the issue timer after the employee confirms. Supply `projectCreation.canCreate(employee)` using the host’s existing project-creation permission. Only eligible employees receive `canCreateProject: true` in the state response. `projectCreation.createAndStart(employee, repo, taskName, expected)` must recheck permission, repository matches and the reviewed timer under locks, then create the project and start its timer in one transaction. An ambiguous match requires resolution before tracking. Throw `Error("STALE_ENTRY")` if the review is stale.
 
-The handler accepts JSON actions `state`, `start` and `stop`, plus the host-wired `status`, `deleteRunning` and `createAndStart` actions from the configured extension origin. State includes `actorId`, project IDs and names, and the employee's running timer with its version. Writes must match the reviewed employee and timer version. Re-read state after a conflict. Installing the source alone does not expose the route.
+The handler accepts JSON actions `state`, `start` and `stop`, plus the host-wired `status`, `deleteRunning` and `createAndStart` actions from an allowed extension origin. State includes `actorId`, project IDs and names, and the employee's running timer with its version. Writes must match the reviewed employee and timer version. Re-read state after a conflict. Installing the source alone does not expose the route.
 
 ## Team dashboard
 

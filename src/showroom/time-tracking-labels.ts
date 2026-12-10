@@ -4,6 +4,11 @@ import type { EmployeeLeaveProps } from "@/components/plugins/time-tracking/leav
 
 export const timeFr: TimeLabels = {
   title: "Suivi du temps",
+  connectExtension: "Connecter l’extension de navigateur",
+  openingExtension: "Ouverture de l’extension…",
+  extensionUnavailable:
+    "Installez ou mettez à jour Forge Time Tracking dans Chrome, puis réessayez.",
+  extensionStore: "Ouvrir le Chrome Web Store",
   category: "Catégorie",
   uncategorized: "Sans catégorie",
   task: "Nom de la tâche",

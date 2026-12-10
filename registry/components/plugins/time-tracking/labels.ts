@@ -49,4 +49,10 @@ export const timeLabels = {
   apply: "Save target",
   activeSince: "Started",
 };
-export type TimeLabels = typeof timeLabels;
+export const extensionLabels = {
+  connectExtension: "Connect browser extension",
+  openingExtension: "Opening the extension…",
+  extensionUnavailable: "Install or update Forge Time Tracking in Chrome, then try again.",
+  extensionStore: "Open Chrome Web Store",
+};
+export type TimeLabels = typeof timeLabels & Partial<typeof extensionLabels>;

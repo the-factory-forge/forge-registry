@@ -2,6 +2,8 @@
 
 `model.ts` owns interval cropping, elapsed time and business-week boundaries. The server service serializes every timer or manual edit by authenticated employee. Confirm overlap changes against the same rows the employee reviewed. Preserve the two retained intervals when a new entry cuts a hole in an older one.
 
+The tracker’s **Connect browser extension** action requests a one-time nonce from the installed extension and opens its confirmation page in the same tab. Keep the store and unpacked IDs in `browser-extension.ts`.
+
 `server/extension.server.ts` exposes the timer transport shipped with storage. The host verifies the current employee session and supplies authorized employees and projects. Use the service’s running-entry read for passive toolbar status and keep session expiry intact. Preserve the employee and running revision checks on extension writes. The popup may discard the employee’s reviewed running entry with `deleteRunning` when its project is accessible. Keep completed timesheet deletion on `deleteEntry`. Hosts that support confirmed project creation own its permission, name matching and atomic project-and-timer transaction. See the [transport tests](../../../../tests/time-tracking-extension.test.mjs).
 
 The leave companion owns requested days, annual allowances and shared holiday dates. Keep weekly target changes explicit and admin-only. The host supplies staff membership, project access and manager permission. See the [integration guide](../../../../docs/time-tracking.md), [module requirements](../../../../openspec/specs/plugins/spec.md#requirement-employee-time-tracking) and [model tests](../../../../tests/time-tracking.test.mjs).

@@ -3763,7 +3763,7 @@
       "type": "registry:block",
       "title": "Time tracking",
       "description": "Employee timesheets and project timers. Clock in on a project, log billable hours and review weekly targets and overtime on the team dashboard.",
-      "docs": "Add @forge/time-tracking-storage for PostgreSQL. Its install instructions cover the optional browser extension endpoint. Add @forge/time-tracking-leave for vacation requests as needed. Wire staff sessions, authorized projects, the business time zone and timer and timesheet actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md",
+      "docs": "Add @forge/time-tracking-storage for PostgreSQL. Mount its optional extension endpoint to let staff choose Connect browser extension on the tracker and confirm their site in the extension. Add @forge/time-tracking-leave for vacation requests as needed. Wire staff sessions, authorized projects, the business time zone and timer and timesheet actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md",
       "dependencies": ["lucide-react@1.60.0"],
       "registryDependencies": [
         "@forge/time-entries",
@@ -3777,6 +3777,16 @@
           "path": "registry/components/plugins/time-tracking/index.tsx",
           "type": "registry:component",
           "target": "@components/plugins/time-tracking/index.tsx"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/browser-extension.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/time-tracking/browser-extension.ts"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/connect-extension.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/time-tracking/connect-extension.tsx"
         },
         {
           "path": "registry/components/plugins/time-tracking/tracker-bar.tsx",
@@ -3800,7 +3810,7 @@
       "type": "registry:block",
       "title": "Time tracking storage",
       "description": "Store timesheets in PostgreSQL, track running project timers and billable hours, and save weekly targets and time categories. Includes the browser extension timer handler.",
-      "docs": "Compose the time tables with host staff and project identities, include pluginLocks, and apply the Drizzle migration. Supply staff membership, project access, team dashboard scope and the business time zone. For browser tracking, mount createTimeTrackingExtensionHandler from plugins/time-tracking/server/extension.server on POST and OPTIONS at /api/extensions/time-tracking. Set extensionOrigin to the installed extension’s origin. authenticateSession must verify a fresh, active employee session, reject impersonation and forward each Set-Cookie header. To enable toolbar polling, supply authenticateStatusSession with the same eligibility checks and session renewal disabled. Supply projectOptions for authorized projects and running and timer from the time service. Wire deleteRunning from the same service to enable confirmed deletion of the employee’s current entry. For confirmed creation from a GitHub issue, supply projectCreation with canCreate and createAndStart. The host must recheck project permission, repository matches and the reviewed timer revision and commit the project and timer together. Employees sign in on the host and enter the full endpoint URL in the extension.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#host-setup",
+      "docs": "Compose the time tables with host staff and project identities, include pluginLocks, and apply the Drizzle migration. Supply staff membership, project access, team dashboard scope and the business time zone. For browser tracking, mount createTimeTrackingExtensionHandler from plugins/time-tracking/server/extension.server on POST and OPTIONS at /api/extensions/time-tracking. The default trusts the Chrome Web Store build. The project's unpacked origin enables both official builds; any other explicitly configured extensionOrigin stays exclusive. authenticateSession must verify a fresh, active employee session, reject impersonation and forward each Set-Cookie header. To enable toolbar polling, supply authenticateStatusSession with the same eligibility checks and session renewal disabled. Supply projectOptions for authorized projects and running and timer from the time service. Wire deleteRunning from the same service to enable confirmed deletion of the employee’s current entry. For confirmed creation from a GitHub issue, supply projectCreation with canCreate and createAndStart. The host must recheck project permission, repository matches and the reviewed timer revision and commit the project and timer together. Employees sign in to the host, select Connect browser extension on the tracker and confirm the site in the extension.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#host-setup",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
       "registryDependencies": [
         "@forge/named-category",

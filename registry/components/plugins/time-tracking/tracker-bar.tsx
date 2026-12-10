@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { IconButton } from "@/components/buttons";
 import type { TimeLabels, TimeTrackingProps } from "@/components/plugins/time-tracking";
+import { ConnectTimeTrackingExtension } from "@/components/plugins/time-tracking/connect-extension";
 import {
   EntryBar,
   ProjectPicker,
@@ -49,7 +50,7 @@ export function TrackerBar({
   return (
     <form
       aria-label={labels.title}
-      className="flex min-w-0"
+      className="flex min-w-0 flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (pending) return;
@@ -123,6 +124,7 @@ export function TrackerBar({
           </span>
         </div>
       </EntryBar>
+      <ConnectTimeTrackingExtension labels={labels} />
     </form>
   );
 }
