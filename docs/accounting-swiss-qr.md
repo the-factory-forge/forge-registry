@@ -35,6 +35,12 @@ Store the validated object in `issued.payment`, never read current bank settings
 
 ## Production bundling
 
+The receipt and payment section use embedded regular and bold Liberation Sans,
+one of the fonts permitted by SIX section 3.4. This preserves the full character
+set accepted by the address validator in both the printed text and the QR payload.
+The font data and license are shipped by `accounting-pdf`; retain its `pdf/NOTICE.md`.
+No runtime font download or system font installation is required.
+
 The PDF engines read font and Unicode files relative to their installed modules.
 Hosts must preserve those files in the deployed server output. For Nitro 3,
 SiniGest verifies `traceDeps: ["@react-pdf/renderer", "swissqrbill", "pdfkit"]`
