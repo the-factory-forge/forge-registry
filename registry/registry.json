@@ -233,7 +233,16 @@
         }
       ],
       "registryDependencies": ["@forge/cn", "@forge/buttons"],
-      "dependencies": ["lucide-react"]
+      "dependencies": ["lucide-react"],
+      "cssVars": {
+        "theme": {
+          "status-success-indicator": "light-dark(#16a34a, #4ade80)",
+          "status-pending-indicator": "light-dark(#ea580c, #fb923c)",
+          "status-canceled-indicator": "light-dark(#dc2626, #f87171)",
+          "status-info-indicator": "light-dark(#2563eb, #60a5fa)",
+          "status-not-started-indicator": "light-dark(#6b7280, #9ca3af)"
+        }
+      }
     },
     {
       "name": "status-picker",
@@ -1532,6 +1541,16 @@
           "path": "registry/components/plugins/accounting/pdf/render.server.tsx",
           "type": "registry:component",
           "target": "@components/plugins/accounting/pdf/render.server.tsx"
+        },
+        {
+          "path": "registry/components/plugins/accounting/pdf/fonts.ts",
+          "type": "registry:component",
+          "target": "@components/plugins/accounting/pdf/fonts.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/pdf/NOTICE.md",
+          "type": "registry:component",
+          "target": "@components/plugins/accounting/pdf/NOTICE.md"
         }
       ]
     },

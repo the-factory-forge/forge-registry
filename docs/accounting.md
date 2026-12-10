@@ -89,7 +89,7 @@ The first PDF page places the sender in the upper left and the recipient lower o
 
 Offers and invoices can contain more than 200 lines. Normalized serialized line content is limited to 2,000,000 UTF-8 bytes; per-field limits still apply, including the 2000-character description limit. Oversized content fails validation before saving or issuance.
 
-The shared PDF layout paginates complete line descriptions and notes, preserves every line and keeps page numbers within the page. Swiss QR hosts append the payment sheet after the complete commercial document.
+The shared PDF layout paginates complete line descriptions and notes, preserves every line and keeps page numbers within the page. It shows the description first, its optional section as context, and any remaining description lines below. A single tax rate appears in the totals; mixed rates also retain the line tax column. Summary labels and amounts occupy aligned columns, with a distinct gross total. Embedded Liberation Sans fonts preserve extended Latin names without runtime font files. To render a non-payable invoice preparation with the same layout, pass `{ draft: true }` as the fourth `renderInvoicePdf` argument; the title uses the translated draft label and omits the issued number. The host still owns approval, issuance and payment-QR generation. Swiss QR hosts append the payment sheet after the complete commercial document.
 
 Staff can save another draft under the same number after issuance. The directory, PDF, email and decision refer to the issued copy until reissue. Reissue replaces the document and sets the offer to Pending with a fresh delivery token. Only pending offers can be accepted or declined.
 

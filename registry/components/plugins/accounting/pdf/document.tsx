@@ -1,4 +1,12 @@
-import { Document, Image as PdfImage, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import {
+  Document,
+  Font,
+  Image as PdfImage,
+  Page,
+  Text,
+  View,
+  StyleSheet,
+} from "@react-pdf/renderer";
 
 import {
   invoiceDocumentLabels,
@@ -21,9 +29,22 @@ import {
   moneyFormatter,
   type IssuedOffer,
 } from "@/components/plugins/accounting/offers/model";
+import {
+  liberationSansRegular,
+  liberationSansBold,
+} from "@/components/plugins/accounting/pdf/fonts";
+
+Font.register({
+  family: "Liberation Sans",
+  fonts: [
+    { src: "data:font/ttf;base64," + liberationSansRegular },
+    { src: "data:font/ttf;base64," + liberationSansBold, fontWeight: 700 },
+  ],
+});
+
 const style = StyleSheet.create({
   // Inherited numeric line height compounds when ReactPDF relayouts the dynamic footer.
-  page: { padding: 40, paddingBottom: 50, fontSize: 10, fontFamily: "Helvetica" },
+  page: { padding: 40, paddingBottom: 50, fontSize: 10, fontFamily: "Liberation Sans" },
   letterhead: { marginBottom: 32 },
   logo: {
     width: 148,
@@ -33,19 +54,33 @@ const style = StyleSheet.create({
     marginBottom: 9,
   },
   sender: { width: "48%" },
-  senderName: { fontFamily: "Helvetica-Bold" },
+  senderName: { fontWeight: 700 },
   recipient: { alignSelf: "flex-end", width: "43%", marginTop: 14 },
   title: { fontSize: 22, marginBottom: 14 },
-  heading: { fontSize: 12, fontFamily: "Helvetica-Bold", marginTop: 14, marginBottom: 5 },
+  heading: { fontSize: 12, fontWeight: 700, marginTop: 14, marginBottom: 5 },
   row: {
     flexDirection: "row",
-    paddingVertical: 5,
+    paddingVertical: 9,
     borderBottomWidth: 0.5,
-    borderBottomColor: "#aaaaaa",
+    borderBottomColor: "#d0d3d5",
   },
-  cell: { width: "14%", paddingLeft: 5, textAlign: "right" },
-  description: { width: "32%", paddingRight: 5 },
-  summary: { textAlign: "right", marginTop: 5 },
+  header: { fontSize: 9, fontWeight: 700, paddingVertical: 7, marginTop: 16 },
+  cell: { width: "14%", paddingLeft: 7, textAlign: "right" },
+  description: { paddingRight: 12 },
+  lineTitle: { fontWeight: 700 },
+  lineContext: { fontSize: 9, color: "#50565b" },
+  totals: { alignSelf: "flex-end", width: 280, marginTop: 18 },
+  summary: { flexDirection: "row", justifyContent: "space-between", marginTop: 7 },
+  summaryLabel: { flex: 1, paddingRight: 12 },
+  summaryAmount: { textAlign: "right" },
+  total: {
+    borderTopWidth: 1,
+    borderTopColor: "#50565b",
+    paddingTop: 9,
+    marginTop: 10,
+    fontSize: 12,
+    fontWeight: 700,
+  },
   footer: { position: "absolute", bottom: 20, right: 40, fontSize: 9 },
 });
 function AccountingDocument({
@@ -54,9 +89,11 @@ function AccountingDocument({
   logo,
   formatNumber,
   frozenTotals,
+  draft,
 }: {
   document: IssuedOffer;
   frozenTotals?: AccountingTotals;
+  draft?: boolean;
   logo?: string;
   formatNumber: (number: number) => string;
   labels?: Partial<OfferLabels>;
@@ -71,6 +108,8 @@ function AccountingDocument({
     );
   const totals =
     frozenTotals ?? documentTotals(c.lines, document.currency, c.pricing ?? !!document.roundFinal);
+  const showLineTax = new Set(c.lines.map((line) => line.taxBps)).size > 1;
+  const descriptionStyle = [style.description, { width: showLineTax ? "30%" : "44%" }];
   return (
     <Document
       title={c.title}
@@ -92,7 +131,8 @@ function AccountingDocument({
           </View>
         </View>
         <Text style={style.title}>
-          {l.issued} {formatNumber(document.number)}
+          {l.issued}
+          {draft ? " · " + l.draft : " " + formatNumber(document.number)}
         </Text>
         <Text style={style.heading}>{c.title}</Text>
         <Text>
@@ -101,63 +141,79 @@ function AccountingDocument({
         <Text>
           {l.validUntil} · {date(c.validUntil)}
         </Text>
-        <View style={style.row} minPresenceAhead={25}>
+        <View style={[style.row, style.header]} minPresenceAhead={45}>
           {[
             l.description,
             l.quantity,
             `${l.price} (${document.currency})`,
             l.discount,
-            l.tax,
+            ...(showLineTax ? [l.tax] : []),
             `${l.net} (${document.currency})`,
           ].map((v, i) => (
-            <Text key={v} style={i === 0 ? style.description : style.cell}>
+            <Text key={v} style={i === 0 ? descriptionStyle : style.cell}>
               {v}
             </Text>
           ))}
         </View>
-        {c.lines.map((line, i) => (
-          <View key={i} style={style.row}>
-            <Text style={style.description}>
-              {line.section && line.section + "\n"}
-              {line.description}
-            </Text>
-            {[
-              lineQuantity(line, document.locale),
-              formatAmount(line.priceMinor),
-              decimal.format(line.discountBps / 100) + "%",
-              decimal.format(line.taxBps / 100) + "%",
-              formatAmount(lineAmounts(line).net),
-            ].map((v, j) => (
-              <Text key={j} style={style.cell}>
-                {v}
+        {c.lines.map((line, i) => {
+          const [title, ...detail] = line.description.split(/\r?\n/);
+          return (
+            <View key={i} style={style.row}>
+              <Text style={descriptionStyle} orphans={3} widows={3}>
+                <Text style={style.lineTitle}>{title}</Text>
+                {line.section && <Text style={style.lineContext}>{"\n" + line.section}</Text>}
+                {detail.length > 0 && (
+                  <Text style={style.lineContext}>{"\n" + detail.join("\n")}</Text>
+                )}
               </Text>
-            ))}
-          </View>
-        ))}
-        <View wrap={false}>
+              {[
+                lineQuantity(line, document.locale),
+                formatAmount(line.priceMinor),
+                decimal.format(line.discountBps / 100) + "%",
+                ...(showLineTax ? [decimal.format(line.taxBps / 100) + "%"] : []),
+                formatAmount(lineAmounts(line).net),
+              ].map((v, j) => (
+                <Text key={j} style={style.cell}>
+                  {v}
+                </Text>
+              ))}
+            </View>
+          );
+        })}
+        <View style={style.totals} wrap={false}>
           {totals.discount > 0 && (
-            <Text style={style.summary}>
-              {l.globalDiscount} {decimal.format((c.pricing?.discountBps ?? 0) / 100)}% −
-              {money(totals.discount)}
-            </Text>
+            <View style={style.summary}>
+              <Text style={style.summaryLabel}>
+                {l.globalDiscount} {decimal.format((c.pricing?.discountBps ?? 0) / 100)}%
+              </Text>
+              <Text style={style.summaryAmount}>−{money(totals.discount)}</Text>
+            </View>
           )}
-          <Text style={style.summary}>
-            {l.net} {money(totals.net)}
-          </Text>
+          <View style={style.summary}>
+            <Text style={style.summaryLabel}>{l.net}</Text>
+            <Text style={style.summaryAmount}>{money(totals.net)}</Text>
+          </View>
           {totals.taxes.map((t) => (
-            <Text key={t.rate} style={style.summary}>
-              {l.taxAmount} {decimal.format(t.rate / 100)}% {money(t.amount)}
-            </Text>
+            <View key={t.rate} style={style.summary}>
+              <Text style={style.summaryLabel}>
+                {l.taxAmount} {decimal.format(t.rate / 100)}%
+              </Text>
+              <Text style={style.summaryAmount}>{money(t.amount)}</Text>
+            </View>
           ))}
           {totals.adjustment !== 0 && (
-            <Text style={style.summary}>
-              {l.adjustment} {totals.adjustment > 0 ? "+" : ""}
-              {money(totals.adjustment)}
-            </Text>
+            <View style={style.summary}>
+              <Text style={style.summaryLabel}>{l.adjustment}</Text>
+              <Text style={style.summaryAmount}>
+                {totals.adjustment > 0 ? "+" : ""}
+                {money(totals.adjustment)}
+              </Text>
+            </View>
           )}
-          <Text style={style.summary}>
-            {l.gross} {money(totals.gross)}
-          </Text>
+          <View style={[style.summary, style.total]}>
+            <Text style={style.summaryLabel}>{l.gross}</Text>
+            <Text style={style.summaryAmount}>{money(totals.gross)}</Text>
+          </View>
         </View>
         {[
           [l.terms, c.terms],
@@ -205,8 +261,10 @@ export function InvoiceDocument({
   invoice,
   labels,
   logo,
+  draft,
 }: {
   invoice: IssuedInvoice;
+  draft?: boolean;
   labels?: Partial<InvoiceLabels>;
   logo?: string;
 }) {
@@ -214,6 +272,7 @@ export function InvoiceDocument({
     <AccountingDocument
       document={{ ...invoice, roundFinal: true, content: invoiceEditorValues(invoice.content) }}
       frozenTotals={invoice.totals}
+      draft={draft}
       formatNumber={formatInvoiceNumber}
       labels={invoiceDocumentLabels({ ...invoiceLabels, ...labels })}
       logo={logo}

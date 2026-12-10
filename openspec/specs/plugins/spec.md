@@ -3072,6 +3072,20 @@ Accounting SHALL support exact billable minutes, including zero, visible line di
 - **THEN** tax SHALL be CHF 255.80 and the payable amount CHF 3414.05
 - **AND** documents without this policy SHALL retain their original rounding behavior
 
+#### Scenario: Readable PDF tax and line context
+
+- **WHEN** a host renders an offer or invoice with one tax rate
+- **THEN** the PDF SHALL show that rate and its amount in the totals without repeating a tax column on every line
+- **AND** documents with different line tax rates SHALL retain the tax column and tax totals grouped by rate
+- **AND** the PDF SHALL preserve the primary description, optional section context and additional description lines in that order, with aligned total labels and values and a distinct gross total
+- **AND** embedded fonts SHALL preserve extended Latin names on the commercial document and Swiss payment sheet
+
+#### Scenario: Invoice preparation
+
+- **WHEN** a host requests the invoice renderer's explicit draft option
+- **THEN** it SHALL use the same commercial layout with a translated draft title and without an issued number
+- **AND** rendering alone SHALL neither issue an invoice nor append a payment sheet
+
 ### Requirement: Invoice host composition
 
 Accounting SHALL allow host transactions to compose invoice changes with host-owned links and state. External delivery receipts SHALL require authorization and the current issue token. Customers SHALL exist before invoice creation and their identifier type SHALL be preserved.

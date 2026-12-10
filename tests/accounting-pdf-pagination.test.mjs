@@ -21,7 +21,8 @@ await test("Accounting PDFs preserve long content, every line and page footers",
   const { renderSwissQrInvoice } = await load("connectors/accounting-swiss-qr/server.ts");
   const lines = Array.from({ length: 201 }, (_, index) => ({
     ...emptyLine(),
-    description: `SERVICE_${String(index + 1).padStart(3, "0")}`,
+    description: `SERVICE_${String(index + 1).padStart(3, "0")}\nDETAIL_${String(index + 1).padStart(3, "0")}`,
+    section: `CONTEXT_${String(index + 1).padStart(3, "0")}`,
     priceMinor: index === 0 ? 315825 : 0,
     taxBps: 810,
   }));
@@ -81,7 +82,7 @@ await test("Accounting PDFs preserve long content, every line and page footers",
     [
       "invoice",
       await renderInvoicePdf(invoice, undefined, logo),
-      lines.map((line) => line.description),
+      lines.flatMap((line) => [line.section, ...line.description.split("\n")]),
       3,
     ],
     [
@@ -93,7 +94,7 @@ await test("Accounting PDFs preserve long content, every line and page footers",
     [
       "swiss-qr",
       await renderSwissQrInvoice(invoice),
-      [...lines.map((line) => line.description), "CH93"],
+      [...lines.flatMap((line) => [line.section, ...line.description.split("\n")]), "CH93"],
       4,
     ],
   ]) {
@@ -116,6 +117,12 @@ await test("Accounting PDFs preserve long content, every line and page footers",
         const pageText = content.items
           .flatMap((item) => ("str" in item ? [item.str] : []))
           .join(" ");
+        if (name !== "offer")
+          for (const marker of pageText.matchAll(/(?:CONTEXT|DETAIL)_(\d{3})/g))
+            assert.ok(
+              pageText.includes(`SERVICE_${marker[1]}`),
+              `${name}: orphaned line context on page ${pageNumber}`,
+            );
         if (name !== "swiss-qr" || pageNumber < pdf.numPages)
           assert.ok(
             pageText.includes(`${pageNumber} / ${pdf.numPages - (name === "swiss-qr" ? 1 : 0)}`),
