@@ -157,8 +157,11 @@ function AccountingDocument({
         </View>
         {c.lines.map((line, i) => {
           const [title, ...detail] = line.description.split(/\r?\n/);
+          const text = line.description + "\n" + (line.section ?? "");
+          // Keep bounded short rows intact; long or newline-heavy text must remain paginable.
+          const wrap = text.length > 500 || text.split("\n").length > 10;
           return (
-            <View key={i} style={style.row}>
+            <View key={i} style={style.row} wrap={wrap}>
               <Text style={descriptionStyle} orphans={3} widows={3}>
                 <Text style={style.lineTitle}>{title}</Text>
                 {line.section && <Text style={style.lineContext}>{"\n" + line.section}</Text>}

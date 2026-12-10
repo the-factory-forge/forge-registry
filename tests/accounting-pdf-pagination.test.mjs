@@ -23,10 +23,16 @@ await test("Accounting PDFs preserve long content, every line and page footers",
     ...emptyLine(),
     description: `SERVICE_${String(index + 1).padStart(3, "0")}\nDETAIL_${String(index + 1).padStart(3, "0")}`,
     section: `CONTEXT_${String(index + 1).padStart(3, "0")}`,
-    priceMinor: index === 0 ? 315825 : 0,
+    quantityMilli: (index + 1) * 1000,
+    unit: `Q_${String(index + 1).padStart(3, "0")}`,
+    priceMinor: index === 0 ? 315825 : 10000 + index * 101,
     taxBps: 810,
   }));
   const pricing = { taxRounding: "rate-chf-0.05", roundFinal: false };
+  const amount = new Intl.NumberFormat("en-CH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
   const address = {
     name: "Example Company",
     address: "Example Street",
@@ -61,7 +67,7 @@ await test("Accounting PDFs preserve long content, every line and page footers",
     },
   };
   const longDescription =
-    ("START_DESCRIPTION " + "service details ".repeat(150)).slice(0, 1985) + "END_DESCRIPTION";
+    ("START_DESCRIPTION\n" + "service details\n".repeat(150)).slice(0, 1985) + "END_DESCRIPTION";
   const longNotes = ("START_NOTES " + "additional notes ".repeat(400)).slice(0, 4991) + "END_NOTES";
   assert.equal(longDescription.length, 2000);
   assert.equal(longNotes.length, 5000);
@@ -117,12 +123,25 @@ await test("Accounting PDFs preserve long content, every line and page footers",
         const pageText = content.items
           .flatMap((item) => ("str" in item ? [item.str] : []))
           .join(" ");
-        if (name !== "offer")
+        if (name !== "offer") {
           for (const marker of pageText.matchAll(/(?:CONTEXT|DETAIL)_(\d{3})/g))
             assert.ok(
               pageText.includes(`SERVICE_${marker[1]}`),
               `${name}: orphaned line context on page ${pageNumber}`,
             );
+          for (const marker of pageText.matchAll(/Q_(\d{3})/g))
+            assert.ok(
+              pageText.includes(`SERVICE_${marker[1]}`),
+              `${name}: orphaned numeric cells on page ${pageNumber} for service ${marker[1]}`,
+            );
+          for (const marker of pageText.matchAll(/SERVICE_(\d{3})/g)) {
+            const position = Number(marker[1]);
+            const line = lines[position - 1];
+            assert.ok(pageText.includes(`${position} Q_${marker[1]}`));
+            assert.ok(pageText.includes(amount.format(line.priceMinor / 100)));
+            assert.ok(pageText.includes(amount.format((position * line.priceMinor) / 100)));
+          }
+        }
         if (name !== "swiss-qr" || pageNumber < pdf.numPages)
           assert.ok(
             pageText.includes(`${pageNumber} / ${pdf.numPages - (name === "swiss-qr" ? 1 : 0)}`),
@@ -133,7 +152,13 @@ await test("Accounting PDFs preserve long content, every line and page footers",
       const joined = text.join(" ").replaceAll(/\s+/g, " ");
       for (const marker of markers)
         assert.ok(joined.includes(marker), `${name}: missing ${marker}`);
-      if (name !== "offer") assert.match(joined, /3[’']414\.05/);
+      if (name === "offer")
+        assert.ok(
+          text.findIndex((page) => page.includes("END_DESCRIPTION")) >
+            text.findIndex((page) => page.includes("START_DESCRIPTION")),
+          "Long multiline descriptions must continue across pages",
+        );
+      if (name !== "offer") assert.ok(joined.includes(amount.format(invoice.totals.gross / 100)));
     } finally {
       await loading.destroy();
     }
