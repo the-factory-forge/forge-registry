@@ -145,7 +145,6 @@ export function Attachment({
               <div className="text-xs text-muted-foreground">{fileDetails}</div>
             </div>
           )}
-          {removeAction && <div className="ml-auto shrink-0">{removeAction}</div>}
         </div>
       )}
       {hasPreview && (
@@ -157,6 +156,9 @@ export function Attachment({
           >
             {media ?? emptyPreview}
           </div>
+          {removeAction && (
+            <div className="absolute top-2 right-2 rounded-md bg-card">{removeAction}</div>
+          )}
           {actions && (
             <div data-slot="attachment-actions" className="absolute right-2 bottom-2 flex gap-1">
               {actions}

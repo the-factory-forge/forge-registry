@@ -178,7 +178,16 @@ void test("attachment cards keep their height when selecting or removing an imag
       .click();
     await empty.getByRole("img", { name: "Maple ruler" }).waitFor();
     assert.deepEqual(await heights(), [filledHeight, filledHeight], `selected at ${width}px`);
-    await editable.getByRole("button", { name: /^Remove image/ }).click();
+    const remove = editable.getByRole("button", { name: /^Remove image/ });
+    const preview = await editable.locator('[data-slot="attachment-media"]').boundingBox();
+    const button = await remove.boundingBox();
+    assert.equal(button.y - preview.y, 8, `remove button top inset at ${width}px`);
+    assert.equal(
+      preview.x + preview.width - button.x - button.width,
+      8,
+      `remove button right inset at ${width}px`,
+    );
+    await remove.click();
     await editable.getByRole("button", { name: /^Photo/ }).waitFor();
     assert.deepEqual(await heights(), [filledHeight, filledHeight], `removed at ${width}px`);
   }
