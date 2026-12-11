@@ -24,10 +24,10 @@ export async function startMcpDemo({
   )
     throw new Error("The demo requires a loopback showroom origin.");
   const digest = (value) => createHash("sha256").update(value).digest("hex");
-  const createKey = (secret) => ({
+  const createKey = (secret, hours = 1) => ({
     id: randomUUID(),
     hash: digest(secret),
-    expiresAt: Date.now() + 60 * 60 * 1000,
+    expiresAt: Date.now() + hours * 60 * 60 * 1000,
   });
   let key = createKey(token);
   let gateway, resource, client;
@@ -86,15 +86,26 @@ export async function startMcpDemo({
           return;
         }
         if (req.url === "/demo/key" && req.method === "POST") {
+          let input;
+          try {
+            input = JSON.parse(Buffer.concat(chunks).toString());
+          } catch {
+            res.writeHead(400).end();
+            return;
+          }
           if (
             req.headers["content-type"] !== "application/json" ||
-            Buffer.concat(chunks).toString() !== "{}"
+            !input ||
+            Array.isArray(input) ||
+            typeof input !== "object" ||
+            Object.keys(input).some((key) => key !== "hours") ||
+            (input.hours !== undefined && input.hours !== 1 && input.hours !== 24)
           ) {
             res.writeHead(400).end();
             return;
           }
           const secret = randomBytes(24).toString("hex");
-          key = createKey(secret);
+          key = createKey(secret, input.hours ?? 1);
           res.end(
             JSON.stringify({
               token: secret,

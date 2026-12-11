@@ -331,3 +331,5 @@ function LoginFormContent({
     </div>
   );
 }
+
+export { AgentKeyDuration } from "./agent-key-duration";

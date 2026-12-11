@@ -456,6 +456,14 @@ accounts show password controls. The optional `passwordForm` slot accepts the
 host's `ChangePasswordForm` adapter. Labels, password labels, locale and className
 are overridable. Key the adapter by account ID to reset action state between users.
 
+`AgentKeyDuration` supplies a compact 1-hour / 1-day selector for a host's quick
+MCP connection flow. Its controlled value is `1 | 24` hours and labels are
+replaceable. The host computes and validates the expiry on key creation, shows
+that exact timestamp and keeps revocation available. Selecting a duration never
+extends an existing key. This control does not change `AgentKeys`' calendar-based
+expiry policy below or OAuth token lifetimes. The local Agents showroom validates
+both duration choices before creating its sample-only key.
+
 `AgentKeys` takes metadata-only `keys` (id, name, createdAt, lastUsedAt, expiresAt,
 expired), `onRetry`, `onCreate({ name, expiresAt }): Promise<{ token }>`, and
 `onDelete(id)`. Creation validates a nonblank name of at most 100 characters and

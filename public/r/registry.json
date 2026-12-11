@@ -2455,6 +2455,11 @@
           "path": "registry/components/plugins/auth/account-email-change.tsx",
           "type": "registry:component",
           "target": "@components/plugins/auth/account-email-change.tsx"
+        },
+        {
+          "path": "registry/components/plugins/auth/agent-key-duration.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/auth/agent-key-duration.tsx"
         }
       ],
       "registryDependencies": [
@@ -2475,7 +2480,8 @@
         "@forge/buttons",
         "@forge/dialog-close-button",
         "@forge/status",
-        "@forge/tabs"
+        "@forge/tabs",
+        "@forge/native-select"
       ],
       "dependencies": ["lucide-react", "@base-ui/react"]
     },
