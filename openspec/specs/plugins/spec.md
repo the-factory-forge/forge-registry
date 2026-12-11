@@ -3216,3 +3216,51 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **WHEN** a staff member manages shared categories
 - **THEN** category management is separate from Time navigation and the shared category editor supports translated names and a two-level hierarchy
 - **AND** staff may assign an optional category to each time entry and deleting an assigned category requires a replacement
+
+### Requirement: Optional Drive audio transcription
+
+`@forge/drive-transcription` SHALL provide a reusable audio/transcript editor.
+`@forge/drive-transcription-server` SHALL persist private transcripts by Drive
+entry and authoritative upload version, using the provider configured in Agents.
+Drive and Projects SHALL remain usable without installing the connector.
+
+#### Scenario: Explicit paid extraction
+
+- **WHEN** staff open or play an audio file
+- **THEN** only authorized cached text and media may be loaded; no provider request is made
+- **WHEN** authorized staff explicitly request transcription
+- **THEN** bounded private audio bytes are sent server-side to the configured provider
+- **AND** credentials, signed storage URLs and provider diagnostics are not exposed
+- **AND** unsupported/unconfigured providers report an actionable failure without fallback
+
+#### Scenario: Durable deduplication and recovery
+
+- **WHEN** concurrent callers request the same file/version
+- **THEN** a database claim permits only its owner to start a provider call
+- **AND** successful text is reused without retranscribing
+- **AND** failed or expired work requires an explicit retry that can incur another charge
+- **AND** a stale worker cannot start extraction after losing its claim or overwrite newer results
+
+#### Scenario: Correcting and using text
+
+- **WHEN** staff correct a saved transcript
+- **THEN** an atomic revision check prevents silently replacing a concurrent correction
+- **AND** failed saves preserve editable text and unchanged text cannot be resubmitted
+- **AND** file/version/client replacement isolates private state and late responses
+- **AND** report insertion, source-use tracking and approval remain host-owned
+
+#### Scenario: Permissions and storage lifetime
+
+- **WHEN** any transcript read, extraction or correction is requested
+- **THEN** the host resolves fresh authorization for the exact ready file and scope
+- **AND** cached text never bypasses file access and mutations require their own permission
+- **AND** revoked access clears private text/media in the editor
+- **AND** audio stays in its existing Drive object while text lives in the host database
+- **AND** permanent source deletion cascades its transcript rows while trash denies access
+
+#### Scenario: Inline audio playback
+
+- **WHEN** an authorized host requests an audio preview URL from Drive
+- **THEN** supported audio formats receive an expiring inline media link with private no-store headers
+- **AND** active document formats such as HTML remain rejected for preview
+- **AND** the transcript editor offers separate media-link recovery and responsive audio/text columns

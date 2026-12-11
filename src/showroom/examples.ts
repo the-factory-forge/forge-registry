@@ -22,6 +22,14 @@ export type Category = keyof typeof categoryIcons;
 export const examples = (
   [
     {
+      href: "/connectors/drive-transcription",
+      category: "Connector",
+      title: "Drive–Transcription",
+      description: "Listen to audio files, transcribe them on demand and correct their saved text.",
+      tags: ["Audio", "Agents provider"],
+      keywords: ["audio", "transcription", "speech", "drive", "notes"],
+    },
+    {
       href: "/connectors/supports-github",
       category: "Connector",
       title: "Supports–GitHub",

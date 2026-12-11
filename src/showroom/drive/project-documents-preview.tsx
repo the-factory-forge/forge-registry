@@ -17,7 +17,13 @@ export function ProjectDocumentsPreview({
   ...props
 }: Pick<
   ProjectDocumentsProps,
-  "project" | "client" | "transferUpload" | "refreshVersion" | "manageHref" | "locale"
+  | "project"
+  | "client"
+  | "transferUpload"
+  | "refreshVersion"
+  | "manageHref"
+  | "locale"
+  | "renderFileContent"
 > & { baseHref: string }) {
   const { view, documentPages, folder } = useSearch({ strict: false });
   const navigate = useNavigate();

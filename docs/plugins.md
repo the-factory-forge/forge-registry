@@ -419,3 +419,8 @@ for schema composition, migration generation/review, backfills and cutover.
 Shared directories use [table page and section navigation styles](section-navigation.md).
 Document review can install the standalone [PDF preview](pdf-preview.md); issuing
 or sending a document remains host behavior.
+
+The optional [Drive transcription connector](./drive-transcription.md) connects
+Drive audio to the provider configured in Agents. Audio storage stays in Drive;
+transcript persistence and editing ship separately. Report-specific insertion
+and validation remain in the consuming website.

@@ -38,6 +38,10 @@ the corresponding sections of the guide. Preserve cleanup records, replay safety
 and scoped keys when simplifying code. Projects–Drive and Agents connectors are
 additional callers of the same contracts.
 
+Private inline previews support the documented image and audio MIME allowlist.
+The optional [transcription connector](../../../../docs/drive-transcription.md)
+owns text persistence; Drive itself does not depend on Agents.
+
 ## Checks
 
 Start with [Drive tests](../../../../tests/drive.test.mjs) and the relevant

@@ -1,5 +1,10 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 
+import { AgentAudioError } from "@/components/plugins/agents/server/audio-normalization.server";
+import {
+  transcribeAgentAudio,
+  type AgentAudioFile,
+} from "@/components/plugins/agents/server/audio.server";
 import {
   listAgentModels,
   modelCredentials,
@@ -30,6 +35,8 @@ export interface AgentsConnectionStore {
 }
 export interface AgentsConnectionOptions<Context> {
   store: AgentsConnectionStore;
+  /** Server executable for DeepSeek browser-audio conversion; defaults to ffmpeg on PATH. */
+  audioConverterPath?: string;
   /** A stable, server-only 32-byte key, stored separately from the database. */
   encryptionKey: Uint8Array;
   /** Resolve fresh website-administrator authorization on every settings request. */
@@ -93,6 +100,21 @@ export function createAgentsModelConnection<Context>(options: AgentsConnectionOp
   };
   return {
     runtime,
+    /** Trusted server operation: callers must authorize file access and paid transcription first. */
+    async transcribeAudio(file: AgentAudioFile) {
+      try {
+        const saved = await options.store.get();
+        if (!saved) throw new AgentsError("NOT_CONFIGURED");
+        return await transcribeAgentAudio(
+          { ...saved, token: decrypt(saved) },
+          file,
+          options.audioConverterPath,
+        );
+      } catch (error) {
+        if (error instanceof AgentsError || error instanceof AgentAudioError) throw error;
+        throw new AgentsError("RUNTIME");
+      }
+    },
     client(context: Context): AgentsSettingsClient {
       return {
         get: () =>

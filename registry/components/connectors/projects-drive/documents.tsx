@@ -9,7 +9,7 @@ import {
   MicIcon,
   Trash2Icon,
 } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { AttachmentAction } from "@/components/attachment-action";
@@ -70,6 +70,8 @@ export interface ProjectDocumentsProps extends Pick<
   project: Pick<Project, "id">;
   labels?: Partial<typeof documentLabels>;
   manageHref?: string;
+  /** Optional installed capabilities for a ready, authorized file (for example audio transcription). */
+  renderFileContent?: (entry: DriveEntry, scope: DriveScope) => ReactNode;
   listView?: boolean;
   onListViewChange: (list: boolean) => void;
   cursors?: readonly string[];
@@ -168,6 +170,7 @@ function DocumentFolder({
   locale,
   className,
   manageHref,
+  renderFileContent,
   labels: overrides,
   listView = false,
   onListViewChange,
@@ -377,6 +380,10 @@ function DocumentFolder({
             {data.items.map((entry) => {
               const folder = entry.kind === "folder";
               const photo = !listView && capabilities?.download && previewable(entry);
+              const fileContent =
+                !folder && capabilities?.download && entry.state === "ready"
+                  ? renderFileContent?.(entry, scope)
+                  : null;
               const Icon = folder
                 ? FolderIcon
                 : entry.contentType.startsWith("audio/")
@@ -462,8 +469,20 @@ function DocumentFolder({
                       <div className="absolute right-2 bottom-2">{downloadButton}</div>
                     </div>
                   ) : (
-                    downloadButton && <div className={listView ? "" : "mt-2"}>{downloadButton}</div>
+                    downloadButton && (
+                      <div
+                        className={cn(
+                          "flex min-w-0 flex-wrap items-start gap-x-2",
+                          (!listView || renderFileContent) && "w-full",
+                          !listView && "mt-2",
+                        )}
+                      >
+                        {downloadButton}
+                        {fileContent}
+                      </div>
+                    )
                   )}
+                  {photo && fileContent}
                 </li>
               );
             })}

@@ -63,3 +63,12 @@ Employees, Customers, Projects, Drive, Menus, Reservations and Supports services
 conversation tools to MCP and WebMCP. These server-only relationships are
 documented with the [Agents plugin](./agents.md) and share its showroom. Install
 only the relationships used by the host; the base plugins do not depend on Agents.
+
+## Drive transcription
+
+`drive-transcription` and `drive-transcription-server` connect Drive audio files
+to the provider configured in Agents. The component plays an authorized file and
+lets staff request, review and correct its saved transcript. The server companion
+owns versioned persistence and explicit retries; hosts own permissions, transport
+and any later use in a report. See the [showroom](/connectors/drive-transcription)
+and [integration guide](./drive-transcription.md).

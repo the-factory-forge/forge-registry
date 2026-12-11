@@ -3259,6 +3259,16 @@
           "path": "registry/components/plugins/agents/execution.ts",
           "type": "registry:lib",
           "target": "@components/plugins/agents/execution.ts"
+        },
+        {
+          "path": "registry/components/plugins/agents/server/audio.server.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/agents/server/audio.server.ts"
+        },
+        {
+          "path": "registry/components/plugins/agents/server/audio-normalization.server.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/agents/server/audio-normalization.server.ts"
         }
       ]
     },
@@ -3946,6 +3956,70 @@
           "path": "registry/components/connectors/projects-time-tracking/server.ts",
           "type": "registry:lib",
           "target": "@components/connectors/projects-time-tracking/server.ts"
+        }
+      ]
+    },
+    {
+      "name": "drive-transcription",
+      "type": "registry:block",
+      "title": "Drive–Transcription connector",
+      "description": "Transcribe audio files from Drive, listen to the source and correct its saved transcript.",
+      "docs": "Mount DriveAudioTranscript through ProjectDocuments.renderFileContent or beside an authorized Drive file. Add @forge/drive-transcription-server for persistence and the configured Agents provider.\nhttps://github.com/the-factory-forge/forge-registry/blob/c78a97558a8f26d6abb79e227e683803ec77ad87/docs/drive-transcription.md",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "@forge/drive",
+        "@forge/buttons",
+        "@forge/status",
+        "@forge/loading-indicator",
+        "@forge/optimistic-action",
+        "@forge/cn"
+      ],
+      "files": [
+        {
+          "path": "registry/components/connectors/drive-transcription/index.tsx",
+          "type": "registry:component",
+          "target": "@components/connectors/drive-transcription/index.tsx"
+        },
+        {
+          "path": "registry/components/connectors/drive-transcription/labels.ts",
+          "type": "registry:lib",
+          "target": "@components/connectors/drive-transcription/labels.ts"
+        },
+        {
+          "path": "registry/components/connectors/drive-transcription/types.ts",
+          "type": "registry:lib",
+          "target": "@components/connectors/drive-transcription/types.ts"
+        }
+      ]
+    },
+    {
+      "name": "drive-transcription-server",
+      "type": "registry:lib",
+      "title": "Drive transcription server",
+      "description": "Store audio transcripts with versioned file links, guarded corrections and deduplicated AI requests.",
+      "docs": "Compose driveTranscripts into the host schema and review its migration. Authorize each source read/write and supply bounded Drive bytes plus createAgentsModelConnection(...).transcribeAudio. No automatic migrations or model requests.\nhttps://github.com/the-factory-forge/forge-registry/blob/c78a97558a8f26d6abb79e227e683803ec77ad87/docs/drive-transcription.md",
+      "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
+      "registryDependencies": [
+        "@forge/drive-transcription",
+        "@forge/drive-storage",
+        "@forge/agents-server",
+        "@forge/database"
+      ],
+      "files": [
+        {
+          "path": "registry/components/connectors/drive-transcription/server/index.ts",
+          "type": "registry:lib",
+          "target": "@components/connectors/drive-transcription/server/index.ts"
+        },
+        {
+          "path": "registry/components/connectors/drive-transcription/server/schema.ts",
+          "type": "registry:lib",
+          "target": "@components/connectors/drive-transcription/server/schema.ts"
+        },
+        {
+          "path": "registry/components/connectors/drive-transcription/server/service.server.ts",
+          "type": "registry:lib",
+          "target": "@components/connectors/drive-transcription/server/service.server.ts"
         }
       ]
     }
