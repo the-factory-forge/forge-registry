@@ -152,7 +152,7 @@ export const examples = (
       description:
         "Preview file and audio actions, image uploads, alternative text and the lightbox.",
       tags: ["Library", "Upload", "Audio note", "Alt text", "Lightbox"],
-      keywords: ["attachment", "file", "image", "photo", "gallery", "preview", "fallback"],
+      keywords: ["attachment", "file", "image", "photo", "gallery", "media", "preview", "fallback"],
     },
     {
       href: "/mailing",

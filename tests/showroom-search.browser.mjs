@@ -73,6 +73,9 @@ await test("global search supports both shortcuts, matching, keyboard navigation
   await page.keyboard.press("ArrowDown");
   assert.equal(await isFocused(input), true);
   await input.fill("lightbox");
+  assert.equal(await links.first().getAttribute("href"), "/attachments");
+  await input.fill("media");
+  assert.equal(await links.first().getAttribute("href"), "/attachments");
   await input.press("Enter");
   await page.waitForURL("**/attachments");
   await dialog.waitFor({ state: "hidden" });
