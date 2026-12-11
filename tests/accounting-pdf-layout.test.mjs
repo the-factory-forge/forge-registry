@@ -57,7 +57,7 @@ await test("Accounting PDF hierarchy, tax columns, frozen totals and drafts", as
   async function render(name, value, options) {
     const bytes = await renderInvoicePdf(
       value,
-      { tax: "LINE_TAX", taxAmount: "Tax amount", net: "Net total", gross: "Gross total" },
+      { tax: "TVA", taxAmount: "Tax amount", net: "Net total", gross: "Gross total" },
       undefined,
       options,
     );
@@ -81,7 +81,7 @@ await test("Accounting PDF hierarchy, tax columns, frozen totals and drafts", as
     return { text: items.map((item) => item.str).join(" "), items };
   }
   const single = await render("single-rate", invoice);
-  assert.doesNotMatch(single.text, /LINE_TAX/);
+  assert.doesNotMatch(single.text, /TVA/);
   assert.match(single.text, /Tax amount 8\.1%/);
   assert.ok(single.text.indexOf("Leak inspection") < single.text.indexOf("Kitchen visit"));
   assert.ok(single.text.indexOf("Kitchen visit") < single.text.indexOf("Alex Example"));
@@ -92,6 +92,11 @@ await test("Accounting PDF hierarchy, tax columns, frozen totals and drafts", as
   assert.ok(netLabel && netAmount && grossLabel && grossAmount);
   assert.ok(netAmount.transform[4] > netLabel.transform[4]);
   assert.equal(netLabel.transform[4], grossLabel.transform[4]);
+  const quantityLabel = single.items.find((item) => item.str === "Quantity");
+  const quantityValue = single.items.find((item) => item.str === "1 h");
+  assert.ok(quantityLabel && quantityValue);
+  assert.ok(Math.abs(quantityLabel.transform[4] - netLabel.transform[4]) < 0.1);
+  assert.ok(Math.abs(quantityValue.transform[4] - netLabel.transform[4]) < 0.1);
   assert.ok(grossAmount.height > netAmount.height);
 
   const mixedLines = [
@@ -103,7 +108,7 @@ await test("Accounting PDF hierarchy, tax columns, frozen totals and drafts", as
     content: { ...invoice.content, lines: mixedLines },
     totals: documentTotals(mixedLines, "CHF", pricing),
   });
-  assert.match(mixed.text, /LINE_TAX/);
+  assert.match(mixed.text, /TVA/);
   assert.match(mixed.text, /Tax amount 2\.6%/);
   assert.match(mixed.text, /Tax amount 8\.1%/);
   const frozen = await render("frozen-totals", {

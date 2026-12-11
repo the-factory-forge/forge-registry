@@ -233,16 +233,7 @@
         }
       ],
       "registryDependencies": ["@forge/cn", "@forge/buttons"],
-      "dependencies": ["lucide-react"],
-      "cssVars": {
-        "theme": {
-          "status-success-indicator": "light-dark(#16a34a, #4ade80)",
-          "status-pending-indicator": "light-dark(#ea580c, #fb923c)",
-          "status-canceled-indicator": "light-dark(#dc2626, #f87171)",
-          "status-info-indicator": "light-dark(#2563eb, #60a5fa)",
-          "status-not-started-indicator": "light-dark(#6b7280, #9ca3af)"
-        }
-      }
+      "dependencies": ["lucide-react"]
     },
     {
       "name": "status-picker",

@@ -67,9 +67,10 @@ const style = StyleSheet.create({
   header: { fontSize: 9, fontWeight: 700, paddingVertical: 7, marginTop: 16 },
   cell: { width: "14%", paddingLeft: 7, textAlign: "right" },
   description: { paddingRight: 12 },
+  quantity: { textAlign: "left" },
   lineTitle: { fontWeight: 700 },
   lineContext: { fontSize: 9, color: "#50565b" },
-  totals: { alignSelf: "flex-end", width: 280, marginTop: 18 },
+  totals: { alignSelf: "flex-end", paddingLeft: 7, marginTop: 18 },
   summary: { flexDirection: "row", justifyContent: "space-between", marginTop: 7 },
   summaryLabel: { flex: 1, paddingRight: 12 },
   summaryAmount: { textAlign: "right" },
@@ -110,6 +111,7 @@ function AccountingDocument({
     frozenTotals ?? documentTotals(c.lines, document.currency, c.pricing ?? !!document.roundFinal);
   const showLineTax = new Set(c.lines.map((line) => line.taxBps)).size > 1;
   const descriptionStyle = [style.description, { width: showLineTax ? "30%" : "44%" }];
+  const quantityStyle = [style.cell, style.quantity];
   return (
     <Document
       title={c.title}
@@ -150,7 +152,7 @@ function AccountingDocument({
             ...(showLineTax ? [l.tax] : []),
             `${l.net} (${document.currency})`,
           ].map((v, i) => (
-            <Text key={v} style={i === 0 ? descriptionStyle : style.cell}>
+            <Text key={v} style={i === 0 ? descriptionStyle : i === 1 ? quantityStyle : style.cell}>
               {v}
             </Text>
           ))}
@@ -176,14 +178,14 @@ function AccountingDocument({
                 ...(showLineTax ? [decimal.format(line.taxBps / 100) + "%"] : []),
                 formatAmount(lineAmounts(line).net),
               ].map((v, j) => (
-                <Text key={j} style={style.cell}>
+                <Text key={j} style={j === 0 ? quantityStyle : style.cell}>
                   {v}
                 </Text>
               ))}
             </View>
           );
         })}
-        <View style={style.totals} wrap={false}>
+        <View style={[style.totals, { width: showLineTax ? "70%" : "56%" }]} wrap={false}>
           {totals.discount > 0 && (
             <View style={style.summary}>
               <Text style={style.summaryLabel}>

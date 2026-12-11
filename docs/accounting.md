@@ -116,3 +116,10 @@ Compose project links and accounting writes in one host transaction by passing a
 For a separately composed delivery, call `recordSent(id, token, acceptedAt)` only after transport acceptance. It enforces the `send` permission, locks the invoice, rejects stale tokens/invalid timestamps and returns the original receipt on retry. It performs no transport. Hosts archive exact reviewed attachments and bind their delivery snapshot to the issued token.
 
 The optional [Swiss QR connector](./accounting-swiss-qr.md) owns structured banking validation and the payment sheet. CAMT, EBICS/bLink, bank synchronization and a generic Prestations plugin are separate future work.
+
+## PDF column alignment
+
+The quantity column is left-aligned, and the totals block starts on the same
+vertical line. Numeric amounts stay right-aligned. A single tax rate stays in
+the totals; mixed rates add the localized tax column (TVA in French). The shared
+renderer applies this layout to offers, drafts and issued invoices.
