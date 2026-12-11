@@ -76,6 +76,8 @@ export interface LoginCredentials {
 export interface LoginFormProps {
   onSignIn: (credentials: LoginCredentials) => Promise<void>;
   defaultEmail?: string;
+  /** Localized duration of a remembered session, for example "~7 days". */
+  rememberMeDuration?: string;
   verificationStatus?: "success" | "error";
   enabled?: boolean;
   /** Recovery page that accepts the current email as an optional query parameter. */
@@ -111,6 +113,7 @@ export function LoginForm(props: LoginFormProps) {
 function LoginFormContent({
   onSignIn,
   defaultEmail,
+  rememberMeDuration,
   verificationStatus,
   enabled = true,
   forgotPasswordHref,
@@ -131,6 +134,7 @@ function LoginFormContent({
   }, [verificationStatus, labels.emailVerified, toast]);
   const id = `factory-login-${useId()}`;
   const [email, setEmail] = useState<string>();
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const action = useAuthAction();
@@ -139,6 +143,7 @@ function LoginFormContent({
   const googlePending = pending && method === "google";
   const passwordFailed = failed && method === "password";
   const errorId = passwordFailed ? `${id}-error` : undefined;
+  const duration = rememberMe ? rememberMeDuration : undefined;
 
   function notifyFailure(title: string) {
     if (form.current) add({ title, type: "error" });
@@ -273,11 +278,22 @@ function LoginFormContent({
             <input
               type="checkbox"
               name="rememberMe"
-              defaultChecked
-              className="size-4 accent-primary"
+              checked={rememberMe}
+              onChange={(event) => setRememberMe(event.target.checked)}
+              aria-labelledby={`${id}-remember-me`}
+              aria-describedby={duration ? `${id}-remember-me-duration` : undefined}
+              className="size-4 shrink-0 accent-primary"
               disabled={action.disabled || !enabled}
             />
-            {labels.rememberMe}
+            <span>
+              <span id={`${id}-remember-me`}>{labels.rememberMe}</span>
+              {duration && (
+                <>
+                  {" "}
+                  <span id={`${id}-remember-me-duration`}>({duration})</span>
+                </>
+              )}
+            </span>
           </label>
           {forgotPasswordHref && (
             <LoginLink

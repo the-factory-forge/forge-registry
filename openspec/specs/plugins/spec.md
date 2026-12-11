@@ -629,6 +629,12 @@ profile/security components (`AccountPage`, `AccountSecurity`, `AgentKeys`).
   The host SHALL own sessions, OAuth, password policy, reset-token validation,
   email delivery, rate limiting and navigation. Auth SHALL NOT install a provider.
 
+#### Scenario: Showing the remembered session duration
+
+- **WHEN** Remember me is checked and the host supplies a localized session duration
+- **THEN** the form shows the duration beside the checkbox label
+- **AND** the duration disappears when Remember me is unchecked
+
 #### Scenario: Sign-in fails
 
 - **WHEN** password or Google sign-in fails

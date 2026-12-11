@@ -172,6 +172,7 @@ function Preview({ view, defaultEmail }: { view: View; defaultEmail?: string }) 
               key={verificationStatus ?? "login"}
               defaultEmail={verificationStatus ? "member+verified@example.test" : undefined}
               verificationStatus={verificationStatus}
+              rememberMeDuration="~7 days"
               enabled={enabled}
               forgotPasswordHref={`/${locale}/forgot-password`}
               linkComponent={ShowroomLink}

@@ -41,9 +41,10 @@ stretching the left panel or pushing its copy to the bottom. The dark backdrop
 continues below the left panel when the form side is taller.
 
 `LoginForm.onSignIn` receives `{ email, password, rememberMe }`. Remember me is
-checked by default; users can uncheck it before signing in. Reject its
-promise when authentication fails; resolve only after successful authentication
-and the host's cache refresh/navigation. The form handles pending state,
+checked by default; users can uncheck it before signing in. Pass a localized
+`rememberMeDuration` such as `"~7 days"` from the host's session policy to show it
+beside the label while checked. Reject the sign-in callback on failure and resolve
+it after successful authentication and the host's cache refresh/navigation. The form handles pending state,
 password visibility and duplicate submission prevention. Password and Google
 sign-in failures show translated, dismissible error toasts and retain the form
 values for retry.
