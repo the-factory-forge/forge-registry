@@ -189,7 +189,8 @@ function AccountingDocument({
           {totals.discount > 0 && (
             <View style={style.summary}>
               <Text style={style.summaryLabel}>
-                {l.globalDiscount} {decimal.format((c.pricing?.discountBps ?? 0) / 100)}%
+                {l.globalDiscount.replace(/\s*\(%\)$/, "")}:{" "}
+                {decimal.format((c.pricing?.discountBps ?? 0) / 100)}%
               </Text>
               <Text style={style.summaryAmount}>−{money(totals.discount)}</Text>
             </View>

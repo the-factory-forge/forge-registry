@@ -82,6 +82,7 @@ await test("Accounting PDF hierarchy, tax columns, frozen totals and drafts", as
   }
   const single = await render("single-rate", invoice);
   assert.doesNotMatch(single.text, /TVA/);
+  assert.match(single.text, /Document discount: 5%/);
   assert.match(single.text, /Tax amount 8\.1%/);
   assert.ok(single.text.indexOf("Leak inspection") < single.text.indexOf("Kitchen visit"));
   assert.ok(single.text.indexOf("Kitchen visit") < single.text.indexOf("Alex Example"));
