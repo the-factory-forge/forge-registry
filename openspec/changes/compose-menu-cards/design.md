@@ -20,7 +20,7 @@ Anonymous menu and photo reads use the same publication, date and dish-visibilit
 
 Save the dish, then upload and associate its optional cropped photo. A failed upload can retry against the saved dish without duplicating it or replacing the current photo. Supplementary files remain private. Public reads check the exact selected image, and the selected image is protected from deletion.
 
-The [shared storage contract](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/host-integration/spec.md#requirement-site-and-plugin-scoped-object-storage) puts Drive-managed media under `<SITE_NAME>/drive/`. Terminal60 has its own adapter and separate dish-media prefix. Adopting Registry menus must preserve that adapter and existing image keys. Standardizing the physical prefix would require a separate change to the shared contract.
+The [shared storage contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/host-integration/spec.md#requirement-site-and-plugin-scoped-object-storage) puts Drive-managed media under `<SITE_NAME>/drive/`. Terminal60 has its own adapter and separate dish-media prefix. Adopting Registry menus must preserve that adapter and existing image keys. Standardizing the physical prefix would require a separate change to the shared contract.
 
 ## Adoption is explicit
 

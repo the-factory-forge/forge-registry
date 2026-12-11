@@ -8,7 +8,7 @@ The UI uses Base UI primitives, props-driven content, and framework shims. The r
 
 ## Source releases and maintenance
 
-Follow the [shared release procedure](https://github.com/the-factory-forge/forge-specs/blob/main/concepts/workflows/release-source.md)
+Follow the [shared release procedure](https://github.com/the-factory-forge/home/blob/main/specs/concepts/workflows/release-source.md)
 for version choice, required checks, publication and recovery.
 
 Use the shared [release skill](https://github.com/the-factory-forge/forge-skills/blob/main/skills/release/SKILL.md)
@@ -40,10 +40,10 @@ Registry-owned specs cover [Plugins](openspec/specs/plugins/spec.md),
 [showroom discovery](openspec/specs/registry-showroom/spec.md) and
 [registry releases](openspec/specs/registry-releases/spec.md). Their changes live in
 this repository's `openspec/changes/`. Shared contracts and template specs and
-change history live in `forge-specs`; consumer installation alone does not move
+change history live in Forge home under `specs/`; consumer installation alone does not move
 plugin spec ownership.
 
-Changes that also modify a shared contract keep one root in `forge-spec` and
+Changes that also modify a shared contract keep one root in Forge home under `specs/` and
 name each delta's destination. Relocated archives retain their original repository
 labels and verification history; their current location determines ownership.
 

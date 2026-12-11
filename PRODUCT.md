@@ -32,8 +32,8 @@ The registry is not a runtime npm library.
 
 The registry owns portable UI and optional server companions. `forge-template`
 owns the starting application. Customer sites own their content, branding, data,
-credentials, and integrations. Shared contracts live in `forge-spec`; see the
-[Forge specification](../forge-spec/openspec/specs/the-forge/spec.md).
+credentials, and integrations. Shared contracts live in Forge home under `specs/`; see the
+[Forge specification](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/the-forge/spec.md).
 
 ## Operating context
 

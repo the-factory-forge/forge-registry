@@ -5,14 +5,14 @@ context: |
   Read AGENTS.md and the affected local guide. For an interface shared with hosts,
   consult the applicable registry-distribution, shared-ui or host-integration requirement.
   Read local openspec/specs/plugins, blogs, reservations, registry-showroom and registry-releases
-  for registry-specific behavior. Template specs and change history live in forge-specs.
+  for registry-specific behavior. Template specs and change history live in Forge home under specs/.
   For Blogs storage, Mailing rendering/transport or plugin persistence, read the local
   concepts/adr decisions. Their linked host-branding and project-migration contracts
-  remain shared in forge-spec; template router and deployment decisions remain in forge-template.
+  remain shared in Forge home under specs/; template router and deployment decisions remain in forge-template.
   For CSS/Tailwind work, read shared-ui and reuse existing semantic tokens,
   typography, spacing, radii and layout utilities with Tailwind CSS 4.
-  If the sibling is absent, use the supplied checkout or canonical repository:
-  https://github.com/the-factory-forge/forge-specs. Report unavailable context.
+  Resolve specs/ in the Forge home checkout or use the canonical directory:
+  https://github.com/the-factory-forge/home/tree/main/specs. Report unavailable context.
   registry/registry.json owns shipped files/dependencies; public/r is generated
   with pnpm registry:sync. Keep showroom src/lib and src/showroom out of items.
   Shared UI uses props, semantic tokens and ui-shims; hosts own routing, locale,
@@ -21,7 +21,7 @@ context: |
   Include generated output and a reviewed consumer install when distribution
   changes. Source updates do not automatically update installed consumers.
   Keep registry-specific specs and changes in this root. Shared contracts and
-  template specs and change history live in forge-specs; consumer installation alone
+  template specs and change history live in Forge home under specs/; consumer installation alone
   does not make a plugin spec shared. Name each cross-repository delta's main-spec
   destination and reconcile there without duplicating proposals or main specs.
 

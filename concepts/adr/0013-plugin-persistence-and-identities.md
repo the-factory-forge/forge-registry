@@ -3,7 +3,7 @@
 ## Status
 
 Accepted on 2026-10-23. Registry implementation decisions split from
-[shared ADR-0013](https://github.com/the-factory-forge/forge-specs/blob/main/concepts/adr/0013-project-owned-drizzle-persistence.md)
+[shared ADR-0013](https://github.com/the-factory-forge/home/blob/main/specs/concepts/adr/0013-project-owned-drizzle-persistence.md)
 on 2026-10-26. The shared decision retains project schema and migration ownership.
 
 ## Context
@@ -63,6 +63,6 @@ The [customer/project integration suite](../../tests/persistence/customers-proje
 records executable transaction and membership cases. This split was reviewed
 against Registry `9a36e9b`; no database integration suite was rerun for it.
 
-The original [change](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/changes/archive/2026-10-23-standardize-drizzle-persistence/proposal.md)
-remains in forge-specs. Source and fixture evidence do not certify production
+The original [change](https://github.com/the-factory-forge/home/blob/main/specs/openspec/changes/archive/2026-10-23-standardize-drizzle-persistence/proposal.md)
+remains in Forge home under `specs/`. Source and fixture evidence do not certify production
 migration or customer adoption.

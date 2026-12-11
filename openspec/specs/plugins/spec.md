@@ -3,8 +3,8 @@
 ## Purpose
 
 Define a Forge plugin and describe the optional application features distributed
-by forge-registry. Read this with [Shared UI](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/shared-ui/spec.md) and
-[Registry distribution](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/registry-distribution/spec.md). The registry manifest
+by forge-registry. Read this with [Shared UI](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md) and
+[Registry distribution](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/registry-distribution/spec.md). The registry manifest
 owns the exact shipped files and dependencies; linked guides explain adapters.
 
 ## Definition
@@ -994,7 +994,7 @@ a directly addressable edit page, deletion confirmation and verification actions
 - **WHEN** the directory displays employee verification or access state
 - **THEN** Active/verified states SHALL use success colors, unverified states pending colors,
   and disabled access canceled colors. The list SHALL NOT expose an access toggle.
-  Row controls SHALL follow [stable table row actions](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/shared-ui/spec.md#requirement-stable-table-row-actions),
+  Row controls SHALL follow [stable table row actions](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-stable-table-row-actions),
   including disabled self-delete and unavailable verification/invitation controls.
 
 #### Scenario: The current employee cannot delete their own account
@@ -1092,7 +1092,7 @@ uploads SHALL preserve other edits and allow retry or cancellation.
 - **THEN** the shared media library offers a new upload and any images from the host-authorized library
 - **WHEN** the employee selects an uploaded or library image
 - **THEN** crop confirmation prepares the configured WebP output before upload
-- **AND** host adapters follow [the upload contract](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/host-integration/spec.md#requirement-user-uploaded-file-persistence) through existing optional photo callbacks
+- **AND** host adapters follow [the upload contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/host-integration/spec.md#requirement-user-uploaded-file-persistence) through existing optional photo callbacks
 - **AND** a successful upload stores the bytes in S3 and persists only metadata and a durable reference in PostgreSQL
 
 #### Scenario: Employee photo upload fails

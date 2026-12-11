@@ -9,7 +9,7 @@ Before extending the library or its demos, follow the
 
 ## Shared color contract
 
-For theme, color or status changes, read the shared [UI contract](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/shared-ui/spec.md).
+For theme, color or status changes, read the shared [UI contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md).
 The host stylesheet owns palette values; components consume semantic roles.
 Verify light/dark modes, saved choices, system preferences and portaled dialogs.
 Keep typography, spacing and radii independent of color changes.
@@ -120,8 +120,8 @@ Keep `htmlFor`, ARIA references, fragment links, CSS selectors, and tests aligne
 with the resulting IDs. Host adapters supplying a DOM ID to a transparent shim or
 field component must also use this prefix; supplied values pass through unchanged.
 Database/entity IDs, provider tracking IDs, and IDs generated internally by third-party
-libraries retain their own contracts. The shared rule lives in forge-spec's
-[Shared UI contract](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/shared-ui/spec.md).
+libraries retain their own contracts. The shared rule lives in Forge home's
+[Shared UI contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md).
 
 The website screenshot CLI hides `#factory-cookie-banner` only during capture,
 without accepting cookies or changing saved consent. Render one cookie banner per
@@ -167,7 +167,7 @@ Prefer Server Components. Add `"use client"` only when the component uses:
 
 Build actions with the shared [Buttons](./docs/buttons.md) component.
 
-Follow the shared [action icon contract](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/shared-ui/spec.md#requirement-consistent-action-icons)
+Follow the shared [action icon contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-consistent-action-icons)
 when creating or modifying action toolbars. Refresh/reload uses `RefreshCwIcon`,
 settings/configuration uses `SettingsIcon`, and new/create/add entry points use
 `PlusIcon`, all from Lucide. Refresh controls are icon-only with a translated accessible name
@@ -188,7 +188,7 @@ Declare `@forge/back-link` in the importing registry item.
 
 ### Button spacing
 
-Follow the shared [button spacing contract](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/shared-ui/spec.md#requirement-spacing-between-action-buttons).
+Follow the shared [button spacing contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-spacing-between-action-buttons).
 Always leave at least `gap-1` between adjacent action buttons and button-styled
 links. Prefer `gap-2` in toolbars and form actions. Use container gaps in both
 directions so wrapped rows keep their spacing on mobile. Apply the same rule to
@@ -197,7 +197,7 @@ join controls with touching borders or negative margins.
 
 ### Interaction requirements
 
-Follow the shared [active-state contract](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/shared-ui/spec.md#requirement-persistent-active-control-states).
+Follow the shared [active-state contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-persistent-active-control-states).
 Selected, pressed, current and expanded controls need a persistent visual state
 distinct from inactive, including after hover/focus leaves. Reuse semantic tokens
 and existing variants; keep focus visible, dimensions stable and the appropriate
@@ -205,12 +205,12 @@ native/ARIA state synchronized with the actual selection or panel visibility.
 Ship this styling with the component and verify both themes and every reset/close path.
 
 Place the primary status badge at the top right of a card or detail summary,
-opposite its title, following the shared [status placement contract](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/shared-ui/spec.md#requirement-status-badge-placement).
+opposite its title, following the shared [status placement contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-status-badge-placement).
 Allow long titles and translated labels to wrap without overlap. Table statuses
 remain in their status column. When the host supplies a binary status action, use
 the [status toggle](./docs/status-toggle.md) on the badge and exercise the badge itself in the interaction test.
 
-Follow the shared [button cursor contract](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/specs/shared-ui/spec.md#requirement-button-pointer-cursors).
+Follow the shared [button cursor contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-button-pointer-cursors).
 Enabled buttons use `cursor-pointer`; disabled controls use `cursor-not-allowed`.
 Cover icon buttons, date cells and third-party controls, including their native,
 ARIA and library-disabled states. Include cursor styles in the shipped component

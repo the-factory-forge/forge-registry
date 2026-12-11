@@ -2,7 +2,7 @@
 
 ## Why
 
-The [registry release setup](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/changes/archive/2026-10-23-define-registry-releases/proposal.md) is complete, but a checked source candidate still needs its own readiness record. Historical RC checks do not certify the current source or authorize publication.
+The [registry release setup](https://github.com/the-factory-forge/home/blob/main/specs/openspec/changes/archive/2026-10-23-define-registry-releases/proposal.md) is complete, but a checked source candidate still needs its own readiness record. Historical RC checks do not certify the current source or authorize publication.
 
 ## What Changes
 
@@ -23,7 +23,7 @@ None. This change applies existing release contracts without changing their requ
 
 ## Impact
 
-Owns only `forge-registry` readiness under the existing [registry release contract](../../specs/registry-releases/spec.md) and [shared procedure](https://github.com/the-factory-forge/forge-specs/blob/main/concepts/workflows/release-source.md). Review covers advertised item APIs, install targets, npm/registry/CSS dependencies,
+Owns only `forge-registry` readiness under the existing [registry release contract](../../specs/registry-releases/spec.md) and [shared procedure](https://github.com/the-factory-forge/home/blob/main/specs/concepts/workflows/release-source.md). Review covers advertised item APIs, install targets, npm/registry/CSS dependencies,
 server companions, host adapters and generated `public/r/` distribution.
 
 Expected outputs are matching `package.json`, `docs/releases/v<version>.md`, a local commit/tag and validation evidence. Any necessary source repair must remain scoped to a failed release gate. This planning split selects no version and runs no release checks. Customer adoption and mailing rollout retain their existing active changes; publication and deployment are outside this preparation change.

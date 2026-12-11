@@ -30,7 +30,7 @@ dedicated to the task.
 
 ## Releases and source maintenance
 
-For release preparation, follow the [shared release procedure](https://github.com/the-factory-forge/forge-specs/blob/main/concepts/workflows/release-source.md)
+For release preparation, follow the [shared release procedure](https://github.com/the-factory-forge/home/blob/main/specs/concepts/workflows/release-source.md)
 and use [release](https://github.com/the-factory-forge/forge-skills/blob/main/skills/release/SKILL.md) from `forge-skills`.
 Read [.release/config.json](../.release/config.json) for version files, tagging,
 note storage and publication defaults. `package.json` owns the version; keep
@@ -52,13 +52,13 @@ Both registry sync directions are maintained here. Package maintenance uses
 
 Read registry-owned guides for local work. When distribution, UI or host
 integration changes, consult its applicable requirement in
-[Forge Specs](https://github.com/the-factory-forge/forge-specs/tree/main/openspec/specs).
+[Forge Specs](https://github.com/the-factory-forge/home/tree/main/specs/openspec/specs).
 Read the affected site's source and sync records for adoption or host decisions.
 
 `openspec/config.yaml` supplies Forge context for OpenSpec artifact generation.
 Keep registry-specific specs and changes here, including plugin definitions,
 plugin behavior, showroom rules and registry release checks. Shared contracts and
-template specs and change history belong in forge-specs. Installing a plugin in
+template specs and change history belong in Forge home under `specs/`. Installing a plugin in
 a host does not by itself make its spec shared. Keep one owning change root.
 These specs complement the repository procedures
 below; inspect current source and report material conflicts. A sibling reference
@@ -73,7 +73,7 @@ Local main specs live under `openspec/specs/`, including `plugins`, `blogs`, `re
 `registry-showroom` and `registry-releases`. Plugin implementation ADRs stay here;
 the plugin maintenance files link them when relevant. Their linked shared
 decisions retain host branding and project migration ownership.
-Use forge-spec's installed OpenSpec CLI with this repository
+Use the OpenSpec CLI installed under `specs/` in Forge home with this repository
 as the working directory; generated OpenSpec skills remain central.
 
 ## Extracting a component from tc-website

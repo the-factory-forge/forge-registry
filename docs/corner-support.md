@@ -4,7 +4,7 @@ Each Forge customer uses a dedicated GitHub App installed on exactly that
 customer's private Support repository. The customer's existing API obtains
 short-lived repository-scoped tokens and receives GitHub webhooks directly.
 No additional server application, token service or central JSON mapping is required.
-See [ADR-0020](https://github.com/the-factory-forge/forge-specs/blob/main/concepts/adr/0020-dedicated-support-github-apps.md).
+See [ADR-0020](https://github.com/the-factory-forge/home/blob/main/specs/concepts/adr/0020-dedicated-support-github-apps.md).
 
 ## Set up a customer
 

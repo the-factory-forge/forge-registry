@@ -3,7 +3,7 @@
 ## Status
 
 Accepted for local implementation on 2026-10-11. Registry implementation decisions
-split from [shared ADR-0012](https://github.com/the-factory-forge/forge-specs/blob/main/concepts/adr/0012-shared-transactional-mailing.md)
+split from [shared ADR-0012](https://github.com/the-factory-forge/home/blob/main/specs/concepts/adr/0012-shared-transactional-mailing.md)
 on 2026-10-26. Publication and consumer adoption remain separate.
 
 ## Context
@@ -48,6 +48,6 @@ The [renderer](../../registry/components/plugins/mailing/index.ts),
 [transport](../../registry/components/plugins/mailing/resend.server.ts) implement
 these boundaries. This split was reviewed against Registry `9a36e9b`.
 
-The original [change design](https://github.com/the-factory-forge/forge-specs/blob/main/openspec/changes/archive/2026-10-23-add-shared-mailing/design.md)
+The original [change design](https://github.com/the-factory-forge/home/blob/main/specs/openspec/changes/archive/2026-10-23-add-shared-mailing/design.md)
 retains historical validation, including provider failures and consumer installation.
 Those records do not establish fresh runtime checks or current consumer deployment.
