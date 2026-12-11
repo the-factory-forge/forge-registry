@@ -146,6 +146,12 @@ with chronological history and detailed comparison.
 - **AND** obsolete history responses cannot replace the current client's headers or selected version
 - **AND** clients without history retain direct publication through the existing client interface
 
+#### Scenario: Canceling edits in the blog editor
+
+- **WHEN** staff with edit access change the working draft
+- **THEN** a cancel button appears in the editor footer and is disabled while an editor operation is pending
+- **AND** activating it restores the saved content and settings in the current language, clears the unsaved state, and keeps staff in the editor without saving
+
 #### Scenario: An obsolete Blog editor operation finishes
 
 - **WHEN** a save, refresh, publication, history operation, upload or deletion finishes after its article/language editor or category editor has been replaced, unmounted or given a replacement client

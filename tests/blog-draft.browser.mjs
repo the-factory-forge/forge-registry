@@ -62,6 +62,47 @@ async function inspect(page, number) {
     .click();
 }
 
+void test("cancel restores the latest saved draft and settings in place", async (t) => {
+  const page = await fixture(t);
+  const cancel = page.getByRole("button", { name: /^cancel$/i });
+  const author = page.getByRole("combobox", { name: "Author", exact: true });
+  const draftMode = page.getByRole("checkbox", { name: "As draft", exact: true });
+  const savedAuthor = await author.inputValue();
+  assert.equal(await cancel.count(), 0);
+
+  await draftMode.check();
+  await page.evaluate(() => window.draftTest.hold("save", true));
+  await title(page).fill("Latest saved draft");
+  await save(page).click();
+  await calls(page, "save", 1);
+  assert.equal(await cancel.isDisabled(), true);
+  await resolve(page, "save", 0);
+  await cancel.waitFor({ state: "hidden" });
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await title(page).fill("Unsaved title");
+    await author.selectOption("alex");
+    const deleteButton = page.getByRole("button", { name: "Delete post", exact: true });
+    const [deleteBox, cancelBox] = await Promise.all([
+      deleteButton.boundingBox(),
+      cancel.boundingBox(),
+    ]);
+    assert.ok(deleteBox && cancelBox && cancelBox.x >= deleteBox.x + deleteBox.width + 4);
+    assert.equal(await cancel.evaluate((button) => button.innerText), "cancel");
+    const url = page.url();
+    await cancel.focus();
+    await cancel.press("Enter");
+    await cancel.waitFor({ state: "hidden" });
+    assert.equal(await title(page).inputValue(), "Latest saved draft");
+    assert.equal(await author.inputValue(), savedAuthor);
+    assert.equal(await page.url(), url);
+    await calls(page, "save", 1);
+    assert.equal(await page.evaluate(() => window.draftTest.accepted.length), 1);
+    assert.equal(await page.evaluate(() => window.draftTest.dirtyChanges.at(-1)), false);
+  }
+});
+
 void test("late history responses cannot replace the current client or selection", async (t) => {
   const page = await fixture(t);
   await page.getByRole("button", { name: "History", exact: true }).click();

@@ -469,6 +469,13 @@ function EditorForm({
     if (key === "categoryIds") fields.clear(`${id}-category`);
     draft.editShared(key, value);
   }
+  function cancelEdits() {
+    if (pending) return;
+    draft.discardEdits();
+    fields.setIssues({});
+    setValidation("");
+    setAttempt(null);
+  }
   function validate(publishing = false) {
     const issues: Record<string, string> = {};
     if (publishing) {
@@ -1148,18 +1155,27 @@ function EditorForm({
               <Feedback {...draft.feedback} />
               {dirty && <Feedback message={labels.unsaved} />}
               <div className={editorActionsClass}>
-                {capabilities.delete && (
-                  <ConfirmDelete
-                    labels={labels}
-                    title={labels.deleteTitle}
-                    label={labels.delete}
-                    description={labels.deleteDescription}
-                    disabled={pending}
-                    onDelete={(requestId) =>
-                      client.delete({ id: base.id, version: base.version, requestId })
-                    }
-                    onDeleted={onDeleted}
-                  />
+                {(capabilities.delete || (!readOnly && dirty)) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {capabilities.delete && (
+                      <ConfirmDelete
+                        labels={labels}
+                        title={labels.deleteTitle}
+                        label={labels.delete}
+                        description={labels.deleteDescription}
+                        disabled={pending}
+                        onDelete={(requestId) =>
+                          client.delete({ id: base.id, version: base.version, requestId })
+                        }
+                        onDeleted={onDeleted}
+                      />
+                    )}
+                    {!readOnly && dirty && (
+                      <Button className="lowercase" disabled={pending} onClick={cancelEdits}>
+                        {labels.cancel}
+                      </Button>
+                    )}
+                  </div>
                 )}
                 {(!readOnly || (capabilities.publish && status !== "published")) && (
                   <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
@@ -1396,15 +1412,18 @@ function useBlogDraft({
     if (selectedId || compare) changeHistory({ versionId: null, compare: false });
     setBodyResult(undefined);
   }
-  function accept(result: BlogArticle, keepView = false) {
-    baseRef.current = result;
+  function resetEdits(article: BlogArticle) {
     replacementConsent.current = null;
     setReplacement(null);
     setOrigin(undefined);
+    setContent({ ...emptyContent, ...article.translations[locale]?.draft });
+    setShared(structuredClone(article.translations[locale]?.shared ?? article.shared));
+  }
+  function accept(result: BlogArticle, keepView = false) {
+    baseRef.current = result;
     if (!keepView) returnToDraft();
     setBase(result);
-    setContent({ ...emptyContent, ...result.translations[locale]?.draft });
-    setShared(structuredClone(result.translations[locale]?.shared ?? result.shared));
+    resetEdits(result);
     onSaved?.(result);
   }
   function requestReplacement(next: () => void) {
@@ -1504,6 +1523,10 @@ function useBlogDraft({
     save,
     publish,
     refresh,
+    discardEdits: () => {
+      resetEdits(base);
+      action.clearFeedback();
+    },
     editContent: <K extends keyof BlogContent>(key: K, value: BlogContent[K]) => {
       setContent((previous) => ({ ...previous, [key]: value }));
     },

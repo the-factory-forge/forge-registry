@@ -123,6 +123,10 @@ export function useBlogAction(labels: BlogsLabels) {
     isCurrent: current,
     pending: state.scope === scope && state.pending,
     feedback: state.scope === scope ? state.feedback : undefined,
+    clearFeedback: () =>
+      setState((previous) =>
+        previous.scope === scope ? { ...previous, feedback: undefined } : previous,
+      ),
     run,
   };
 }
