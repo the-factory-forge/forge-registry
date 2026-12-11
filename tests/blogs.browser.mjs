@@ -1077,6 +1077,61 @@ await suite("Blogs browser", async () => {
     await fieldOverlay.waitFor({ state: "hidden" });
     await thumbnail.getByText("field-drop.webp", { exact: true }).waitFor();
   });
+  await test("dropping an image anywhere on the Markdown panel appends it to the draft", async (t) => {
+    const page = await preview(t, `/en/admin/blogs/${existing}`);
+    const previewPanel = page.getByRole("region", { name: "Preview", exact: true });
+    const markdown = previewPanel.locator("..").getByRole("textbox");
+    const overlay = page.locator('[data-slot="attachment-drop-overlay"]');
+    await markdown.fill("First paragraph\n\nLast paragraph.");
+    const original = await markdown.inputValue();
+    await markdown.evaluate((field) => field.setSelectionRange(0, 5));
+
+    const transfer = await page.evaluateHandle(() => {
+      const data = new DataTransfer();
+      data.setData("text/plain", "Dragged text");
+      return data;
+    });
+    await previewPanel.dispatchEvent("dragover", { dataTransfer: transfer });
+    assert.equal(await overlay.count(), 0);
+
+    await transfer.evaluate((data) => {
+      data.clearData();
+      data.items.add(new File(["not an image"], "invalid.txt", { type: "text/plain" }));
+    });
+    await previewPanel.dispatchEvent("dragover", { dataTransfer: transfer });
+    assert.equal(await overlay.innerText(), "Upload new");
+    await previewPanel.dispatchEvent("drop", { dataTransfer: transfer });
+    await actionToast(page, /JPEG, PNG or WebP/);
+    assert.equal(await markdown.inputValue(), original);
+    assert.equal(await overlay.count(), 0);
+
+    const image = await readFile(
+      new URL("../public/showroom/blogs/the_corner-illustration_lightbulb.webp", import.meta.url),
+    );
+    await transfer.evaluate(
+      (data, bytes) => {
+        data.items.clear();
+        data.items.add(new File([new Uint8Array(bytes)], "inline.webp", { type: "image/webp" }));
+      },
+      [...image],
+    );
+    await previewPanel.dispatchEvent("dragover", { dataTransfer: transfer });
+    assert.equal(await overlay.innerText(), "Upload new");
+    await previewPanel.dispatchEvent("drop", { dataTransfer: transfer });
+    await actionToast(page, "Image uploaded.");
+    const appended = await markdown.inputValue();
+    assert.equal(appended.slice(0, original.length), original);
+    assert.match(appended.slice(original.length), /^\n\n!\[\]\(\.\/assets\/[\da-f-]+\)$/);
+    await previewPanel.locator("img").waitFor();
+    assert.equal(await overlay.count(), 0);
+
+    await page.getByLabel("Read-only", { exact: true }).check();
+    await previewPanel.dispatchEvent("dragover", { dataTransfer: transfer });
+    assert.equal(await overlay.count(), 0);
+    await previewPanel.dispatchEvent("drop", { dataTransfer: transfer });
+    assert.equal(await markdown.inputValue(), appended);
+    await transfer.dispose();
+  });
   await test("image upload failure/retry, Markdown insertion, keyboard toolbar, deletion focus and read-only", async (t) => {
     const page = await preview(t, `/en/admin/blogs/${existing}`);
     const thumbnailPhoto = page.getByRole("button", { name: "Change — Thumbnail", exact: true });

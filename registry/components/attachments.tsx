@@ -600,7 +600,7 @@ function AttachmentDownload({
   );
 }
 
-function useFileDrop(onFile?: (file: File) => void) {
+export function useFileDrop(onFile?: (file: File) => void) {
   const [dragging, setDragging] = useState(false);
   return {
     dragging: !!onFile && dragging,
@@ -636,7 +636,7 @@ function useFileDrop(onFile?: (file: File) => void) {
   };
 }
 
-function UploadDropOverlay({ label }: { label: string }) {
+export function UploadDropOverlay({ label }: { label: string }) {
   return (
     <div
       aria-hidden="true"
