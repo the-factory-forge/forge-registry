@@ -31,6 +31,7 @@ import { DialogCloseButton } from "@/components/dialog-close-button";
 import { Image, type ImageProps } from "@/components/image";
 import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { ErrorBadge } from "@/components/status";
+import { cn } from "@/components/utils/cn";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 export {
@@ -117,6 +118,7 @@ export function Attachment({
   media,
   removeAction,
   actions,
+  stretchActions,
 }: {
   name: string;
   fileDetails?: ReactNode;
@@ -126,6 +128,7 @@ export function Attachment({
   media?: ReactNode;
   removeAction?: ReactNode;
   actions?: ReactNode;
+  stretchActions?: boolean;
 }) {
   const hasPreview = Boolean(media || actions || removeAction);
   return (
@@ -160,7 +163,13 @@ export function Attachment({
             <div className="absolute top-2 right-2 rounded-md bg-card">{removeAction}</div>
           )}
           {actions && (
-            <div data-slot="attachment-actions" className="absolute right-2 bottom-2 flex gap-1">
+            <div
+              data-slot="attachment-actions"
+              className={cn(
+                "absolute flex gap-1",
+                stretchActions ? "inset-0 items-end justify-end p-2" : "right-2 bottom-2",
+              )}
+            >
               {actions}
             </div>
           )}
@@ -253,6 +262,7 @@ export function Attachments({
 }: AttachmentsProps) {
   const labels = { ...attachmentLabels, ...overrides };
   const pickerLabel = image ? labels.change : labels.photo;
+  const stretchPicker = !image && !disabled && state !== "uploading" && !actions && !onRemove;
   const legend = useRef<HTMLLegendElement>(null);
   const fieldDrop = useFileDrop(readOnly || disabled ? undefined : onFile);
 
@@ -305,6 +315,7 @@ export function Attachments({
             </>
           }
           state={state}
+          stretchActions={stretchPicker}
           description={description}
           removeAction={
             !readOnly &&
@@ -336,7 +347,11 @@ export function Attachments({
                 <AttachmentLibraryPicker
                   trigger={
                     <Button
-                      className="focus-visible:border-muted-foreground enabled:hover:border-muted-foreground"
+                      className={cn(
+                        "focus-visible:border-muted-foreground enabled:hover:border-muted-foreground",
+                        stretchPicker &&
+                          "after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:after:ring-1 hover:after:ring-border hover:after:ring-inset focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
+                      )}
                       aria-label={pickerLabel + " — " + label}
                     >
                       <UploadIcon aria-hidden="true" />
