@@ -971,6 +971,7 @@ await suite("Blogs browser", async () => {
         await readFile(new URL("../public/showroom/blogs/" + filename, import.meta.url)),
       );
       assert.equal(new URL(page.url()).pathname, `/en/admin/blogs/${existing}`);
+      await page.setViewportSize({ width: 1440, height: 900 });
       await page.getByLabel("Read-only", { exact: true }).check();
       assert.equal(await button.count(), 0);
       await page.getByLabel("Read-only", { exact: true }).uncheck();
@@ -984,7 +985,11 @@ await suite("Blogs browser", async () => {
       await library.getByRole("searchbox").press("Escape");
       await library.waitFor({ state: "hidden" });
       await photo.and(page.locator(":focus")).waitFor();
-      await photo.click();
+      await page.setViewportSize({ width: field === "Thumbnail" ? 1440 : 390, height: 900 });
+      const media = cover.locator('[data-slot="attachment-media"]');
+      await media.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      const { x, y, width, height } = await media.boundingBox();
+      await page.mouse.click(x + width / 2, y + height / 2);
       await library.getByRole("button", { name: /coffee-mug/ }).click();
       assert.equal(await change.innerText(), "Change");
     });
