@@ -138,6 +138,7 @@ export function ConfirmDelete<T>({
   onDeleted,
   disabled = false,
   label,
+  visibleLabel,
   onClose,
   finalFocus,
 }: {
@@ -148,6 +149,7 @@ export function ConfirmDelete<T>({
   onDeleted?: (result: T) => void;
   disabled?: boolean;
   label: string;
+  visibleLabel?: string;
   onClose?: () => void;
   finalFocus?: Dialog.Popup.Props["finalFocus"];
 }) {
@@ -169,13 +171,14 @@ export function ConfirmDelete<T>({
       }}
     >
       {!onClose && (
-        <IconTooltip label={label}>
+        <IconTooltip label={visibleLabel ? undefined : label}>
           <Dialog.Trigger
-            className={buttonStyles("destructive", "icon")}
+            className={buttonStyles("destructive", visibleLabel ? "default" : "icon")}
             aria-label={label}
             disabled={disabled}
           >
             <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
+            {visibleLabel}
           </Dialog.Trigger>
         </IconTooltip>
       )}

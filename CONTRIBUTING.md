@@ -176,8 +176,10 @@ label, with the icon before it; omit tooltips on buttons and action links with v
 Use `size-4 shrink-0`, inherit the control's text color, and set `aria-hidden="true"`.
 Keep existing button/link variants, focus styles and responsive wrapping.
 
-Edit/rename and delete/remove retain the existing `PencilIcon` and `Trash2Icon`
-icon-only convention, with translated accessible names and deletion confirmation.
+Use the existing `PencilIcon` and `Trash2Icon` for edit, rename, delete and remove actions.
+When a page has several delete controls, pair the page’s main delete icon with a
+visible translated **Delete** label. Keep secondary delete controls and repeated
+row actions icon-only, with translated accessible names. Retain deletion confirmation.
 Add `IconTooltip` to every icon-only action, including familiar edit/delete icons. Reuse the same icon for the same
 action across plugins and hosts; do not add icons to every field or label.
 

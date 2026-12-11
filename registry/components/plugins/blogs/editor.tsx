@@ -1162,6 +1162,9 @@ function EditorForm({
                         labels={labels}
                         title={labels.deleteTitle}
                         label={labels.delete}
+                        visibleLabel={
+                          overrides?.deleteAction ?? overrides?.delete ?? labels.deleteAction
+                        }
                         description={labels.deleteDescription}
                         disabled={pending}
                         onDelete={(requestId) =>
@@ -1171,7 +1174,7 @@ function EditorForm({
                       />
                     )}
                     {!readOnly && dirty && (
-                      <Button className="lowercase" disabled={pending} onClick={cancelEdits}>
+                      <Button disabled={pending} onClick={cancelEdits}>
                         {labels.cancel}
                       </Button>
                     )}

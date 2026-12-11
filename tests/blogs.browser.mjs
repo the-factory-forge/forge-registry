@@ -1218,6 +1218,8 @@ await suite("Blogs browser", async () => {
     assert.match(await text.inputValue(), /\.\/assets\/[\da-f-]+/);
     await saved(page);
     const trigger = page.getByRole("button", { name: "Delete post", exact: true });
+    assert.equal((await trigger.innerText()).trim(), "Delete");
+    assert.equal(await trigger.locator('svg[aria-hidden="true"]').count(), 1);
     await trigger.click();
     await page.getByRole("dialog").waitFor();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
