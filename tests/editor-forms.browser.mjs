@@ -53,7 +53,7 @@ for (const width of [1440, 390]) {
     assert.equal(await page.getByText("Publishing requires", { exact: false }).count(), 0);
     const title = page.getByRole("textbox", { name: "Title", exact: true });
     const slug = page.getByRole("textbox", { name: "Slug", exact: true });
-    const markdown = page.getByRole("textbox", { name: "Markdown", exact: true });
+    const markdown = page.getByRole("textbox", { name: "Content", exact: true });
     await page.getByRole("checkbox", { name: "As draft", exact: true }).check();
     await title.fill(" ");
     await slug.fill("");
@@ -122,7 +122,7 @@ void test("publishing points to a selected category missing its translation", as
   await page.getByLabel("Author", { exact: true }).selectOption("jordan");
   await page.getByRole("textbox", { name: "Title", exact: true }).fill("Article");
   await page.getByRole("textbox", { name: "Slug", exact: true }).fill("article");
-  await page.getByRole("textbox", { name: "Markdown", exact: true }).fill("Contenu");
+  await page.getByRole("textbox", { name: "Content", exact: true }).fill("Contenu");
   const category = page.getByRole("checkbox", { name: "English only", exact: true });
   await page.getByRole("checkbox", { name: "As draft", exact: true }).check();
   await category.check();

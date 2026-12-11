@@ -79,7 +79,7 @@ void test("an admin explicitly confirms a legacy author before publication", asy
   await page.getByLabel("Administrator", { exact: true }).check();
   await author.selectOption("jordan");
   await page.getByRole("checkbox", { name: "As draft", exact: true }).check();
-  await page.getByRole("textbox", { name: "Markdown", exact: true }).fill("Reviewed legacy draft.");
+  await page.getByRole("textbox", { name: "Content", exact: true }).fill("Reviewed legacy draft.");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await actionToast(page, "Draft saved.");
   await page.getByRole("checkbox", { name: "As draft", exact: true }).uncheck();

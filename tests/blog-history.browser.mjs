@@ -225,7 +225,7 @@ void test("history stays readable in small and medium desktop previews without l
     assert.ok(content.width >= 200, `${size}: the editor title stays readable`);
     assert.ok((await title.boundingBox()).width >= 200, `${size}: title input stays usable`);
     assert.ok(
-      (await page.getByRole("textbox", { name: "Markdown", exact: true }).boundingBox()).width >=
+      (await page.getByRole("textbox", { name: "Content", exact: true }).boundingBox()).width >=
         200,
       `${size}: Markdown stays usable`,
     );
@@ -460,12 +460,12 @@ void test("history examples target every open post and give English and French i
       await page.getByRole("textbox", { name: "Title", exact: true }).inputValue(),
       title,
     );
-    const english = await page.getByRole("textbox", { name: "Markdown", exact: true }).inputValue();
+    const english = await page.getByRole("textbox", { name: "Content", exact: true }).inputValue();
     assert.match(english, /Good ideas start/);
     await page.getByRole("tab", { name: "Français", exact: true }).click();
     await counts(page, 5, 1, "FR");
     assert.match(
-      await page.getByRole("textbox", { name: "Markdown", exact: true }).inputValue(),
+      await page.getByRole("textbox", { name: "Content", exact: true }).inputValue(),
       /Les bonnes idées commencent/,
     );
     await select(page, 18, "FR");
@@ -481,7 +481,7 @@ void test("history examples target every open post and give English and French i
     await page.getByRole("tab", { name: "English", exact: true }).click();
     await counts(page, 5, 1);
     assert.equal(
-      await page.getByRole("textbox", { name: "Markdown", exact: true }).inputValue(),
+      await page.getByRole("textbox", { name: "Content", exact: true }).inputValue(),
       english,
     );
     await page.getByRole("link", { name: "Table", exact: true }).click();
@@ -659,18 +659,18 @@ void test("the single draft is replaced only after confirmation and successful s
     .locator("li[data-history-id]")
     .first()
     .getAttribute("data-history-id");
-  const original = await page.getByRole("textbox", { name: "Markdown", exact: true }).inputValue();
+  const original = await page.getByRole("textbox", { name: "Content", exact: true }).inputValue();
   await select(page, 18);
   await page.getByRole("button", { name: "Resume as draft", exact: true }).click();
   const replacement = page.getByRole("dialog", { name: "Replace the current draft?", exact: true });
   await replacement.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Return to working draft", exact: true }).click();
   assert.equal(
-    await page.getByRole("textbox", { name: "Markdown", exact: true }).inputValue(),
+    await page.getByRole("textbox", { name: "Content", exact: true }).inputValue(),
     original,
   );
   await resume(page, 18);
-  const resumed = await page.getByRole("textbox", { name: "Markdown", exact: true }).inputValue();
+  const resumed = await page.getByRole("textbox", { name: "Content", exact: true }).inputValue();
   assert.notEqual(resumed, original);
   await page.getByRole("checkbox", { name: "As draft", exact: true }).check();
   await page.getByLabel("Simulate action failures", { exact: true }).check();
@@ -682,7 +682,7 @@ void test("the single draft is replaced only after confirmation and successful s
     .filter({ hasText: "Storage is unavailable" })
     .waitFor();
   assert.equal(
-    await page.getByRole("textbox", { name: "Markdown", exact: true }).inputValue(),
+    await page.getByRole("textbox", { name: "Content", exact: true }).inputValue(),
     resumed,
   );
   await page.getByLabel("Simulate action failures", { exact: true }).uncheck();
@@ -714,7 +714,7 @@ void test("resuming without a saved draft needs no replacement warning", async (
   await counts(page, 5, 0);
   await select(page, 18);
   await page.getByRole("button", { name: "Resume as draft", exact: true }).click();
-  await page.getByRole("textbox", { name: "Markdown", exact: true }).waitFor();
+  await page.getByRole("textbox", { name: "Content", exact: true }).waitFor();
   assert.equal(
     await page.getByRole("dialog", { name: "Replace the current draft?", exact: true }).count(),
     0,
@@ -730,7 +730,7 @@ void test("resuming without a saved draft needs no replacement warning", async (
 void test("refreshing after a conflicting historical replacement requires new consent", async (t) => {
   const page = await preview(t);
   await resume(page, 18);
-  const markdown = page.getByRole("textbox", { name: "Markdown", exact: true });
+  const markdown = page.getByRole("textbox", { name: "Content", exact: true });
   await page.getByRole("checkbox", { name: "As draft", exact: true }).check();
   const resumed = await markdown.inputValue();
   await page.getByRole("button", { name: "Simulate concurrent correction", exact: true }).click();
@@ -754,12 +754,12 @@ void test("refreshing after a conflicting historical replacement requires new co
 
 void test("unified diff marks changed words, keeps insertions single and renders markup as text", async (t) => {
   const page = await preview(t, false);
-  await page.getByRole("textbox", { name: "Markdown", exact: true }).fill("One clear sentence.");
+  await page.getByRole("textbox", { name: "Content", exact: true }).fill("One clear sentence.");
   await save(page);
   await page.getByRole("checkbox", { name: "As draft", exact: true }).uncheck();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await actionToast(page, "This language is now published");
-  await page.getByRole("textbox", { name: "Markdown", exact: true }).fill("One precise sentence.");
+  await page.getByRole("textbox", { name: "Content", exact: true }).fill("One precise sentence.");
   await (
     await actions(page, "Unsaved draft")
   )
@@ -769,7 +769,7 @@ void test("unified diff marks changed words, keeps insertions single and renders
   assert.equal(await page.locator('mark[data-change="added"]').textContent(), "precise");
   await page.getByRole("button", { name: "Return to working draft", exact: true }).click();
   await page
-    .getByRole("textbox", { name: "Markdown", exact: true })
+    .getByRole("textbox", { name: "Content", exact: true })
     .fill("One clear sentence. <script>window.blogHistoryUnsafe=true</script>");
   await (
     await actions(page, "Unsaved draft")
@@ -811,8 +811,8 @@ void test("comparison identifies both sides, includes changed fields and draft s
   await page.getByRole("heading", { name: "v22 (live) → Draft", exact: true }).waitFor();
   const reader = page.getByRole("region", { name: "v22 (live) → Draft", exact: true });
   await reader
-    .getByRole("region", { name: "Markdown", exact: true })
-    .getByRole("heading", { name: "Markdown", level: 3, exact: true })
+    .getByRole("region", { name: "Content", exact: true })
+    .getByRole("heading", { name: "Content", level: 3, exact: true })
     .waitFor();
   for (const [label, before, after] of [
     ["Title", beforeTitle, "Revised title 2"],
@@ -903,8 +903,8 @@ void test("Blogs fields, actions, dialogs and routes follow the French interface
   const heading = `v22 (${ui.live}) → ${ui.draft}`;
   await page.getByRole("heading", { name: heading, exact: true }).waitFor();
   await page
-    .getByRole("region", { name: "Markdown", exact: true })
-    .getByRole("heading", { name: "Markdown", level: 3, exact: true })
+    .getByRole("region", { name: "Content", exact: true })
+    .getByRole("heading", { name: "Content", level: 3, exact: true })
     .waitFor();
   await history.getByRole("button", { name: new RegExp(`^${ui.draft}\\b`) }).click();
   await page.getByRole("heading", { name: ui.draft, exact: true }).waitFor();
@@ -1131,7 +1131,7 @@ void test("table badges publish a saved historical draft with automatic retentio
   await counts(page, 5, 1);
   await resume(page, 18);
   await page
-    .getByRole("textbox", { name: "Markdown", exact: true })
+    .getByRole("textbox", { name: "Content", exact: true })
     .fill("A historical correction.");
   await save(page);
   await page.getByRole("link", { name: "Table", exact: true }).click();

@@ -80,7 +80,7 @@ export const blogsLabels = {
   shared: "Post settings",
   sharedHint:
     "These settings belong to this language. Publishing leaves other languages unchanged.",
-  markdown: "Markdown",
+  markdown: "Content",
   preview: "Preview",
   bold: "Bold",
   italic: "Italic",

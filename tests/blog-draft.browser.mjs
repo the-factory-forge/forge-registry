@@ -402,7 +402,7 @@ for (const articleOnly of [false, true]) {
   void test(`Markdown inserts a ${articleOnly ? "local article" : "Drive"} image at the selection`, async (t) => {
     const page = await fixture(t, true);
     if (articleOnly) await page.goto(page.url() + "&article-library");
-    const markdown = page.getByRole("textbox", { name: "Markdown", exact: true });
+    const markdown = page.getByRole("textbox", { name: "Content", exact: true });
     const insert = page.getByRole("button", { name: "Insert image", exact: true });
     const library = page.getByRole("dialog", { name: "Choose from library" });
     const initial = "Before pencil [cup] after";
@@ -440,7 +440,7 @@ for (const articleOnly of [false, true]) {
 
 void test("an obsolete inline library selection leaves the Markdown draft intact", async (t) => {
   const page = await fixture(t, true);
-  const markdown = page.getByRole("textbox", { name: "Markdown", exact: true });
+  const markdown = page.getByRole("textbox", { name: "Content", exact: true });
   await markdown.fill("Keep this text");
   await page.evaluate(() => window.draftTest.hold("upload", true));
   await page.getByRole("button", { name: "Insert image" }).click();
@@ -496,7 +496,7 @@ for (const operation of ["publish", "unpublish", "upload", "delete"]) {
     await flush(page);
     const before = await title(page).inputValue();
     const markdownBefore = await page
-      .getByRole("textbox", { name: "Markdown", exact: true })
+      .getByRole("textbox", { name: "Content", exact: true })
       .inputValue();
     await resolve(page, operation, 0);
     await noCompletion(page);
@@ -504,7 +504,7 @@ for (const operation of ["publish", "unpublish", "upload", "delete"]) {
     assert.equal(await page.getByRole("alert").count(), 0);
     if (operation === "upload")
       assert.equal(
-        await page.getByRole("textbox", { name: "Markdown", exact: true }).inputValue(),
+        await page.getByRole("textbox", { name: "Content", exact: true }).inputValue(),
         markdownBefore,
       );
     if (operation === "unpublish")
