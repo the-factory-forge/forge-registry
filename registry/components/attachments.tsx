@@ -9,6 +9,7 @@ import {
   ImageIcon,
   LayoutGridIcon,
   ListIcon,
+  PencilIcon,
   Trash2Icon,
   UploadIcon,
 } from "lucide-react";
@@ -85,6 +86,7 @@ export const attachmentLabels = {
   photo: "Photo",
   change: "Change",
   alt: "Alternative text",
+  rename: "Rename file",
   download: "Download image",
   downloadFailed: "Could not download the image.",
   enlarge: "Click to enlarge",
@@ -98,6 +100,7 @@ type OptionalLabels =
   | "list"
   | "change"
   | "alt"
+  | "rename"
   | "download"
   | "downloadFailed"
   | "enlarge"
@@ -111,6 +114,7 @@ const emptyPreview = <ImageIcon aria-hidden="true" />;
 // Image composition from shadcn/ui Base Attachment, sized for a cover field.
 export function Attachment({
   name,
+  fileName,
   fileDetails,
   caption,
   description,
@@ -121,6 +125,7 @@ export function Attachment({
   stretchActions,
 }: {
   name: string;
+  fileName?: ReactNode;
   fileDetails?: ReactNode;
   caption?: ReactNode;
   description?: string;
@@ -138,12 +143,12 @@ export function Attachment({
       data-orientation="vertical"
       className="group/attachment relative flex w-full min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-2 text-card-foreground focus-within:ring-1 focus-within:ring-ring/50 data-[state=error]:border-destructive/50 data-[state=idle]:border-dashed"
     >
-      {(fileDetails || hasPreview) && (
+      {(fileName || fileDetails || hasPreview) && (
         <div className="flex min-h-12 items-start gap-2 px-1 py-1 md:min-h-11">
-          {fileDetails && (
+          {(fileName || fileDetails) && (
             <div data-slot="attachment-file" className="min-w-0 flex-1">
               <div data-slot="attachment-file-name" className="text-sm font-medium">
-                <AttachmentName name={name} />
+                {fileName ?? <AttachmentName name={name} />}
               </div>
               <div className="text-xs text-muted-foreground">{fileDetails}</div>
             </div>
@@ -210,6 +215,8 @@ export interface AttachmentsProps {
   previewImages?: readonly LightboxCollectionImage[];
   alt?: string;
   onAltChange?: (value: string) => void;
+  /** Receives the new filename, including its original extension. The host owns the saved name. */
+  onRename?: (name: string) => void;
   altMaxLength?: number;
   locale?: string;
   /** Defaults to true for a selected image. Supply a scope to discard stale downloads. */
@@ -239,6 +246,7 @@ export function Attachments({
   previewImages,
   alt = "",
   onAltChange,
+  onRename,
   altMaxLength = 1000,
   locale,
   download = true,
@@ -274,6 +282,16 @@ export function Attachments({
         </legend>
         <Attachment
           name={name || labels.noImage}
+          fileName={
+            image && name && onRename && !readOnly && !disabled && state !== "uploading" ? (
+              <AttachmentFilenameEditor
+                key={image.src}
+                name={name}
+                label={labels.rename}
+                onRename={onRename}
+              />
+            ) : undefined
+          }
           fileDetails={fileDetails ?? (image && <AttachmentMetadata {...image} locale={locale} />)}
           caption={
             caption ??
@@ -297,6 +315,20 @@ export function Attachments({
                   src={image.src}
                   alt={alt}
                   images={previewImages}
+                  getImageDetails={
+                    readOnly
+                      ? undefined
+                      : (preview) => {
+                          const selected = preview.src === image.src;
+                          const bytes = selected ? (image.size ?? preview.size) : preview.size;
+                          return {
+                            title: selected ? name || preview.name || image.name : preview.name,
+                            size:
+                              bytes === undefined ? undefined : formatLibrarySize(bytes, locale),
+                            altLabel: labels.alt,
+                          };
+                        }
+                  }
                   previousLabel={labels.previous}
                   nextLabel={labels.next}
                   closeLabel={labels.close}
@@ -841,18 +873,125 @@ function LibraryContents({
   );
 }
 
-function AttachmentName({ name, folder }: { name: string; folder?: boolean }) {
+function splitAttachmentName(name: string, folder?: boolean) {
   const dot = name.lastIndexOf(".");
   const hasExtension = !folder && dot > 0 && dot < name.length - 1;
+  return hasExtension
+    ? { stem: name.slice(0, dot), extension: name.slice(dot) }
+    : {
+        stem: name,
+        extension: "",
+      };
+}
+
+function AttachmentFilenameEditor({
+  name,
+  label,
+  onRename,
+}: {
+  name: string;
+  label: string;
+  onRename: (name: string) => void;
+}) {
+  const [editingName, setEditingName] = useState<string>();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const editing = editingName === name;
+  const { stem, extension } = splitAttachmentName(name);
+
+  const focusEditor = useCallback((element: HTMLSpanElement | null) => {
+    element?.focus();
+    element?.ownerDocument.getSelection()?.selectAllChildren(element);
+  }, []);
+
+  function keepSingleLine(element: HTMLSpanElement) {
+    const text = element.innerText;
+    const singleLine = text.replace(/[\r\n]+/g, " ");
+    if (text !== singleLine) {
+      element.textContent = singleLine;
+      element.ownerDocument.getSelection()?.collapse(element, element.childNodes.length);
+    }
+  }
+
+  function finish(element: HTMLSpanElement) {
+    setEditingName(undefined);
+    const value = element.innerText.replace(/[\r\n]+/g, " ").trim();
+    if (!value || value === "." || value === ".." || /[/\\]/.test(value)) return;
+    if (!extension && splitAttachmentName(value).extension) return;
+    const next = value + extension;
+    if (next !== name) onRename(next);
+  }
+
+  return (
+    <div className="group/filename flex w-fit max-w-full min-w-0 items-center gap-1">
+      {editing ? (
+        <span className="flex min-w-0">
+          <span
+            ref={focusEditor}
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Keep the filename editable in place.
+            role="textbox"
+            aria-label={label}
+            tabIndex={0}
+            contentEditable="plaintext-only"
+            suppressContentEditableWarning
+            enterKeyHint="done"
+            spellCheck={false}
+            className="min-w-4 truncate outline-none focus-visible:underline focus-visible:decoration-dotted focus-visible:underline-offset-4"
+            onInput={(event) => {
+              if (!(event.nativeEvent as InputEvent).isComposing)
+                keepSingleLine(event.currentTarget);
+            }}
+            onCompositionEnd={(event) => keepSingleLine(event.currentTarget)}
+            onBlur={(event) => finish(event.currentTarget)}
+            onKeyDown={(event) => {
+              if (
+                event.nativeEvent.isComposing ||
+                (event.key !== "Enter" && event.key !== "Escape")
+              )
+                return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (event.key === "Escape") event.currentTarget.textContent = stem;
+              // Returning focus to the pencil commits once through the blur handler.
+              trigger.current?.focus();
+            }}
+          >
+            {stem}
+          </span>
+          <span className="shrink-0 whitespace-nowrap">{extension}</span>
+        </span>
+      ) : (
+        <AttachmentName name={name} />
+      )}
+      <IconButton
+        ref={trigger}
+        variant="plain"
+        label={label}
+        tabIndex={editing ? -1 : undefined}
+        className={cn(
+          "relative inline-grid h-5 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none after:absolute after:-inset-y-0.5 hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
+          editing
+            ? "pointer-events-none opacity-0"
+            : "group-hover/filename:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0",
+        )}
+        onClick={() => setEditingName(name)}
+      >
+        <PencilIcon className="size-3.5" aria-hidden="true" />
+      </IconButton>
+    </div>
+  );
+}
+
+function AttachmentName({ name, folder }: { name: string; folder?: boolean }) {
+  const { stem, extension } = splitAttachmentName(name, folder);
   return (
     <span className="flex min-w-0" title={name}>
       <span className="sr-only">{name}</span>
       <span aria-hidden="true" className="truncate">
-        {hasExtension ? name.slice(0, dot) : name}
+        {stem}
       </span>
-      {hasExtension && (
+      {extension && (
         <span aria-hidden="true" className="shrink-0 whitespace-nowrap">
-          {name.slice(dot)}
+          {extension}
         </span>
       )}
     </span>

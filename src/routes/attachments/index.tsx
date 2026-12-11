@@ -84,6 +84,8 @@ function AttachmentExample({ empty = false }: { empty?: boolean }) {
                 id: "notebook-open",
                 src: "/showroom/products/linen-notebook-open.jpg",
                 alt: "Open linen notebook",
+                name: "linen-notebook-open.jpg",
+                size: 99664,
               },
             ]
           : undefined
@@ -91,6 +93,15 @@ function AttachmentExample({ empty = false }: { empty?: boolean }) {
       alt={selected?.alt}
       caption={empty && selected ? false : undefined}
       onAltChange={!empty && selected ? (alt) => setSelected({ ...selected, alt }) : undefined}
+      onRename={
+        selected &&
+        ((name) => {
+          setSelected({ ...selected, name });
+          setItems((current) =>
+            current.map((photo) => (photo.id === selected.id ? { ...photo, name } : photo)),
+          );
+        })
+      }
       state={error ? "error" : undefined}
       description={error}
       library={library}
