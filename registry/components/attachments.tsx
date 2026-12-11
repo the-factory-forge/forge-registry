@@ -762,7 +762,7 @@ function LibraryContents({
           </IconButton>
         </div>
       </div>
-      <div className="min-h-20 space-y-3">
+      <div className="@container min-h-20 space-y-3">
         {failed ? (
           <div className="flex flex-wrap items-center gap-2">
             <ErrorBadge>{labels.failure}</ErrorBadge>{" "}
@@ -773,12 +773,19 @@ function LibraryContents({
         ) : page.items.length === 0 ? (
           <output>{labels.empty}</output>
         ) : null}
-        <div className={gallery ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : "space-y-1"}>
+        {/* Match the square thumbnail plus 3rem for the filename, metadata, and gaps. */}
+        <div
+          className={
+            gallery
+              ? "grid auto-rows-[minmax(calc((100cqw-2*var(--spacing))/2+3rem),auto)] grid-cols-2 gap-2 sm:auto-rows-[minmax(calc((100cqw-4*var(--spacing))/3+3rem),auto)] sm:grid-cols-3"
+              : "space-y-1"
+          }
+        >
           {onUpload && (
             <Button
               className={
                 gallery
-                  ? "min-h-32 min-w-0 flex-col rounded-xl border-dashed p-2 wrap-anywhere"
+                  ? "min-w-0 flex-col rounded-xl border-dashed p-2 wrap-anywhere"
                   : "w-full justify-start border-dashed text-start"
               }
               onClick={() => onUpload(path)}
@@ -790,10 +797,7 @@ function LibraryContents({
           {!page &&
             !failed &&
             [0, 1, 2].map((row) => (
-              <LoadingSkeleton
-                key={row}
-                className={gallery ? "aspect-square w-full rounded-xl" : "h-10 w-full"}
-              />
+              <LoadingSkeleton key={row} className={gallery ? "rounded-xl" : "h-10 w-full"} />
             ))}
           {page?.items.map((item) => (
             <Button
