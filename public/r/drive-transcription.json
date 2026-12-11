@@ -34,6 +34,6 @@
       "target": "@components/connectors/drive-transcription/types.ts"
     }
   ],
-  "docs": "Mount DriveAudioTranscript through ProjectDocuments.renderFileContent or beside an authorized Drive file. Add @forge/drive-transcription-server for persistence and the configured Agents provider.\nhttps://github.com/the-factory-forge/forge-registry/blob/c78a97558a8f26d6abb79e227e683803ec77ad87/docs/drive-transcription.md",
+  "docs": "Mount DriveAudioTranscript through ProjectDocuments.renderFileContent or beside an authorized Drive file. Add @forge/drive-transcription-server for persistence and the configured Agents provider.\nhttps://github.com/the-factory-forge/forge-registry/blob/b6d35a5d53fe2a3d6d9e139fcf7c69c16fa7a790/docs/drive-transcription.md",
   "type": "registry:block"
 }

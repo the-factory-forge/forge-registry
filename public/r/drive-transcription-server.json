@@ -33,6 +33,6 @@
       "target": "@components/connectors/drive-transcription/server/service.server.ts"
     }
   ],
-  "docs": "Compose driveTranscripts into the host schema and review its migration. Authorize each source read/write and supply bounded Drive bytes plus createAgentsModelConnection(...).transcribeAudio. No automatic migrations or model requests.\nhttps://github.com/the-factory-forge/forge-registry/blob/c78a97558a8f26d6abb79e227e683803ec77ad87/docs/drive-transcription.md",
+  "docs": "Compose driveTranscripts into the host schema and review its migration. Authorize each source read/write and supply bounded Drive bytes plus createAgentsModelConnection(...).transcribeAudio. No automatic migrations or model requests.\nhttps://github.com/the-factory-forge/forge-registry/blob/b6d35a5d53fe2a3d6d9e139fcf7c69c16fa7a790/docs/drive-transcription.md",
   "type": "registry:lib"
 }

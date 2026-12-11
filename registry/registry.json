@@ -3964,7 +3964,7 @@
       "type": "registry:block",
       "title": "Drive–Transcription connector",
       "description": "Transcribe audio files from Drive, listen to the source and correct its saved transcript.",
-      "docs": "Mount DriveAudioTranscript through ProjectDocuments.renderFileContent or beside an authorized Drive file. Add @forge/drive-transcription-server for persistence and the configured Agents provider.\nhttps://github.com/the-factory-forge/forge-registry/blob/c78a97558a8f26d6abb79e227e683803ec77ad87/docs/drive-transcription.md",
+      "docs": "Mount DriveAudioTranscript through ProjectDocuments.renderFileContent or beside an authorized Drive file. Add @forge/drive-transcription-server for persistence and the configured Agents provider.\nhttps://github.com/the-factory-forge/forge-registry/blob/b6d35a5d53fe2a3d6d9e139fcf7c69c16fa7a790/docs/drive-transcription.md",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "@forge/drive",
@@ -3997,7 +3997,7 @@
       "type": "registry:lib",
       "title": "Drive transcription server",
       "description": "Store audio transcripts with versioned file links, guarded corrections and deduplicated AI requests.",
-      "docs": "Compose driveTranscripts into the host schema and review its migration. Authorize each source read/write and supply bounded Drive bytes plus createAgentsModelConnection(...).transcribeAudio. No automatic migrations or model requests.\nhttps://github.com/the-factory-forge/forge-registry/blob/c78a97558a8f26d6abb79e227e683803ec77ad87/docs/drive-transcription.md",
+      "docs": "Compose driveTranscripts into the host schema and review its migration. Authorize each source read/write and supply bounded Drive bytes plus createAgentsModelConnection(...).transcribeAudio. No automatic migrations or model requests.\nhttps://github.com/the-factory-forge/forge-registry/blob/b6d35a5d53fe2a3d6d9e139fcf7c69c16fa7a790/docs/drive-transcription.md",
       "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod@4.6.7"],
       "registryDependencies": [
         "@forge/drive-transcription",
