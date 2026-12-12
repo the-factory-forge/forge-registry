@@ -1,0 +1,350 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import test from "node:test";
+
+import { chromium } from "./showroom-browser.mjs";
+const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:4617";
+await test("interventions use a table, keep planning edits and send only after explicit review", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(base + "/interventions");
+  await page.getByRole("table", { name: "Interventions" }).waitFor();
+  const headers = await page.getByRole("columnheader").allTextContents();
+  assert.deepEqual(
+    headers.map((value) => value.replace("Sort ascending", "").trim()),
+    ["Title", "Start", "End", "Location", "Participants"],
+  );
+  await page.getByRole("button", { name: /Technical visit/ }).click();
+  assert.match(page.url(), /intervention=/);
+  const detailUrl = page.url();
+  assert.equal(
+    await page.locator(".showroom-transient-content h2 a[data-heading-link]").count(),
+    0,
+  );
+  await page.getByRole("heading", { name: "Notes", exact: true }).click();
+  assert.equal(page.url(), detailUrl);
+  for (const name of ["Title", "Start", "End", "Location", "Notes"]) {
+    const value = page.getByRole("button", { name, exact: true });
+    assert.equal(await value.locator("svg").count(), 0);
+    assert.ok(await value.getAttribute("aria-describedby"));
+  }
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const title = page.getByRole("textbox", { name: "Title", exact: true });
+  assert.equal(await title.evaluate((input) => input === document.activeElement), true);
+  for (const name of ["Start", "End", "Location", "Participant", "Notes"]) {
+    assert.ok(await page.getByLabel(name, { exact: true }).isEditable());
+  }
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const original = await title.inputValue();
+  await title.fill("Temporary title");
+  assert.ok(await save.isEnabled());
+  await title.fill(original);
+  assert.ok(await save.isDisabled());
+  assert.equal(page.url(), detailUrl);
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Preview email" }).isDisabled(), true);
+  assert.equal(await page.getByRole("spinbutton").count(), 0);
+  await page
+    .getByRole("textbox", { name: "Notes", exact: true })
+    .fill("Measurements checked. Arrange a follow-up.");
+  await page.getByLabel("Simulate action failures").check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "Could not save" }).waitFor();
+  assert.match(
+    await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(),
+    /Measurements checked/,
+  );
+  await page.getByLabel("Simulate action failures").uncheck();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
+  assert.equal(await page.getByText("Invitation simulated · no email sent").count(), 0);
+  await page.getByRole("button", { name: "Preview email" }).click();
+  const invitation = page.getByRole("region", { name: "Calendar invitation" });
+  assert.match(await invitation.textContent(), /alex@example.test/);
+  assert.match(await invitation.textContent(), /Measurements checked/);
+  assert.doesNotMatch(await invitation.textContent(), /\d:\d{2}\s[AP]M/);
+  assert.equal(
+    await invitation.getByRole("link", { name: "Open intervention" }).getAttribute("href"),
+    detailUrl,
+  );
+  await invitation.getByRole("button", { name: "Simulate sending" }).click();
+  await page.getByRole("status").filter({ hasText: "no email sent" }).waitFor();
+  const participants = page.getByRole("region", { name: "Participants", exact: true });
+  assert.equal(await participants.getByText("Sent", { exact: true }).count(), 2);
+  await page.getByLabel("Simulated email status").selectOption("delivered");
+  assert.equal(await participants.getByText("Delivered", { exact: true }).count(), 2);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page
+    .getByRole("textbox", { name: "Location", exact: true })
+    .fill("14 Riverside Road, Lausanne");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
+  assert.equal(await participants.getByText("Previous version", { exact: true }).count(), 2);
+  assert.equal(await participants.getByText("Delivered", { exact: true }).count(), 0);
+  await page.getByLabel("Read-only").check();
+  assert.equal(await page.getByRole("button", { name: "Edit", exact: true }).count(), 0);
+  assert.equal(await participants.getByText("Previous version", { exact: true }).count(), 2);
+  await page.getByLabel("Read-only").uncheck();
+  await page.getByRole("combobox", { name: /Participant/ }).selectOption("many");
+  await page.getByRole("button", { name: "Edit participants", exact: true }).click();
+  assert.equal(
+    await page
+      .getByLabel("Participant", { exact: true })
+      .evaluate((input) => input === document.activeElement),
+    true,
+  );
+  assert.equal(await page.getByRole("button", { name: /Remove participant/ }).count(), 20);
+  await mkdir(".cache", { recursive: true });
+  for (const [width, theme] of [
+    [1440, "light"],
+    [390, "light"],
+    [390, "dark"],
+  ]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.evaluate((theme) => {
+      document.documentElement.classList.toggle("dark", theme === "dark");
+      document.documentElement.classList.toggle("light", theme === "light");
+      document.documentElement.style.colorScheme = theme;
+    }, theme);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    if (width === 390) assert.ok((await title.boundingBox()).x >= 16);
+    await page.screenshot({ path: `.cache/interventions-${width}-${theme}.png`, fullPage: true });
+  }
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "All interventions" }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByLabel("Title", { exact: false }).fill("Plant room inspection");
+  await page
+    .getByLabel("Participant", { exact: true })
+    .selectOption("10000000-0000-4000-8000-000000000003");
+  const addParticipant = page.getByRole("button", { name: "Add participant", exact: true });
+  assert.equal((await addParticipant.textContent()).trim(), "");
+  await addParticipant.hover();
+  const addHint = page.getByRole("tooltip", { name: "Add participant", exact: true });
+  await addHint.waitFor();
+  await addParticipant.press("Escape");
+  await page.mouse.move(0, 0);
+  await addParticipant.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await addHint.waitFor();
+  await addParticipant.click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByRole("heading", { name: "Plant room inspection", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("textbox", { name: "Notes", exact: true }).fill("Unsaved");
+  await page.goBack();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Cancel", { exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(
+    await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(),
+    "Unsaved",
+  );
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Discard changes" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  assert.equal(await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(), "");
+  await page.getByLabel("Title", { exact: false }).fill("W".repeat(180));
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  assert.deepEqual(errors, []);
+});
+
+await test("inline edits survive a concurrent revision and invitation failures never claim delivery", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(base + "/interventions");
+  await page.getByRole("button", { name: /Technical visit/ }).click();
+  await page.getByRole("button", { name: "Notes", exact: true }).press("Enter");
+  const notes = page.getByRole("textbox", { name: "Notes", exact: true });
+  assert.equal(await notes.evaluate((input) => input === document.activeElement), true);
+  await notes.fill("Keep this private draft");
+  await page.getByRole("combobox", { name: /Participant sample/ }).selectOption("many");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "changed elsewhere" }).waitFor();
+  assert.equal(
+    await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(),
+    "Keep this private draft",
+  );
+  assert.equal(await page.getByRole("button", { name: "Preview email" }).isDisabled(), true);
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Discard changes", exact: true }).click();
+  await page.getByRole("heading", { name: "Participants (20)", exact: true }).waitFor();
+  await page.getByLabel("Simulate action failures").check();
+  await page.getByRole("button", { name: "Preview email" }).click();
+  await page.getByRole("button", { name: "Simulate sending" }).click();
+  await page.getByRole("alert").filter({ hasText: "Could not confirm delivery" }).waitFor();
+  assert.equal(await page.getByRole("status").filter({ hasText: "no email sent" }).count(), 0);
+  await page.getByLabel("Simulate action failures").uncheck();
+  await page.getByRole("button", { name: "Simulate sending" }).click();
+  await page.getByRole("status").filter({ hasText: "no email sent" }).waitFor();
+});
+
+await test("creation shows all fields inline and defaults the end to one hour until changed manually", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    timezoneId: "Europe/Zurich",
+    viewport: { width: 1440, height: 1000 },
+  });
+  await page.goto(base + "/interventions");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Late inspection");
+  await page.getByLabel("Start", { exact: true }).fill("2026-12-14T23:30");
+  assert.equal(await page.getByLabel("End", { exact: true }).inputValue(), "2026-12-15T00:30");
+  await page.getByLabel("End", { exact: true }).fill("2026-12-15T03:30");
+  await page.getByLabel("Start", { exact: true }).fill("2026-12-15T01:30");
+  assert.equal(await page.getByLabel("End", { exact: true }).inputValue(), "2026-12-15T03:30");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByRole("heading", { name: "Late inspection", exact: true }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Preview email" }).isDisabled(), true);
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 1000 });
+    // Resizing moves the preview controls. Measure both rows in the same frame.
+    const [start, end] = await page
+      .getByRole("button", { name: /^(Start|End)$/ })
+      .evaluateAll((rows) =>
+        rows.map((row) => {
+          const { x, y, height } = row.getBoundingClientRect();
+          const hour = row.querySelector("time > span:last-child").getBoundingClientRect();
+          return { x, y, height, hourX: hour.x };
+        }),
+      );
+    assert.equal(Math.round(start.x), Math.round(end.x));
+    assert.ok(end.y > start.y + start.height);
+    assert.equal(Math.round(start.hourX), Math.round(end.hourX));
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+  }
+  const currentUrl = page.url();
+  await page.getByRole("button", { name: "Location", exact: true }).click();
+  assert.equal(
+    await page
+      .getByLabel("Location", { exact: true })
+      .evaluate((input) => input === document.activeElement),
+    true,
+  );
+  await page.getByRole("textbox", { name: "Location", exact: true }).fill("Basement entrance");
+  assert.equal(page.url(), currentUrl);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Location", exact: true }).waitFor();
+  assert.match(
+    await page.getByRole("button", { name: "Location", exact: true }).textContent(),
+    /Basement entrance/,
+  );
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByLabel("Read-only").check();
+  assert.equal(await page.getByRole("button", { name: "Location", exact: true }).count(), 0);
+});
+
+await test("invalid end dates stay beside End and Save returns focus without losing the input", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    timezoneId: "Europe/Zurich",
+    viewport: { width: 390, height: 844 },
+  });
+  await page.goto(base + "/interventions");
+  await page.getByRole("button", { name: /Technical visit/ }).click();
+  const detailUrl = page.url();
+  await page.getByRole("button", { name: "End", exact: true }).click();
+  await page.getByLabel("End", { exact: true }).fill("2026-12-14T08:30");
+  await page.getByRole("textbox", { name: "Notes", exact: true }).fill("Retain this draft.");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const end = page.getByLabel("End", { exact: true });
+  await end.waitFor();
+  assert.equal(await end.inputValue(), "2026-12-14T08:30");
+  assert.equal(await end.getAttribute("aria-invalid"), "true");
+  assert.equal(await end.evaluate((input) => input === document.activeElement), true);
+  const error = page.getByRole("alert").filter({ hasText: "The end must follow the start." });
+  assert.equal(await end.getAttribute("aria-describedby"), await error.getAttribute("id"));
+  const endBox = await end.boundingBox();
+  const errorBox = await error.boundingBox();
+  assert.ok(errorBox.y >= endBox.y + endBox.height);
+  assert.ok(errorBox.y < endBox.y + endBox.height + 24);
+  assert.equal(page.url(), detailUrl);
+  assert.equal(await page.getByRole("button", { name: "Preview email" }).isDisabled(), true);
+  await page.screenshot({ path: ".cache/interventions-invalid-date-mobile.png", fullPage: true });
+  await end.fill("2026-12-14T11:30");
+  assert.equal(
+    await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(),
+    "Retain this draft.",
+  );
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Preview email" }).click();
+  const invitation = page.getByRole("region", { name: "Calendar invitation" });
+  assert.match(await invitation.textContent(), /Retain this draft/);
+  assert.equal(await page.getByRole("alert").count(), 0);
+});
+
+await test("a project location is a starting value and external guests stay in the reviewed visit", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    timezoneId: "Europe/Zurich",
+    viewport: { width: 1440, height: 940 },
+  });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const field = (name) => page.getByLabel(name, { exact: true });
+  const guestName = page.getByRole("textbox", { name: /Guest name/ });
+  const guestEmail = page.getByRole("textbox", { name: /Guest email/ });
+  await page.goto(base + "/interventions?intervention=new");
+  assert.equal(await field("Location").inputValue(), "12 Riverside Road, Lausanne");
+  await field("Title").fill("Guest visit");
+  await field("Location").fill("Side entrance 3");
+  await field("Start").fill("2026-12-14T23:30");
+  await field("Participant").selectOption({ label: "Alex Martin" });
+  await button("Add participant").click();
+  await button("External guest").click();
+  assert.ok(await guestName.evaluate((e) => e === document.activeElement));
+  await guestName.fill("Jo Lee");
+  await guestEmail.fill("ALEX@example.test");
+  await button("Create").click();
+  await page.getByRole("alert").filter({ hasText: "This email is already on the list." }).waitFor();
+  assert.ok(await guestEmail.evaluate((e) => e === document.activeElement));
+  const address = "visitor-with-a-long-address-at-the-construction-site@example.test";
+  await guestEmail.fill(address);
+  await button("Create").click();
+  await button("Edit").waitFor();
+  const list = page.getByRole("region", { name: "Participants", exact: true });
+  const staff = list.getByText("Alex Martin", { exact: true });
+  const email = list.getByText("alex@example.test", { exact: true });
+  assert.ok(Math.abs((await staff.boundingBox()).y - (await email.boundingBox()).y) < 5);
+  assert.equal(await email.evaluate((el) => getComputedStyle(el).fontStyle), "italic");
+  assert.equal(await list.getByText("Not sent").count(), 2);
+  assert.equal(await button("Preview email").locator("svg").count(), 1);
+  await button("Edit").click();
+  assert.ok(await field("Title").evaluate((e) => e === document.activeElement));
+  assert.equal(await field("Location").inputValue(), "Side entrance 3");
+  assert.equal(await guestEmail.inputValue(), address);
+  await button("Cancel").click();
+  await button("Preview email").click();
+  const preview = page.getByRole("region", { name: "Invitation email" });
+  await preview.waitFor();
+  assert.match(await preview.textContent(), /Dec 14.+Dec 15/);
+  assert.ok((await preview.textContent()).includes(address));
+  assert.ok((await preview.textContent()).includes("Side entrance 3"));
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 840 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.ok(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  }
+  await button("Cancel").click();
+  assert.equal(await list.getByText("Not sent").count(), 2);
+  await button("Edit").click();
+  await button("Remove participant Jo Lee").click();
+  await button("Save").click();
+  await button("Preview email").click();
+  assert.ok(!(await preview.textContent()).includes(address));
+});

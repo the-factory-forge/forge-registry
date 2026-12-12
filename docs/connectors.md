@@ -50,6 +50,13 @@ Forge Specs' shared agent-access guarantees; its [guide](./webmcp.md) describes
 the host integration. Installation changes no Template configuration, existing
 TC Bexio connection or deployed project's storage.
 
+## Intervention invitations
+
+`@forge/interventions-mailing` connects saved Interventions to Mailing with ICS
+requests/cancellations and transactional email. See [integration and calendar-client
+acceptance](interventions-mailing.md). The host keeps its durable outbox; installation
+does not send mail or activate inbound response tracking.
+
 ## Agents connectors
 
 The optional `agents-drive` browser picker connects the Agents composer to Forge

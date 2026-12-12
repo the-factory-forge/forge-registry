@@ -1,0 +1,1006 @@
+"use client";
+import {
+  ArrowLeftIcon,
+  CalendarDaysIcon,
+  MailIcon,
+  MapPinIcon,
+  PaperclipIcon,
+  PencilIcon,
+  PlusIcon,
+  SendIcon,
+  Trash2Icon,
+  UserRoundPlusIcon,
+} from "lucide-react";
+import { useCallback, useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
+
+import { Button, IconButton } from "@/components/buttons";
+import { DataTable, tableColumn } from "@/components/data-table";
+import { LoadingTableRows } from "@/components/loading-indicator";
+import { NativeSelect } from "@/components/native-select";
+import {
+  interventionsLabels,
+  type InterventionsLabels,
+} from "@/components/plugins/interventions/labels";
+import {
+  interventionDraftSchema,
+  interventionInvitation,
+  type Intervention,
+  type InterventionDraft,
+} from "@/components/plugins/interventions/model";
+import { StatusBadge } from "@/components/status";
+import { TableSearch } from "@/components/table-search";
+import { TableSortHeader, type TableSort } from "@/components/table-sort";
+import { cn } from "@/components/utils/cn";
+import {
+  EditorLeaveDialog,
+  useEditorNavigation,
+  type EditorNavigationProps,
+} from "@/components/utils/editor-navigation";
+import {
+  tableClass,
+  tableRowClass,
+  tableCellClass,
+  tableHeaderClass,
+  tablePanelClass,
+} from "@/components/utils/table-styles";
+
+export { interventionsLabels } from "@/components/plugins/interventions/labels";
+export type { InterventionsLabels } from "@/components/plugins/interventions/labels";
+export {
+  interventionDraftSchema,
+  interventionInvitation,
+  reviseIntervention,
+} from "@/components/plugins/interventions/model";
+export type { Intervention, InterventionDraft } from "@/components/plugins/interventions/model";
+
+const inputClass =
+  "min-h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base font-medium text-primary outline-none focus:ring-2 focus:ring-ring disabled:opacity-60 aria-invalid:border-destructive md:text-sm";
+const labelClass = "text-sm text-muted-foreground";
+const detailRowClass =
+  "grid min-w-0 items-center gap-x-2 gap-y-1.5 min-[380px]:grid-cols-[5rem_minmax(0,1fr)]";
+
+function localDate(value: string) {
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function draftValues(value: Intervention): InterventionDraft {
+  const { title, location, startsAt, endsAt, participants, notes } = value;
+  return { title, location, startsAt, endsAt, participants, notes };
+}
+
+export function InterventionsList({
+  interventions,
+  loading,
+  error,
+  onRetry,
+  onOpen,
+  onCreate,
+  locale = "en",
+  labels: overrides,
+  search = "",
+  onSearchChange,
+  sort,
+  onSortChange,
+  pagination,
+}: {
+  interventions: Intervention[];
+  loading?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
+  onOpen: (intervention: Intervention) => void;
+  onCreate?: () => void;
+  locale?: string;
+  labels?: Partial<InterventionsLabels>;
+  search?: string;
+  onSearchChange?: (value: string) => void;
+  sort?: TableSort<"title" | "startsAt" | "location">;
+  onSortChange?: (value: TableSort<"title" | "startsAt" | "location">) => void;
+  pagination?: ReactNode;
+}) {
+  const l = { ...interventionsLabels, ...overrides };
+  const date = (value: string) =>
+    new Date(value).toLocaleString(locale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      hourCycle: "h23",
+    });
+  return (
+    <section className={`${tablePanelClass} space-y-6`} aria-label={l.title}>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-semibold">{l.title}</h1>
+        <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">
+          {onSearchChange && (
+            <TableSearch
+              value={search}
+              onValueChange={onSearchChange}
+              label={l.search}
+              placeholder={l.search}
+              clearLabel={l.clearSearch}
+            />
+          )}
+          {onCreate && (
+            <Button variant="primary" onClick={onCreate}>
+              <PlusIcon aria-hidden="true" />
+              {l.create}
+            </Button>
+          )}
+        </div>
+      </header>
+      <div className="overflow-x-auto">
+        <DataTable
+          className={tableClass}
+          aria-label={l.title}
+          aria-busy={loading}
+          data={interventions}
+          getRowId={(item) => item.id}
+          headerRowClassName={tableRowClass}
+          columns={[
+            ...(["title", "startsAt"] as const).map((field) =>
+              tableColumn(
+                field,
+                <TableSortHeader
+                  field={field}
+                  label={field === "title" ? l.name : l[field]}
+                  value={sort}
+                  onValueChange={onSortChange}
+                />,
+              ),
+            ),
+            tableColumn(
+              "endsAt",
+              <th scope="col" className={tableHeaderClass}>
+                {l.endsAt}
+              </th>,
+            ),
+            tableColumn(
+              "location",
+              <TableSortHeader
+                field="location"
+                label={l.location}
+                value={sort}
+                onValueChange={onSortChange}
+              />,
+            ),
+            tableColumn(
+              "participants",
+              <th scope="col" className={tableHeaderClass}>
+                {l.participants}
+              </th>,
+            ),
+          ]}
+          afterRows={
+            loading && !interventions.length ? (
+              <LoadingTableRows columns={5} label={l.loading} />
+            ) : error ? (
+              <tr>
+                <td colSpan={5} className="p-6 text-center">
+                  <div role="alert" className="space-y-3">
+                    <p className="text-destructive">{l.loadError}</p>
+                    {onRetry && <Button onClick={onRetry}>{l.retry}</Button>}
+                  </div>
+                </td>
+              </tr>
+            ) : !interventions.length ? (
+              <tr>
+                <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                  {l.empty}
+                </td>
+              </tr>
+            ) : undefined
+          }
+          caption={
+            loading && interventions.length > 0 ? (
+              <caption className="caption-bottom text-muted-foreground">{l.loading}</caption>
+            ) : undefined
+          }
+        >
+          {(item) => (
+            <tr className={tableRowClass}>
+              <td className={tableCellClass}>
+                <Button variant="link" className="max-w-72 truncate" onClick={() => onOpen(item)}>
+                  {item.title}
+                </Button>
+              </td>
+              <td className={tableCellClass}>
+                <time dateTime={item.startsAt}>{date(item.startsAt)}</time>
+              </td>
+              <td className={tableCellClass}>
+                <time dateTime={item.endsAt}>{date(item.endsAt)}</time>
+              </td>
+              <td className={tableCellClass}>{item.location || "—"}</td>
+              <td className={tableCellClass}>
+                {item.participants.map((p) => p.name).join(", ") || "—"}
+              </td>
+            </tr>
+          )}
+        </DataTable>
+      </div>
+      {pagination}
+    </section>
+  );
+}
+
+export type InterventionDelivery = {
+  participantId: string;
+  email: string;
+  revision: number;
+  status: "not-sent" | "pending" | "sent" | "delivered" | "failed";
+};
+
+type InterventionEditorProps = {
+  initialLocation?: string;
+  createGuestId?: () => string;
+  intervention?: Intervention;
+  people: { id: string; name: string; email: string }[];
+  onSave: (draft: InterventionDraft, expectedRevision?: number) => Promise<Intervention>;
+  onBack: () => void;
+  onSaved?: (value: Intervention) => void;
+  labels?: Partial<InterventionsLabels>;
+} & EditorNavigationProps;
+
+type InterventionDetailProps = Omit<
+  InterventionEditorProps,
+  "intervention" | "people" | "onSave" | "initialLocation"
+> & {
+  intervention: Intervention;
+  people?: InterventionEditorProps["people"];
+  onSave?: InterventionEditorProps["onSave"];
+  /** Hosts without inline persistence may still navigate to their own editor. */
+  onEdit?: () => void;
+  onInvite?: (id: string, revision: number) => Promise<void>;
+  getInterventionUrl?: (saved: Intervention) => string | undefined;
+  deliveries?: InterventionDelivery[];
+  locale?: string;
+};
+
+export function InterventionDetail(props: InterventionDetailProps) {
+  return <InterventionForm {...props} />;
+}
+
+/** Remount on record or authorization-context changes, never on revision refresh alone. */
+export function InterventionEditor(props: InterventionEditorProps) {
+  return <InterventionForm {...props} initialEditing />;
+}
+
+function InterventionForm({
+  intervention,
+  people = [],
+  onSave,
+  onSaved,
+  onBack,
+  onEdit,
+  onInvite,
+  getInterventionUrl,
+  deliveries,
+  locale = "en",
+  onNavigationStateChange,
+  blockedNavigation,
+  labels: overrides,
+  initialEditing = false,
+  initialLocation = "",
+  createGuestId,
+}: Omit<InterventionDetailProps, "intervention"> & {
+  intervention?: Intervention;
+  initialEditing?: boolean;
+  initialLocation?: string;
+}) {
+  const l = { ...interventionsLabels, ...overrides };
+  const prefix = `factory-intervention-${useId()}`;
+  const [saved, setSaved] = useState(intervention);
+  const current =
+    intervention && (!saved || intervention.revision > saved.revision) ? intervention : saved;
+  const [editTarget, setEditTarget] = useState<keyof InterventionDraft | null>(
+    initialEditing ? "title" : null,
+  );
+  const editing = editTarget !== null;
+  const [automaticEnd, setAutomaticEnd] = useState(!intervention);
+  const focus = useCallback((element: HTMLElement | null) => element?.focus(), []);
+  const [draft, setDraft] = useState<InterventionDraft>(() => {
+    const start = new Date();
+    start.setSeconds(0, 0);
+    return (
+      (intervention ? draftValues(intervention) : undefined) ?? {
+        title: "",
+        location: initialLocation,
+        startsAt: start.toISOString(),
+        endsAt: new Date(start.getTime() + 3600000).toISOString(),
+        participants: [],
+        notes: "",
+      }
+    );
+  });
+  const [dirty, setDirty] = useState(false);
+  const [personId, setPersonId] = useState("");
+  const [newGuestId, setNewGuestId] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const [error, setError] = useState("");
+  const [invalidField, setInvalidField] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState("");
+  const [leaving, setLeaving] = useState<"back" | "cancel" | null>(null);
+  const navigation = useEditorNavigation(dirty, busy, onNavigationStateChange);
+  const value = editing ? draft : (current ?? draft);
+  function edit(name: keyof InterventionDraft) {
+    if (!onSave || busy || !current) return;
+    setSaved(current);
+    setDraft(draftValues(current));
+    setAutomaticEnd(false);
+    setEditTarget(name);
+    setNewGuestId(undefined);
+    setError("");
+    setFeedback("");
+  }
+  const editable = (name: keyof InterventionDraft, label: string, content: ReactNode) =>
+    onSave ? (
+      <Button
+        variant="plain"
+        aria-label={label}
+        aria-describedby={`${prefix}-${name}-value`}
+        disabled={busy}
+        onClick={() => edit(name)}
+        className={cn(
+          "-mx-2 block min-h-10 min-w-0 rounded-md px-2 py-1 text-start text-primary hover:bg-primary/5 focus-visible:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          name === "title" ? "w-full" : "text-base font-medium",
+          (name === "startsAt" || name === "endsAt") && "max-w-xs",
+        )}
+      >
+        <span id={`${prefix}-${name}-value`}>{content}</span>
+      </Button>
+    ) : (
+      content
+    );
+  function change(next: Partial<InterventionDraft>) {
+    const updated = { ...draft, ...next };
+    setDraft(updated);
+    setDirty(!saved || JSON.stringify(updated) !== JSON.stringify(draftValues(saved)));
+    setFeedback("");
+    setError("");
+    setInvalidField(null);
+  }
+  function cancel() {
+    setDirty(false);
+    setEditTarget(null);
+    setLeaving(null);
+    setError("");
+    setPersonId("");
+    setInvalidField(null);
+  }
+  async function save() {
+    if (!onSave || inFlight.current || (saved && !dirty)) return;
+    const parsed = interventionDraftSchema.safeParse(draft);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const invalid = issue.path.join("-");
+      setInvalidField(invalid);
+      setError(
+        issue.message === "intervention_recipient_duplicate"
+          ? l.duplicateEmail
+          : invalid.startsWith("participants-")
+            ? l.guestError
+            : invalid === "endsAt" && Date.parse(draft.endsAt) <= Date.parse(draft.startsAt)
+              ? l.dateError
+              : l.error,
+      );
+      document.getElementById(`${prefix}-${invalid}`)?.focus();
+      return;
+    }
+    inFlight.current = true;
+    setBusy(true);
+    setError("");
+    setFeedback("");
+    try {
+      const next = await onSave(parsed.data, saved?.revision);
+      setSaved(next);
+      setDraft(draftValues(next));
+      setDirty(false);
+      setEditTarget(null);
+      setPersonId("");
+      setFeedback(l.saved);
+      navigation.resume(() => onSaved?.(next));
+    } catch (cause) {
+      setError(
+        cause instanceof Error && cause.message === "intervention_conflict" ? l.conflict : l.error,
+      );
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+  const actionButtons = editing ? (
+    <div className="flex shrink-0 justify-end gap-2 self-end sm:self-auto">
+      <Button
+        disabled={busy}
+        onClick={() => (dirty ? setLeaving("cancel") : current ? cancel() : onBack())}
+      >
+        {l.cancel}
+      </Button>
+      <Button
+        type="submit"
+        form={`${prefix}-form`}
+        variant="primary"
+        disabled={busy || (!!current && !dirty)}
+      >
+        {busy ? l.saving : current ? l.save : l.create}
+      </Button>
+    </div>
+  ) : onSave || onEdit ? (
+    <Button
+      className="shrink-0"
+      disabled={busy}
+      onClick={() => (onSave ? edit("title") : onEdit?.())}
+    >
+      <PencilIcon aria-hidden="true" />
+      {l.edit}
+    </Button>
+  ) : null;
+  return (
+    <section className="mx-auto max-w-3xl min-w-0 space-y-6 [overflow-wrap:anywhere]">
+      <Button
+        variant="link"
+        onClick={() => (dirty ? setLeaving("back") : onBack())}
+        disabled={busy}
+      >
+        <ArrowLeftIcon aria-hidden="true" />
+        {l.back}
+      </Button>
+      <EditorLeaveDialog
+        open={Boolean(leaving || blockedNavigation)}
+        pending={busy}
+        labels={{
+          unsavedTitle: l.discard,
+          unsavedDescription: l.discardPrompt,
+          discardChanges: l.discard,
+          cancel: l.cancel,
+          pending: l.saving,
+        }}
+        onCancel={() => {
+          setLeaving(null);
+          blockedNavigation?.reset();
+        }}
+        onDiscard={() =>
+          navigation.resume(
+            blockedNavigation?.proceed ?? (leaving === "cancel" && current ? cancel : onBack),
+          )
+        }
+      />
+      <header
+        className={cn(
+          "flex items-start justify-between gap-3",
+          editing && "flex-col sm:flex-row sm:items-center",
+        )}
+      >
+        <h1
+          aria-label={value.title || l.newTitle}
+          className="w-full min-w-0 flex-1 text-xl font-semibold"
+        >
+          {editing ? (
+            <input
+              ref={editTarget === "title" ? focus : undefined}
+              id={`${prefix}-title`}
+              aria-label={l.name}
+              aria-invalid={invalidField === "title" || undefined}
+              aria-describedby={invalidField === "title" ? `${prefix}-error` : undefined}
+              form={`${prefix}-form`}
+              required
+              maxLength={200}
+              disabled={busy}
+              className={cn(inputClass, "font-semibold sm:text-xl md:text-xl")}
+              value={draft.title}
+              placeholder={l.newTitle}
+              onChange={(e) => change({ title: e.target.value })}
+            />
+          ) : (
+            editable("title", l.name, value.title || l.newTitle)
+          )}
+        </h1>
+        {actionButtons}
+      </header>
+      {invalidField === "title" && error && (
+        <p id={`${prefix}-error`} role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <form
+        id={`${prefix}-form`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (editing) void save();
+        }}
+        className="space-y-6"
+      >
+        <fieldset disabled={busy} className="grid min-w-0 gap-6">
+          <div className="grid gap-2">
+            {(["startsAt", "endsAt"] as const).map((name) => (
+              <div key={name} className={detailRowClass}>
+                <span className={labelClass}>
+                  {l[name]}
+                  {editing && <span aria-hidden="true"> *</span>}
+                </span>
+                {editing ? (
+                  <input
+                    ref={editTarget === name ? focus : undefined}
+                    id={`${prefix}-${name}`}
+                    aria-label={l[name]}
+                    aria-invalid={invalidField === name || undefined}
+                    aria-describedby={invalidField === name ? `${prefix}-error` : undefined}
+                    type="datetime-local"
+                    required
+                    className={cn(inputClass, "max-w-xs tabular-nums")}
+                    value={draft[name] ? localDate(draft[name]) : ""}
+                    onChange={(e) => {
+                      const next = e.target.value ? new Date(e.target.value).toISOString() : "";
+                      if (name === "endsAt") setAutomaticEnd(false);
+                      change({
+                        [name]: next,
+                        ...(name === "startsAt" && automaticEnd && next
+                          ? { endsAt: new Date(Date.parse(next) + 3600000).toISOString() }
+                          : {}),
+                      });
+                    }}
+                  />
+                ) : (
+                  editable(
+                    name,
+                    l[name],
+                    value[name] ? (
+                      <time
+                        dateTime={value[name]}
+                        className="grid max-w-xs grid-cols-[minmax(0,1fr)_3.5rem] items-center gap-2 tabular-nums"
+                      >
+                        <span>
+                          {new Date(value[name]).toLocaleDateString(locale, {
+                            weekday: "short",
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </span>
+                        <span className="font-semibold">
+                          {new Date(value[name]).toLocaleTimeString(locale, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hourCycle: "h23",
+                          })}
+                        </span>
+                      </time>
+                    ) : (
+                      l[name]
+                    ),
+                  )
+                )}
+                {invalidField === name && error && (
+                  <p
+                    id={`${prefix}-error`}
+                    role="alert"
+                    className="text-sm text-destructive min-[380px]:col-start-2"
+                  >
+                    {error}
+                  </p>
+                )}
+              </div>
+            ))}
+            <div className={detailRowClass}>
+              <span className={labelClass}>{l.location}</span>
+              {editing ? (
+                <input
+                  ref={editTarget === "location" ? focus : undefined}
+                  id={`${prefix}-location`}
+                  aria-label={l.location}
+                  className={inputClass}
+                  maxLength={500}
+                  value={draft.location}
+                  onChange={(e) => change({ location: e.target.value })}
+                />
+              ) : (
+                editable("location", l.location, value.location || "—")
+              )}
+            </div>
+          </div>
+          <section className="space-y-3 border-t border-border pt-5" aria-label={l.participants}>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className={labelClass}>
+                {l.participants}{" "}
+                <span className="font-normal text-muted-foreground">
+                  ({value.participants.length})
+                </span>
+              </h2>
+              {onSave && !editing && (
+                <IconButton
+                  variant="secondary"
+                  label={l.editParticipants}
+                  disabled={busy}
+                  onClick={() => edit("participants")}
+                >
+                  <UserRoundPlusIcon aria-hidden="true" />
+                </IconButton>
+              )}
+            </div>
+            <ul className="-mx-1 max-h-64 divide-y divide-border overflow-y-auto px-1">
+              {value.participants.map((p, index) => {
+                const guestError = invalidField?.startsWith(`participants-${index}-`);
+                const delivery = deliveries?.find(
+                  (d) => d.participantId === p.id && d.email === p.email,
+                );
+                const status =
+                  delivery &&
+                  (delivery.revision === current?.revision ? delivery.status : "outdated");
+                return (
+                  <li
+                    key={p.id}
+                    className="flex items-center justify-between gap-3 py-2 first:pt-0"
+                  >
+                    {editing && p.external && createGuestId ? (
+                      <div className="grid min-w-0 flex-1 gap-2 py-1 sm:grid-cols-2">
+                        {(["name", "email"] as const).map((key) => {
+                          const field = `participants-${index}-${key}`;
+                          const label = key === "name" ? l.guestName : l.guestEmail;
+                          return (
+                            <label key={key} className="grid min-w-0 gap-1">
+                              <span className={labelClass}>
+                                {label}
+                                <span aria-hidden="true"> *</span>
+                              </span>
+                              <input
+                                ref={key === "name" && p.id === newGuestId ? focus : undefined}
+                                id={`${prefix}-${field}`}
+                                aria-label={`${label} ${index + 1}`}
+                                aria-invalid={invalidField === field || undefined}
+                                aria-describedby={
+                                  invalidField === field ? `${prefix}-error` : undefined
+                                }
+                                className={inputClass}
+                                type={key === "email" ? "email" : "text"}
+                                maxLength={key === "email" ? 254 : 160}
+                                autoComplete="off"
+                                required
+                                value={p[key]}
+                                onChange={(e) =>
+                                  change({
+                                    participants: draft.participants.map((person) =>
+                                      person.id === p.id
+                                        ? { ...person, [key]: e.target.value }
+                                        : person,
+                                    ),
+                                  })
+                                }
+                              />
+                            </label>
+                          );
+                        })}
+                        {guestError && error && (
+                          <p
+                            role="alert"
+                            id={`${prefix}-error`}
+                            className="text-sm text-destructive sm:col-span-2"
+                          >
+                            {error}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+                        <span className="font-medium">{p.name}</span>
+                        {p.email && (
+                          <span className="text-sm text-muted-foreground italic max-sm:order-last max-sm:basis-full">
+                            {p.email}
+                          </span>
+                        )}
+                        {p.external && (
+                          <span className="text-xs text-muted-foreground">{l.externalGuest}</span>
+                        )}
+                      </div>
+                    )}
+                    {editing ? (
+                      <IconButton
+                        variant="destructive"
+                        label={`${l.remove} ${p.name || p.email || l.externalGuest}`}
+                        onClick={() =>
+                          change({
+                            participants: draft.participants.filter((item) => item.id !== p.id),
+                          })
+                        }
+                      >
+                        <Trash2Icon aria-hidden="true" />
+                      </IconButton>
+                    ) : (
+                      deliveries && (
+                        <StatusBadge
+                          className="max-w-[45%] shrink-0"
+                          tone={
+                            status === "delivered"
+                              ? "success"
+                              : status === "failed"
+                                ? "error"
+                                : status === "pending" || status === "outdated"
+                                  ? "pending"
+                                  : status === "sent"
+                                    ? "info"
+                                    : "neutral"
+                          }
+                        >
+                          {l[status === "not-sent" ? "notSent" : (status ?? "untracked")]}
+                        </StatusBadge>
+                      )
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {!value.participants.length && (
+              <p className="text-sm text-muted-foreground">{l.noParticipants}</p>
+            )}
+            {editing && (
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="grid min-w-0 flex-1 basis-44 gap-1.5 text-sm">
+                  <label className="sr-only" htmlFor={`${prefix}-participants`}>
+                    {l.participant}
+                  </label>
+                  <NativeSelect
+                    ref={editTarget === "participants" ? focus : undefined}
+                    id={`${prefix}-participants`}
+                    className={inputClass}
+                    disabled={draft.participants.length >= 100}
+                    value={personId}
+                    onChange={(e) => setPersonId(e.target.value)}
+                  >
+                    <option value="">{l.selectPerson}</option>
+                    {people
+                      .filter((p) => !draft.participants.some((item) => item.id === p.id))
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                  </NativeSelect>
+                </div>
+                <IconButton
+                  label={l.add}
+                  className="size-10 md:size-10"
+                  disabled={!personId || draft.participants.length >= 100}
+                  onClick={() => {
+                    const p = people.find((p) => p.id === personId);
+                    if (p) change({ participants: [...draft.participants, p] });
+                    setPersonId("");
+                  }}
+                >
+                  <UserRoundPlusIcon aria-hidden="true" />
+                </IconButton>
+                {createGuestId && (
+                  <Button
+                    className="min-h-10 md:min-h-10"
+                    disabled={draft.participants.length >= 100}
+                    onClick={() => {
+                      const id = createGuestId();
+                      setNewGuestId(id);
+                      change({
+                        participants: [
+                          ...draft.participants,
+                          { id, name: "", email: "", external: true },
+                        ],
+                      });
+                    }}
+                  >
+                    <PlusIcon aria-hidden="true" />
+                    {l.externalGuest}
+                  </Button>
+                )}
+              </div>
+            )}
+          </section>
+          <div className="grid gap-2 border-t border-border pt-5">
+            <h2 className={labelClass}>{l.notes}</h2>
+            {editing ? (
+              <textarea
+                ref={editTarget === "notes" ? focus : undefined}
+                id={`${prefix}-notes`}
+                aria-label={l.notes}
+                rows={3}
+                maxLength={20000}
+                className={cn(inputClass, "py-2")}
+                value={draft.notes}
+                onChange={(e) => change({ notes: e.target.value })}
+              />
+            ) : (
+              editable(
+                "notes",
+                l.notes,
+                <span className="whitespace-pre-wrap">{value.notes || "—"}</span>,
+              )
+            )}
+          </div>
+        </fieldset>
+        {error &&
+          !invalidField?.startsWith("participants-") &&
+          invalidField !== "title" &&
+          invalidField !== "startsAt" &&
+          invalidField !== "endsAt" && (
+            <p id={`${prefix}-error`} role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        {feedback && <output className="block text-sm">{feedback}</output>}
+        {editing && <p className="text-sm text-muted-foreground">{l.saveHelp}</p>}
+      </form>
+      {current && onInvite && (
+        <InterventionInvitation
+          key={`${current.id}-${current.revision}-${editing}`}
+          saved={current}
+          onInvite={onInvite}
+          interventionUrl={getInterventionUrl?.(current)}
+          disabled={editing}
+          onBusyChange={setBusy}
+          l={l}
+          locale={locale}
+        />
+      )}
+    </section>
+  );
+}
+
+function InterventionInvitation({
+  saved,
+  onInvite,
+  interventionUrl,
+  disabled,
+  onBusyChange,
+  l,
+  locale,
+}: {
+  saved: Intervention;
+  onInvite: NonNullable<InterventionDetailProps["onInvite"]>;
+  interventionUrl?: string;
+  disabled: boolean;
+  onBusyChange: (busy: boolean) => void;
+  l: InterventionsLabels;
+  locale: string;
+}) {
+  const [reviewing, setReviewing] = useState(false);
+  const focusPreview = useCallback((preview: HTMLElement | null) => {
+    preview?.focus({ preventScroll: true });
+    preview?.scrollIntoView({ block: "nearest" });
+  }, []);
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState("");
+  let invitation: ReturnType<typeof interventionInvitation> | undefined;
+  let unavailable = l.invitationMissing;
+  try {
+    invitation = interventionInvitation(saved, interventionUrl);
+  } catch (cause) {
+    if (!(cause instanceof Error) || !cause.message.startsWith("intervention_recipient_"))
+      unavailable = l.invitationUnavailable;
+  }
+  async function invite() {
+    if (inFlight.current || disabled || !invitation) return;
+    inFlight.current = true;
+    setBusy(true);
+    onBusyChange(true);
+    setError("");
+    setFeedback("");
+    try {
+      await onInvite(saved.id, saved.revision);
+      setFeedback(l.invitationSent);
+      setReviewing(false);
+    } catch {
+      setError(l.invitationError);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+      onBusyChange(false);
+    }
+  }
+  return (
+    <section className="space-y-3 border-t border-border pt-5" aria-label={l.invitation}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-semibold">{l.invitation}</h2>
+        {!reviewing && (
+          <Button
+            disabled={disabled || busy || !invitation}
+            onClick={() => {
+              setFeedback("");
+              setReviewing(true);
+            }}
+          >
+            <MailIcon aria-hidden="true" />
+            {l.reviewInvitation}
+          </Button>
+        )}
+      </div>
+      {disabled || !invitation ? (
+        <p className={labelClass}>{disabled ? l.saveBeforeInvite : unavailable}</p>
+      ) : reviewing ? (
+        <section
+          className="scroll-mt-20 space-y-4"
+          tabIndex={-1}
+          ref={focusPreview}
+          aria-label={l.emailPreview}
+        >
+          <div className="grid gap-1.5 sm:grid-cols-[7rem_minmax(0,1fr)]">
+            <span className={labelClass}>
+              {l.recipients} ({invitation.recipients.length})
+            </span>
+            <ul className="grid max-h-32 gap-x-4 gap-y-1 overflow-y-auto text-sm sm:flex sm:flex-wrap">
+              {invitation.recipients.map(({ email }, i) => (
+                <li key={email} className="min-w-0">
+                  {email}
+                  {saved.participants[i].external && (
+                    <span className="text-muted-foreground"> ({l.externalGuest})</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+          {saved.participants.some((person) => person.external) && (
+            <p className={labelClass}>{l.guestNotice}</p>
+          )}
+          <div className="space-y-2 border-y border-border py-4">
+            <h3 className="font-semibold">{invitation.title}</h3>
+            <p className="flex items-start gap-2 text-sm tabular-nums">
+              <CalendarDaysIcon
+                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              {new Intl.DateTimeFormat(locale, {
+                dateStyle: "medium",
+                timeStyle: "short",
+                hourCycle: "h23",
+              }).formatRange(new Date(invitation.startsAt), new Date(invitation.endsAt))}
+            </p>
+            {invitation.location && (
+              <p className="flex items-start gap-2 text-sm">
+                <MapPinIcon
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                {invitation.location}
+              </p>
+            )}
+            {invitation.description && (
+              <p className="max-w-prose pt-2 whitespace-pre-wrap">{invitation.description}</p>
+            )}
+            {invitation.url && (
+              <a
+                href={invitation.url}
+                className="block w-fit text-sm text-primary underline underline-offset-4"
+              >
+                {l.openIntervention}
+              </a>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <PaperclipIcon className="size-4 shrink-0" aria-hidden="true" />
+              {l.previewHelp}
+            </p>
+            <div className="ms-auto flex flex-wrap justify-end gap-2">
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  setReviewing(false);
+                  setError("");
+                }}
+              >
+                {l.cancel}
+              </Button>
+              <Button variant="primary" disabled={busy} onClick={() => void invite()}>
+                <SendIcon aria-hidden="true" />
+                {busy ? l.sending : l.sendInvitation}
+              </Button>
+            </div>
+          </div>
+        </section>
+      ) : (
+        saved.notes && <p className={labelClass}>{l.invitationHelp}</p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {feedback && <output className="block text-sm">{feedback}</output>}
+    </section>
+  );
+}

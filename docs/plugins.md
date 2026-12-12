@@ -51,6 +51,7 @@ the guides below own integration details and the specs own acceptance criteria.
 | [`menus`](../registry/components/plugins/menus/AGENTS.md)                 | Restaurant menus, draggable order with previews, sizes, translations, images, editable label icons, spice levels and A4/A5 printing                                    | `menus-storage`                                        | [Menus](./menus.md)                                                                   |
 | [`mailing`](../registry/components/plugins/mailing/AGENTS.md)             | Branded HTML and plain-text transactional emails for other plugins                                                                                                     | Server transport included                              | [Mailing](./mailing.md)                                                               |
 | [`reservations`](../registry/components/plugins/reservations/AGENTS.md)   | Appointments or overnight stays, policies, calendars and dedicated staff creation                                                                                      | `reservations-storage`                                 | [Reservations](./reservations.md)                                                     |
+| [`interventions`](../registry/components/plugins/interventions/AGENTS.md) | Field visits, employees, external guests and invitation review                                                                                                         | `interventions-storage`                                | [Interventions](./interventions.md)                                                   |
 
 Products, Blogs and Time Tracking use the [shared category manager and storage](./categories.md) at `/categories`. Menus owns its menu sections.
 
@@ -268,6 +269,24 @@ submission checks the remaining fields. Translation errors reveal the applicable
 language. Client feedback supplements existing server validation and keeps drafts.
 Blog publication requirements appear only beside fields after a publish attempt;
 incomplete drafts remain saveable. Hosts can reuse the helper for their own editors.
+
+## Open question · Inline editing
+
+Should plugins with a dedicated detail page use the same layout to view, create
+and edit a record? The [Interventions example](./interventions.md) is the reference
+for discussion. Existing plugins keep their current flows until this is decided.
+
+- Keep the same field order and one visible **Edit** action. Clicking a value or
+  pressing Enter on it opens the full form in place and focuses that field.
+- Use muted 14px labels and 16px medium-weight values in the host primary color
+  for editable text. Highlight the target on hover and keyboard focus. Use standard
+  inputs in edit mode. Read-only values stay plain.
+- Keep **Cancel** and **Save** together. Place errors beside the relevant field,
+  focus the first error and preserve drafts after failed saves. Sending an invitation
+  is a separate action.
+
+See [the form](../registry/components/plugins/interventions/index.tsx) and
+[its browser checks](../tests/interventions.browser.mjs).
 
 ## Browser view preferences
 

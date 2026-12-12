@@ -1,9 +1,10 @@
 export interface OutgoingEmail {
   to: string;
   subject: string;
+  replyTo?: string;
   text: string;
   html?: string;
-  attachments?: readonly { filename: string; content: Uint8Array }[];
+  attachments?: readonly { filename: string; content: Uint8Array; contentType?: string }[];
   /** Stable notification ID; reuse it on retries. */
   id?: string;
 }
@@ -25,10 +26,12 @@ export async function sendResendEmail(
       from: config.from,
       to: [email.to],
       subject: email.subject,
+      reply_to: email.replyTo,
       text: email.text,
       html: email.html,
-      attachments: email.attachments?.map(({ filename, content }) => ({
+      attachments: email.attachments?.map(({ filename, content, contentType }) => ({
         filename,
+        content_type: contentType,
         content: Buffer.from(content).toString("base64"),
       })),
     }),

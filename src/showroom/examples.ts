@@ -22,6 +22,15 @@ export type Category = keyof typeof categoryIcons;
 export const examples = (
   [
     {
+      href: "/interventions",
+      category: "Plugin",
+      title: "Interventions",
+      icon: pluginIcons.interventions,
+      description: "Plan field visits, select participants and prepare calendar invitations.",
+      tags: ["Planning", "Participants", "Invitations"],
+      keywords: ["interventions", "visits", "appointments", "field work"],
+    },
+    {
       href: "/connectors/drive-transcription",
       category: "Connector",
       title: "Drive–Transcription",

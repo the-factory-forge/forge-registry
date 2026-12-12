@@ -1,0 +1,131 @@
+import { z } from "zod";
+
+const person = z
+  .object({ name: z.string().trim().min(1).max(200), email: z.email().max(254) })
+  .strict();
+export const interventionCalendarSchema = z
+  .object({
+    uid: z
+      .string()
+      .min(1)
+      .max(500)
+      .refine(
+        (value) => !Array.from(value).some((c) => c.charCodeAt(0) <= 32 || c.charCodeAt(0) === 127),
+      ),
+    title: z.string().trim().min(1).max(200),
+    location: z.string().max(2000),
+    startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
+    organizer: person,
+    participants: z.array(person).min(1).max(100),
+    url: z
+      .string()
+      .max(2048)
+      .refine((value) => {
+        if (
+          !/^https?:\/\//i.test(value) ||
+          Array.from(value).some((c) => c.charCodeAt(0) <= 32 || c.charCodeAt(0) === 127)
+        )
+          return false;
+        let url: URL;
+        try {
+          url = new URL(value);
+        } catch {
+          return false;
+        }
+        return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password;
+      })
+      .optional(),
+    /** Reviewed saved notes or other participant-facing copy supplied by the host. */
+    description: z.string().max(20000).default(""),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (
+      Math.floor(Date.parse(value.endsAt) / 1000) <= Math.floor(Date.parse(value.startsAt) / 1000)
+    )
+      ctx.addIssue({ code: "custom", path: ["endsAt"], message: "The end must follow the start." });
+    if (
+      new Set(value.participants.map((p) => p.email.toLowerCase())).size !==
+      value.participants.length
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["participants"],
+        message: "Each participant needs a unique email.",
+      });
+  });
+export type InterventionCalendar = z.output<typeof interventionCalendarSchema>;
+export type CalendarMethod = "REQUEST" | "CANCEL";
+const envelopeSchema = z.object({
+  sequence: z.number().int().min(0).max(2147483647),
+  method: z.enum(["REQUEST", "CANCEL"]),
+  stamp: z.date().refine((date) => date.getUTCFullYear() >= 0 && date.getUTCFullYear() <= 9999),
+});
+const encoder = new TextEncoder();
+const utc = (value: string | Date) =>
+  new Date(value).toISOString().slice(0, 19).replace(/[-:]/g, "") + "Z";
+function text(value: string) {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/\r\n|\r|\n/g, "\\n")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,");
+}
+function parameter(value: string) {
+  return value
+    .replace(/\^/g, "^^")
+    .replace(/\r\n|\r|\n/g, "^n")
+    .replace(/"/g, "^'");
+}
+/** RFC 5545: the continuation space counts toward the 75 UTF-8 octets. */
+function fold(line: string) {
+  let output = "",
+    octets = 0;
+  for (const character of line) {
+    const size = encoder.encode(character).byteLength;
+    if (octets + size > 75) {
+      output += "\r\n ";
+      octets = 1;
+    }
+    output += character;
+    octets += size;
+  }
+  return output;
+}
+/** Build once when the host saves its outbox snapshot; retries reuse those bytes. */
+export function interventionCalendar(
+  input: unknown,
+  sequence: number,
+  method: CalendarMethod,
+  stamp: Date,
+) {
+  const event = interventionCalendarSchema.parse(input);
+  envelopeSchema.parse({ sequence, method, stamp });
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Forge//Interventions//EN",
+    "CALSCALE:GREGORIAN",
+    `METHOD:${method}`,
+    "BEGIN:VEVENT",
+    `UID:${event.uid}`,
+    `SEQUENCE:${sequence}`,
+    `DTSTAMP:${utc(stamp)}`,
+    `DTSTART:${utc(event.startsAt)}`,
+    `DTEND:${utc(event.endsAt)}`,
+    `SUMMARY:${text(event.title)}`,
+    `LOCATION:${text(event.location)}`,
+    `ORGANIZER;CN="${parameter(event.organizer.name)}":mailto:${event.organizer.email}`,
+    ...event.participants.map(
+      (p) =>
+        `ATTENDEE;CN="${parameter(p.name)}";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION${method === "REQUEST" ? ";RSVP=TRUE" : ""}:mailto:${p.email}`,
+    ),
+    ...(event.url ? [`URL:${event.url}`] : []),
+    `DESCRIPTION:${text([event.description, event.url].filter(Boolean).join("\n"))}`,
+    `STATUS:${method === "CANCEL" ? "CANCELLED" : "CONFIRMED"}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return lines.map(fold).join("\r\n") + "\r\n";
+}

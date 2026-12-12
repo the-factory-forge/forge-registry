@@ -3960,6 +3960,85 @@
       ]
     },
     {
+      "name": "interventions",
+      "type": "registry:component",
+      "title": "Interventions",
+      "description": "Plan field visits with employees and external guests, prefill a location and review calendar invitations.",
+      "dependencies": ["zod", "lucide-react"],
+      "registryDependencies": [
+        "@forge/cn",
+        "@forge/buttons",
+        "@forge/status",
+        "@forge/native-select",
+        "@forge/data-table",
+        "@forge/loading-indicator",
+        "@forge/table-search",
+        "@forge/table-sort",
+        "@forge/table-styles",
+        "@forge/editor-navigation"
+      ],
+      "files": [
+        {
+          "path": "registry/components/plugins/interventions/index.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/interventions/index.tsx"
+        },
+        {
+          "path": "registry/components/plugins/interventions/model.ts",
+          "type": "registry:component",
+          "target": "@components/plugins/interventions/model.ts"
+        },
+        {
+          "path": "registry/components/plugins/interventions/labels.ts",
+          "type": "registry:component",
+          "target": "@components/plugins/interventions/labels.ts"
+        }
+      ],
+      "docs": "Supply authorized records and host navigation. Install @forge/interventions-storage for database persistence; invitations remain optional through @forge/interventions-mailing.\nhttps://github.com/the-factory-forge/forge-registry/blob/52a136fab49c9bb85101a9f6b4170beb61a9d970/docs/interventions.md"
+    },
+    {
+      "name": "interventions-mailing",
+      "type": "registry:component",
+      "title": "Interventions × Mailing",
+      "description": "Validated calendar invitations and cancellations with a transactional email and unchanged outbox bytes.",
+      "dependencies": ["zod"],
+      "registryDependencies": ["@forge/mailing"],
+      "files": [
+        {
+          "path": "registry/components/connectors/interventions-mailing/calendar.ts",
+          "type": "registry:lib",
+          "target": "@components/connectors/interventions-mailing/calendar.ts"
+        },
+        {
+          "path": "registry/components/connectors/interventions-mailing/server.ts",
+          "type": "registry:lib",
+          "target": "@components/connectors/interventions-mailing/server.ts"
+        }
+      ],
+      "docs": "Supply a trusted saved calendar snapshot and Mailing brand; preserve delivery IDs and ICS bytes in the host outbox. This connector renders but never sends.\nhttps://github.com/the-factory-forge/forge-registry/blob/52a136fab49c9bb85101a9f6b4170beb61a9d970/docs/interventions-mailing.md"
+    },
+    {
+      "name": "interventions-storage",
+      "type": "registry:component",
+      "title": "Interventions storage",
+      "description": "PostgreSQL planning records with host authorization, participant resolution and revision checks.",
+      "dependencies": ["drizzle-orm@1.0.0-rc.4", "zod"],
+      "registryDependencies": ["@forge/interventions", "@forge/database"],
+      "files": [
+        {
+          "path": "registry/components/plugins/interventions/server/schema.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/interventions/server/schema.ts"
+        },
+        {
+          "path": "registry/components/plugins/interventions/server/service.server.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/interventions/server/service.server.ts"
+        }
+      ],
+      "docs": "Export the schema, review its migration and provide database, authorization and trusted participant resolution.\nhttps://github.com/the-factory-forge/forge-registry/blob/52a136fab49c9bb85101a9f6b4170beb61a9d970/docs/interventions.md"
+    },
+    {
       "name": "drive-transcription",
       "type": "registry:block",
       "title": "Drive–Transcription connector",
