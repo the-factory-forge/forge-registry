@@ -3217,6 +3217,101 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **THEN** category management is separate from Time navigation and the shared category editor supports translated names and a two-level hierarchy
 - **AND** staff may assign an optional category to each time entry and deleting an assigned category requires a replacement
 
+## Requirement: Interventions plugin
+
+Interventions SHALL provide independently installable planning, participants,
+notes and invitation-review UI. Hosts SHALL own authorization, persistence,
+calendar transport and relationships to other plugins.
+
+### Scenario: Planning without recording performed work
+
+- GIVEN a scheduled visit with participants
+- WHEN its dates or attendees change
+- THEN the form records no actual worked minutes
+- AND saving creates no external calendar message, invoice line or time-history record.
+
+### Scenario: Save fails or the host revision changed
+
+- WHEN the host rejects a write, including a stale expected revision
+- THEN the editor preserves entered values and displays recovery feedback
+- AND invitations cannot use that unsaved draft.
+
+### Scenario: Starting a visit with a host-provided location
+
+- GIVEN an authorized location supplied by the host
+- WHEN staff create an intervention
+- THEN its location starts with that value and remains editable
+- AND the default cannot overwrite a draft or an existing intervention, including a cleared location.
+
+### Scenario: Directory employees and external guests
+
+- GIVEN a host that provides guest IDs and authorizes external participants
+- WHEN staff add a guest by name and email alongside employees
+- THEN the guest belongs to the visit and receives no account
+- AND invalid guest addresses and case-insensitive duplicates are rejected at the affected row
+- AND the storage resolver receives directory IDs separately from untrusted guests and must confirm each identity and kind
+- AND removing a guest from the draft excludes that address from the next saved invitation.
+
+### Scenario: Reviewed invitation
+
+- GIVEN a saved intervention and host invitation callback
+- WHEN the user reviews recipients, title, location, dates, saved Notes and an optional trusted host link and confirms
+- THEN the callback receives the saved ID and revision
+- AND the preview identifies external recipients and explains that the calendar shares attendee email addresses and notes with them
+- AND the email and calendar description include the reviewed saved Notes and the host-supplied link
+- AND unrelated confidential host fields and work durations are excluded
+- AND an intervening revision requires a new review before sending
+- AND optional links are absolute HTTP(S), bounded to 2048 characters and reject embedded credentials or control characters
+- AND a showroom simulation is distinguished from actual delivery.
+
+### Scenario: Editing in the detail
+
+- GIVEN a detail with authorized save and people callbacks
+- WHEN staff select a value or choose Edit
+- THEN all fields become editable in place, with focus on the selected value or the title for Edit
+- AND a single Edit action serves the whole detail, with labels visually distinct from editable values
+- AND creation uses the same structure
+- AND Save and Cancel return to that detail without a new route or window
+- AND unsaved edits retain navigation protection and cannot be sent as invitations.
+
+### Scenario: Readable planned dates and a default duration
+
+- GIVEN a new intervention
+- WHEN staff select Start
+- THEN End defaults to one elapsed hour later, including a change of day
+- AND a manually adjusted End is preserved on subsequent Start changes
+- AND editing an existing intervention preserves its saved End
+- AND Start and End dates and 24-hour times align in two rows at desktop and mobile widths.
+
+### Scenario: Host-owned email delivery status
+
+- GIVEN per-participant email receipts supplied by the host
+- WHEN a receipt matches the participant, email and saved intervention revision
+- THEN the UI shows its known queued, sent, delivered or failed status
+- AND a receipt for an older revision is labelled as a previous version
+- AND missing tracking is not presented as delivery or attendee acceptance
+- AND showroom delivery statuses remain explicitly simulated.
+
+## Requirement: Interventions–Mailing connector
+
+The optional connector SHALL encode a validated saved visit as an ICS REQUEST or
+CANCEL and render its transactional email through Mailing. It SHALL include the
+reviewed saved Notes and optional trusted intervention URL, reject unrelated fields
+and unsafe calendar identifiers and URLs, preserve the host's persisted
+attachment bytes on retry and set a matching MIME method and organizer Reply-To.
+The host SHALL own authorization, organizer identity, revisions, recipient snapshots,
+durable delivery history and retries. Provider acceptance SHALL NOT be presented
+as attendee acceptance or proven delivery. The connector SHALL NOT add calendar
+account synchronization or reply tracking.
+
+### Scenario: Optional intervention storage and host integration
+
+- **WHEN** a host installs `@forge/interventions-storage`
+- **THEN** it SHALL export the supplied schema, review its migration and provide database, authorization and participant resolution
+- **AND** reads SHALL be bounded and updates SHALL reject stale revisions
+- **AND** opaque participant IDs SHALL remain owned by the host
+- **AND** saving planning SHALL NOT send calendar invitations.
+
 ### Requirement: Optional Drive audio transcription
 
 `@forge/drive-transcription` SHALL provide a reusable audio/transcript editor.

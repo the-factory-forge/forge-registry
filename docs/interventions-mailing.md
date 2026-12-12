@@ -1,0 +1,87 @@
+# Interventions–Mailing
+
+`@forge/interventions-mailing` connects scheduled visits to Mailing. It builds a
+standard calendar request or cancellation and renders its transactional email.
+It adds no calendar account, worker, webhook or database. Install it separately
+from `@forge/interventions`; host callbacks keep the planning UI independent.
+
+## Host integration
+
+1. Authorize the current user and reread the saved intervention/revision. Resolve
+   permitted participants and the organizer on the server, never from browser emails.
+2. Map the saved visit to `interventionCalendarSchema`: stable `uid`, title,
+   location, UTC start/end, organizer, participants and an optional trusted HTTP(S)
+   intervention URL. For this plugin, `interventionInvitation(saved, trustedUrl)`
+   returns the reviewed saved Notes as `description`, the validated `url` and
+   `recipients`; map `recipients` to `participants` and supply the host organizer.
+   Pass its `sequence` separately to `interventionCalendar`, outside the event schema.
+   Notes support the same 20,000-character limit as the editor. Do not map unrelated
+   confidential host instructions, report notes or other private fields into the email.
+3. In the host's transaction, store `interventionCalendar(event, sequence, method,
+   stamp)` and the event snapshot in its outbox. Use `REQUEST` for creation/update
+   and `CANCEL` for cancellation. Keep the same UID and organizer on updates and
+   increase the sequence. Changing organizer requires cancellation of the old event
+   before creating a new identity. Removed participants need the old event's cancellation.
+4. Render each saved delivery with `renderInterventionEmail` from `server.ts`.
+   Supply its unchanged `calendarContent`, stable `notificationId`, one authorized
+   `recipient`, brand, locale/time zone and optional translated `copy`.
+5. Pass the result to `sendResendEmail` or the host's transport. Preserve per-recipient
+   delivery state, concurrency control, retries and cancellation ordering. Do not
+   retry a confirmed success or assume a timeout proves the provider rejected it.
+
+Mailing forwards `replyTo` and attachment `contentType`; the MIME calendar method
+matches the ICS method. The renderer never sends mail itself. The transport's
+success means accepted by the provider, not delivered or accepted by the attendee.
+An organizer receives calendar replies at `ORGANIZER`; `Reply-To` alone does not
+route all calendar responses. Sending invitations also does not automatically
+populate the organizer's external calendar.
+
+The core plugin's Save action persists the visit without sending. Invitation review
+and its explicit send action are separate. Scheduling never creates actual worked
+time, Accounting lines or TimeTracker intervals.
+
+## Compatibility and real-client acceptance
+
+These source checks are not an Outlook, Google or Apple certification. Use three
+controlled recipient accounts and an accessible organizer mailbox. Record exact
+client versions, screenshots and original `.eml` files; use no customer recipients.
+Test Outlook web/new desktop/classic where used, Gmail + Google Calendar, and
+Apple Mail/Calendar plus iCloud web independently.
+
+- Save without sending: no message and no external calendar event.
+- Send and accept/refuse/tentatively accept separate invitations; verify time,
+  location, intervention link, organizer reply and one event only.
+- Reschedule with the same UID and a newer sequence; verify no duplicate.
+- Remove one participant, then cancel: only intended attendees receive each change.
+- Replay a technical retry, accents/long names and a DST transition; verify the
+  original message's MIME method and the event's UTC duration.
+
+An unknown sender may require a Google user to accept/add an event before it
+appears. iCloud users can choose email or in-app invitation notifications. An ICS
+attachment inside `multipart/mixed` is valid; first inspect a failing received MIME
+message before adding another mail transport.
+
+### Delivery and responses
+
+`email.sent` is provider acceptance. `email.delivered` is acceptance by the
+recipient's mail server. `email.received` is an incoming email at Resend, not an
+acknowledgment from the attendee. Delivered/bounced tracking needs a stored provider
+ID and signed webhook. Accepted/declined/tentative needs an organizer mailbox or
+forwarding plus a validated `METHOD:REPLY` parser, UID/attendee/sequence matching,
+deduplication and stale-reply handling. Neither is implemented by this connector.
+Open tracking is not proof of reading. Resend idempotency lasts 24 hours; the host
+must keep its durable delivery history beyond that period.
+
+Sources checked 11 December 2026:
+
+- [RFC 6047 — MIME and calendar addresses](https://www.rfc-editor.org/rfc/rfc6047.html)
+- [RFC 5546 — scheduling replies](https://www.rfc-editor.org/rfc/rfc5546.html#section-3.2.3)
+- [Microsoft METHOD handling](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxcical/7befe35d-0652-447f-a780-d5fd5b879d38)
+- [Google invitations via email](https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events)
+- [Apple invitation reception](https://support.apple.com/en-euro/guide/icloud/mm6b1a8534/icloud)
+- [Resend webhook events](https://resend.com/docs/webhooks/event-types) and [idempotency](https://resend.com/docs/dashboard/emails/idempotency-keys)
+- [Apple Mail Privacy Protection](https://www.apple.com/legal/privacy/data/en/mail-privacy-protection/)
+
+`tests/interventions-mailing.test.mjs` exercises encoding, input rejection,
+confidentiality, frozen attachment bytes and the transport boundary with a fake
+provider. No real mail is sent by the tests or showroom.
