@@ -256,6 +256,8 @@ type InterventionEditorProps = {
   onSave: (draft: InterventionDraft, expectedRevision?: number) => Promise<Intervention>;
   onBack: () => void;
   onSaved?: (value: Intervention) => void;
+  /** Open the newly saved record in review. Never send from this callback. */
+  onCreatedForReview?: (value: Intervention) => void;
   labels?: Partial<InterventionsLabels>;
 } & EditorNavigationProps;
 
@@ -268,6 +270,7 @@ type InterventionDetailProps = Omit<
   onSave?: InterventionEditorProps["onSave"];
   /** Hosts without inline persistence may still navigate to their own editor. */
   onEdit?: () => void;
+  initialInvitationReview?: boolean;
   onInvite?: (id: string, revision: number) => Promise<void>;
   getInterventionUrl?: (saved: Intervention) => string | undefined;
   deliveries?: InterventionDelivery[];
@@ -312,6 +315,8 @@ function InterventionForm({
   people = [],
   onSave,
   onSaved,
+  onCreatedForReview,
+  initialInvitationReview = false,
   onBack,
   onEdit,
   onInvite,
@@ -331,6 +336,7 @@ function InterventionForm({
 }) {
   const l = { ...interventionsLabels, ...overrides };
   const prefix = `factory-intervention-${useId()}`;
+  const [previewOnOpen, setPreviewOnOpen] = useState(initialInvitationReview);
   const [saved, setSaved] = useState(intervention);
   const current =
     intervention && (!saved || intervention.revision > saved.revision) ? intervention : saved;
@@ -366,6 +372,7 @@ function InterventionForm({
   const value = editing ? draft : (current ?? draft);
   function edit(name: keyof InterventionDraft) {
     if (!onSave || busy || !current) return;
+    setPreviewOnOpen(false);
     setSaved(current);
     setDraft(draftValues(current));
     setAutomaticEnd(false);
@@ -407,7 +414,7 @@ function InterventionForm({
     setError("");
     setInvalidField(null);
   }
-  async function save() {
+  async function save(afterSave = onSaved) {
     if (!onSave || inFlight.current || (saved && !dirty)) return;
     const parsed = interventionDraftSchema.safeParse(draft);
     if (!parsed.success) {
@@ -437,7 +444,7 @@ function InterventionForm({
       setDirty(false);
       setEditTarget(null);
       setFeedback(l.saved);
-      navigation.resume(() => onSaved?.(next));
+      navigation.resume(() => afterSave?.(next));
     } catch (cause) {
       setError(
         cause instanceof Error && cause.message === "intervention_conflict" ? l.conflict : l.error,
@@ -455,6 +462,9 @@ function InterventionForm({
     change({ ...draftValues(value), participants: [...value.participants, person] });
   }
   const employeeItems = <EmployeeChoices people={available} onChoose={addParticipant} />;
+  const reviewCreation = !current && onCreatedForReview;
+  const canInvite =
+    value.participants.length > 0 && value.participants.every((p) => p.email.trim());
   const actionButtons = editing ? (
     <div className="flex shrink-0 justify-end gap-2 self-end sm:self-auto">
       <Button
@@ -463,14 +473,55 @@ function InterventionForm({
       >
         {l.cancel}
       </Button>
-      <Button
-        type="submit"
-        form={`${prefix}-form`}
-        variant="primary"
-        disabled={busy || (!!current && !dirty)}
-      >
-        {busy ? l.saving : current ? l.save : l.create}
-      </Button>
+      <div className="inline-flex">
+        <Button
+          type="submit"
+          form={`${prefix}-form`}
+          variant="primary"
+          className={reviewCreation ? "rounded-e-none focus-visible:z-10" : undefined}
+          disabled={busy || (!!current && !dirty)}
+        >
+          {busy ? l.saving : current ? l.save : l.create}
+        </Button>
+        {reviewCreation && (
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger
+              type="button"
+              className={`${buttonStyles("primary", "icon")} rounded-s-none border-s border-primary-foreground/30`}
+              aria-label={l.createOptions}
+              disabled={busy}
+            >
+              <ChevronDownIcon aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              finalFocus={() =>
+                document.querySelector<HTMLElement>(
+                  `[id^="${prefix}-"]:is(:invalid, [aria-invalid=true])`,
+                ) ?? true
+              }
+            >
+              <DropdownMenuItem
+                disabled={!canInvite}
+                className="min-h-10 md:min-h-8"
+                onClick={() => {
+                  const form = document.getElementById(`${prefix}-form`);
+                  if (form instanceof HTMLFormElement && form.reportValidity())
+                    void save(reviewCreation);
+                }}
+              >
+                <MailIcon aria-hidden="true" />
+                {l.createAndReview}
+              </DropdownMenuItem>
+              {!canInvite && (
+                <p className="max-w-60 px-2 py-1 text-xs text-muted-foreground">
+                  {l.invitationMissing}
+                </p>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
     </div>
   ) : onSave || onEdit ? (
     <Button
@@ -868,6 +919,7 @@ function InterventionForm({
       {current && onInvite && (
         <InterventionInvitation
           key={`${current.id}-${current.revision}-${editing}`}
+          initialReview={previewOnOpen}
           saved={current}
           onInvite={onInvite}
           interventionUrl={getInterventionUrl?.(current)}
@@ -882,6 +934,7 @@ function InterventionForm({
 }
 
 function InterventionInvitation({
+  initialReview,
   saved,
   onInvite,
   interventionUrl,
@@ -890,6 +943,7 @@ function InterventionInvitation({
   l,
   locale,
 }: {
+  initialReview: boolean;
   saved: Intervention;
   onInvite: NonNullable<InterventionDetailProps["onInvite"]>;
   interventionUrl?: string;
@@ -898,7 +952,7 @@ function InterventionInvitation({
   l: InterventionsLabels;
   locale: string;
 }) {
-  const [reviewing, setReviewing] = useState(false);
+  const [reviewing, setReviewing] = useState(initialReview);
   const focusPreview = useCallback((preview: HTMLElement | null) => {
     preview?.focus({ preventScroll: true });
     preview?.scrollIntoView({ block: "nearest" });

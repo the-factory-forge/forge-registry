@@ -36,10 +36,10 @@ export async function renderInterventionEmail(options: {
   )
     throw new Error("intervention_calendar_method_mismatch");
   const copy = options.copy ?? {
-    subject: `${options.method === "CANCEL" ? "Cancelled" : "Invitation"} · ${event.title}`,
+    subject: `${options.method === "CANCEL" ? "Invitation cancelled" : "Invitation"} · ${event.title}`,
     message:
       options.method === "CANCEL"
-        ? "This intervention has been cancelled."
+        ? "Your invitation has been cancelled."
         : "Please respond from your calendar.",
     date: "Date",
     location: "Location",

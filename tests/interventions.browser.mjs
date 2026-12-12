@@ -409,3 +409,50 @@ await test("the participant menu stays inside small touch screens", async (t) =>
     await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
   }
 });
+
+await test("creation can open the saved invitation for review without sending", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 940 } });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const more = button("More creation options");
+  const preview = page.getByRole("menuitem", { name: "Create & preview invitation" });
+  const email = page.getByRole("region", { name: "Invitation email" });
+  await page.goto(base + "/interventions?intervention=new");
+  const connector = page.getByLabel("Invitation connector");
+  await connector.uncheck();
+  assert.equal(await more.count(), 0);
+  await connector.check();
+  await more.click();
+  assert.ok(await preview.isDisabled());
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Title", { exact: true }).fill("Visit to review");
+  await button("Add participant").click();
+  await page.getByRole("menuitem", { name: "Employee" }).click();
+  await page.getByRole("menuitem", { name: /Alex Martin/ }).click();
+  await page.getByLabel("Simulate action failures").check();
+  await more.click();
+  await preview.click();
+  await page.getByText(/Could not save/).waitFor();
+  assert.equal(await email.count(), 0);
+  await page.getByLabel("Simulate action failures").uncheck();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await more.click();
+  await preview.click();
+  await email.waitFor();
+  assert.match(await email.textContent(), /Visit to review/);
+  assert.match(await email.textContent(), /alex@example.test/);
+  assert.equal(
+    await page
+      .getByRole("region", { name: "Participants", exact: true })
+      .getByText("Not sent", { exact: true })
+      .count(),
+    1,
+  );
+  await button("Cancel").click();
+  await button("Edit").click();
+  await button("Cancel").click();
+  await button("Preview email").waitFor();
+  assert.equal(await email.count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+});

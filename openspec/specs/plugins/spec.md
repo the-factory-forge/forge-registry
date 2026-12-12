@@ -3260,6 +3260,15 @@ calendar transport and relationships to other plugins.
 - AND the storage resolver receives directory IDs separately from untrusted guests and must confirm each identity and kind
 - AND removing a guest from the draft excludes that address from the next saved invitation.
 
+### Scenario: Create and preview
+
+- GIVEN a host offering invitation review during creation
+- WHEN the user chooses Create or submits with Enter
+- THEN only the intervention is saved
+- WHEN the user chooses Create & preview invitation with addressed participants
+- THEN the same save must succeed before review opens for the saved revision
+- AND closing the preview retains the record and sends nothing.
+
 ### Scenario: Reviewed invitation
 
 - GIVEN a saved intervention and host invitation callback
@@ -3311,6 +3320,13 @@ The host SHALL own authorization, organizer identity, revisions, recipient snaps
 durable delivery history and retries. Provider acceptance SHALL NOT be presented
 as attendee acceptance or proven delivery. The connector SHALL NOT add calendar
 account synchronization or reply tracking.
+
+### Scenario: Remove an attendee
+
+- GIVEN a continuing visit with a removed attendee
+- WHEN the host sends a targeted cancellation using the existing UID and a higher sequence
+- THEN the calendar contains only removed attendees and omits STATUS
+- AND a whole-event cancellation still includes STATUS:CANCELLED.
 
 ### Scenario: Optional intervention storage and host integration
 

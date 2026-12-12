@@ -21,7 +21,10 @@ from `@forge/interventions`; host callbacks keep the planning UI independent.
    stamp)` and the event snapshot in its outbox. Use `REQUEST` for creation/update
    and `CANCEL` for cancellation. Keep the same UID and organizer on updates and
    increase the sequence. Changing organizer requires cancellation of the old event
-   before creating a new identity. Removed participants need the old event's cancellation.
+   before creating a new identity. For participant removal, call
+   `interventionCalendar(previousWithRemovedRecipients, sequence, "CANCEL", stamp, "attendees")`
+   with only removed recipients. This omits `STATUS` under [RFC 5546](https://www.rfc-editor.org/rfc/rfc5546.html#section-3.2.5).
+   The default cancellation marks the whole event cancelled.
 4. Render each saved delivery with `renderInterventionEmail` from `server.ts`.
    Supply its unchanged `calendarContent`, stable `notificationId`, one authorized
    `recipient`, brand, locale/time zone and optional translated `copy`.
@@ -42,11 +45,15 @@ time, Accounting lines or TimeTracker intervals.
 
 ## Compatibility and real-client acceptance
 
-These source checks are not an Outlook, Google or Apple certification. Use three
+Verify real clients separately from the source checks. Use
 controlled recipient accounts and an accessible organizer mailbox. Record exact
 client versions, screenshots and original `.eml` files; use no customer recipients.
 Test Outlook web/new desktop/classic where used, Gmail + Google Calendar, and
-Apple Mail/Calendar plus iCloud web independently.
+Apple Mail/Calendar plus iCloud web independently. On a Galaxy, record the
+calendar account and verify Samsung Calendar after sync as well as the mail app.
+For [Outlook](https://learn.microsoft.com/en-us/openspecs/exchange_standards/ms-stanxical/244e02e6-c280-4b45-95bf-a17dfed2b7db),
+check where the provider placed `text/calendar` in the received MIME message.
+An attachment alone may offer import without response buttons.
 
 - Save without sending: no message and no external calendar event.
 - Send and accept/refuse/tentatively accept separate invitations; verify time,

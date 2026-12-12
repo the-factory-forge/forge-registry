@@ -99,9 +99,12 @@ export function interventionCalendar(
   sequence: number,
   method: CalendarMethod,
   stamp: Date,
+  scope: "event" | "attendees" = "event",
 ) {
   const event = interventionCalendarSchema.parse(input);
   envelopeSchema.parse({ sequence, method, stamp });
+  if (scope !== "event" && (scope !== "attendees" || method !== "CANCEL"))
+    throw new Error("intervention_calendar_scope_invalid");
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -109,7 +112,7 @@ export function interventionCalendar(
     "CALSCALE:GREGORIAN",
     `METHOD:${method}`,
     "BEGIN:VEVENT",
-    `UID:${event.uid}`,
+    `UID:${text(event.uid)}`,
     `SEQUENCE:${sequence}`,
     `DTSTAMP:${utc(stamp)}`,
     `DTSTART:${utc(event.startsAt)}`,
@@ -123,7 +126,8 @@ export function interventionCalendar(
     ),
     ...(event.url ? [`URL:${event.url}`] : []),
     `DESCRIPTION:${text([event.description, event.url].filter(Boolean).join("\n"))}`,
-    `STATUS:${method === "CANCEL" ? "CANCELLED" : "CONFIRMED"}`,
+    // RFC 5546 section 3.2.5 omits STATUS when only particular attendees are removed.
+    ...(scope === "attendees" ? [] : [`STATUS:${method === "CANCEL" ? "CANCELLED" : "CONFIRMED"}`]),
     "END:VEVENT",
     "END:VCALENDAR",
   ];

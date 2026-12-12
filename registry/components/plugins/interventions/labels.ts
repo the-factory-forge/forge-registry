@@ -3,6 +3,8 @@ export const interventionsLabels = {
   discardPrompt: "Leave without saving these changes?",
   title: "Interventions",
   create: "Create",
+  createOptions: "More creation options",
+  createAndReview: "Create & preview invitation",
   back: "All interventions",
   empty: "No interventions yet.",
   name: "Title",

@@ -78,13 +78,17 @@ export function InterventionsPreview() {
   const [mode, setMode] = useState("ready");
   const [fail, setFail] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
+  const [reviewId, setReviewId] = useState<string>();
   const [invitations, setInvitations] = useState(true);
   const [participants, setParticipants] = useState("few");
   const { search, setSearch, page, setPage } = useShowroomTablePage("interventions");
   const order = useShowroomTableSort("interventions", fields);
   const record = records.find((item) => item.id === selected);
   const back = () => update({ intervention: undefined, edit: undefined });
-  const open = (id: string) => update({ intervention: id, edit: undefined });
+  const open = (id: string, review = false) => {
+    setReviewId(review ? id : undefined);
+    update({ intervention: id, edit: undefined });
+  };
   const beforeAction = async () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
     if (fail) throw new Error("example_failure");
@@ -209,6 +213,7 @@ export function InterventionsPreview() {
               people={people}
               {...guard}
               onSaved={(next) => open(next.id)}
+              onCreatedForReview={invitations ? (next) => open(next.id, true) : undefined}
               onBack={back}
               onSave={save}
             />
@@ -217,6 +222,7 @@ export function InterventionsPreview() {
               createGuestId={createGuestId}
               key={`${record.id}-${readOnly}`}
               intervention={record}
+              initialInvitationReview={record.id === reviewId}
               people={people}
               {...guard}
               onBack={back}

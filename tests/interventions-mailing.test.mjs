@@ -32,6 +32,21 @@ await test("intervention invitations preserve scheduling identity, UTC time, UTF
   const cancel = interventionCalendar({ ...event, title: "É".repeat(195) }, 2, "CANCEL", stamp);
   assert.match(cancel, /UID:visit-123@example.test\r\nSEQUENCE:2/);
   assert.match(cancel, /STATUS:CANCELLED/);
+  const removal = interventionCalendar(event, 2, "CANCEL", stamp, "attendees");
+  assert.match(removal, /METHOD:CANCEL\r\n/);
+  assert.match(removal, /UID:visit-123@example.test\r\nSEQUENCE:2/);
+  assert.doesNotMatch(removal, /STATUS:|RSVP=TRUE/);
+  assert.throws(
+    () => interventionCalendar(event, 2, "REQUEST", stamp, "attendees"),
+    /scope_invalid/,
+  );
+  const escaped = interventionCalendar(
+    { ...event, uid: "a,b;c\\n@example.test" },
+    1,
+    "REQUEST",
+    stamp,
+  );
+  assert.ok(escaped.includes("UID:a\\,b\\;c\\\\n@example.test\r\n"));
   assert.doesNotMatch(cancel, /RSVP=TRUE/);
   for (const line of cancel.split("\r\n")) assert.ok(Buffer.byteLength(line) <= 75);
   assert.match(cancel.replace(/\r\n /g, ""), new RegExp("SUMMARY:" + "É".repeat(195)));
@@ -103,6 +118,12 @@ await test("mailing uses the frozen calendar and organizer reply address without
   };
   const mail = await renderInterventionEmail(options);
   assert.equal(mail.replyTo, event.organizer.email);
+  const removal = await renderInterventionEmail({
+    ...options,
+    method: "CANCEL",
+    calendarContent: interventionCalendar(event, 2, "CANCEL", stamp, "attendees"),
+  });
+  assert.match(removal.text, /Your invitation has been cancelled/);
   assert.equal(mail.id, "delivery-123");
   assert.match(mail.text, /Riverside 12/);
   assert.match(mail.text, /Bring safety equipment/);

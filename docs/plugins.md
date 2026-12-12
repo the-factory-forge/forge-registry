@@ -270,11 +270,11 @@ language. Client feedback supplements existing server validation and keeps draft
 Blog publication requirements appear only beside fields after a publish attempt;
 incomplete drafts remain saveable. Hosts can reuse the helper for their own editors.
 
-## Open question · Inline editing
+## Inline editing
 
-Should plugins with a dedicated detail page use the same layout to view, create
-and edit a record? The [Interventions example](./interventions.md) is the reference
-for discussion. Existing plugins keep their current flows until this is decided.
+Use the same layout to view, create and edit a record on dedicated detail pages.
+Follow the [Interventions example](./interventions.md) for new and changed forms.
+Existing plugins can adopt this when their form is next updated.
 
 - Keep the same field order and one visible **Edit** action. Clicking a value or
   pressing Enter on it opens the full form in place and focuses that field.

@@ -24,6 +24,13 @@ Install `@forge/interventions` through the configured namespace. Its entrypoint 
   Rejections preserve the draft. Remount the editor when its record, tenant or permission
   context changes. Do not remount on a mere revision refresh and erase unsaved work.
 - Hosts own routing, access checks, bounded loading, URL state and migrations.
+  Supply `onCreatedForReview` only when invitations are installed. **Create** and
+  Enter always save without sending. The adjacent menu offers **Create & preview
+  invitation** once participants have email addresses. This callback receives the
+  saved record instead of `onSaved`. Open its detail with `initialInvitationReview`
+  once. Only the review's send action calls `onInvite`. Cancelling the preview
+  leaves the intervention saved.
+
   `InterventionsList` uses the shared DataTable and renders the supplied page; it does not fetch all records. Search, sorting and pagination are controlled by the host and bound to URL state. Opening a row shows the detail. Supply `onSave` and `people` for inline editing. **Edit** reveals all fields. Selecting a value opens the same form and focuses that field. Creation uses the same structure. Title, dates, location, participants and notes retain the same order. Save and Cancel return to the same detail without route changes. Save does not invite participants. `onEdit` remains available for hosts with a separate editor.
 
 ## Starting a visit from a project
