@@ -2,6 +2,7 @@
 import {
   ArrowLeftIcon,
   CalendarDaysIcon,
+  ChevronDownIcon,
   MailIcon,
   MapPinIcon,
   PaperclipIcon,
@@ -14,10 +15,19 @@ import {
 import { useCallback, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { Button, IconButton } from "@/components/buttons";
+import { Button, buttonStyles, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/dropdown-menu";
+import { IconTooltip } from "@/components/icon-tooltip";
 import { LoadingTableRows } from "@/components/loading-indicator";
-import { NativeSelect } from "@/components/native-select";
 import {
   interventionsLabels,
   type InterventionsLabels,
@@ -65,7 +75,14 @@ function localDate(value: string) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
-function draftValues(value: Intervention): InterventionDraft {
+// Keep the original index for validation errors and the saved invitation.
+function participantRows(people: InterventionDraft["participants"]) {
+  return people
+    .map((person, index) => ({ person, index }))
+    .sort((a, b) => Number(!!a.person.external) - Number(!!b.person.external));
+}
+
+function draftValues(value: InterventionDraft): InterventionDraft {
   const { title, location, startsAt, endsAt, participants, notes } = value;
   return { title, location, startsAt, endsAt, participants, notes };
 }
@@ -211,7 +228,9 @@ export function InterventionsList({
               </td>
               <td className={tableCellClass}>{item.location || "—"}</td>
               <td className={tableCellClass}>
-                {item.participants.map((p) => p.name).join(", ") || "—"}
+                {participantRows(item.participants)
+                  .map(({ person }) => person.name)
+                  .join(", ") || "—"}
               </td>
             </tr>
           )}
@@ -264,6 +283,30 @@ export function InterventionEditor(props: InterventionEditorProps) {
   return <InterventionForm {...props} initialEditing />;
 }
 
+const employeeMenuClass =
+  "w-60 max-w-(--available-width) max-h-[min(18rem,var(--available-height))]";
+
+function EmployeeChoices({
+  people,
+  onChoose,
+}: {
+  people: InterventionEditorProps["people"];
+  onChoose: (person: InterventionEditorProps["people"][number]) => void;
+}) {
+  return people.map((person) => (
+    <DropdownMenuItem
+      key={person.id}
+      className="grid min-h-10 gap-0.5 rounded-md"
+      onClick={() => onChoose(person)}
+    >
+      <span className="truncate font-medium">{person.name}</span>
+      {person.email && (
+        <span className="truncate text-xs text-muted-foreground">{person.email}</span>
+      )}
+    </DropdownMenuItem>
+  ));
+}
+
 function InterventionForm({
   intervention,
   people = [],
@@ -312,8 +355,7 @@ function InterventionForm({
     );
   });
   const [dirty, setDirty] = useState(false);
-  const [personId, setPersonId] = useState("");
-  const [newGuestId, setNewGuestId] = useState<string>();
+  const guestFocus = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState("");
@@ -328,7 +370,6 @@ function InterventionForm({
     setDraft(draftValues(current));
     setAutomaticEnd(false);
     setEditTarget(name);
-    setNewGuestId(undefined);
     setError("");
     setFeedback("");
   }
@@ -364,7 +405,6 @@ function InterventionForm({
     setEditTarget(null);
     setLeaving(null);
     setError("");
-    setPersonId("");
     setInvalidField(null);
   }
   async function save() {
@@ -396,7 +436,6 @@ function InterventionForm({
       setDraft(draftValues(next));
       setDirty(false);
       setEditTarget(null);
-      setPersonId("");
       setFeedback(l.saved);
       navigation.resume(() => onSaved?.(next));
     } catch (cause) {
@@ -408,6 +447,14 @@ function InterventionForm({
       setBusy(false);
     }
   }
+  const available = onSave
+    ? people.filter((p) => !value.participants.some((item) => item.id === p.id))
+    : [];
+  function addParticipant(person: InterventionDraft["participants"][number]) {
+    if (!editing) edit("participants");
+    change({ ...draftValues(value), participants: [...value.participants, person] });
+  }
+  const employeeItems = <EmployeeChoices people={available} onChoose={addParticipant} />;
   const actionButtons = editing ? (
     <div className="flex shrink-0 justify-end gap-2 self-end sm:self-auto">
       <Button
@@ -606,19 +653,72 @@ function InterventionForm({
                   ({value.participants.length})
                 </span>
               </h2>
-              {onSave && !editing && (
-                <IconButton
-                  variant="secondary"
-                  label={l.editParticipants}
-                  disabled={busy}
-                  onClick={() => edit("participants")}
+              {onSave && (
+                <DropdownMenu
+                  modal={false}
+                  onOpenChange={(open) => {
+                    if (open) guestFocus.current = null;
+                  }}
                 >
-                  <UserRoundPlusIcon aria-hidden="true" />
-                </IconButton>
+                  <IconTooltip label={l.add}>
+                    <DropdownMenuTrigger
+                      type="button"
+                      aria-label={l.add}
+                      className={buttonStyles("outline")}
+                      disabled={
+                        busy ||
+                        value.participants.length >= 100 ||
+                        (!createGuestId && !available.length)
+                      }
+                    >
+                      <UserRoundPlusIcon aria-hidden="true" />
+                      <ChevronDownIcon aria-hidden="true" />
+                    </DropdownMenuTrigger>
+                  </IconTooltip>
+                  <DropdownMenuContent
+                    align="end"
+                    className={createGuestId ? "w-max" : employeeMenuClass}
+                    finalFocus={() =>
+                      guestFocus.current ? document.getElementById(guestFocus.current) : true
+                    }
+                  >
+                    {createGuestId ? (
+                      <>
+                        <DropdownMenuSub>
+                          <DropdownMenuSubTrigger
+                            className="min-h-10 rounded-md md:min-h-8"
+                            disabled={!available.length}
+                          >
+                            {l.employee}
+                          </DropdownMenuSubTrigger>
+                          <DropdownMenuSubContent className={employeeMenuClass}>
+                            {employeeItems}
+                          </DropdownMenuSubContent>
+                        </DropdownMenuSub>
+                        <DropdownMenuItem
+                          className="min-h-10 rounded-md md:min-h-8"
+                          onClick={() => {
+                            guestFocus.current = `${prefix}-participants-${value.participants.length}-name`;
+                            addParticipant({
+                              id: createGuestId(),
+                              name: "",
+                              email: "",
+                              external: true,
+                            });
+                          }}
+                        >
+                          {l.externalGuest}
+                        </DropdownMenuItem>
+                      </>
+                    ) : (
+                      employeeItems
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </div>
             <ul className="-mx-1 max-h-64 divide-y divide-border overflow-y-auto px-1">
-              {value.participants.map((p, index) => {
+              {participantRows(value.participants).map(({ person: p, index }) => {
                 const guestError = invalidField?.startsWith(`participants-${index}-`);
                 const delivery = deliveries?.find(
                   (d) => d.participantId === p.id && d.email === p.email,
@@ -643,7 +743,6 @@ function InterventionForm({
                                 <span aria-hidden="true"> *</span>
                               </span>
                               <input
-                                ref={key === "name" && p.id === newGuestId ? focus : undefined}
                                 id={`${prefix}-${field}`}
                                 aria-label={`${label} ${index + 1}`}
                                 aria-invalid={invalidField === field || undefined}
@@ -730,63 +829,6 @@ function InterventionForm({
             </ul>
             {!value.participants.length && (
               <p className="text-sm text-muted-foreground">{l.noParticipants}</p>
-            )}
-            {editing && (
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="grid min-w-0 flex-1 basis-44 gap-1.5 text-sm">
-                  <label className="sr-only" htmlFor={`${prefix}-participants`}>
-                    {l.participant}
-                  </label>
-                  <NativeSelect
-                    ref={editTarget === "participants" ? focus : undefined}
-                    id={`${prefix}-participants`}
-                    className={inputClass}
-                    disabled={draft.participants.length >= 100}
-                    value={personId}
-                    onChange={(e) => setPersonId(e.target.value)}
-                  >
-                    <option value="">{l.selectPerson}</option>
-                    {people
-                      .filter((p) => !draft.participants.some((item) => item.id === p.id))
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                  </NativeSelect>
-                </div>
-                <IconButton
-                  label={l.add}
-                  className="size-10 md:size-10"
-                  disabled={!personId || draft.participants.length >= 100}
-                  onClick={() => {
-                    const p = people.find((p) => p.id === personId);
-                    if (p) change({ participants: [...draft.participants, p] });
-                    setPersonId("");
-                  }}
-                >
-                  <UserRoundPlusIcon aria-hidden="true" />
-                </IconButton>
-                {createGuestId && (
-                  <Button
-                    className="min-h-10 md:min-h-10"
-                    disabled={draft.participants.length >= 100}
-                    onClick={() => {
-                      const id = createGuestId();
-                      setNewGuestId(id);
-                      change({
-                        participants: [
-                          ...draft.participants,
-                          { id, name: "", email: "", external: true },
-                        ],
-                      });
-                    }}
-                  >
-                    <PlusIcon aria-hidden="true" />
-                    {l.externalGuest}
-                  </Button>
-                )}
-              </div>
             )}
           </section>
           <div className="grid gap-2 border-t border-border pt-5">
@@ -923,10 +965,10 @@ function InterventionInvitation({
               {l.recipients} ({invitation.recipients.length})
             </span>
             <ul className="grid max-h-32 gap-x-4 gap-y-1 overflow-y-auto text-sm sm:flex sm:flex-wrap">
-              {invitation.recipients.map(({ email }, i) => (
-                <li key={email} className="min-w-0">
-                  {email}
-                  {saved.participants[i].external && (
+              {participantRows(saved.participants).map(({ person, index }) => (
+                <li key={person.id} className="min-w-0">
+                  {invitation.recipients[index].email}
+                  {person.external && (
                     <span className="text-muted-foreground"> ({l.externalGuest})</span>
                   )}
                 </li>

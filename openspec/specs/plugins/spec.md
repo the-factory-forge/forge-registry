@@ -3243,6 +3243,14 @@ calendar transport and relationships to other plugins.
 - THEN its location starts with that value and remains editable
 - AND the default cannot overwrite a draft or an existing intervention, including a cleared location.
 
+### Scenario: Choosing a participant
+
+- GIVEN an editable intervention
+- WHEN staff open the participant menu
+- THEN they can choose an available employee or add an external guest if the host supports guests
+- AND dismissing the menu leaves the current mode and draft unchanged
+- AND employees appear before guests, preserving the order within each group and the association between guest inputs and their validation errors.
+
 ### Scenario: Directory employees and external guests
 
 - GIVEN a host that provides guest IDs and authorizes external participants

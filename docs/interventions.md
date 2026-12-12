@@ -51,6 +51,12 @@ prefill. There is no background sync or Projects dependency.
 
 ## Employees and guests
 
+Use the person-plus menu beside **Participants**. **Employee** lists available
+employees. **External guest** adds a name and email to the draft. With an
+employee-only directory, the menu opens the list directly. Employees appear
+before guests in the directory, the form and the preview. Opening or dismissing
+the menu leaves the record unchanged.
+
 - Pass permitted employees through `people`. Supply `createGuestId` to both the editor
   and the detail when the host accepts guests. Return a stable unique ID for each new row.
   The action adds inline name and email fields to this visit. It creates no account.

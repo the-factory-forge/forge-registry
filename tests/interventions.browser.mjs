@@ -34,7 +34,7 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const title = page.getByRole("textbox", { name: "Title", exact: true });
   assert.equal(await title.evaluate((input) => input === document.activeElement), true);
-  for (const name of ["Start", "End", "Location", "Participant", "Notes"]) {
+  for (const name of ["Start", "End", "Location", "Notes"]) {
     assert.ok(await page.getByLabel(name, { exact: true }).isEditable());
   }
   const save = page.getByRole("button", { name: "Save", exact: true });
@@ -89,13 +89,13 @@ await test("interventions use a table, keep planning edits and send only after e
   assert.equal(await participants.getByText("Previous version", { exact: true }).count(), 2);
   await page.getByLabel("Read-only").uncheck();
   await page.getByRole("combobox", { name: /Participant/ }).selectOption("many");
-  await page.getByRole("button", { name: "Edit participants", exact: true }).click();
-  assert.equal(
-    await page
-      .getByLabel("Participant", { exact: true })
-      .evaluate((input) => input === document.activeElement),
-    true,
-  );
+  const addParticipant = page.getByRole("button", { name: "Add participant", exact: true });
+  await addParticipant.click();
+  assert.ok(await page.getByRole("menuitem", { name: "Employee" }).isDisabled());
+  await page.keyboard.press("Escape");
+  await page.getByRole("menu").waitFor({ state: "hidden" });
+  assert.equal(await page.getByRole("button", { name: "Save", exact: true }).count(), 0);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: /Remove participant/ }).count(), 20);
   await mkdir(".cache", { recursive: true });
   for (const [width, theme] of [
@@ -120,10 +120,6 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByRole("button", { name: "All interventions" }).click();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.getByLabel("Title", { exact: false }).fill("Plant room inspection");
-  await page
-    .getByLabel("Participant", { exact: true })
-    .selectOption("10000000-0000-4000-8000-000000000003");
-  const addParticipant = page.getByRole("button", { name: "Add participant", exact: true });
   assert.equal((await addParticipant.textContent()).trim(), "");
   await addParticipant.hover();
   const addHint = page.getByRole("tooltip", { name: "Add participant", exact: true });
@@ -134,7 +130,10 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.keyboard.press("Tab");
   await page.keyboard.press("Shift+Tab");
   await addHint.waitFor();
-  await addParticipant.click();
+  await addParticipant.press("Enter");
+  await page.getByRole("menuitem", { name: "Employee" }).press("ArrowRight");
+  await page.getByRole("menuitem", { name: /Sam Dubois/ }).press("Enter");
+  await page.getByRole("button", { name: "Remove participant Sam Dubois" }).waitFor();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.getByRole("heading", { name: "Plant room inspection", exact: true }).waitFor();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
@@ -304,12 +303,27 @@ await test("a project location is a starting value and external guests stay in t
   await field("Title").fill("Guest visit");
   await field("Location").fill("Side entrance 3");
   await field("Start").fill("2026-12-14T23:30");
-  await field("Participant").selectOption({ label: "Alex Martin" });
-  await button("Add participant").click();
-  await button("External guest").click();
+  const add = button("Add participant");
+  await add.click();
+  await page.getByRole("menuitem", { name: "External guest" }).click();
+  await page.getByRole("menu").waitFor({ state: "hidden" });
   assert.ok(await guestName.evaluate((e) => e === document.activeElement));
   await guestName.fill("Jo Lee");
   await guestEmail.fill("ALEX@example.test");
+  await add.click();
+  await page.getByRole("menuitem", { name: "Employee" }).click();
+  await page.getByRole("menuitem", { name: /Alex Martin/ }).click();
+  const rows = page
+    .getByRole("region", { name: "Participants", exact: true })
+    .getByRole("listitem");
+  assert.match(await rows.first().textContent(), /Alex Martin/);
+  assert.equal(
+    await rows
+      .last()
+      .getByRole("textbox", { name: /Guest name/ })
+      .inputValue(),
+    "Jo Lee",
+  );
   await button("Create").click();
   await page.getByRole("alert").filter({ hasText: "This email is already on the list." }).waitFor();
   assert.ok(await guestEmail.evaluate((e) => e === document.activeElement));
@@ -323,6 +337,8 @@ await test("a project location is a starting value and external guests stay in t
   assert.ok(Math.abs((await staff.boundingBox()).y - (await email.boundingBox()).y) < 5);
   assert.equal(await email.evaluate((el) => getComputedStyle(el).fontStyle), "italic");
   assert.equal(await list.getByText("Not sent").count(), 2);
+  assert.match(await rows.first().textContent(), /Alex Martin/);
+  assert.match(await rows.last().textContent(), /Jo Lee/);
   assert.equal(await button("Preview email").locator("svg").count(), 1);
   await button("Edit").click();
   assert.ok(await field("Title").evaluate((e) => e === document.activeElement));
@@ -334,6 +350,8 @@ await test("a project location is a starting value and external guests stay in t
   await preview.waitFor();
   assert.match(await preview.textContent(), /Dec 14.+Dec 15/);
   assert.ok((await preview.textContent()).includes(address));
+  assert.match(await preview.getByRole("listitem").first().textContent(), /alex@example.test/);
+  assert.match(await preview.getByRole("listitem").last().textContent(), /External guest/);
   assert.ok((await preview.textContent()).includes("Side entrance 3"));
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 840 });
@@ -342,9 +360,52 @@ await test("a project location is a starting value and external guests stay in t
   }
   await button("Cancel").click();
   assert.equal(await list.getByText("Not sent").count(), 2);
-  await button("Edit").click();
+  await add.click();
+  await page.getByRole("menuitem", { name: "Employee" }).click();
+  await page.getByRole("menuitem", { name: /Sam Dubois/ }).waitFor();
+  assert.equal(await page.getByRole("menuitem", { name: /Alex Martin/ }).count(), 0);
+  await page.getByRole("menuitem", { name: /Sam Dubois/ }).click();
+  await button("Remove participant Sam Dubois").click();
   await button("Remove participant Jo Lee").click();
   await button("Save").click();
   await button("Preview email").click();
   assert.ok(!(await preview.textContent()).includes(address));
+});
+
+await test("the participant menu stays inside small touch screens", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 820 },
+  });
+  const add = page.getByRole("button", { name: "Add participant" });
+  const employee = page.getByRole("menuitem", { name: "Employee" });
+  const sam = page.getByRole("menuitem", { name: /Sam Dubois/ });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.goto(base + "/interventions?intervention=20000000-0000-4000-8000-000000000001");
+    await add.tap();
+    await employee.tap();
+    await sam.waitFor();
+    const submenu = page.getByRole("menu").filter({ has: sam });
+    const { x, width: menuWidth } = await submenu.boundingBox();
+    assert.ok(x >= 0 && x + menuWidth <= width);
+    await sam.tap();
+    await submenu.waitFor({ state: "hidden" });
+    await employee.waitFor({ state: "hidden" });
+    await page.getByRole("button", { name: "Remove participant Sam Dubois" }).waitFor();
+    await add.tap();
+    await page.getByRole("menuitem", { name: "External guest" }).tap();
+    await employee.waitFor({ state: "hidden" });
+    assert.ok(
+      await page
+        .getByRole("textbox", { name: /Guest name/ })
+        .evaluate((el) => el === document.activeElement),
+    );
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await page.getByRole("button", { name: "Discard changes" }).click();
+    await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
+  }
 });

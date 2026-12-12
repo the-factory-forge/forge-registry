@@ -12,6 +12,7 @@ export const interventionsLabels = {
   participants: "Participants",
   participant: "Participant",
   selectPerson: "Choose an employee",
+  employee: "Employee",
   externalGuest: "External guest",
   guestName: "Guest name",
   guestEmail: "Guest email",
