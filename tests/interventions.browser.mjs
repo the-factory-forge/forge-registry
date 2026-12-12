@@ -438,6 +438,17 @@ await test("creation can open the saved invitation for review without sending", 
   await page.getByLabel("Simulate action failures").uncheck();
   await page.setViewportSize({ width: 390, height: 844 });
   await more.click();
+  await preview.waitFor();
+  assert.ok(
+    await preview.evaluate((item) => {
+      const range = document.createRange();
+      range.selectNodeContents(item.lastChild);
+      return (
+        range.getClientRects().length === 1 &&
+        item.getBoundingClientRect().right <= window.innerWidth
+      );
+    }),
+  );
   await preview.click();
   await email.waitFor();
   assert.match(await email.textContent(), /Visit to review/);

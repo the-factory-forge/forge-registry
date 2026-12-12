@@ -495,6 +495,7 @@ function InterventionForm({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
+              className="w-max max-w-(--available-width)"
               finalFocus={() =>
                 document.querySelector<HTMLElement>(
                   `[id^="${prefix}-"]:is(:invalid, [aria-invalid=true])`,
