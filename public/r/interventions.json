@@ -40,6 +40,6 @@
       "target": "@components/plugins/interventions/labels.ts"
     }
   ],
-  "docs": "Supply authorized records and host navigation. Install @forge/interventions-storage for database persistence; invitations remain optional through @forge/interventions-mailing.\nhttps://github.com/the-factory-forge/forge-registry/blob/25ccb92d88569ebe679f1bf9c8d80173639ffbf6/docs/interventions.md",
+  "docs": "Supply authorized records and host navigation. Install @forge/interventions-storage for database persistence; invitations remain optional through @forge/interventions-mailing.\nhttps://github.com/the-factory-forge/forge-registry/blob/585c897028d8047ab5f7d936c7e9477a8d0d83a0/docs/interventions.md",
   "type": "registry:component"
 }

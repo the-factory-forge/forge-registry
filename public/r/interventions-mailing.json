@@ -23,6 +23,6 @@
       "target": "@components/connectors/interventions-mailing/server.ts"
     }
   ],
-  "docs": "Supply a trusted saved calendar snapshot and Mailing brand; preserve delivery IDs and ICS bytes in the host outbox. This connector renders but never sends.\nhttps://github.com/the-factory-forge/forge-registry/blob/52a136fab49c9bb85101a9f6b4170beb61a9d970/docs/interventions-mailing.md",
+  "docs": "Supply a trusted saved calendar snapshot and Mailing brand; preserve delivery IDs and ICS bytes in the host outbox. This connector renders but never sends.\nhttps://github.com/the-factory-forge/forge-registry/blob/585c897028d8047ab5f7d936c7e9477a8d0d83a0/docs/interventions-mailing.md",
   "type": "registry:component"
 }
