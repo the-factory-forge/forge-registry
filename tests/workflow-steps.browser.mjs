@@ -5,7 +5,7 @@ import { chromium } from "./showroom-browser.mjs";
 
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
 
-await test("workflow steps preserve drafts across independent toggles and focus the next step", async (t) => {
+await test("workflow steps preserve input across independent toggles and focus the next step", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({
@@ -17,35 +17,34 @@ await test("workflow steps preserve drafts across independent toggles and focus 
   const preview = page.getByRole("figure", { name: "Workflow Steps", exact: true });
   const summary = (name) =>
     preview.locator("summary").filter({ has: page.getByText(name, { exact: true }) });
-  const brief = summary("Brief");
+  const details = summary("Details");
   const review = summary("Review");
   const isOpen = (trigger) => trigger.evaluate((element) => element.parentElement.open);
-  const notes = preview.getByRole("textbox", { name: "Overview", exact: true });
-  assert.equal(await isOpen(brief), true);
+  const task = preview.getByRole("textbox", { name: "Task name", exact: true });
+  assert.equal(await isOpen(details), true);
   assert.equal(await isOpen(review), false);
-  const sections = preview.getByRole("group", { name: "Report sections" });
-  for (const name of ["1 Overview", "2 Findings", "3 Next steps"]) {
-    await sections.getByRole("button", { name, exact: true }).waitFor();
-  }
-  await notes.fill("Keep the customer's draft");
+  const next = preview.getByRole("button", { name: "Continue", exact: true });
+  assert.equal(await next.isDisabled(), true);
+  await task.fill("Plan a workshop");
 
   await review.press("Enter");
   assert.equal(await isOpen(review), true);
-  assert.equal(await isOpen(brief), true);
-  await brief.press("Space");
-  await notes.waitFor({ state: "hidden" });
+  assert.equal(await isOpen(details), true);
+  await details.press("Space");
+  await task.waitFor({ state: "hidden" });
   assert.equal(await isOpen(review), true);
-  await brief.press("Enter");
-  assert.equal(await notes.inputValue(), "Keep the customer's draft");
+  await details.press("Enter");
+  assert.equal(await task.inputValue(), "Plan a workshop");
 
   await review.press("Space");
-  await preview.getByRole("button", { name: "Continue", exact: true }).press("Enter");
-  await notes.waitFor({ state: "hidden" });
-  assert.equal(await isOpen(brief), false);
+  await next.press("Enter");
+  await task.waitFor({ state: "hidden" });
+  assert.equal(await isOpen(details), false);
   assert.equal(await isOpen(review), true);
   assert.equal(await review.evaluate((trigger) => document.activeElement === trigger), true);
   const panel = preview.getByRole("region", { name: "Review", exact: true });
+  assert.equal(await panel.innerText(), "Plan a workshop");
   assert.equal(await panel.evaluate((element) => getComputedStyle(element).animationName), "none");
-  await brief.click();
-  assert.equal(await notes.inputValue(), "Keep the customer's draft");
+  await details.click();
+  assert.equal(await task.inputValue(), "Plan a workshop");
 });

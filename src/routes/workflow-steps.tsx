@@ -5,16 +5,13 @@ import { Button } from "@/components/buttons";
 import { WorkflowSteps } from "@/components/workflow-steps";
 import { LivePreview } from "@/showroom/live-preview";
 import { ReportsPreview } from "@/showroom/reports/reports-preview";
-import { SectionedEditor } from "@/showroom/reports/sectioned-editor";
 import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
 
 function WorkflowStepsPreview() {
   const { lang } = Route.useSearch();
-  const [notes, setNotes] = useState("Hand over the project files and review the open tasks.");
-  const [openStepIds, setOpenStepIds] = useState(["brief"]);
-  const hasNotes = !!notes.trim();
+  const [task, setTask] = useState("");
   return (
     <ShowroomPreview
       controls={
@@ -27,7 +24,8 @@ function WorkflowStepsPreview() {
       }
     >
       <ShowroomIntro title="Workflow Steps" headingId="factory-workflow-steps-heading">
-        Prepare a handover or use the Reports component to draft, version and approve a report.
+        Enter a task name, then review it. Reports uses the same steps to draft, version and approve
+        a report.
       </ShowroomIntro>
       <div className="space-y-6">
         <LivePreview
@@ -37,37 +35,37 @@ function WorkflowStepsPreview() {
         >
           <div className="p-4 sm:p-6">
             <WorkflowSteps
-              openStepIds={openStepIds}
-              onOpenStepIdsChange={setOpenStepIds}
               steps={[
                 {
-                  id: "brief",
-                  title: "Brief",
-                  status: hasNotes ? "Draft" : "Empty",
+                  id: "details",
+                  title: "Details",
+                  status: task.trim() ? "Complete" : "Pending",
                   content: (advance) => (
                     <div className="space-y-3">
-                      <SectionedEditor
-                        locale="en"
-                        field={{
-                          id: "factory-workflow-brief",
-                          label: "Handover notes",
-                          value: notes,
-                          onChange: setNotes,
-                          readOnly: false,
-                          disabled: false,
-                        }}
-                      />
-                      <Button onClick={advance}>Continue</Button>
+                      <label className="grid max-w-md gap-2 text-sm font-medium">
+                        <span>
+                          Task name <span aria-hidden="true">*</span>
+                        </span>
+                        <input
+                          required
+                          className="min-h-10 min-w-0 rounded-lg border border-input bg-background px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-ring md:text-sm"
+                          placeholder="Schedule a meeting"
+                          value={task}
+                          onChange={(event) => setTask(event.target.value)}
+                        />
+                      </label>
+                      <Button disabled={!task.trim()} onClick={advance}>
+                        Continue
+                      </Button>
                     </div>
                   ),
                 },
                 {
                   id: "review",
                   title: "Review",
-                  status: hasNotes ? "Ready to review" : "Awaiting notes",
                   content: (
-                    <p className="text-sm wrap-anywhere whitespace-pre-wrap">
-                      {hasNotes ? notes : "No handover notes yet."}
+                    <p className="text-sm wrap-anywhere">
+                      {task.trim() || "Enter a task name in Details."}
                     </p>
                   ),
                 },
@@ -89,7 +87,7 @@ export const Route = createFileRoute("/workflow-steps")({
     showroomHead({
       title: "Workflow Steps",
       description:
-        "Preview expandable workflow steps for handovers and report drafting, versioning and approval.",
+        "Preview expandable workflow steps and see how Reports uses them for drafts, versions and approvals.",
       path: "/workflow-steps",
     }),
   component: WorkflowStepsPreview,

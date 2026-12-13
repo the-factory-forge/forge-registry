@@ -99,7 +99,7 @@ export const examples = (
       category: "Component",
       title: "Workflow Steps",
       description:
-        "Move between steps in a handover or report and reopen earlier steps to update their content.",
+        "Reopen steps in a simple form or use Reports to draft, version and approve a report.",
       keywords: [
         "workflow",
         "steps",
