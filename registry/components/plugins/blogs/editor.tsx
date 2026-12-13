@@ -1129,13 +1129,13 @@ function EditorForm({
                   </fieldset>
                 </div>
                 <div className="grid min-w-0 gap-6 @min-[40rem]/blog-editor:grid-cols-2">
-                  <div className="min-w-0 space-y-2">
+                  <div className="flex min-w-0 flex-col gap-2">
                     <textarea
                       ref={textarea}
                       {...fields.field(`${id}-markdown`)}
                       className={cn(
                         inputClass,
-                        "h-auto min-h-64 resize-y rounded-2xl py-4 font-mono text-sm leading-6",
+                        "h-auto min-h-64 grow resize-y rounded-2xl py-4 font-mono text-sm leading-6",
                       )}
                       value={content.markdown}
                       disabled={pending || readOnly}
