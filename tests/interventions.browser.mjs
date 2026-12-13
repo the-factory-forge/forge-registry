@@ -35,6 +35,24 @@ await test("interventions use a table, keep planning edits and send only after e
   await open.press("Enter");
   assert.match(page.url(), /intervention=/);
   const detailUrl = page.url();
+  const breadcrumb = page.getByRole("navigation", { name: "Interventions", exact: true });
+  const back = breadcrumb.getByRole("button", { name: "Interventions", exact: true });
+  const backLabel = back.getByText("Interventions");
+  const checkBreadcrumbAlignment = async () => {
+    const breadcrumbTextLeft = await backLabel.evaluate((label) => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return range.getBoundingClientRect().left;
+    });
+    const startLabel = await page.getByText(/^Start(?:\s*\*)?$/).boundingBox();
+    assert.equal(breadcrumbTextLeft, startLabel.x);
+  };
+  await breadcrumb
+    .locator('[aria-current="page"]')
+    .getByRole("heading", { name: /^Technical visit/ })
+    .waitFor();
+  await checkBreadcrumbAlignment();
+  assert.ok(await backLabel.evaluate((label) => label.scrollWidth <= label.clientWidth));
   assert.equal(
     await page.locator(".showroom-transient-content h2 a[data-heading-link]").count(),
     0,
@@ -128,11 +146,23 @@ await test("interventions use a table, keep planning edits and send only after e
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
-    if (width === 390) assert.ok((await title.boundingBox()).x >= 16);
+    await checkBreadcrumbAlignment();
+    if (width === 390) {
+      assert.ok((await title.boundingBox()).x >= 16);
+      assert.equal(
+        await backLabel.evaluate((label) => getComputedStyle(label).whiteSpace),
+        "nowrap",
+      );
+      assert.equal(
+        await backLabel.evaluate((label) => getComputedStyle(label).textOverflow),
+        "ellipsis",
+      );
+    }
     await page.screenshot({ path: `.cache/interventions-${width}-${theme}.png`, fullPage: true });
   }
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByRole("button", { name: "All interventions" }).click();
+  await back.press("Enter");
+  await page.getByRole("table", { name: "Interventions" }).waitFor();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.getByLabel("Title", { exact: false }).fill("Plant room inspection");
   assert.equal((await addParticipant.textContent()).trim(), "");
@@ -153,8 +183,15 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByRole("heading", { name: "Plant room inspection", exact: true }).waitFor();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByRole("textbox", { name: "Notes", exact: true }).fill("Unsaved");
-  await page.goBack();
+  await back.click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByText("Cancel", { exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(
+    await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(),
+    "Unsaved",
+  );
+  await page.goBack();
   await dialog.getByText("Cancel", { exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
   assert.equal(
@@ -165,9 +202,26 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByRole("button", { name: "Discard changes" }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   assert.equal(await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(), "");
-  await page.getByLabel("Title", { exact: false }).fill("W".repeat(180));
+  const longTitle = "W".repeat(180);
+  await page.getByLabel("Title", { exact: false }).fill(longTitle);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
+  const heading = breadcrumb.getByRole("heading", { name: longTitle, exact: true });
+  const titleLabel = heading.getByText(longTitle, { exact: true });
+  const titleTruncates = () =>
+    titleLabel.evaluate((label) => {
+      const style = getComputedStyle(label);
+      return (
+        style.whiteSpace === "nowrap" &&
+        style.textOverflow === "ellipsis" &&
+        label.scrollWidth > label.clientWidth
+      );
+    });
+  assert.ok(await titleTruncates());
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByLabel("Read-only").check();
+  await page.setViewportSize({ width: 390, height: 1000 });
+  assert.ok(await titleTruncates());
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(errors, []);
 });

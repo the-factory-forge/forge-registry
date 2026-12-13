@@ -5,7 +5,7 @@ export const interventionsLabels = {
   create: "Create",
   createOptions: "More creation options",
   createAndReview: "Create & preview invitation",
-  back: "All interventions",
+  back: "Interventions",
   empty: "No interventions yet.",
   name: "Title",
   location: "Location",

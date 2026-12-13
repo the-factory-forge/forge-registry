@@ -3986,6 +3986,7 @@
       "description": "Plan field visits with employees and external guests, prefill a location and review calendar invitations.",
       "dependencies": ["zod", "lucide-react"],
       "registryDependencies": [
+        "@forge/back-link",
         "@forge/cn",
         "@forge/buttons",
         "@forge/split-button",
