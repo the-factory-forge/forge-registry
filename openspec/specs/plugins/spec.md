@@ -2679,6 +2679,7 @@ the server companion’s administrator-managed website model connection.
 - **AND** reload and Back/Forward restore operation and conversation selection
 - **AND** switching chats preserves drafts and invalidates departed async UI results
 - **AND** the first Send creates the chat for the selected operation and submits the message once
+- **AND** a new draft defaults to All domains when available, while explicit selections and saved conversations retain their operation
 - **AND** one New conversation action opens an unsaved draft and is disabled while already in an unsaved draft
 - **AND** explicit file staging preserves the draft and existing private upload/crop behavior
 - **AND** the operation cards remain visible only in empty chats, including after reload

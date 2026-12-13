@@ -234,7 +234,11 @@ still provides a real protocol test with disposable Blogs records.
 and opens its existing dialog. The conversation has no additional header. Domain
 cards appear only in empty chats. Hosts validate selection in the URL and restore
 it on reload and Back/Forward. Unknown or unauthorized selections show
-unavailable feedback.
+unavailable feedback. All domains (`assistant`) starts selected in a new chat when
+the authenticated client returns it. Hosts with another ID can pass
+`defaultOperationId`. An explicit URL selection takes precedence, and opening a
+saved conversation restores its own operation.
+
 The first Send creates the saved chat and submits the draft once. Enter sends;
 Shift+Enter inserts a newline. Cmd+Enter and Ctrl+Enter remain supported. Empty
 drafts, disabled/pending controls, repeated keys and composing input do not send.
