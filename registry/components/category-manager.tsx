@@ -345,8 +345,12 @@ export function CategoryManager({
         )}
       </header>
       {feedback}
-      <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <nav ref={tree} aria-label={title} className={cn(panelClass, "self-start")}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <nav
+          ref={tree}
+          aria-label={title}
+          className={cn(panelClass, "self-start lg:col-start-2 lg:row-start-1")}
+        >
           {onMove && (
             <p id={guideId + "-move"} className="sr-only">
               {moveHelp}
