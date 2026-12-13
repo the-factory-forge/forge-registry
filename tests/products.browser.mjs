@@ -452,10 +452,10 @@ await test("Product categories can be managed, assigned across branches and clea
     .filter({ has: page.getByRole("heading", { name: /category/i, level: 2 }) });
   const name = editor.getByRole("textbox", { name: "Name (English)" });
   const save = editor.getByRole("button", { name: "Save", exact: true });
-  const create = stage.getByRole("button", { name: "Create", exact: true });
+  const create = stage.getByRole("button", { name: "Category", exact: true });
   const select = (name) => tree.getByRole("button", { name, exact: true });
   await editor.getByRole("heading", { name: "New category" }).waitFor();
-  assert.ok((await editor.boundingBox()).x > (await tree.boundingBox()).x);
+  assert.ok((await editor.boundingBox()).x < (await tree.boundingBox()).x);
   await name.fill("Stationery");
   await save.click();
   await editor
@@ -475,9 +475,9 @@ await test("Product categories can be managed, assigned across branches and clea
   assert.equal(await save.isEnabled(), true);
   await name.fill("Gifts");
   assert.equal(await save.isDisabled(), true);
-  await create.click();
+  await tree.getByRole("button", { name: "Add subcategory to Gifts", exact: true }).click();
+  await editor.getByRole("heading", { name: "New category" }).waitFor();
   assert.equal(await name.inputValue(), "");
-  await editor.getByRole("combobox", { name: "Parent category" }).selectOption({ label: "Gifts" });
   await name.fill("Gift sets");
   await save.click();
   await select("Gift sets").waitFor();

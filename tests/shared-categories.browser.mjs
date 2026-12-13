@@ -135,7 +135,15 @@ await test("the category manager creates at the selected level and persists drag
   await page.waitForURL(
     (url) => url.pathname === "/categories/new" && url.searchParams.has("parent"),
   );
+  const selected = tree.locator('[aria-current="page"]');
+  assert.equal(await selected.innerText(), "New category");
+  assert.equal(await page.getByRole("combobox", { name: "Parent category" }).count(), 0);
   await page.reload();
+  await name.fill("Second child");
+  assert.equal(await selected.innerText(), "Second child");
+  await branch("Testing").locator('ul [aria-current="page"]').waitFor();
+  await name.clear();
+  assert.equal(await selected.innerText(), "New category");
   await name.fill("Second child");
   await save.click();
   await branch("Testing").getByRole("button", { name: "Second child", exact: true }).waitFor();

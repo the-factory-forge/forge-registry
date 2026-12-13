@@ -152,6 +152,7 @@ function Categories({
   const selectedCategory = categories.find((category) => category.id === selectedId);
   const [editor, setEditor] = useState<{
     key: number;
+    draftName?: string;
     selectedId?: string;
     category?: NamedCategory;
     parentId?: string;
@@ -295,7 +296,12 @@ function Categories({
         parentId: category.parentId,
         name: categoryName(category, locale),
       }))}
-      selectedId={current?.id ?? editor.parentId}
+      selectedId={current?.id}
+      draft={
+        creating && onSave
+          ? { parentId: editor.parentId, name: editor.draftName?.trim() || labels.newCategory }
+          : undefined
+      }
       onSelect={selectCurrent}
       title={labels.categories}
       backLabel={labels.back}
@@ -371,6 +377,11 @@ function Categories({
             onNavigationStateChange,
             blockedNavigation,
           }}
+          onDraftNameChange={
+            current
+              ? undefined
+              : (draftName) => setEditor((previous) => ({ ...previous, draftName }))
+          }
           createParentId={editor.parentId ?? ""}
           headingRef={heading}
           error={save.error}
@@ -428,6 +439,7 @@ function categoryErrorLabel(error: unknown, labels: typeof categoryEditorLabels)
 
 function NamedCategoryEditor({
   current,
+  onDraftNameChange,
   createParentId,
   categories,
   locales,
@@ -443,6 +455,7 @@ function NamedCategoryEditor({
   onNavigationStateChange,
 }: EditorNavigationProps & {
   current?: NamedCategory;
+  onDraftNameChange?: (name: string) => void;
   createParentId: string;
   categories: readonly NamedCategory[];
   locales: CategoryEditorPageProps["locales"];
@@ -563,24 +576,26 @@ function NamedCategoryEditor({
           )
         }
       >
-        <label className="grid gap-1 text-sm">
-          {labels.parentCategory}
-          <NativeSelect
-            className={categoryInputClass}
-            value={parentId}
-            disabled={!current || categories.some((category) => category.parentId === current.id)}
-            onChange={(event) => setParentOverride(event.target.value)}
-          >
-            <option value="">{labels.mainCategory}</option>
-            {categories
-              .filter((category) => !category.parentId && category.id !== current?.id)
-              .map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-          </NativeSelect>
-        </label>
+        {current && (
+          <label className="grid gap-1 text-sm">
+            {labels.parentCategory}
+            <NativeSelect
+              className={categoryInputClass}
+              value={parentId}
+              disabled={categories.some((category) => category.parentId === current.id)}
+              onChange={(event) => setParentOverride(event.target.value)}
+            >
+              <option value="">{labels.mainCategory}</option>
+              {categories
+                .filter((category) => !category.parentId && category.id !== current?.id)
+                .map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+            </NativeSelect>
+          </label>
+        )}
         {languages.map((language) => {
           const isPrimary = language === primary;
           const nameField = (
@@ -609,6 +624,7 @@ function NamedCategoryEditor({
                     setTranslations({ ...translations, [language.code]: event.target.value });
                   } else {
                     setName(event.target.value);
+                    onDraftNameChange?.(event.target.value);
                   }
                 }}
               />

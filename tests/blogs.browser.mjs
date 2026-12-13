@@ -1353,6 +1353,9 @@ await suite("Blogs browser", async () => {
   });
   await test("categories, optional translations, required publication fields, directory states", async (t) => {
     const page = await preview(t, "/categories/new");
+    await page.getByRole("button", { name: "Ideas & practice", exact: true }).hover();
+    await page.getByRole("button", { name: "Add subcategory to Ideas & practice" }).click();
+    await page.waitForURL((url) => url.searchParams.has("parent"));
     const english = page.getByRole("group", { name: "English", exact: true }),
       french = page.getByRole("group", { name: "Français", exact: true });
     await english
@@ -1361,9 +1364,6 @@ await suite("Blogs browser", async () => {
     await french
       .getByRole("textbox", { name: "Name (Français)", exact: true })
       .fill("Nouvelle catégorie");
-    await page
-      .getByRole("combobox", { name: "Parent category", exact: true })
-      .selectOption({ label: "Ideas & practice" });
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Category saved.");
     const navigation = page.getByRole("navigation", { name: "Categories", exact: true });
@@ -1371,7 +1371,7 @@ await suite("Blogs browser", async () => {
     const parentGroup = navigation.locator(":scope > ul > li").filter({
       has: page.getByRole("button", { name: "Ideas & practice", exact: true }),
     });
-    assert.deepEqual(await parentGroup.getByRole("button").allTextContents(), [
+    assert.deepEqual(await parentGroup.locator("button:not([aria-label])").allTextContents(), [
       "Ideas & practice",
       "Design",
       "New category",

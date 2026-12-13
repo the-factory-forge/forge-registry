@@ -34,6 +34,7 @@ type DropTarget = { targetId: string; placement: CategoryMove["placement"] };
 export interface CategoryManagerProps {
   categories: readonly CategoryManagerItem[];
   selectedId?: string | null;
+  draft?: { parentId?: string; name: string };
   onSelect: (id: string) => void;
   title: string;
   backLabel: string;
@@ -59,6 +60,7 @@ export interface CategoryManagerProps {
 export function CategoryManager({
   categories,
   selectedId,
+  draft,
   onSelect,
   title,
   backLabel,
@@ -297,6 +299,20 @@ export function CategoryManager({
     );
   }
 
+  const draftRow = draft && (
+    <li className={draft.parentId ? "-ms-px border-s border-primary ps-2" : undefined}>
+      <span
+        aria-current="page"
+        className={cn(
+          "block rounded-md bg-primary/10 px-3 py-1.5 text-sm font-semibold wrap-anywhere text-primary",
+          onMove && "ps-9",
+        )}
+      >
+        {draft.name}
+      </span>
+    </li>
+  );
+
   const createButton = onCreate && (
     <Button
       variant="primary"
@@ -356,7 +372,7 @@ export function CategoryManager({
               {moveHelp}
             </p>
           )}
-          {categories.length ? (
+          {categories.length || draft ? (
             <ul className="space-y-2">
               {parents.map((parent) => {
                 const nested = childrenByParent.get(parent.id) ?? [];
@@ -368,7 +384,7 @@ export function CategoryManager({
                     transition={categoryLayoutTransition}
                   >
                     {categoryRow(parent)}
-                    {nested.length > 0 && (
+                    {(nested.length > 0 || draft?.parentId === parent.id) && (
                       <ul className="ms-3 mt-1 space-y-1 border-s border-border">
                         {nested.map((child) => (
                           <motion.li
@@ -391,11 +407,13 @@ export function CategoryManager({
                             {categoryRow(child)}
                           </motion.li>
                         ))}
+                        {draft?.parentId === parent.id && draftRow}
                       </ul>
                     )}
                   </motion.li>
                 );
               })}
+              {!draft?.parentId && draftRow}
             </ul>
           ) : (
             emptyLabel && <p className="text-sm text-muted-foreground">{emptyLabel}</p>
