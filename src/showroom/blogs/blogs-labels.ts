@@ -73,6 +73,7 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
     unpublishedSuccess: "Cette langue n’est plus publique.",
     pending: "Veuillez patienter…",
     delete: "Supprimer l’article",
+    deleteAction: "Supprimer",
     deleteCategory: "Supprimer la catégorie",
     cancel: "Annuler",
     close: "Fermer",

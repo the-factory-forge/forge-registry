@@ -64,7 +64,7 @@ async function inspect(page, number) {
 
 void test("cancel restores the latest saved draft and settings in place", async (t) => {
   const page = await fixture(t);
-  const cancel = page.getByRole("button", { name: /^cancel$/i });
+  const cancel = page.getByRole("button", { name: "Cancel", exact: true });
   const author = page.getByRole("combobox", { name: "Author", exact: true });
   const draftMode = page.getByRole("checkbox", { name: "As draft", exact: true });
   const savedAuthor = await author.inputValue();
@@ -89,7 +89,7 @@ void test("cancel restores the latest saved draft and settings in place", async 
       cancel.boundingBox(),
     ]);
     assert.ok(deleteBox && cancelBox && cancelBox.x >= deleteBox.x + deleteBox.width + 4);
-    assert.equal(await cancel.evaluate((button) => button.innerText), "cancel");
+    assert.equal(await cancel.evaluate((button) => button.innerText), "Cancel");
     const url = page.url();
     await cancel.focus();
     await cancel.press("Enter");

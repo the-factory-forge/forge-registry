@@ -56,6 +56,7 @@ export const blogsLabels = {
   unpublishedSuccess: "This language is no longer public.",
   pending: "Please wait…",
   delete: "Delete post",
+  deleteAction: "Delete",
   deleteCategory: "Delete category",
   cancel: "Cancel",
   close: "Close",
@@ -198,6 +199,7 @@ export type BlogsLabels = Omit<
   | "photo"
   | "changePhoto"
   | "downloadImage"
+  | "deleteAction"
 > & {
   slugLink?: SlugLinkLabels;
   filterByStatus?: string;
@@ -207,6 +209,7 @@ export type BlogsLabels = Omit<
   photo?: string;
   changePhoto?: string;
   downloadImage?: string;
+  deleteAction?: string;
   clearCategory?: string;
   close?: string;
   createAction?: string;
