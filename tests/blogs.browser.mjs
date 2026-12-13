@@ -984,15 +984,38 @@ await suite("Blogs browser", async () => {
       const cover = page.getByRole("group", { name: field, exact: true });
       const change = cover.getByRole("button", { name: `Change — ${field}` });
       const button = cover.getByRole("button", { name: `Download image — ${field}` });
+      const remove = cover.getByRole("button", { name: `Remove image — ${field}` });
+      const media = cover.locator('[data-slot="attachment-media"]');
       const image = cover.getByRole("img");
       const url = "**/showroom/blogs/" + filename;
 
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });
-        const downloadBox = await button.boundingBox();
-        const photoBox = await change.boundingBox();
+        const boxes = await media.evaluate(
+          (preview, controls) => {
+            const [download, change, remove] = controls.map((control) =>
+              control.getBoundingClientRect().toJSON(),
+            );
+            return { preview: preview.getBoundingClientRect().toJSON(), download, change, remove };
+          },
+          await Promise.all([
+            button.elementHandle(),
+            change.elementHandle(),
+            remove.elementHandle(),
+          ]),
+        );
+        const {
+          preview: previewBox,
+          download: downloadBox,
+          change: photoBox,
+          remove: removeBox,
+        } = boxes;
         assert.ok(photoBox.x - downloadBox.x - downloadBox.width >= 4);
         assert.equal(downloadBox.y, photoBox.y);
+        assert.ok(removeBox.y > previewBox.y);
+        assert.ok(removeBox.y + removeBox.height < downloadBox.y);
+        assert.equal(removeBox.x + removeBox.width, photoBox.x + photoBox.width);
+        assert.equal(removeBox.y - previewBox.y, previewBox.bottom - photoBox.bottom);
       }
 
       await image.evaluate((element) => element.decode());
@@ -1011,8 +1034,9 @@ await suite("Blogs browser", async () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.getByLabel("Read-only", { exact: true }).check();
       assert.equal(await button.count(), 0);
+      assert.equal(await remove.count(), 0);
       await page.getByLabel("Read-only", { exact: true }).uncheck();
-      await cover.getByRole("button", { name: `Remove image — ${field}` }).click();
+      await remove.click();
       assert.equal(await button.count(), 0);
       const photo = cover.getByRole("button", { name: `Photo — ${field}`, exact: true });
       assert.equal(await photo.innerText(), "Photo");
@@ -1023,7 +1047,6 @@ await suite("Blogs browser", async () => {
       await library.waitFor({ state: "hidden" });
       await photo.and(page.locator(":focus")).waitFor();
       await page.setViewportSize({ width: field === "Thumbnail" ? 1440 : 390, height: 900 });
-      const media = cover.locator('[data-slot="attachment-media"]');
       await media.evaluate((element) => element.scrollIntoView({ block: "center" }));
       const { x, y, width, height } = await media.boundingBox();
       await page.mouse.click(x + width / 2, y + height / 2);
