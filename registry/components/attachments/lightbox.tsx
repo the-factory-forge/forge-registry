@@ -1,7 +1,7 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { buttonStyles, Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
@@ -30,6 +30,13 @@ export interface LightboxProps {
   closeLabel?: string;
   children?: React.ReactNode;
   images?: readonly LightboxCollectionImage[];
+  /** ID of the standalone image when no collection is supplied. */
+  imageId?: string;
+  /** Lets the host own which image is open. Clear the ID to close. */
+  selection?: {
+    imageId?: string;
+    onChange: (imageId?: string) => void;
+  };
   activeImageId?: string;
   onActiveImageChange?: (id: string) => void;
   previousLabel?: string;
@@ -55,6 +62,8 @@ export function Lightbox({
   closeLabel = "Close",
   children,
   images,
+  imageId = src,
+  selection,
   activeImageId,
   onActiveImageChange,
   previousLabel = "Previous image",
@@ -64,12 +73,22 @@ export function Lightbox({
 }: LightboxProps) {
   const [selectedId, setSelectedId] = useState<string>();
   const [failedSrc, setFailedSrc] = useState<string>();
+  const [previousSelection, setPreviousSelection] = useState(selection?.imageId);
+  const triggerId = `factory-lightbox-${useId()}`;
+  if (previousSelection !== selection?.imageId) {
+    setPreviousSelection(selection?.imageId);
+    setFailedSrc(undefined);
+  }
   const dialog = useRef<Dialog.Root.Actions>(null);
   const gesture = useRef<{ x: number; y: number } | null>(null);
   const lastWheel = useRef(0);
-  const collection = images?.length ? images : [{ id: src, src, alt }];
+  const collection = images?.length ? images : [{ id: imageId, src, alt }];
   const first = collection.find((image) => image.src === src) ?? collection[0];
-  const current = collection.find((image) => image.id === (activeImageId ?? selectedId)) ?? first;
+  const controlledImage = collection.find((image) => image.id === selection?.imageId);
+  const current =
+    controlledImage ??
+    collection.find((image) => image.id === (activeImageId ?? selectedId)) ??
+    first;
   const index = collection.indexOf(current);
   const canBrowse = collection.length > 1;
   const details = getImageDetails?.(current);
@@ -79,6 +98,7 @@ export function Lightbox({
     const next = collection[(index + delta + collection.length) % collection.length];
     setSelectedId(next.id);
     setFailedSrc(undefined);
+    selection?.onChange(next.id);
     onActiveImageChange?.(next.id);
   }
 
@@ -87,15 +107,19 @@ export function Lightbox({
   return (
     <Dialog.Root
       actionsRef={dialog}
+      open={selection ? !!controlledImage : undefined}
+      triggerId={selection ? triggerId : undefined}
       onOpenChange={(open) => {
         if (open) {
           setSelectedId(first.id);
           setFailedSrc(undefined);
         }
+        selection?.onChange(open ? first.id : undefined);
         gesture.current = null;
       }}
     >
       <Dialog.Trigger
+        id={selection ? triggerId : undefined}
         className={cn(
           buttonStyles("plain"),
           "group/lightbox relative block w-full overflow-hidden border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",

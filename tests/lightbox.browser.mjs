@@ -76,6 +76,47 @@ void test("lightbox traps focus, preserves image clicks and restores focus after
   assert.deepEqual(errors, []);
 });
 
+void test("media links restore the preview and Back closes it in one step", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const route = `${baseURL}/attachments`;
+  const initial = `${route}?search=desk#factory-image-attachments`;
+  await page.goto(initial);
+  const card = page.getByRole("group", { name: "Image with alt text", exact: true });
+  await card.getByRole("textbox").fill("Notebook draft");
+  const trigger = card.getByRole("button", { name: /Click to enlarge.*Notebook draft/ });
+  await trigger.click();
+  await page.waitForURL((url) => url.searchParams.get("media") === "linen-notebook.jpg");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Next", exact: true }).click();
+  await page.waitForURL((url) => url.searchParams.get("media") === "notebook-open");
+  const mediaLink = page.url();
+  assert.equal(new URL(mediaLink).searchParams.get("search"), "desk");
+  assert.equal(new URL(mediaLink).hash, "#factory-image-attachments");
+
+  await page.goBack();
+  await page.waitForURL(initial);
+  await dialog.waitFor({ state: "hidden" });
+  await trigger.and(page.locator(":focus")).waitFor();
+  assert.equal(await card.getByRole("textbox").textContent(), "Notebook draft");
+  await page.goForward();
+  await dialog.getByRole("img", { name: "Open linen notebook" }).waitFor();
+  await page.reload();
+  await dialog.getByRole("img", { name: "Open linen notebook" }).waitFor();
+
+  const direct = await browser.newPage();
+  t.after(() => direct.close());
+  await direct.goto(mediaLink);
+  const directDialog = direct.getByRole("dialog");
+  await directDialog.getByRole("img", { name: "Open linen notebook" }).waitFor();
+  await directDialog.getByRole("button", { name: "Close", exact: true }).click();
+  await direct.waitForURL(initial);
+  await directDialog.waitFor({ state: "hidden" });
+
+  await direct.goto(`${route}?media=unknown`);
+  await directDialog.waitFor({ state: "hidden" });
+});
+
 void test("collection keeps navigation usable across touch, keyboard and image failures", async (t) => {
   const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } });
   t.after(() => page.close());

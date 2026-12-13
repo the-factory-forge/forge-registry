@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AttachmentAction } from "@/components/attachment-action";
@@ -36,9 +36,17 @@ function createPhotoLibrary(items: typeof photos): AttachmentLibrary {
 const samplePhotoLibrary = createPhotoLibrary(photos);
 
 function AttachmentExample({ empty = false }: { empty?: boolean }) {
+  const { media } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { history } = useRouter();
+  const openedHere = useLocation({
+    select: ({ state }) => "attachmentPreview" in state && state.attachmentPreview === true,
+  });
+  const prefix = empty ? "secondary:" : "";
+  const mediaId = media?.startsWith(prefix) ? media.slice(prefix.length) : undefined;
   const [items, setItems] = useState(photos);
   const [selected, setSelected] = useState<(typeof photos)[number] | undefined>(
-    empty ? undefined : photos[0],
+    () => photos.find((photo) => photo.id === mediaId) ?? (empty ? undefined : photos[0]),
   );
   const [error, setError] = useState("");
   const uploads = useRef<string[]>([]);
@@ -47,6 +55,39 @@ function AttachmentExample({ empty = false }: { empty?: boolean }) {
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, []);
   const library = useMemo(() => createPhotoLibrary(items), [items]);
+
+  const previewImages =
+    selected?.id === photos[0].id
+      ? [
+          selected,
+          {
+            id: "notebook-open",
+            src: "/showroom/products/linen-notebook-open.jpg",
+            alt: "Open linen notebook",
+            name: "linen-notebook-open.jpg",
+            size: 99664,
+          },
+        ]
+      : undefined;
+  const activeId =
+    mediaId === selected?.id || previewImages?.some((photo) => photo.id === mediaId)
+      ? mediaId
+      : undefined;
+
+  function changePreview(id?: string) {
+    if (!id && openedHere) {
+      history.back();
+      return;
+    }
+    void navigate({
+      search: (previous) => ({ ...previous, media: id ? prefix + id : undefined }),
+      state: (previous) => ({ ...previous, attachmentPreview: !!id && (!activeId || openedHere) }),
+      replace: !id || !!activeId,
+      hash: true,
+      hashScrollIntoView: false,
+      resetScroll: false,
+    });
+  }
 
   function select(photo?: (typeof photos)[number]) {
     setError("");
@@ -61,7 +102,7 @@ function AttachmentExample({ empty = false }: { empty?: boolean }) {
     const src = URL.createObjectURL(file);
     uploads.current.push(src);
     const photo = {
-      id: src,
+      id: crypto.randomUUID(),
       src,
       name: file.name,
       size: file.size,
@@ -76,20 +117,8 @@ function AttachmentExample({ empty = false }: { empty?: boolean }) {
     <Attachments
       label={empty ? "Image without alt text" : "Image with alt text"}
       image={selected}
-      previewImages={
-        selected?.id === photos[0].id
-          ? [
-              selected,
-              {
-                id: "notebook-open",
-                src: "/showroom/products/linen-notebook-open.jpg",
-                alt: "Open linen notebook",
-                name: "linen-notebook-open.jpg",
-                size: 99664,
-              },
-            ]
-          : undefined
-      }
+      previewSelection={{ imageId: activeId, onChange: changePreview }}
+      previewImages={previewImages}
       alt={selected?.alt}
       caption={empty && selected ? false : undefined}
       onAltChange={!empty && selected ? (alt) => setSelected({ ...selected, alt }) : undefined}
@@ -215,6 +244,9 @@ function AttachmentsPage() {
 }
 
 export const Route = createFileRoute("/attachments/")({
+  validateSearch: (search: Record<string, unknown>): { media?: string } => ({
+    media: typeof search.media === "string" ? search.media : undefined,
+  }),
   head: () =>
     showroomHead({
       title: "Attachments",

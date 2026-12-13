@@ -26,7 +26,11 @@ import {
   type RefObject,
 } from "react";
 
-import { Lightbox, type LightboxCollectionImage } from "@/components/attachments/lightbox";
+import {
+  Lightbox,
+  type LightboxCollectionImage,
+  type LightboxProps,
+} from "@/components/attachments/lightbox";
 import { Button, IconButton } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { Image, type ImageProps } from "@/components/image";
@@ -209,10 +213,11 @@ export function Attachment({
 
 export interface AttachmentsProps {
   /** The selected image, using a URL the current viewer may access. */
-  image?: { name: string; src: string; size?: number; uploadedAt?: string };
+  image?: { id?: string; name: string; src: string; size?: number; uploadedAt?: string };
   imageComponent?: ComponentType<ImageProps>;
   /** Ordered images available from this preview, including the selected image. */
   previewImages?: readonly LightboxCollectionImage[];
+  previewSelection?: LightboxProps["selection"];
   alt?: string;
   onAltChange?: (value: string) => void;
   /** Receives the new filename, including its original extension. The host owns the saved name. */
@@ -244,6 +249,7 @@ export function Attachments({
   image,
   imageComponent: PreviewImage = Image,
   previewImages,
+  previewSelection,
   alt = "",
   onAltChange,
   onRename,
@@ -315,6 +321,8 @@ export function Attachments({
                   src={image.src}
                   alt={alt}
                   images={previewImages}
+                  imageId={image.id}
+                  selection={previewSelection}
                   getImageDetails={
                     readOnly
                       ? undefined
