@@ -52,6 +52,12 @@ implementing that part.** A general request to improve or extend a feature is
 not confirmation of the exception. Reuse an explicit scope decision already
 made in the task; continue independent, authorized work while awaiting a decision.
 
+## Redirects
+
+Before implementing a redirect, ask the user whether it is needed and wait for
+explicit confirmation. An explicit request for the redirect counts as
+confirmation. This applies when moving, renaming, or removing a route.
+
 ## Shared Forge specifications
 
 Start with the affected registry item, its guide and its local requirements.
