@@ -5,7 +5,7 @@ import {
   applyReportChange,
   currentReportVersion,
   emptyReport,
-} from "../registry/components/plugins/reports/model.ts";
+} from "../registry/components/reports/model.ts";
 
 await test("versions preserve the exact reviewed draft and keep superseded approvals historical", () => {
   const apply = (report, change) => applyReportChange(report, change, report.revision);

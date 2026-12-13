@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 import {
@@ -6,12 +5,9 @@ import {
   emptyReport,
   ReportWorkflow,
   type ReportWorkflowLabels,
-} from "@/components/plugins/reports";
+} from "@/components/reports";
 import { LivePreview } from "@/showroom/live-preview";
-import { PreviewLanguageSwitcher } from "@/showroom/preview-language-switcher";
 import { SectionedEditor } from "@/showroom/reports/sectioned-editor";
-import { showroomHead } from "@/showroom/seo";
-import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 const french: ReportWorkflowLabels = {
   title: "Rapports",
@@ -41,37 +37,24 @@ const french: ReportWorkflowLabels = {
   replaceDraft: "Remplacer le brouillon enregistré",
 };
 
-function ReportsPreview() {
-  const locale = Route.useParams().locale === "fr" ? "fr" : "en";
+export function ReportsPreview({ locale }: { locale: "en" | "fr" }) {
   const [report, setReport] = useState(emptyReport);
   const labels = locale === "fr" ? french : { title: "Reports" };
   return (
-    <ShowroomPreview controls={<PreviewLanguageSwitcher />}>
-      <LivePreview title={labels.title} item="@forge/reports">
-        <div className="p-4 sm:p-6" lang={locale}>
-          <ReportWorkflow
-            scopeKey="showroom-report"
-            report={report}
-            labels={labels}
-            renderDraftEditor={(field) => <SectionedEditor field={field} locale={locale} />}
-            canEdit
-            canApprove
-            onChange={async (change, expectedRevision) => {
-              setReport(applyReportChange(report, change, expectedRevision));
-            }}
-          />
-        </div>
-      </LivePreview>
-    </ShowroomPreview>
+    <LivePreview title={labels.title} item="@forge/reports">
+      <div className="p-4 sm:p-6" lang={locale}>
+        <ReportWorkflow
+          scopeKey="showroom-report"
+          report={report}
+          labels={labels}
+          renderDraftEditor={(field) => <SectionedEditor field={field} locale={locale} />}
+          canEdit
+          canApprove
+          onChange={async (change, expectedRevision) => {
+            setReport(applyReportChange(report, change, expectedRevision));
+          }}
+        />
+      </div>
+    </LivePreview>
   );
 }
-
-export const Route = createFileRoute("/$locale/reports")({
-  head: ({ match }) =>
-    showroomHead({
-      title: "Reports plugin",
-      description: "Draft a report, review its version history and approve a saved version.",
-      path: match.pathname,
-    }),
-  component: ReportsPreview,
-});

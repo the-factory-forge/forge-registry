@@ -9,10 +9,11 @@ await test("Reports approves the reviewed version and preserves it when the draf
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.goto(base + "/en/reports");
-  const draft = page.getByRole("region", { name: "Draft", exact: true });
-  const versions = page.getByRole("region", { name: "Versions", exact: true });
-  const approval = page.getByRole("region", { name: "Approval", exact: true });
+  await page.goto(base + "/workflow-steps");
+  const report = page.getByRole("figure", { name: "Reports", exact: true });
+  const draft = report.getByRole("region", { name: "Draft", exact: true });
+  const versions = report.getByRole("region", { name: "Versions", exact: true });
+  const approval = report.getByRole("region", { name: "Approval", exact: true });
   const text = draft.getByRole("textbox", { name: "Overview" });
   const write = draft.getByRole("button", { name: "Save draft" });
   const first = "The handover checklist was reviewed.";
@@ -27,7 +28,7 @@ await test("Reports approves the reviewed version and preserves it when the draf
   await approve.click();
   await approve.waitFor({ state: "hidden" });
 
-  await page
+  await report
     .locator("summary")
     .filter({ has: page.getByText("Draft", { exact: true }) })
     .click();
@@ -36,7 +37,7 @@ await test("Reports approves the reviewed version and preserves it when the draf
   await approval.getByText("Create a version of the saved draft to review.").waitFor();
   await draft.getByRole("button", { name: "Continue" }).click();
   await versions.getByRole("button", { name: "Create version" }).click();
-  await page
+  await report
     .locator("summary")
     .filter({ has: page.getByText("Versions", { exact: true }) })
     .click();

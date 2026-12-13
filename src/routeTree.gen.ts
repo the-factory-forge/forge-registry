@@ -48,7 +48,6 @@ import { Route as LocaleForgotPasswordRouteImport } from './routes/$locale.forgo
 import { Route as LocaleIntranetRouteImport } from './routes/$locale.intranet'
 import { Route as LocaleIntranetSidebarRouteImport } from './routes/$locale.intranet-sidebar'
 import { Route as LocaleLoginRouteImport } from './routes/$locale.login'
-import { Route as LocaleReportsRouteImport } from './routes/$locale.reports'
 import { Route as LocaleResetPasswordRouteImport } from './routes/$locale.reset-password'
 import { Route as AttachmentsIndexRouteImport } from './routes/attachments/index'
 import { Route as AttachmentsLightboxRouteImport } from './routes/attachments/lightbox'
@@ -264,11 +263,6 @@ const LocaleLoginRoute = LocaleLoginRouteImport.update({
   path: '/$locale/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LocaleReportsRoute = LocaleReportsRouteImport.update({
-  id: '/$locale/reports',
-  path: '/$locale/reports',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LocaleResetPasswordRoute = LocaleResetPasswordRouteImport.update({
   id: '/$locale/reset-password',
   path: '/$locale/reset-password',
@@ -443,7 +437,6 @@ export interface FileRoutesByFullPath {
   '/$locale/intranet': typeof LocaleIntranetRoute
   '/$locale/intranet-sidebar': typeof LocaleIntranetSidebarRoute
   '/$locale/login': typeof LocaleLoginRoute
-  '/$locale/reports': typeof LocaleReportsRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/attachments/lightbox': typeof AttachmentsLightboxRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
@@ -504,7 +497,6 @@ export interface FileRoutesByTo {
   '/$locale/intranet': typeof LocaleIntranetRoute
   '/$locale/intranet-sidebar': typeof LocaleIntranetSidebarRoute
   '/$locale/login': typeof LocaleLoginRoute
-  '/$locale/reports': typeof LocaleReportsRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/attachments/lightbox': typeof AttachmentsLightboxRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
@@ -572,7 +564,6 @@ export interface FileRoutesById {
   '/$locale/intranet': typeof LocaleIntranetRoute
   '/$locale/intranet-sidebar': typeof LocaleIntranetSidebarRoute
   '/$locale/login': typeof LocaleLoginRoute
-  '/$locale/reports': typeof LocaleReportsRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/attachments/lightbox': typeof AttachmentsLightboxRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
@@ -635,7 +626,6 @@ export interface FileRouteTypes {
     | '/$locale/intranet'
     | '/$locale/intranet-sidebar'
     | '/$locale/login'
-    | '/$locale/reports'
     | '/$locale/reset-password'
     | '/attachments/lightbox'
     | '/connectors/$connector'
@@ -696,7 +686,6 @@ export interface FileRouteTypes {
     | '/$locale/intranet'
     | '/$locale/intranet-sidebar'
     | '/$locale/login'
-    | '/$locale/reports'
     | '/$locale/reset-password'
     | '/attachments/lightbox'
     | '/connectors/$connector'
@@ -763,7 +752,6 @@ export interface FileRouteTypes {
     | '/$locale/intranet'
     | '/$locale/intranet-sidebar'
     | '/$locale/login'
-    | '/$locale/reports'
     | '/$locale/reset-password'
     | '/attachments/lightbox'
     | '/connectors/$connector'
@@ -831,7 +819,6 @@ export interface RootRouteChildren {
   LocaleIntranetRoute: typeof LocaleIntranetRoute
   LocaleIntranetSidebarRoute: typeof LocaleIntranetSidebarRoute
   LocaleLoginRoute: typeof LocaleLoginRoute
-  LocaleReportsRoute: typeof LocaleReportsRoute
   LocaleResetPasswordRoute: typeof LocaleResetPasswordRoute
   AttachmentsLightboxRoute: typeof AttachmentsLightboxRoute
   ConnectorsConnectorRoute: typeof ConnectorsConnectorRoute
@@ -1114,13 +1101,6 @@ declare module '@tanstack/react-router' {
       path: '/$locale/login'
       fullPath: '/$locale/login'
       preLoaderRoute: typeof LocaleLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/$locale/reports': {
-      id: '/$locale/reports'
-      path: '/$locale/reports'
-      fullPath: '/$locale/reports'
-      preLoaderRoute: typeof LocaleReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$locale/reset-password': {
@@ -1436,7 +1416,6 @@ const rootRouteChildren: RootRouteChildren = {
   LocaleIntranetRoute: LocaleIntranetRoute,
   LocaleIntranetSidebarRoute: LocaleIntranetSidebarRoute,
   LocaleLoginRoute: LocaleLoginRoute,
-  LocaleReportsRoute: LocaleReportsRoute,
   LocaleResetPasswordRoute: LocaleResetPasswordRoute,
   AttachmentsLightboxRoute: AttachmentsLightboxRoute,
   ConnectorsConnectorRoute: ConnectorsConnectorRoute,

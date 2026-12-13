@@ -5,7 +5,7 @@ import {
   emptyReport,
   ReportWorkflow,
   type ReportWorkflowProps,
-} from "@/components/plugins/reports";
+} from "@/components/reports";
 
 const root = createRoot(document.body.appendChild(document.createElement("main")));
 let records = [emptyReport(), emptyReport()];

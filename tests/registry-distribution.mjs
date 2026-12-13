@@ -10,6 +10,7 @@ export const componentDirectories = [
   "layouts",
   "pages",
   "plugins",
+  "reports",
   "utils",
 ];
 

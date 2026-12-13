@@ -1,7 +1,7 @@
 # Reports
 
-Read the [integration guide](../../../../docs/reports.md) and the
-[plugin requirements](../../../../openspec/specs/plugins/spec.md).
+Read the [integration guide](../../../docs/reports.md) and the
+[component requirements](../../../openspec/specs/reports/spec.md).
 
 - `model.ts` owns draft revisions, immutable version text and approval of the current version. Keep an older version's approval in its history after any new draft revision, even if the draft text later matches again.
 - `report-stages.tsx` composes the writing, version and approval panels in Workflow Steps. Document-based hosts supply their editor, version history and approval controls here.

@@ -14,15 +14,16 @@ await test("workflow steps preserve drafts across independent toggles and focus 
   });
   await page.goto(`${base}/workflow-steps`);
 
+  const preview = page.getByRole("figure", { name: "Workflow Steps", exact: true });
   const summary = (name) =>
-    page.locator("summary").filter({ has: page.getByText(name, { exact: true }) });
+    preview.locator("summary").filter({ has: page.getByText(name, { exact: true }) });
   const brief = summary("Brief");
   const review = summary("Review");
   const isOpen = (trigger) => trigger.evaluate((element) => element.parentElement.open);
-  const notes = page.getByRole("textbox", { name: "Overview", exact: true });
+  const notes = preview.getByRole("textbox", { name: "Overview", exact: true });
   assert.equal(await isOpen(brief), true);
   assert.equal(await isOpen(review), false);
-  const sections = page.getByRole("group", { name: "Report sections" });
+  const sections = preview.getByRole("group", { name: "Report sections" });
   for (const name of ["1 Overview", "2 Findings", "3 Next steps"]) {
     await sections.getByRole("button", { name, exact: true }).waitFor();
   }
@@ -38,12 +39,12 @@ await test("workflow steps preserve drafts across independent toggles and focus 
   assert.equal(await notes.inputValue(), "Keep the customer's draft");
 
   await review.press("Space");
-  await page.getByRole("button", { name: "Continue", exact: true }).press("Enter");
+  await preview.getByRole("button", { name: "Continue", exact: true }).press("Enter");
   await notes.waitFor({ state: "hidden" });
   assert.equal(await isOpen(brief), false);
   assert.equal(await isOpen(review), true);
   assert.equal(await review.evaluate((trigger) => document.activeElement === trigger), true);
-  const panel = page.getByRole("region", { name: "Review", exact: true });
+  const panel = preview.getByRole("region", { name: "Review", exact: true });
   assert.equal(await panel.evaluate((element) => getComputedStyle(element).animationName), "none");
   await brief.click();
   assert.equal(await notes.inputValue(), "Keep the customer's draft");

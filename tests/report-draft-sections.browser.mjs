@@ -24,29 +24,32 @@ await test("Report sections show their content state and keep recorded notes whi
       return stream;
     };
   });
-  await page.goto(base + "/en/reports");
-  const sections = page.getByRole("group", { name: "Report sections" });
+  await page.goto(base + "/workflow-steps");
+  const report = page.getByRole("figure", { name: "Reports", exact: true });
+  const sections = report.getByRole("group", { name: "Report sections" });
   const overview = sections.getByRole("button", { name: "1 Overview", exact: true });
   const findings = sections.getByRole("button", { name: "2 Findings", exact: true });
   await overview.getByRole("img", { name: "Empty" }).waitFor();
-  await page.getByRole("textbox", { name: "Overview", exact: true }).fill("Reviewed the handover.");
+  await report
+    .getByRole("textbox", { name: "Overview", exact: true })
+    .fill("Reviewed the handover.");
   await overview.getByRole("img", { name: "Has text" }).waitFor();
   await findings.click();
   assert.equal(await findings.getAttribute("aria-pressed"), "true");
   await findings.getByRole("img", { name: "Empty" }).waitFor();
 
-  const summary = page.locator("summary").filter({ hasText: "Audio notes" });
+  const summary = report.locator("summary").filter({ hasText: "Audio notes" });
   await summary.click();
-  await page.getByRole("button", { name: "Record audio" }).click();
-  await page
+  await report.getByRole("button", { name: "Record audio" }).click();
+  await report
     .getByRole("timer")
     .filter({ hasText: /0:0[1-9]/ })
     .waitFor();
-  await page.getByRole("button", { name: "Stop", exact: true }).click();
-  await page.getByLabel("Audio note name").fill("Meeting");
-  await page.getByRole("button", { name: "Add note" }).click();
+  await report.getByRole("button", { name: "Stop", exact: true }).click();
+  await report.getByLabel("Audio note name").fill("Meeting");
+  await report.getByRole("button", { name: "Add note" }).click();
   await summary.getByText("1", { exact: true }).waitFor();
-  const player = page.locator("audio[controls]").filter({ visible: true });
+  const player = report.locator("audio[controls]").filter({ visible: true });
   assert.equal(
     await player.evaluate(async (audio) => {
       await audio.play();
@@ -57,12 +60,12 @@ await test("Report sections show their content state and keep recorded notes whi
     true,
   );
 
-  await page
+  await report
     .getByRole("region", { name: "Draft" })
     .getByRole("button", { name: "Continue" })
     .click();
-  await page.getByRole("region", { name: "Versions" }).waitFor();
-  await page
+  await report.getByRole("region", { name: "Versions" }).waitFor();
+  await report
     .locator("summary")
     .filter({ has: page.getByText("Draft", { exact: true }) })
     .click();
@@ -71,12 +74,12 @@ await test("Report sections show their content state and keep recorded notes whi
   await player.waitFor();
   assert.match(await player.getAttribute("aria-label"), /^Meeting\.(webm|ogg|m4a)$/);
 
-  const draftSummary = page
+  const draftSummary = report
     .locator("summary")
     .filter({ has: page.getByText("Draft", { exact: true }) });
-  const record = page.getByRole("button", { name: "Record audio" });
+  const record = report.getByRole("button", { name: "Record audio" });
   await record.click();
-  await page.getByRole("button", { name: "Stop", exact: true }).waitFor();
+  await report.getByRole("button", { name: "Stop", exact: true }).waitFor();
   await draftSummary.click();
   await page.waitForFunction(() => window.reportAudioTrack?.readyState === "ended");
   await draftSummary.click();
@@ -88,7 +91,7 @@ await test("Report sections show their content state and keep recorded notes whi
   await record.click();
   await page.waitForFunction(() => !!window.releaseReportPermission);
   await summary.click();
-  await page
+  await report
     .getByText("Waiting for microphone access…", { exact: true })
     .waitFor({ state: "detached" });
   await page.evaluate(() => window.releaseReportPermission());
@@ -102,7 +105,7 @@ await test("French audio notes accept a local file on mobile without microphone 
   await page.addInitScript(() =>
     Object.defineProperty(window, "MediaRecorder", { value: undefined }),
   );
-  await page.goto(base + "/fr/reports");
+  await page.goto(base + "/workflow-steps?lang=fr");
   const summary = page.locator("summary").filter({ hasText: "Notes audio" });
   await summary.click();
   await page.getByRole("button", { name: "Enregistrer une note" }).click();

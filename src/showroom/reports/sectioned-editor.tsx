@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/buttons";
-import type { ReportDraftField } from "@/components/plugins/reports";
+import type { ReportDraftField } from "@/components/reports";
 import { StatusDot } from "@/components/status";
 import type { Locale } from "@/lib/i18n/config";
 import { ReportAudioNotes } from "@/showroom/reports/audio-notes";
