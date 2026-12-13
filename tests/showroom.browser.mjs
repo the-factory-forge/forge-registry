@@ -183,7 +183,7 @@ await suite("Showroom browser", async () => {
       );
     }
     await page.goto(baseURL + editor);
-    await page.getByRole("textbox", { name: "Markdown", exact: true }).fill("## Unsaved title");
+    await page.getByRole("textbox", { name: "Content", exact: true }).fill("## Unsaved title");
     const draftTitle = page.getByRole("heading", { name: "Unsaved title", exact: true });
     await draftTitle.waitFor();
     await page.getByRole("heading", { name: "Post settings" }).getByRole("link").click();

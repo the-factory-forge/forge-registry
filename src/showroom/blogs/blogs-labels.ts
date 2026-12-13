@@ -98,7 +98,7 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
     shared: "Paramètres de l’article",
     sharedHint:
       "Ces paramètres concernent cette langue. Publier ne modifie pas les autres langues.",
-    markdown: "Markdown",
+    markdown: "Contenu",
     preview: "Aperçu",
     bold: "Gras",
     italic: "Italique",

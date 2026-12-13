@@ -831,7 +831,7 @@ await suite("Blogs browser", async () => {
     await page.getByLabel("Title *", { exact: true }).fill("A browser-created post");
     await page.getByRole("button", { name: "Create draft", exact: true }).dblclick();
     await page
-      .getByRole("textbox", { name: "Markdown", exact: true })
+      .getByRole("textbox", { name: "Content", exact: true })
       .fill("## A useful heading\n\n**Careful writing** matters.");
     await page.getByRole("heading", { name: "A useful heading", exact: true }).waitFor();
     await page.getByRole("checkbox", { name: "As draft", exact: true }).check();
@@ -839,7 +839,7 @@ await suite("Blogs browser", async () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByRole("alert").filter({ hasText: "Storage is unavailable" }).waitFor();
     assert.match(
-      await page.getByRole("textbox", { name: "Markdown", exact: true }).inputValue(),
+      await page.getByRole("textbox", { name: "Content", exact: true }).inputValue(),
       /Careful writing/,
     );
     await page.getByLabel("Simulate action failures", { exact: true }).uncheck();
@@ -1256,7 +1256,7 @@ await suite("Blogs browser", async () => {
       .getByText("upload.png", { exact: true })
       .waitFor();
     assert.equal(await uploaded.count(), 0);
-    const text = page.getByRole("textbox", { name: "Markdown", exact: true });
+    const text = page.getByRole("textbox", { name: "Content", exact: true });
     await text.fill("A new paragraph");
     await text.focus();
     await page.keyboard.press("ControlOrMeta+A");
@@ -1339,7 +1339,7 @@ await suite("Blogs browser", async () => {
     await page.getByRole("tab", { name: "Français", exact: true }).click();
     await page.getByLabel("Title", { exact: true }).fill("Une idée");
     await page.getByLabel("Slug", { exact: true }).fill("une-idee");
-    await page.getByRole("textbox", { name: "Markdown", exact: true }).fill("Un nouveau texte.");
+    await page.getByRole("textbox", { name: "Content", exact: true }).fill("Un nouveau texte.");
     await page.getByLabel("Author", { exact: true }).selectOption("jordan");
     await saved(page);
     await page.getByRole("checkbox", { name: "As draft", exact: true }).uncheck();
@@ -1404,7 +1404,7 @@ await suite("Blogs browser", async () => {
     assert.equal(await newTitle.inputValue(), "Un nouveau brouillon");
     await french.click();
     await page.getByRole("button", { name: "Create draft", exact: true }).click();
-    await page.getByRole("textbox", { name: "Markdown", exact: true }).waitFor();
+    await page.getByRole("textbox", { name: "Content", exact: true }).waitFor();
     await french.click();
     assert.equal(await title.inputValue(), "Un nouveau brouillon");
   });
