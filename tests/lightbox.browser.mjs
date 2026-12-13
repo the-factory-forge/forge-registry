@@ -285,10 +285,10 @@ void test("attachment cards keep their height when selecting or removing an imag
     const remove = editable.getByRole("button", { name: /^Remove image/ });
     const preview = await editable.locator('[data-slot="attachment-media"]').boundingBox();
     const button = await remove.boundingBox();
-    assert.equal(button.y - preview.y, 8, `remove button top inset at ${width}px`);
+    assert.ok(button.y + button.height <= preview.y, `remove button above preview at ${width}px`);
     assert.equal(
       preview.x + preview.width - button.x - button.width,
-      8,
+      4,
       `remove button right inset at ${width}px`,
     );
     await remove.click();

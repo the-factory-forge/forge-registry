@@ -148,7 +148,7 @@ export function Attachment({
       className="group/attachment relative flex w-full min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-2 text-card-foreground focus-within:ring-1 focus-within:ring-ring/50 data-[state=error]:border-destructive/50 data-[state=idle]:border-dashed"
     >
       {(fileName || fileDetails || hasPreview) && (
-        <div className="flex min-h-12 items-start justify-between gap-2 px-1 py-1 md:min-h-11">
+        <div className="flex min-h-12 items-start gap-2 px-1 py-1 md:min-h-11">
           {(fileName || fileDetails) && (
             <div data-slot="attachment-file" className="min-w-0 flex-1">
               <div data-slot="attachment-file-name" className="text-sm font-medium">
