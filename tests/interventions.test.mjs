@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  interventionDraftSchema,
+  interventionInvitation,
+  reviseIntervention,
+} from "../registry/components/plugins/interventions/model.ts";
+const draft = {
+  title: "Visit",
+  location: "Workshop",
+  startsAt: "2026-12-14T08:00:00.000Z",
+  endsAt: "2026-12-14T10:00:00.000Z",
+  participants: [
+    {
+      id: "10000000-0000-4000-8000-000000000001",
+      name: "Alex",
+      email: "alex@example.test",
+    },
+  ],
+  notes: "Bring safety equipment.\nMeet at the workshop entrance.",
+};
+const record = { ...draft, id: "20000000-0000-4000-8000-000000000001", revision: 1 };
+await test("interventions validate planning without recording performed work", () => {
+  assert.equal("minutes" in interventionDraftSchema.parse(draft).participants[0], false);
+  for (const invalid of [
+    { ...draft, endsAt: draft.startsAt },
+    { ...draft, startsAt: "2026-12-14T08:00:00.500Z", endsAt: "2026-12-14T08:00:00Z" },
+    { ...draft, startsAt: "invalid" },
+    { ...draft, participants: [...draft.participants, ...draft.participants] },
+    { ...draft, participants: [{ ...draft.participants[0], minutes: -2 }] },
+    { ...draft, title: " " },
+    { ...draft, projectId: "untrusted-scope" },
+  ])
+    assert.equal(interventionDraftSchema.safeParse(invalid).success, false);
+});
+await test("revision checks prevent overwriting a concurrent change and keep record identity", () => {
+  assert.throws(() => reviseIntervention(record, draft, 0), /conflict/);
+  const revised = reviseIntervention(record, { ...draft, notes: "Updated" }, 1);
+  assert.equal(revised.id, record.id);
+  assert.equal(revised.revision, 2);
+  assert.equal(record.notes, draft.notes);
+});
+await test("calendar invitations include the exact saved notes and host link without unrelated private fields", () => {
+  const url = "https://example.test/interventions/visit?view=detail";
+  const invite = interventionInvitation(
+    { ...record, instructions: "Private host instructions", reportNotes: "Confidential report" },
+    url,
+  );
+  assert.equal(invite.recipients[0].email, "alex@example.test");
+  assert.equal(invite.description, record.notes);
+  assert.equal(invite.url, url);
+  assert.equal("notes" in invite, false);
+  assert.equal("instructions" in invite, false);
+  assert.equal("reportNotes" in invite, false);
+  assert.equal("minutes" in invite.recipients[0], false);
+  const next = interventionInvitation(
+    reviseIntervention(record, { ...draft, title: "Replanned visit" }, 1),
+  );
+  assert.equal(next.uid, invite.uid);
+  assert.equal(next.sequence, 2);
+  assert.equal(next.url, undefined);
+  assert.throws(() => interventionInvitation({ ...record, participants: [] }), /missing/);
+  assert.throws(
+    () =>
+      interventionInvitation({
+        ...record,
+        participants: [{ ...draft.participants[0], email: "" }],
+      }),
+    /missing/,
+  );
+  assert.throws(
+    () =>
+      interventionInvitation({
+        ...record,
+        participants: [
+          ...draft.participants,
+          {
+            ...draft.participants[0],
+            id: "10000000-0000-4000-8000-000000000002",
+            email: "ALEX@example.test",
+          },
+        ],
+      }),
+    /duplicate/,
+  );
+});
+
+await test("calendar invitation links must be bounded, absolute HTTP(S) URLs without credentials or controls", () => {
+  for (const url of [
+    "",
+    "/interventions/visit",
+    "//example.test/interventions/visit",
+    "https:example.test/interventions/visit",
+    "javascript:alert(1)",
+    "data:text/plain,private",
+    "file:///interventions/visit",
+    "https://secret:password@example.test/interventions/visit",
+    "https://example.test/\r\nBAD:value",
+    "https://example.test/unsafe\u007f",
+    " https://example.test/interventions/visit",
+    "https://example.test/" + "a".repeat(2049),
+  ])
+    assert.throws(() => interventionInvitation(record, url));
+  const longestUrl = "https://example.test/".padEnd(2048, "a");
+  assert.equal(interventionInvitation(record, longestUrl).url, longestUrl);
+  assert.equal(
+    interventionInvitation({ ...record, notes: " " + "a".repeat(19998) + "\n" }).description.length,
+    20000,
+  );
+  assert.equal(
+    interventionInvitation(record, "http://localhost:3000/interventions/visit").url,
+    "http://localhost:3000/interventions/visit",
+  );
+});
+
+await test("participant identifiers remain host-owned", () => {
+  const input = {
+    title: "Visit",
+    location: "",
+    startsAt: "2026-12-14T08:00:00Z",
+    endsAt: "2026-12-14T09:00:00Z",
+    notes: "",
+    participants: [{ id: "employee_external_1", name: "Employee", email: "person@example.test" }],
+  };
+  assert.equal(interventionDraftSchema.parse(input).participants[0].id, "employee_external_1");
+});
+
+await test("guests need a unique valid address and only their contact details reach the invitation", () => {
+  const guest = { id: "host-guest-1", external: true, name: "Jo Lee", email: "jo@example.test" };
+  const withGuest = { ...record, participants: [...draft.participants, guest] };
+  assert.deepEqual(interventionInvitation(withGuest).recipients[1], {
+    name: guest.name,
+    email: guest.email,
+  });
+  for (const email of ["", "not-an-address", "ALEX@EXAMPLE.TEST"]) {
+    assert.throws(() =>
+      interventionInvitation({
+        ...record,
+        participants: [{ ...guest, email }, ...draft.participants],
+      }),
+    );
+  }
+  assert.throws(
+    () =>
+      interventionInvitation({ ...withGuest, participants: [guest, { ...guest, id: "other" }] }),
+    /duplicate/,
+  );
+  assert.throws(() =>
+    interventionInvitation({ ...record, participants: [{ ...guest, name: "  " }] }),
+  );
+});

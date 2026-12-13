@@ -1,4 +1,5 @@
 import {
+  ClipboardCheckIcon,
   BotMessageSquareIcon,
   CircleHelpIcon,
   Clock3Icon,
@@ -18,6 +19,7 @@ import {
 
 /** Shared plugin identities for titles and host-owned navigation. */
 export const pluginIcons = {
+  interventions: ClipboardCheckIcon,
   agents: BotMessageSquareIcon,
   auth: ShieldCheckIcon,
   blogs: NewspaperIcon,

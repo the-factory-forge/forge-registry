@@ -31,6 +31,8 @@ import {
   AttachmentLibraryPicker,
   Attachments,
   attachmentLabels,
+  UploadDropOverlay,
+  useFileDrop,
   type AttachmentEntry,
   type AttachmentLabels,
   type AttachmentLibrary,
@@ -555,7 +557,7 @@ function EditorForm({
   function insertImage(id: string) {
     insert("![", `](./assets/${id})`, (text) => text.replace(/[\\[\]]/g, "\\$&"));
   }
-  function pickInlineImage(source: File | AttachmentEntry) {
+  function pickInlineImage(source: File | AttachmentEntry, placement: "cursor" | "end" = "cursor") {
     if (pending || readOnly) return;
     if (source instanceof File) {
       if (!capabilities.upload || !validateUpload(source)) return;
@@ -565,9 +567,21 @@ function EditorForm({
     }
     void draft.upload(source, "inline", (asset) => {
       setAssets((previous) => [...previous.filter((a) => a.id !== asset.id), asset]);
-      insertImage(asset.id);
+      if (placement === "end" && textarea.current) {
+        const { value } = textarea.current;
+        const separator =
+          !value || value.endsWith("\n\n") ? "" : value.endsWith("\n") ? "\n" : "\n\n";
+        field("markdown", value + separator + `![](./assets/${asset.id})`);
+      } else {
+        insertImage(asset.id);
+      }
     });
   }
+  const markdownDrop = useFileDrop(
+    !readOnly && capabilities.upload && !pending
+      ? (file) => pickInlineImage(file, "end")
+      : undefined,
+  );
   async function attachCover(source: File | AttachmentEntry, target: CoverTarget) {
     if (pending || readOnly || (source instanceof File && !capabilities.upload)) return false;
     setAttempt({ target, source, state: "uploading" });
@@ -1070,7 +1084,8 @@ function EditorForm({
                   </ul>
                 </fieldset>
               </fieldset>
-              <div className={cn(cardClass, "space-y-4")}>
+              <div className={cn(cardClass, "relative isolate space-y-4")} {...markdownDrop.props}>
+                {markdownDrop.dragging && <UploadDropOverlay label={mediaLabels.uploadNew} />}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <label htmlFor={`${id}-markdown`} className="text-lg font-semibold">
                     {labels.markdown}

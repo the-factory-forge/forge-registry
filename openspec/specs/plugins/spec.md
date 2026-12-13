@@ -3078,6 +3078,20 @@ Accounting SHALL support exact billable minutes, including zero, visible line di
 - **THEN** tax SHALL be CHF 255.80 and the payable amount CHF 3414.05
 - **AND** documents without this policy SHALL retain their original rounding behavior
 
+#### Scenario: Readable PDF tax and line context
+
+- **WHEN** a host renders an offer or invoice with one tax rate
+- **THEN** the PDF SHALL show that rate and its amount in the totals without repeating a tax column on every line
+- **AND** documents with different line tax rates SHALL retain the tax column and tax totals grouped by rate
+- **AND** the PDF SHALL preserve the primary description, optional section context and additional description lines in that order, with aligned total labels and values and a distinct gross total
+- **AND** embedded fonts SHALL preserve extended Latin names on the commercial document and Swiss payment sheet
+
+#### Scenario: Invoice preparation
+
+- **WHEN** a host requests the invoice renderer's explicit draft option
+- **THEN** it SHALL use the same commercial layout with a translated draft title and without an issued number
+- **AND** rendering alone SHALL neither issue an invoice nor append a payment sheet
+
 ### Requirement: Invoice host composition
 
 Accounting SHALL allow host transactions to compose invoice changes with host-owned links and state. External delivery receipts SHALL require authorization and the current issue token. Customers SHALL exist before invoice creation and their identifier type SHALL be preserved.
@@ -3208,3 +3222,170 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **WHEN** a staff member manages shared categories
 - **THEN** category management is separate from Time navigation and the shared category editor supports translated names and a two-level hierarchy
 - **AND** staff may assign an optional category to each time entry and deleting an assigned category requires a replacement
+
+## Requirement: Interventions plugin
+
+Interventions SHALL provide independently installable planning, participants,
+notes and invitation-review UI. Hosts SHALL own authorization, persistence,
+calendar transport and relationships to other plugins.
+
+### Scenario: Planning without recording performed work
+
+- GIVEN a scheduled visit with participants
+- WHEN its dates or attendees change
+- THEN the form records no actual worked minutes
+- AND saving creates no external calendar message, invoice line or time-history record.
+
+### Scenario: Save fails or the host revision changed
+
+- WHEN the host rejects a write, including a stale expected revision
+- THEN the editor preserves entered values and displays recovery feedback
+- AND invitations cannot use that unsaved draft.
+
+### Scenario: Starting a visit with a host-provided location
+
+- GIVEN an authorized location supplied by the host
+- WHEN staff create an intervention
+- THEN its location starts with that value and remains editable
+- AND the default cannot overwrite a draft or an existing intervention, including a cleared location.
+
+### Scenario: Choosing a participant
+
+- GIVEN an editable intervention
+- WHEN staff open the participant menu
+- THEN they can choose an available employee or add an external guest if the host supports guests
+- AND dismissing the menu leaves the current mode and draft unchanged
+- AND employees appear before guests, preserving the order within each group and the association between guest inputs and their validation errors.
+
+### Scenario: Directory employees and external guests
+
+- GIVEN a host that provides guest IDs and authorizes external participants
+- WHEN staff add a guest by name and email alongside employees
+- THEN the guest belongs to the visit and receives no account
+- AND invalid guest addresses and case-insensitive duplicates are rejected at the affected row
+- AND the storage resolver receives directory IDs separately from untrusted guests and must confirm each identity and kind
+- AND removing a guest from the draft excludes that address from the next saved invitation.
+
+### Scenario: Create and preview
+
+- GIVEN a host offering invitation review during creation
+- WHEN the user chooses Create or submits with Enter
+- THEN only the intervention is saved
+- WHEN the user chooses Create & preview invitation with addressed participants
+- THEN the same save must succeed before review opens for the saved revision
+- AND closing the preview retains the record and sends nothing.
+
+### Scenario: Reviewed invitation
+
+- GIVEN a saved intervention and host invitation callback
+- WHEN the user reviews recipients, title, location, dates, saved Notes and an optional trusted host link and confirms
+- THEN the callback receives the saved ID and revision
+- AND the preview identifies external recipients and explains that the calendar shares attendee email addresses and notes with them
+- AND the email and calendar description include the reviewed saved Notes and the host-supplied link
+- AND unrelated confidential host fields and work durations are excluded
+- AND an intervening revision requires a new review before sending
+- AND optional links are absolute HTTP(S), bounded to 2048 characters and reject embedded credentials or control characters
+- AND a showroom simulation is distinguished from actual delivery.
+
+### Scenario: Editing in the detail
+
+- GIVEN a detail with authorized save and people callbacks
+- WHEN staff select a value or choose Edit
+- THEN all fields become editable in place, with focus on the selected value or the title for Edit
+- AND a single Edit action serves the whole detail, with labels visually distinct from editable values
+- AND creation uses the same structure
+- AND Save and Cancel return to that detail without a new route or window
+- AND unsaved edits retain navigation protection and cannot be sent as invitations.
+
+### Scenario: Readable planned dates and a default duration
+
+- GIVEN a new intervention
+- WHEN staff select Start
+- THEN End defaults to one elapsed hour later, including a change of day
+- AND a manually adjusted End is preserved on subsequent Start changes
+- AND editing an existing intervention preserves its saved End
+- AND Start and End dates and 24-hour times align in two rows at desktop and mobile widths.
+
+### Scenario: Host-owned email delivery status
+
+- GIVEN per-participant email receipts supplied by the host
+- WHEN a receipt matches the participant, email and saved intervention revision
+- THEN the UI shows its known queued, sent, delivered or failed status
+- AND a receipt for an older revision is labelled as a previous version
+- AND missing tracking is not presented as delivery or attendee acceptance
+- AND showroom delivery statuses remain explicitly simulated.
+
+## Requirement: Interventions–Mailing connector
+
+The optional connector SHALL encode a validated saved visit as an ICS REQUEST or
+CANCEL and render its transactional email through Mailing. It SHALL include the
+reviewed saved Notes and optional trusted intervention URL, reject unrelated fields
+and unsafe calendar identifiers and URLs, preserve the host's persisted
+attachment bytes on retry and set a matching MIME method and organizer Reply-To.
+The host SHALL own authorization, organizer identity, revisions, recipient snapshots,
+durable delivery history and retries. Provider acceptance SHALL NOT be presented
+as attendee acceptance or proven delivery. The connector SHALL NOT add calendar
+account synchronization or reply tracking.
+
+### Scenario: Remove an attendee
+
+- GIVEN a continuing visit with a removed attendee
+- WHEN the host sends a targeted cancellation using the existing UID and a higher sequence
+- THEN the calendar contains only removed attendees and omits STATUS
+- AND a whole-event cancellation still includes STATUS:CANCELLED.
+
+### Scenario: Optional intervention storage and host integration
+
+- **WHEN** a host installs `@forge/interventions-storage`
+- **THEN** it SHALL export the supplied schema, review its migration and provide database, authorization and participant resolution
+- **AND** reads SHALL be bounded and updates SHALL reject stale revisions
+- **AND** opaque participant IDs SHALL remain owned by the host
+- **AND** saving planning SHALL NOT send calendar invitations.
+
+### Requirement: Optional Drive audio transcription
+
+`@forge/drive-transcription` SHALL provide a reusable audio/transcript editor.
+`@forge/drive-transcription-server` SHALL persist private transcripts by Drive
+entry and authoritative upload version, using the provider configured in Agents.
+Drive and Projects SHALL remain usable without installing the connector.
+
+#### Scenario: Explicit paid extraction
+
+- **WHEN** staff open or play an audio file
+- **THEN** only authorized cached text and media may be loaded; no provider request is made
+- **WHEN** authorized staff explicitly request transcription
+- **THEN** bounded private audio bytes are sent server-side to the configured provider
+- **AND** credentials, signed storage URLs and provider diagnostics are not exposed
+- **AND** unsupported/unconfigured providers report an actionable failure without fallback
+
+#### Scenario: Durable deduplication and recovery
+
+- **WHEN** concurrent callers request the same file/version
+- **THEN** a database claim permits only its owner to start a provider call
+- **AND** successful text is reused without retranscribing
+- **AND** failed or expired work requires an explicit retry that can incur another charge
+- **AND** a stale worker cannot start extraction after losing its claim or overwrite newer results
+
+#### Scenario: Correcting and using text
+
+- **WHEN** staff correct a saved transcript
+- **THEN** an atomic revision check prevents silently replacing a concurrent correction
+- **AND** failed saves preserve editable text and unchanged text cannot be resubmitted
+- **AND** file/version/client replacement isolates private state and late responses
+- **AND** report insertion, source-use tracking and approval remain host-owned
+
+#### Scenario: Permissions and storage lifetime
+
+- **WHEN** any transcript read, extraction or correction is requested
+- **THEN** the host resolves fresh authorization for the exact ready file and scope
+- **AND** cached text never bypasses file access and mutations require their own permission
+- **AND** revoked access clears private text/media in the editor
+- **AND** audio stays in its existing Drive object while text lives in the host database
+- **AND** permanent source deletion cascades its transcript rows while trash denies access
+
+#### Scenario: Inline audio playback
+
+- **WHEN** an authorized host requests an audio preview URL from Drive
+- **THEN** supported audio formats receive an expiring inline media link with private no-store headers
+- **AND** active document formats such as HTML remain rejected for preview
+- **AND** the transcript editor offers separate media-link recovery and responsive audio/text columns

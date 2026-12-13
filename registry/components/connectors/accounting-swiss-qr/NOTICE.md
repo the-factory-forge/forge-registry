@@ -27,3 +27,6 @@ SwissQRBill embeds Project Nayuki's QR generator. Its upstream source includes t
 - out of or in connection with the Software or the use or other dealings in the
 - Software.
   */
+
+The payment sheet uses embedded Liberation Sans 2.1.5 fonts from Accounting PDFs.
+See `../../plugins/accounting/pdf/NOTICE.md` for license and checksums.

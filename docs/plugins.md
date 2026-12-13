@@ -51,6 +51,7 @@ the guides below own integration details and the specs own acceptance criteria.
 | [`menus`](../registry/components/plugins/menus/AGENTS.md)                 | Restaurant menus, draggable order with previews, sizes, translations, images, editable label icons, spice levels and A4/A5 printing                                    | `menus-storage`                                        | [Menus](./menus.md)                                                                   |
 | [`mailing`](../registry/components/plugins/mailing/AGENTS.md)             | Branded HTML and plain-text transactional emails for other plugins                                                                                                     | Server transport included                              | [Mailing](./mailing.md)                                                               |
 | [`reservations`](../registry/components/plugins/reservations/AGENTS.md)   | Appointments or overnight stays, policies, calendars and dedicated staff creation                                                                                      | `reservations-storage`                                 | [Reservations](./reservations.md)                                                     |
+| [`interventions`](../registry/components/plugins/interventions/AGENTS.md) | Field visits, employees, external guests and invitation review                                                                                                         | `interventions-storage`                                | [Interventions](./interventions.md)                                                   |
 
 Products, Blogs and Time Tracking use the [shared category manager and storage](./categories.md) at `/categories`. Menus owns its menu sections.
 
@@ -269,6 +270,24 @@ language. Client feedback supplements existing server validation and keeps draft
 Blog publication requirements appear only beside fields after a publish attempt;
 incomplete drafts remain saveable. Hosts can reuse the helper for their own editors.
 
+## Inline editing
+
+Use the same layout to view, create and edit a record on dedicated detail pages.
+Follow the [Interventions example](./interventions.md) for new and changed forms.
+Existing plugins can adopt this when their form is next updated.
+
+- Keep the same field order and one visible **Edit** action. Clicking a value or
+  pressing Enter on it opens the full form in place and focuses that field.
+- Use muted 14px labels and 16px medium-weight values in the host primary color
+  for editable text. Highlight the target on hover and keyboard focus. Use standard
+  inputs in edit mode. Read-only values stay plain.
+- Keep **Cancel** and **Save** together. Place errors beside the relevant field,
+  focus the first error and preserve drafts after failed saves. Sending an invitation
+  is a separate action.
+
+See [the form](../registry/components/plugins/interventions/index.tsx) and
+[its browser checks](../tests/interventions.browser.mjs).
+
 ## Browser view preferences
 
 Use `forge:<owner>:<view>:<preference>[:<instance>]` for localStorage layout choices.
@@ -419,3 +438,8 @@ for schema composition, migration generation/review, backfills and cutover.
 Shared directories use [table page and section navigation styles](section-navigation.md).
 Document review can install the standalone [PDF preview](pdf-preview.md); issuing
 or sending a document remains host behavior.
+
+The optional [Drive transcription connector](./drive-transcription.md) connects
+Drive audio to the provider configured in Agents. Audio storage stays in Drive;
+transcript persistence and editing ship separately. Report-specific insertion
+and validation remain in the consuming website.

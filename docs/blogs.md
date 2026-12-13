@@ -417,7 +417,9 @@ In the Markdown toolbar, **Insert image** opens the same library as the cover fi
 Choose an article image, or a Drive image when the connector is installed. **Upload new**
 appears with upload permission and uses the article’s inline upload path. Selected
 text becomes the alternative text. With an empty selection, type the description
-between the brackets after insertion.
+between the brackets after insertion. With upload permission, dropping an image
+anywhere on the Markdown panel uses the same inline upload and appends the image
+to the end of the draft.
 
 The editor stores `![alternative text](./assets/<assetId>)` and resolves it through
 `assetUrl`. A Drive selection first creates an authorized article asset. Signed

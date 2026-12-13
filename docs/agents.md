@@ -521,3 +521,12 @@ limit and return `{ name, contentType, bytes }`. Results contain 48 KiB chunks a
 a SHA-256 version. Send that version with subsequent offsets so an edit cannot
 mix different file versions. Signed storage URLs stay on the server. The existing
 `drive_download` still prepares a user-click download.
+
+## Audio transcription without chat
+
+`createAgentsModelConnection(...).transcribeAudio(file)` is a trusted server-only
+operation using the saved website provider and encrypted key. It creates no
+conversation. Callers must first authorize the source and the paid operation.
+[Drive transcription](./drive-transcription.md) supplies the file/version cache,
+editable UI and explicit retry behavior. Its guide covers provider support,
+DeepSeek's server-side converter and installation boundaries.

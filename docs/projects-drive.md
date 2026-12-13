@@ -60,3 +60,11 @@ The [showcase](https://registry.the-corner.swiss/connectors/projects-drive) uses
 existing in-memory Drive adapter. It opens Documents with project files and a sample photo. Manage files opens the
 full browser for folder operations and recovery. The original
 Projects showroom also uses the connector. Both previews reset on reload.
+
+## Optional file content
+
+`ProjectDocuments.renderFileContent(entry, scope)` renders host-supplied content
+inside ready files only when the listing grants download permission. Install
+[Drive transcription](./drive-transcription.md) to add audio playback and saved
+transcripts. Projects–Drive does not import Agents or the transcription connector;
+source reads and writes still require server authorization.

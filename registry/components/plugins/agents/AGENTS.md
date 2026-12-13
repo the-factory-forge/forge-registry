@@ -23,6 +23,10 @@ and the guide's linked shared access contract.
 - `server/connection.server.ts` protects administrator-managed provider secrets;
   `models.server.ts` supplies model discovery/runtime adapters. External execution
   can use the service without configuring a model runtime.
+- `server/audio.server.ts` reuses that encrypted provider connection for explicit
+  transcription. File authorization and cached text belong to the optional
+  [Drive transcription connector](../../../../docs/drive-transcription.md); no
+  chat turn or automatic provider fallback is created.
 - `server/mcp.server.ts` binds proposals to the authenticated connection and
   narrows installed operations by scopes. It exposes attachment-dependent tools only when the host supplies private storage.
   Matching review arguments establish payload integrity, not proof of a separate

@@ -13,6 +13,9 @@ export function renderInvoicePdf(
   invoice: IssuedInvoice,
   labels?: Partial<InvoiceLabels>,
   logo?: string,
+  options?: { draft?: boolean },
 ) {
-  return renderToBuffer(<InvoiceDocument invoice={invoice} labels={labels} logo={logo} />);
+  return renderToBuffer(
+    <InvoiceDocument invoice={invoice} labels={labels} logo={logo} draft={options?.draft} />,
+  );
 }

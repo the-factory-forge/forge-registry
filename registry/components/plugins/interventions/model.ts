@@ -1,0 +1,111 @@
+import { z } from "zod";
+
+export const interventionParticipantSchema = z
+  .object({
+    id: z.string().trim().min(1).max(200),
+    name: z.string().trim().min(1).max(160),
+    email: z.union([z.email().max(254), z.literal("")]),
+    external: z.literal(true).optional(),
+  })
+  .strict()
+  .refine((p) => !p.external || !!p.email, {
+    path: ["email"],
+    message: "A guest needs an email address.",
+  });
+
+export const interventionDraftSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    location: z.string().trim().max(500),
+    startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
+    participants: z.array(interventionParticipantSchema).max(100),
+    notes: z.string().max(20000),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (Date.parse(value.endsAt) <= Date.parse(value.startsAt))
+      ctx.addIssue({ code: "custom", path: ["endsAt"], message: "The end must follow the start." });
+    const addresses = new Set(
+      value.participants.filter((p) => !p.external && p.email).map((p) => p.email.toLowerCase()),
+    );
+    value.participants.forEach((person, index) => {
+      if (!person.external || !person.email) return;
+      const address = person.email.toLowerCase();
+      if (addresses.has(address))
+        ctx.addIssue({
+          code: "custom",
+          path: ["participants", index, "email"],
+          message: "intervention_recipient_duplicate",
+        });
+      addresses.add(address);
+    });
+    if (new Set(value.participants.map((person) => person.id)).size !== value.participants.length)
+      ctx.addIssue({
+        code: "custom",
+        path: ["participants"],
+        message: "A participant can appear only once.",
+      });
+  });
+
+export type InterventionDraft = z.infer<typeof interventionDraftSchema>;
+export type Intervention = InterventionDraft & { id: string; revision: number };
+
+/** Use inside the host's authorized, locked transaction; this helper is not an access check. */
+export function reviseIntervention(
+  current: Intervention,
+  draft: unknown,
+  expectedRevision: number,
+): Intervention {
+  if (current.revision !== expectedRevision) throw new Error("intervention_conflict");
+  return {
+    ...interventionDraftSchema.parse(draft),
+    id: current.id,
+    revision: current.revision + 1,
+  };
+}
+
+/** Only the saved notes and an optional trusted host link are shared with participants. */
+export function interventionInvitation(intervention: Intervention, interventionUrl?: string) {
+  const url = z
+    .string()
+    .max(2048)
+    .refine((value) => {
+      if (
+        !/^https?:\/\//i.test(value) ||
+        Array.from(value).some((c) => c.charCodeAt(0) <= 32 || c.charCodeAt(0) === 127)
+      )
+        return false;
+      try {
+        const parsed = new URL(value);
+        return !parsed.username && !parsed.password;
+      } catch {
+        return false;
+      }
+    })
+    .optional()
+    .parse(interventionUrl);
+  const { title, location, startsAt, endsAt, participants, notes } = interventionDraftSchema.parse({
+    title: intervention.title,
+    location: intervention.location,
+    startsAt: intervention.startsAt,
+    endsAt: intervention.endsAt,
+    participants: intervention.participants,
+    notes: intervention.notes,
+  });
+  if (!participants.length || participants.some((person) => !person.email))
+    throw new Error("intervention_recipient_missing");
+  const emails = participants.map((person) => person.email.toLowerCase());
+  if (new Set(emails).size !== emails.length) throw new Error("intervention_recipient_duplicate");
+  return {
+    uid: `intervention-${intervention.id}`,
+    sequence: intervention.revision,
+    title,
+    location,
+    startsAt,
+    endsAt,
+    description: notes,
+    url,
+    recipients: participants.map(({ name, email }) => ({ name, email })),
+  };
+}

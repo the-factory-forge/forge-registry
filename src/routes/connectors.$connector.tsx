@@ -15,6 +15,10 @@ import {
   documentsSearch,
   ProjectDocumentsPreview,
 } from "@/showroom/drive/project-documents-preview";
+import {
+  DriveTranscriptionPreview,
+  useDriveTranscriptionPreview,
+} from "@/showroom/drive/transcription-preview";
 import { PluginPreviewFrame, PluginsPreviewProvider } from "@/showroom/plugins-preview";
 import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
@@ -22,6 +26,11 @@ import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { SupportsGithubPreview } from "@/showroom/supports/supports-github-preview";
 
 const connectors = {
+  "drive-transcription": {
+    title: "Drive–Transcription",
+    description: "Listen to Drive audio, transcribe on demand and correct its saved text.",
+    adapters: [],
+  },
   "accounting-swiss-qr": {
     title: "Accounting–Swiss QR",
     description: "Append a validated Swiss payment sheet to an issued CHF invoice.",
@@ -96,6 +105,7 @@ function ConnectorRoute() {
         </PluginPreviewFrame>
       </PluginsPreviewProvider>
     );
+  if (connector === "drive-transcription") return <DriveTranscriptionPreview />;
   if (connector === "accounting-swiss-qr") return <SwissQrPreview />;
   if (connector === "supports-github") return <SupportsGithubPreview />;
   return <ConnectorExample key={connector} connector={connector as keyof typeof connectors} />;
@@ -143,6 +153,7 @@ function ConnectorExample({ connector }: { connector: keyof typeof connectors })
       ),
     [drive, project, readOnly, fail],
   );
+  const renderFileContent = useDriveTranscriptionPreview({ driveClient, readOnly, fail });
   return (
     <ShowroomPreview
       controls={
@@ -280,6 +291,7 @@ function ConnectorExample({ connector }: { connector: keyof typeof connectors })
                 transferUpload={drive.transfer}
                 baseHref={base}
                 manageHref={`${base}?section=files`}
+                renderFileContent={renderFileContent}
               />
             )
           }

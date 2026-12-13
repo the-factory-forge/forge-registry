@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { Button, IconButton } from "@/components/buttons";
 import { accountInputClass } from "@/components/plugins/auth/account-styles";
+import { AgentKeyDuration } from "@/components/plugins/auth/agent-key-duration";
 import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
@@ -21,9 +22,9 @@ const keySchema = z.object({
   resource: z.literal(`${server}/mcp`),
 });
 
-function previewState(method?: "POST" | "DELETE") {
+function previewState(method?: "POST" | "DELETE", hours: 1 | 24 = 1) {
   if (method === "POST")
-    sessionStorage.setItem(previewStorage, new Date(Date.now() + 3_600_000).toISOString());
+    sessionStorage.setItem(previewStorage, new Date(Date.now() + hours * 3_600_000).toISOString());
   if (method === "DELETE") sessionStorage.removeItem(previewStorage);
   const expiry = expirySchema.safeParse(sessionStorage.getItem(previewStorage));
   const expiresAt = expiry.success && Date.parse(expiry.data) > Date.now() ? expiry.data : null;
@@ -48,6 +49,7 @@ export function McpDemoSettings({ simulated = false }: { simulated?: boolean }) 
   const resource = simulated ? exampleResource : `${server}/mcp`;
   const [state, setState] = useState<{ resource: string; expiresAt: string | null }>();
   const [secret, setSecret] = useState("");
+  const [hours, setHours] = useState<1 | 24>(1);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -94,7 +96,7 @@ export function McpDemoSettings({ simulated = false }: { simulated?: boolean }) 
       if (method) {
         let token = "";
         if (simulated) {
-          previewState(method);
+          previewState(method, hours);
           if (method === "POST") token = `demo_${crypto.randomUUID()}`;
         } else {
           const response = await fetch(`${server}/demo/key`, {
@@ -103,7 +105,7 @@ export function McpDemoSettings({ simulated = false }: { simulated?: boolean }) 
             credentials: "omit",
             cache: "no-store",
             ...(method === "POST"
-              ? { headers: { "Content-Type": "application/json" }, body: "{}" }
+              ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hours }) }
               : {}),
           });
           if (!response.ok) throw new Error("Key request failed");
@@ -142,8 +144,8 @@ export function McpDemoSettings({ simulated = false }: { simulated?: boolean }) 
     >
       <p className="text-muted-foreground">
         {simulated
-          ? "Try connecting an external assistant. This preview simulates a token valid for one hour. The example URL and token cannot connect to a real MCP server."
-          : "Connect your agent to sample Blogs. No AI key needed. Temporary access lasts one hour."}
+          ? "Try connecting an external assistant. Choose a temporary access duration. The example URL and token cannot connect to a real MCP server."
+          : "Connect your agent to sample Blogs. No AI key needed. Choose temporary access for one hour or one day."}
       </p>
       <div className="space-y-2">
         <label htmlFor={`${id}-url`} className="font-medium">
@@ -170,11 +172,14 @@ export function McpDemoSettings({ simulated = false }: { simulated?: boolean }) 
             : "Streamable HTTP · Bearer token · This Mac only"}
         </p>
       </div>
+      <AgentKeyDuration value={hours} onChange={setHours} disabled={busy} />
       {state?.expiresAt && (
         <p>
           Active key expires at{" "}
           <time dateTime={state.expiresAt}>
-            {new Date(state.expiresAt).toLocaleTimeString([], {
+            {new Date(state.expiresAt).toLocaleString([], {
+              day: "numeric",
+              month: "short",
               hour: "2-digit",
               minute: "2-digit",
             })}

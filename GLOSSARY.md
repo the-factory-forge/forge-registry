@@ -116,3 +116,9 @@ awaiting retry after a failed attempt.
 **Deletion confirmation**:
 The user's approval to submit deletion of the selected records.
 _Avoid_: Deletion success, completed deletion
+
+## Intervention
+
+A scheduled field visit with participants and notes reviewed before sharing in an invitation.
+It is independent of a bookable Reservation and an Accounting line. Optional host
+relationships attach visits to projects, billing and Drive documents. See [Interventions](docs/interventions.md).

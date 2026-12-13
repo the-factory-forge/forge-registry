@@ -735,7 +735,22 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
           if (row.kind !== "file" || row.state !== "ready" || !row.storageId)
             throw new DriveError("NOT_FOUND");
           await parents(tx, spaceId, row.parentId);
-          if (preview && !["image/jpeg", "image/png", "image/webp"].includes(row.contentType))
+          if (
+            preview &&
+            ![
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "audio/webm",
+              "audio/ogg",
+              "audio/wav",
+              "audio/x-wav",
+              "audio/mpeg",
+              "audio/mp4",
+              "audio/aac",
+              "audio/flac",
+            ].includes(row.contentType.split(";")[0].trim().toLowerCase())
+          )
             throw new DriveError("INVALID");
           const filename = encodeURIComponent(row.name).replace(
             /[!'()*]/g,

@@ -76,6 +76,47 @@ void test("lightbox traps focus, preserves image clicks and restores focus after
   assert.deepEqual(errors, []);
 });
 
+void test("media links restore the preview and Back closes it in one step", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const route = `${baseURL}/attachments`;
+  const initial = `${route}?search=desk#factory-image-attachments`;
+  await page.goto(initial);
+  const card = page.getByRole("group", { name: "Image with alt text", exact: true });
+  await card.getByRole("textbox").fill("Notebook draft");
+  const trigger = card.getByRole("button", { name: /Click to enlarge.*Notebook draft/ });
+  await trigger.click();
+  await page.waitForURL((url) => url.searchParams.get("media") === "linen-notebook.jpg");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Next", exact: true }).click();
+  await page.waitForURL((url) => url.searchParams.get("media") === "notebook-open");
+  const mediaLink = page.url();
+  assert.equal(new URL(mediaLink).searchParams.get("search"), "desk");
+  assert.equal(new URL(mediaLink).hash, "#factory-image-attachments");
+
+  await page.goBack();
+  await page.waitForURL(initial);
+  await dialog.waitFor({ state: "hidden" });
+  await trigger.and(page.locator(":focus")).waitFor();
+  assert.equal(await card.getByRole("textbox").textContent(), "Notebook draft");
+  await page.goForward();
+  await dialog.getByRole("img", { name: "Open linen notebook" }).waitFor();
+  await page.reload();
+  await dialog.getByRole("img", { name: "Open linen notebook" }).waitFor();
+
+  const direct = await browser.newPage();
+  t.after(() => direct.close());
+  await direct.goto(mediaLink);
+  const directDialog = direct.getByRole("dialog");
+  await directDialog.getByRole("img", { name: "Open linen notebook" }).waitFor();
+  await directDialog.getByRole("button", { name: "Close", exact: true }).click();
+  await direct.waitForURL(initial);
+  await directDialog.waitFor({ state: "hidden" });
+
+  await direct.goto(`${route}?media=unknown`);
+  await directDialog.waitFor({ state: "hidden" });
+});
+
 void test("collection keeps navigation usable across touch, keyboard and image failures", async (t) => {
   const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } });
   t.after(() => page.close());
@@ -87,10 +128,17 @@ void test("collection keeps navigation usable across touch, keyboard and image f
   const dialog = page.getByRole("dialog");
   const first = dialog.getByRole("img", { name: "Closed linen notebook" });
   await first.waitFor();
+  await dialog.getByText("linen-notebook.jpg", { exact: true }).waitFor();
+  await dialog.getByText("153.8 kB", { exact: true }).waitFor();
+  await dialog.locator("dd").getByText("Closed linen notebook", { exact: true }).waitFor();
   await dialog.getByRole("status").filter({ hasText: "1 / 2" }).waitFor();
   await dialog.getByRole("button", { name: "Next", exact: true }).press("ArrowRight");
   await dialog.getByRole("status").filter({ hasText: "This image could not be loaded." }).waitFor();
   await dialog.getByRole("status").filter({ hasText: "2 / 2" }).waitFor();
+  await dialog.getByText("linen-notebook-open.jpg", { exact: true }).waitFor();
+  await dialog.getByText("99.7 kB", { exact: true }).waitFor();
+  await dialog.locator("dd").getByText("Open linen notebook", { exact: true }).waitFor();
+  assert.equal(await dialog.getByText("linen-notebook.jpg", { exact: true }).count(), 0);
   await dialog.getByRole("button", { name: "Next", exact: true }).click();
   await first.waitFor();
   const bounds = await first.boundingBox();
@@ -136,6 +184,7 @@ void test("the attachment card opens the selected image and keeps library select
   await trigger.press("Enter");
   const preview = page.getByRole("dialog", { name: "Wooden ruler" });
   assert.match(await preview.getByRole("img").getAttribute("src"), /maple-ruler\.jpg$/);
+  await preview.locator("dd").getByText("Wooden ruler", { exact: true }).waitFor();
   await preview.getByRole("button", { name: "Close" }).press("Escape");
   await trigger.and(page.locator(":focus")).waitFor();
   await card.getByRole("button", { name: "Remove image — Image with alt text" }).click();
@@ -154,6 +203,61 @@ void test("the attachment card opens the selected image and keeps library select
     .waitFor();
   await card.getByRole("button", { name: "Click to enlarge", exact: true }).click();
   assert.match(await page.getByRole("dialog").locator("img").getAttribute("src"), /^blob:/);
+  await page.getByRole("dialog").locator("dd").getByText("—", { exact: true }).waitFor();
+});
+
+void test("attachment filename edits stay inline and preserve the extension", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(10000);
+  t.after(() => page.close());
+  await page.goto(`${baseURL}/attachments`);
+  const card = page.getByRole("group", { name: "Image with alt text", exact: true });
+  const empty = page.getByRole("group", { name: "Image without alt text", exact: true });
+  const fileName = card.locator('[data-slot="attachment-file-name"]');
+  const media = card.locator('[data-slot="attachment-media"]');
+  const rename = fileName.getByRole("button", { name: "Rename file", exact: true });
+  const editor = fileName.getByRole("textbox", { name: "Rename file", exact: true });
+
+  assert.equal(await empty.getByRole("button", { name: "Rename file" }).count(), 0);
+  assert.equal(await rename.evaluate((el) => getComputedStyle(el).opacity), "0");
+  await fileName.getByText("linen-notebook", { exact: true }).hover();
+  assert.equal(await rename.evaluate((el) => getComputedStyle(el).opacity), "1");
+  const initialMedia = await media.boundingBox();
+  await rename.click();
+  assert.equal(await editor.getAttribute("contenteditable"), "plaintext-only");
+  assert.equal(await editor.textContent(), "linen-notebook");
+  assert.equal(await page.evaluate(() => getSelection()?.toString()), "linen-notebook");
+  assert.equal(await fileName.getByText(".jpg", { exact: true }).isVisible(), true);
+  assert.deepEqual(await media.boundingBox(), initialMedia);
+  await editor.fill("Desk notebook");
+  await editor.press("Enter");
+  await fileName.getByText("Desk notebook.jpg", { exact: true }).waitFor();
+  await rename.and(page.locator(":focus-visible")).waitFor();
+
+  for (const [text, key] of [
+    ["discarded", "Escape"],
+    ["  ", "Enter"],
+    ["folder/path", "Enter"],
+  ]) {
+    await rename.press("Enter");
+    await editor.fill(text);
+    await editor.press(key);
+    await fileName.getByText("Desk notebook.jpg", { exact: true }).waitFor();
+  }
+  await rename.press("Enter");
+  await editor.fill("Office\nnotebook");
+  assert.deepEqual(await media.boundingBox(), initialMedia);
+  await editor.press("Tab");
+  await fileName.getByText("Office notebook.jpg", { exact: true }).waitFor();
+
+  const download = page.waitForEvent("download");
+  await card.getByRole("button", { name: /^Download image/ }).click();
+  assert.equal((await download).suggestedFilename(), "Office notebook.jpg");
+  await card.getByRole("button", { name: /^Change/ }).click();
+  const picker = page.getByRole("dialog", { name: "Choose from library", exact: true });
+  await picker.getByRole("searchbox").fill("Office notebook");
+  await picker.getByRole("button", { name: /Office notebook\.jpg/ }).click();
+  await fileName.getByText("Office notebook.jpg", { exact: true }).waitFor();
 });
 
 void test("attachment cards keep their height when selecting or removing an image", async (t) => {

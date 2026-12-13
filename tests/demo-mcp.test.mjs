@@ -148,7 +148,15 @@ await test("temporary demo keys rotate, expire and revoke; management requires t
     401,
   );
   t.mock.timers.reset();
-  const replacement = await (await fetch(endpoint, { method: "POST", headers, body: "{}" })).json();
+  for (const body of ['{"hours":7}', '{"hours":168}', '{"hours":"24"}', "null", "[]"])
+    assert.equal((await fetch(endpoint, { method: "POST", headers, body })).status, 400);
+  const before = Date.now();
+  const day = await (
+    await fetch(endpoint, { method: "POST", headers, body: '{"hours":24}' })
+  ).json();
+  assert.ok(Date.parse(day.expiresAt) >= before + 24 * 3600000);
+  assert.ok(Date.parse(day.expiresAt) <= Date.now() + 24 * 3600000);
+  const replacement = day;
   assert.equal((await fetch(endpoint, { method: "DELETE", headers })).status, 204);
   assert.equal(
     (await fetch(demo.resource, { headers: { Authorization: `Bearer ${replacement.token}` } }))

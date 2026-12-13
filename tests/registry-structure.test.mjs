@@ -58,6 +58,8 @@ await test("shadcn finds registry items by customer task", async (t) => {
     "customers-bexio-server": "Bexio account provisioning",
     "customers-storage": "customer database",
     drive: "file manager",
+    "drive-transcription": "transcribe audio",
+    "drive-transcription-server": "store audio transcripts",
     "drive-storage": "private file storage",
     employees: "staff directory",
     "employees-server": "staff account provisioning",

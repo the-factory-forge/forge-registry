@@ -22,6 +22,23 @@ export type Category = keyof typeof categoryIcons;
 export const examples = (
   [
     {
+      href: "/interventions",
+      category: "Plugin",
+      title: "Interventions",
+      icon: pluginIcons.interventions,
+      description: "Plan field visits, select participants and prepare calendar invitations.",
+      tags: ["Planning", "Participants", "Invitations"],
+      keywords: ["interventions", "visits", "appointments", "field work"],
+    },
+    {
+      href: "/connectors/drive-transcription",
+      category: "Connector",
+      title: "Drive–Transcription",
+      description: "Listen to audio files, transcribe them on demand and correct their saved text.",
+      tags: ["Audio", "Agents provider"],
+      keywords: ["audio", "transcription", "speech", "drive", "notes"],
+    },
+    {
       href: "/connectors/supports-github",
       category: "Connector",
       title: "Supports–GitHub",
@@ -152,7 +169,7 @@ export const examples = (
       description:
         "Preview file and audio actions, image uploads, alternative text and the lightbox.",
       tags: ["Library", "Upload", "Audio note", "Alt text", "Lightbox"],
-      keywords: ["attachment", "file", "image", "photo", "gallery", "preview", "fallback"],
+      keywords: ["attachment", "file", "image", "photo", "gallery", "media", "preview", "fallback"],
     },
     {
       href: "/mailing",

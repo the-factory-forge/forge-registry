@@ -18,6 +18,7 @@ import { PROJECT_SORT_FIELDS } from "@/components/plugins/projects/types";
 import { projectStatuses } from "@/components/plugins/projects/utils";
 import { EmbeddedDrivePreview } from "@/showroom/drive/drive-preview";
 import { ProjectDocumentsPreview } from "@/showroom/drive/project-documents-preview";
+import { useDriveTranscriptionPreview } from "@/showroom/drive/transcription-preview";
 import { previewAssignees, usePluginsPreview } from "@/showroom/plugins-preview";
 import {
   useShowroomTablePage,
@@ -87,6 +88,11 @@ export function CustomerProjectsPreview({ customerId }: { customerId: string }) 
 
 export function ProjectsPreview() {
   const state = usePluginsPreview();
+  const renderFileContent = useDriveTranscriptionPreview({
+    driveClient: state.driveClient,
+    readOnly: !state.showActions,
+    fail: state.failActions,
+  });
   const params = useShowroomParams();
   const query = useSearch({ strict: false });
   const navigate = useNavigate();
@@ -211,6 +217,7 @@ export function ProjectsPreview() {
             client={state.driveClient}
             transferUpload={state.driveMock.transfer}
             refreshVersion={state.agentRevision}
+            renderFileContent={renderFileContent}
             baseHref={`${base}/${project.id}/documents${context}`}
             manageHref={`${base}/${project.id}/drive${context}`}
           />

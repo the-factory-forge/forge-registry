@@ -246,6 +246,13 @@ empty. Removing a cover clears its article reference.
 - **AND** choosing an image inserts its article asset reference at the cursor, with selected text as alternative text
 - **AND** canceling, a failed attachment or a late result from an obsolete editor session leaves the Markdown intact
 
+#### Scenario: Dropping an image onto Markdown
+
+- **WHEN** an editor with upload permission drags a file over the Markdown panel
+- **THEN** the panel shows the shared upload overlay
+- **AND** dropping an image uses the inline upload flow and appends the asset reference to the draft as a new block, regardless of the cursor position
+- **AND** a rejected or failed upload leaves the Markdown intact
+
 #### Scenario: Selecting from Drive
 
 - **WHEN** the host installs Blogs–Drive, the picker opens in the configured media space’s `blogs` folder and new covers are uploaded there.

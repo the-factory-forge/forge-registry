@@ -25,6 +25,7 @@ import { Route as CopyEmailButtonRouteImport } from './routes/copy-email-button'
 import { Route as HeadersRouteImport } from './routes/headers'
 import { Route as IconTooltipRouteImport } from './routes/icon-tooltip'
 import { Route as ImageCropRouteImport } from './routes/image-crop'
+import { Route as InterventionsRouteImport } from './routes/interventions'
 import { Route as LightboxRouteImport } from './routes/lightbox'
 import { Route as NativeSelectRouteImport } from './routes/native-select'
 import { Route as NewsletterRouteImport } from './routes/newsletter'
@@ -146,6 +147,11 @@ const IconTooltipRoute = IconTooltipRouteImport.update({
 const ImageCropRoute = ImageCropRouteImport.update({
   id: '/image-crop',
   path: '/image-crop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InterventionsRoute = InterventionsRouteImport.update({
+  id: '/interventions',
+  path: '/interventions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LightboxRoute = LightboxRouteImport.update({
@@ -414,6 +420,7 @@ export interface FileRoutesByFullPath {
   '/headers': typeof HeadersRoute
   '/icon-tooltip': typeof IconTooltipRoute
   '/image-crop': typeof ImageCropRoute
+  '/interventions': typeof InterventionsRoute
   '/lightbox': typeof LightboxRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
@@ -474,6 +481,7 @@ export interface FileRoutesByTo {
   '/headers': typeof HeadersRoute
   '/icon-tooltip': typeof IconTooltipRoute
   '/image-crop': typeof ImageCropRoute
+  '/interventions': typeof InterventionsRoute
   '/lightbox': typeof LightboxRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
@@ -541,6 +549,7 @@ export interface FileRoutesById {
   '/headers': typeof HeadersRoute
   '/icon-tooltip': typeof IconTooltipRoute
   '/image-crop': typeof ImageCropRoute
+  '/interventions': typeof InterventionsRoute
   '/lightbox': typeof LightboxRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
@@ -603,6 +612,7 @@ export interface FileRouteTypes {
     | '/headers'
     | '/icon-tooltip'
     | '/image-crop'
+    | '/interventions'
     | '/lightbox'
     | '/native-select'
     | '/newsletter'
@@ -663,6 +673,7 @@ export interface FileRouteTypes {
     | '/headers'
     | '/icon-tooltip'
     | '/image-crop'
+    | '/interventions'
     | '/lightbox'
     | '/native-select'
     | '/newsletter'
@@ -729,6 +740,7 @@ export interface FileRouteTypes {
     | '/headers'
     | '/icon-tooltip'
     | '/image-crop'
+    | '/interventions'
     | '/lightbox'
     | '/native-select'
     | '/newsletter'
@@ -796,6 +808,7 @@ export interface RootRouteChildren {
   HeadersRoute: typeof HeadersRoute
   IconTooltipRoute: typeof IconTooltipRoute
   ImageCropRoute: typeof ImageCropRoute
+  InterventionsRoute: typeof InterventionsRoute
   LightboxRoute: typeof LightboxRoute
   NativeSelectRoute: typeof NativeSelectRoute
   NewsletterRoute: typeof NewsletterRoute
@@ -940,6 +953,13 @@ declare module '@tanstack/react-router' {
       path: '/image-crop'
       fullPath: '/image-crop'
       preLoaderRoute: typeof ImageCropRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/interventions': {
+      id: '/interventions'
+      path: '/interventions'
+      fullPath: '/interventions'
+      preLoaderRoute: typeof InterventionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lightbox': {
@@ -1393,6 +1413,7 @@ const rootRouteChildren: RootRouteChildren = {
   HeadersRoute: HeadersRoute,
   IconTooltipRoute: IconTooltipRoute,
   ImageCropRoute: ImageCropRoute,
+  InterventionsRoute: InterventionsRoute,
   LightboxRoute: LightboxRoute,
   NativeSelectRoute: NativeSelectRoute,
   NewsletterRoute: NewsletterRoute,

@@ -27,10 +27,11 @@ await suite("Connector showcase", async () => {
   await test("connectors are discoverable in the directory and adapter search", async (t) => {
     const page = await open(t, "/?category=Connector");
     const examples = page.getByRole("region", { name: "Examples", exact: true });
-    assert.equal(await examples.getByRole("link").count(), 6);
+    assert.equal(await examples.getByRole("link").count(), 7);
     for (const [name, slug] of [
       ["Customers–Bexio", "customers-bexio"],
       ["Projects–Drive", "projects-drive"],
+      ["Drive–Transcription", "drive-transcription"],
       ["Supports–GitHub", "supports-github"],
     ]) {
       assert.equal(
@@ -39,7 +40,7 @@ await suite("Connector showcase", async () => {
       );
     }
     await page.reload();
-    assert.equal(await examples.getByRole("link").count(), 6);
+    assert.equal(await examples.getByRole("link").count(), 7);
     await page.getByRole("searchbox", { name: "Search examples" }).fill("adapter");
     assert.equal(await examples.getByRole("link").count(), 3);
     await examples.getByRole("link", { name: /Customers–Bexio/ }).click();
