@@ -50,10 +50,13 @@ Both registry sync directions are maintained here. Package maintenance uses
 
 ## Shared Forge specifications
 
-Read registry-owned guides for local work. When distribution, UI or host
-integration changes, consult its applicable requirement in
+Read registry-owned guides for local work. Consult the affected requirements in
 [Forge Specs](https://github.com/the-factory-forge/home/tree/main/specs/openspec/specs).
+Use `the-forge` for repository ownership and production model,
+`registry-distribution` for shared scope and source distribution,
+`shared-ui` for UI/CSS/Tailwind, and `host-integration` for consumer integration.
 Read the affected site's source and sync records for adoption or host decisions.
+Report unavailable specification context.
 
 `openspec/config.yaml` supplies Forge context for OpenSpec artifact generation.
 Keep registry-specific specs and changes here, including plugin definitions,
