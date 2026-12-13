@@ -15,9 +15,24 @@ await test("interventions use a table, keep planning edits and send only after e
   const headers = await page.getByRole("columnheader").allTextContents();
   assert.deepEqual(
     headers.map((value) => value.replace("Sort ascending", "").trim()),
-    ["Title", "Start", "End", "Location", "Participants"],
+    ["Title", "Start", "End", "Location", "Participants", "Open intervention"],
   );
-  await page.getByRole("button", { name: /Technical visit/ }).click();
+  const rowTitle = page.getByRole("button", { name: /^Technical visit/ });
+  const decoration = () =>
+    rowTitle.evaluate((button) => getComputedStyle(button).textDecorationLine);
+  const color = () => rowTitle.evaluate((button) => getComputedStyle(button).color);
+  const rowColor = await rowTitle
+    .locator("xpath=ancestor::tr")
+    .evaluate((row) => getComputedStyle(row).color);
+  assert.equal(await color(), rowColor);
+  assert.equal(await decoration(), "none");
+  await rowTitle.hover();
+  assert.equal(await color(), rowColor);
+  assert.equal(await decoration(), "underline");
+  const open = page.getByRole("button", { name: /^Open intervention: Technical visit/ });
+  await open.hover();
+  assert.equal(await decoration(), "none");
+  await open.press("Enter");
   assert.match(page.url(), /intervention=/);
   const detailUrl = page.url();
   assert.equal(
@@ -162,7 +177,7 @@ await test("inline edits survive a concurrent revision and invitation failures n
   t.after(() => browser.close());
   const page = await browser.newPage();
   await page.goto(base + "/interventions");
-  await page.getByRole("button", { name: /Technical visit/ }).click();
+  await page.getByRole("button", { name: /^Technical visit/ }).click();
   await page.getByRole("button", { name: "Notes", exact: true }).press("Enter");
   const notes = page.getByRole("textbox", { name: "Notes", exact: true });
   assert.equal(await notes.evaluate((input) => input === document.activeElement), true);
@@ -255,7 +270,7 @@ await test("invalid end dates stay beside End and Save returns focus without los
     viewport: { width: 390, height: 844 },
   });
   await page.goto(base + "/interventions");
-  await page.getByRole("button", { name: /Technical visit/ }).click();
+  await page.getByRole("button", { name: /^Technical visit/ }).click();
   const detailUrl = page.url();
   await page.getByRole("button", { name: "End", exact: true }).click();
   await page.getByLabel("End", { exact: true }).fill("2026-12-14T08:30");

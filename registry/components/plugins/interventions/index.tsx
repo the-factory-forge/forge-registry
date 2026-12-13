@@ -3,6 +3,7 @@ import {
   ArrowLeftIcon,
   CalendarDaysIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   MailIcon,
   MapPinIcon,
   PaperclipIcon,
@@ -48,6 +49,8 @@ import {
   type EditorNavigationProps,
 } from "@/components/utils/editor-navigation";
 import {
+  tableActionCellClass,
+  tableActionHeaderClass,
   tableClass,
   tableRowClass,
   tableCellClass,
@@ -186,13 +189,19 @@ export function InterventionsList({
                 {l.participants}
               </th>,
             ),
+            tableColumn(
+              "actions",
+              <th scope="col" className={tableActionHeaderClass}>
+                <span className="sr-only">{l.openIntervention}</span>
+              </th>,
+            ),
           ]}
           afterRows={
             loading && !interventions.length ? (
-              <LoadingTableRows columns={5} label={l.loading} />
+              <LoadingTableRows columns={6} label={l.loading} />
             ) : error ? (
               <tr>
-                <td colSpan={5} className="p-6 text-center">
+                <td colSpan={6} className="p-6 text-center">
                   <div role="alert" className="space-y-3">
                     <p className="text-destructive">{l.loadError}</p>
                     {onRetry && <Button onClick={onRetry}>{l.retry}</Button>}
@@ -201,7 +210,7 @@ export function InterventionsList({
               </tr>
             ) : !interventions.length ? (
               <tr>
-                <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                <td colSpan={6} className="p-8 text-center text-muted-foreground">
                   {l.empty}
                 </td>
               </tr>
@@ -216,7 +225,11 @@ export function InterventionsList({
           {(item) => (
             <tr className={tableRowClass}>
               <td className={tableCellClass}>
-                <Button variant="link" className="max-w-72 truncate" onClick={() => onOpen(item)}>
+                <Button
+                  variant="link"
+                  className="block max-w-72 truncate text-inherit no-underline"
+                  onClick={() => onOpen(item)}
+                >
                   {item.title}
                 </Button>
               </td>
@@ -231,6 +244,17 @@ export function InterventionsList({
                 {participantRows(item.participants)
                   .map(({ person }) => person.name)
                   .join(", ") || "—"}
+              </td>
+              <td className={tableActionCellClass}>
+                <IconTooltip label={l.openIntervention}>
+                  <Button
+                    size="icon"
+                    aria-label={`${l.openIntervention}: ${item.title}`}
+                    onClick={() => onOpen(item)}
+                  >
+                    <ChevronRightIcon aria-hidden="true" />
+                  </Button>
+                </IconTooltip>
               </td>
             </tr>
           )}
