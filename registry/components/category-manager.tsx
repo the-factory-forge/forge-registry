@@ -200,9 +200,9 @@ export function CategoryManager({
               aria-describedby={guideId + "-move"}
               aria-disabled={inactive || undefined}
               className={cn(
-                "pointer-events-none shrink-0 touch-none opacity-0 group-hover/category:pointer-events-auto group-hover/category:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 aria-disabled:text-muted-foreground",
-                selectedId === category.id &&
-                  "pointer-coarse:pointer-events-auto pointer-coarse:opacity-100",
+                "shrink-0 touch-none aria-disabled:text-muted-foreground",
+                selectedId !== category.id &&
+                  "pointer-events-none opacity-0 group-focus-within/category:pointer-events-auto group-focus-within/category:opacity-100 group-hover/category:pointer-events-auto group-hover/category:opacity-100",
               )}
               onPointerDown={(event) => {
                 if (inactive || drag.current || event.button !== 0 || !event.isPrimary) return;

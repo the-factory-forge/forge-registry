@@ -114,6 +114,14 @@ await test("the category manager creates at the selected level and persists drag
   const save = page.getByRole("button", { name: "Save", exact: true });
 
   await page.waitForURL(base + "/categories/new");
+  await category("Inside the studio").click();
+  await page.getByRole("heading", { name: "Categories", exact: true }).hover();
+  await category("Inside the studio").blur();
+  assert.equal(
+    await handle("Inside the studio").evaluate((button) => getComputedStyle(button).opacity),
+    "1",
+  );
+  await page.getByRole("button", { name: "Category", exact: true }).click();
   await name.fill("Testing");
   await save.click();
   await category("Testing").waitFor();
@@ -138,8 +146,10 @@ await test("the category manager creates at the selected level and persists drag
   const visibleGrips = () =>
     tree
       .locator('button[aria-label^="Move "]')
-      .evaluateAll(
-        (buttons) => buttons.filter((button) => getComputedStyle(button).opacity !== "0").length,
+      .evaluateAll((buttons) =>
+        buttons
+          .filter((button) => getComputedStyle(button).opacity !== "0")
+          .map((button) => button.ariaLabel),
       );
   async function panelPositions() {
     return Promise.all([
@@ -187,6 +197,7 @@ await test("the category manager creates at the selected level and persists drag
   await page.getByRole("heading", { name: "Categories", exact: true }).hover();
   assert.equal(await gripOpacity(), "0");
   await category("Client work").focus();
+  assert.equal(await gripOpacity(), "1");
   await page.keyboard.press("Shift+Tab");
   assert.equal(await gripOpacity(), "1");
   await grip.blur();
@@ -222,7 +233,7 @@ await test("the category manager creates at the selected level and persists drag
         1,
       );
       await page.mouse.move(0, 0);
-      assert.equal(await visibleGrips(), 0);
+      assert.deepEqual(await visibleGrips(), ["Move Second child"]);
     },
   });
   await firstParent.getByRole("button", { name: "Testing", exact: true }).waitFor();
@@ -258,7 +269,7 @@ await test("the category manager creates at the selected level and persists drag
   await page.mouse.move(0, 0);
   await page.reload();
   await children.first().getByRole("button", { name: "Planning", exact: true }).waitFor();
-  assert.equal(await visibleGrips(), 0);
+  assert.deepEqual(await visibleGrips(), ["Move Planning"]);
 
   await drop("Notebooks", "Testing", 0.5);
   await branch("Testing").getByRole("button", { name: "Notebooks", exact: true }).waitFor();
