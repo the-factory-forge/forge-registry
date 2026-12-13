@@ -14,6 +14,10 @@ and the guide's linked shared access contract.
 - `server/service.server.ts` resolves fresh actors and operation access, owns
   conversations, server history and attachment lifecycle, and coordinates runtime
   turns. `store.server.ts` and `schema.ts` persist records and serialized changes.
+- The shared All domains operation uses `assistant` for staff sessions. Keep its
+  stored tool names tied to the source operation and recheck source operation
+  and tool permissions on discovery and execution. A registered host operation
+  with that ID takes precedence.
 - `execution.ts` is the common execution path for chat, MCP and WebMCP.
   The old server import re-exports it; showroom mocks use the same pure executor.
   Reads validate input and call existing services. Writes first store their input,

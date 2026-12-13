@@ -2690,6 +2690,14 @@ the server companion’s administrator-managed website model connection.
 - **AND** mobile users can switch between history and chat without changing the selected chat
 - **AND** labels, keyboard controls, both themes and narrow layouts remain usable
 
+#### Scenario: Using All domains in a staff conversation
+
+- **WHEN** a signed-in staff member can use at least one installed tool
+- **THEN** the shared service offers All domains unless the host already defines that operation
+- **AND** model tool discovery and execution enforce the current source operation and tool permissions
+- **AND** saved proposals and result downloads retain their source checks
+- **AND** writes still require individual approval and external connections retain their existing scoped operations
+
 #### Scenario: Adding files and web search to a message
 
 - **WHEN** staff open the composer’s plus menu in an available operation

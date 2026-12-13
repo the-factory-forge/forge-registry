@@ -6,6 +6,36 @@ import { chromium } from "./showroom-browser.mjs";
 
 const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
 const browser = await chromium.launch();
+await test("Agents: All domains starts and restores a combined conversation", async (t) => {
+  const context = await browser.newContext();
+  t.after(() => context.close());
+  const page = await context.newPage();
+  await page.goto(`${baseURL}/en/agents`);
+
+  const all = page.getByRole("radio", { name: "All domains", exact: true });
+  await all.waitFor();
+  assert.equal(await page.getByRole("radio").first().getAttribute("value"), "all");
+  await all.click();
+  await page.waitForURL("**/agents?operation=all");
+  assert.equal(await all.isChecked(), true);
+
+  await page.getByRole("textbox", { name: "Message", exact: true }).fill("list");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByText("Reservations has “Sample record”.", { exact: false }).waitFor();
+  assert.equal(
+    await page.getByText("Blogs has “Sample record”.", { exact: false }).isVisible(),
+    true,
+  );
+  const { searchParams } = new URL(page.url());
+  assert.equal(searchParams.get("operation"), "all");
+  assert.ok(searchParams.get("conversation"));
+
+  await page.reload();
+  await page.getByText("Reservations has “Sample record”.", { exact: false }).waitFor();
+  const history = page.getByRole("navigation", { name: "Conversations", exact: true });
+  assert.equal(await history.locator('button[aria-current="page"]').count(), 1);
+});
+
 await test("Agents: operation selection, individual approvals, saved history and navigation", async (t) => {
   const context = await browser.newContext();
   t.after(() => context.close());
