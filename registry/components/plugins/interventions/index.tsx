@@ -39,6 +39,7 @@ import {
   type Intervention,
   type InterventionDraft,
 } from "@/components/plugins/interventions/model";
+import { SplitButton } from "@/components/split-button";
 import { StatusBadge } from "@/components/status";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, type TableSort } from "@/components/table-sort";
@@ -497,35 +498,19 @@ function InterventionForm({
       >
         {l.cancel}
       </Button>
-      <div className="inline-flex">
-        <Button
+      {reviewCreation ? (
+        <SplitButton
           type="submit"
           form={`${prefix}-form`}
-          variant="primary"
-          className={reviewCreation ? "rounded-e-none focus-visible:z-10" : undefined}
-          disabled={busy || (!!current && !dirty)}
-        >
-          {busy ? l.saving : current ? l.save : l.create}
-        </Button>
-        {reviewCreation && (
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger
-              type="button"
-              className={`${buttonStyles("primary", "icon")} rounded-s-none border-s border-primary-foreground/30`}
-              aria-label={l.createOptions}
-              disabled={busy}
-            >
-              <ChevronDownIcon aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-max max-w-(--available-width)"
-              finalFocus={() =>
-                document.querySelector<HTMLElement>(
-                  `[id^="${prefix}-"]:is(:invalid, [aria-invalid=true])`,
-                ) ?? true
-              }
-            >
+          disabled={busy}
+          menuLabel={l.createOptions}
+          menuFinalFocus={() =>
+            document.querySelector<HTMLElement>(
+              `[id^="${prefix}-"]:is(:invalid, [aria-invalid=true])`,
+            ) ?? true
+          }
+          menu={
+            <>
               <DropdownMenuItem
                 disabled={!canInvite}
                 className="min-h-10 md:min-h-8"
@@ -543,10 +528,21 @@ function InterventionForm({
                   {l.invitationMissing}
                 </p>
               )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
+            </>
+          }
+        >
+          {busy ? l.saving : l.create}
+        </SplitButton>
+      ) : (
+        <Button
+          type="submit"
+          form={`${prefix}-form`}
+          variant="primary"
+          disabled={busy || (!!current && !dirty)}
+        >
+          {busy ? l.saving : current ? l.save : l.create}
+        </Button>
+      )}
     </div>
   ) : onSave || onEdit ? (
     <Button

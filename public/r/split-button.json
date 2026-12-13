@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "split-button",
+  "title": "Split button",
+  "description": "Run a primary action directly or open a menu of related actions from the adjacent chevron.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@forge/buttons",
+    "@forge/cn",
+    "@forge/dropdown-menu",
+    "@forge/icon-tooltip"
+  ],
+  "files": [
+    {
+      "path": "registry/components/split-button.tsx",
+      "content": "\"use client\";\n\nimport { ChevronDownIcon } from \"lucide-react\";\nimport type { ComponentProps, ReactNode } from \"react\";\n\nimport { Button, buttonStyles, type ButtonProps } from \"@/components/buttons\";\nimport { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from \"@/components/dropdown-menu\";\nimport { IconTooltip } from \"@/components/icon-tooltip\";\nimport { cn } from \"@/components/utils/cn\";\n\nexport type SplitButtonProps = Omit<ButtonProps, \"variant\" | \"size\"> & {\n  menuLabel: string;\n  menu: ReactNode;\n  menuFinalFocus?: ComponentProps<typeof DropdownMenuContent>[\"finalFocus\"];\n};\n\nexport function SplitButton({\n  className,\n  disabled,\n  menuLabel,\n  menu,\n  menuFinalFocus,\n  ...primaryProps\n}: SplitButtonProps) {\n  return (\n    <div className={cn(\"inline-flex\", className)}>\n      <Button\n        {...primaryProps}\n        variant=\"primary\"\n        disabled={disabled}\n        className=\"rounded-e-none focus-visible:z-10\"\n      />\n      <DropdownMenu modal={false}>\n        <IconTooltip label={menuLabel} disabled={disabled}>\n          <DropdownMenuTrigger\n            type=\"button\"\n            aria-label={menuLabel}\n            disabled={disabled}\n            className={cn(\n              buttonStyles(\"primary\", \"icon\"),\n              \"rounded-s-none border-s border-primary-foreground/30 data-popup-open:bg-primary/80\",\n            )}\n          >\n            <ChevronDownIcon aria-hidden=\"true\" className=\"shrink-0\" />\n          </DropdownMenuTrigger>\n        </IconTooltip>\n        <DropdownMenuContent\n          align=\"end\"\n          className=\"w-max max-w-(--available-width) motion-reduce:animate-none!\"\n          finalFocus={menuFinalFocus}\n        >\n          {menu}\n        </DropdownMenuContent>\n      </DropdownMenu>\n    </div>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "@components/split-button.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}

@@ -19,6 +19,27 @@ control whose text appears at a breakpoint or in an expanded state, compose
 Use the default outlined `IconButton` with a decorative `RefreshCwIcon` for
 refresh and reload. Keep the Retry label on actions that repeat a failed operation.
 
+Install `@forge/split-button` when a primary action has related alternatives.
+The main label runs the primary action and the adjacent chevron opens the menu.
+Pass a translated `menuLabel` for the chevron and compose the menu with
+`DropdownMenuItem`. Native button props such as `type`, `form` and `onClick`
+apply to the primary segment. `disabled` disables both segments. Use
+`menuFinalFocus` if closing the menu needs to focus a different element.
+Try both actions in the [Buttons showroom](/buttons#factory-split-button-preview).
+
+```tsx
+import { DropdownMenuItem } from "@/components/dropdown-menu";
+import { SplitButton } from "@/components/split-button";
+
+<SplitButton
+  type="submit"
+  menuLabel="Publishing options"
+  menu={<DropdownMenuItem onClick={saveDraft}>Save as draft</DropdownMenuItem>}
+>
+  Publish
+</SplitButton>;
+```
+
 Install `@forge/dialog-close-button` for standard dialog headers. Place
 `<DialogCloseButton label={labels.close} disabled={pending} />` beside the title
 inside the Base UI dialog. Pass the dialog’s existing dismissal guard to `disabled`.

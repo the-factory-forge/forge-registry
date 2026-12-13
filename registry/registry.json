@@ -58,6 +58,26 @@
       ]
     },
     {
+      "name": "split-button",
+      "type": "registry:ui",
+      "title": "Split button",
+      "description": "Run a primary action directly or open a menu of related actions from the adjacent chevron.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "@forge/buttons",
+        "@forge/cn",
+        "@forge/dropdown-menu",
+        "@forge/icon-tooltip"
+      ],
+      "files": [
+        {
+          "path": "registry/components/split-button.tsx",
+          "type": "registry:component",
+          "target": "@components/split-button.tsx"
+        }
+      ]
+    },
+    {
       "name": "dialog-close-button",
       "type": "registry:ui",
       "title": "Dialog close button",
@@ -3968,6 +3988,7 @@
       "registryDependencies": [
         "@forge/cn",
         "@forge/buttons",
+        "@forge/split-button",
         "@forge/status",
         "@forge/dropdown-menu",
         "@forge/icon-tooltip",

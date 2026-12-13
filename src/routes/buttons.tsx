@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { FileTextIcon, PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 import inventory from "virtual:showroom-button-inventory";
 
 import { Button, IconButton, type ButtonVariant } from "@/components/buttons";
 import { CtaLink } from "@/components/cta-button";
+import { DropdownMenuItem } from "@/components/dropdown-menu";
 import { ContentSidebarToggle } from "@/components/layouts/content-sidebar-layout";
 import { AgentConversationRow, agentsLabels } from "@/components/plugins/agents";
 import { ShareButton } from "@/components/share-button";
+import { SplitButton } from "@/components/split-button";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomItemPreview } from "@/showroom/showroom-item-preview";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
@@ -39,6 +41,7 @@ const controls = [
 ] as const;
 
 function ButtonsExample() {
+  const [publishStatus, setPublishStatus] = useState("");
   const [actionsOpen, setActionsOpen] = useState(false);
   const [conversation, setConversation] = useState("projects");
   const [filter, setFilter] = useState("");
@@ -58,6 +61,33 @@ function ButtonsExample() {
         Compare button styles and find each control in the registry and showroom.
       </ShowroomIntro>
       <div className="space-y-8">
+        <ShowroomItemPreview
+          id="factory-split-button-preview"
+          title="Split button"
+          item="@forge/split-button"
+        >
+          <form
+            className="flex flex-wrap items-center gap-3 p-4 sm:px-8"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setPublishStatus("Published.");
+            }}
+          >
+            <SplitButton
+              type="submit"
+              menuLabel="Publishing options"
+              menu={
+                <DropdownMenuItem onClick={() => setPublishStatus("Draft saved.")}>
+                  <FileTextIcon aria-hidden="true" />
+                  Save as draft
+                </DropdownMenuItem>
+              }
+            >
+              Publish
+            </SplitButton>
+            <output className="text-sm text-muted-foreground">{publishStatus}</output>
+          </form>
+        </ShowroomItemPreview>
         <ShowroomItemPreview
           id="factory-button-preview"
           title="Button variants"
