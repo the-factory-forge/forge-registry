@@ -445,7 +445,7 @@ await test("Product categories can be managed, assigned across branches and clea
   const stage = page.getByRole("main", { name: "Component preview" });
   const nav = page.getByRole("navigation", { name: "Preview navigation" });
   await nav.getByRole("link", { name: "Categories" }).click();
-  await page.waitForURL(base + "/categories");
+  await page.waitForURL(base + "/categories/new");
   const tree = stage.getByRole("navigation", { name: "Categories", exact: true });
   const editor = stage
     .locator("form")

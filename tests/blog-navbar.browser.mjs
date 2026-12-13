@@ -27,7 +27,7 @@ for (const width of [1280, 390]) {
       if (action !== "clean") {
         await page.getByRole("textbox", { name: "Title", exact: true }).fill("Navbar regression");
       }
-      const destination = action === "categories" ? "/categories" : directory;
+      const destination = action === "categories" ? "/categories/new" : directory;
       const response = page.waitForResponse(
         (value) =>
           value.request().resourceType() === "document" &&

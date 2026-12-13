@@ -75,7 +75,6 @@ await suite("Blogs browser", async () => {
     await page.getByText(origin + "/fr/blogs/" + existing, { exact: true }).waitFor();
     await page.goto(baseURL + "/en/admin/blogs/categories");
     const create = page.getByRole("button", { name: "Category", exact: true });
-    await create.click();
     await page.waitForURL("**/categories/new");
     assert.equal(await create.isDisabled(), true);
     const group = page.getByRole("group", { name: "English", exact: true });
@@ -163,7 +162,6 @@ await suite("Blogs browser", async () => {
       .getByRole("heading", { name: "Categories", exact: true })
       .elementHandle();
     const create = page.getByRole("button", { name: "Category", exact: true });
-    await create.click();
     await page.waitForURL("**/categories/new#preview");
     assert.equal(await create.isDisabled(), true);
 
@@ -354,7 +352,7 @@ await suite("Blogs browser", async () => {
     await page.getByLabel("Administrator", { exact: true }).uncheck();
     await link.waitFor();
     await link.click();
-    await page.waitForURL("**/categories?lang=fr");
+    await page.waitForURL("**/categories/new?lang=fr");
     await page.getByRole("heading", { name: "Catégories", exact: true }).waitFor();
     await nav.getByRole("link", { name: "Blogs", exact: true }).waitFor();
   });
@@ -380,7 +378,7 @@ await suite("Blogs browser", async () => {
     assert.equal(await link.count(), 1);
     await page.getByLabel("Administrator", { exact: true }).check();
     await link.click();
-    await page.waitForURL("**/categories");
+    await page.waitForURL("**/categories/new");
     await page.getByRole("heading", { name: "Categories", exact: true }).waitFor();
     await page.getByRole("button", { name: "Category", exact: true }).waitFor();
   });
@@ -542,7 +540,7 @@ await suite("Blogs browser", async () => {
     await categories.waitFor();
     await page.getByLabel("Administrator", { exact: true }).check();
     await categories.click();
-    await page.waitForURL("**/categories");
+    await page.waitForURL("**/categories/new");
     await page.getByRole("button", { name: "Ideas & practice", exact: true }).click();
     const categoryName =
       "A category with a name that is far too long to fit in a compact table cell";
@@ -1381,7 +1379,7 @@ await suite("Blogs browser", async () => {
     await page.getByRole("button", { name: "Delete category", exact: true }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
-    await page.waitForURL("**/categories");
+    await page.waitForURL("**/categories/new");
     await page.getByRole("link", { name: "Blogs", exact: true }).click();
     await directoryState(page, "Loading").click();
     await page.getByRole("status").filter({ hasText: "Loading" }).waitFor();

@@ -377,7 +377,7 @@ await test("Time entries accept categories and old category links open the share
   page.setDefaultTimeout(10000);
   const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
   await page.goto(base + "/time/categories?role=admin&week=2020-05-18");
-  await page.waitForURL(base + "/categories");
+  await page.waitForURL(base + "/categories/new");
   await page.goto(base + "/en/time/tracking?role=admin&week=2020-05-18");
   await page.locator('[data-preview-ready="true"]').waitFor();
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
@@ -417,7 +417,7 @@ await test("Time entries accept categories and old category links open the share
   await editEntry.and(page.locator(":focus")).waitFor();
   await page.goto(base + "/fr/time/categories#time");
   await page.waitForURL(
-    (url) => url.pathname === "/categories" && url.searchParams.get("lang") === "fr",
+    (url) => url.pathname === "/categories/new" && url.searchParams.get("lang") === "fr",
   );
   await page.getByRole("heading", { name: "Catégories", exact: true }).waitFor();
 });

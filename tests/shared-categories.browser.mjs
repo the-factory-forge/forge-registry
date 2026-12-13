@@ -48,7 +48,7 @@ await test("the shared manager replaces used categories across Blogs, Products a
     );
   }, legacy);
   await page.goto(base + "/en/admin/products/categories");
-  await page.waitForURL(base + "/categories");
+  await page.waitForURL(base + "/categories/new");
   const tree = page.getByRole("navigation", { name: "Categories", exact: true });
   const category = (name) => tree.getByRole("button", { name, exact: true });
   async function replace(from, to) {
@@ -113,7 +113,7 @@ await test("the category manager creates at the selected level and persists drag
   const name = page.getByRole("textbox", { name: "Name (English)" });
   const save = page.getByRole("button", { name: "Save", exact: true });
 
-  await page.getByRole("button", { name: "Category", exact: true }).click();
+  await page.waitForURL(base + "/categories/new");
   await name.fill("Testing");
   await save.click();
   await category("Testing").waitFor();

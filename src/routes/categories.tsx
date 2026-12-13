@@ -1,4 +1,4 @@
-import { createFileRoute, useMatch } from "@tanstack/react-router";
+import { createFileRoute, redirect, useMatch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
 import {
@@ -167,13 +167,11 @@ function CategoriesExample() {
                   }),
                   hash: true,
                 } as const;
-                void (id
-                  ? navigate({
-                      ...options,
-                      to: "/categories/$categoryId",
-                      params: { categoryId: id },
-                    })
-                  : navigate({ ...options, to: "/categories" }));
+                void navigate({
+                  ...options,
+                  to: "/categories/$categoryId",
+                  params: { categoryId: id ?? "new" },
+                });
               },
             }}
             locales={blogLocales}
@@ -197,6 +195,16 @@ export const Route = createFileRoute("/categories")({
     lang: search.lang === "fr" ? "fr" : undefined,
     parent: typeof search.parent === "string" ? search.parent : undefined,
   }),
+  beforeLoad: ({ location, search }) => {
+    if (location.pathname === "/categories" || location.pathname === "/categories/")
+      throw redirect({
+        to: "/categories/$categoryId",
+        params: { categoryId: "new" },
+        search,
+        hash: location.hash,
+        replace: true,
+      });
+  },
   head: () => showroomHead({ title, description, path: "/categories" }),
   component: CategoriesExample,
 });
