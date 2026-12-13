@@ -68,6 +68,44 @@ export const sidebarNavItemClass = `relative flex min-h-10 w-full cursor-pointer
 export const sidebarNavActiveClass =
   "rounded-l-none border-sidebar-primary bg-sidebar-accent/40 font-semibold text-sidebar-primary";
 
+function NestedNavigationList({ children }: { children: React.ReactNode }) {
+  const listRef = React.useRef<HTMLUListElement>(null);
+  const previousMarker = React.useRef<HTMLElement | undefined>(undefined);
+  const animation = React.useRef<Animation | undefined>(undefined);
+
+  React.useLayoutEffect(() => {
+    const list = listRef.current;
+    const marker = Array.from(
+      list?.querySelectorAll<HTMLElement>('[data-sidebar-marker="active"]') ?? [],
+    ).find((candidate) => candidate.closest("ul") === list);
+    const previous = previousMarker.current;
+    if (marker === previous) return;
+
+    // Measure the moving marker before interrupting it on a rapid route change.
+    const from = previous?.getBoundingClientRect();
+    animation.current?.cancel();
+    previousMarker.current = marker;
+    if (!marker || !from?.height || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+
+    const to = marker.getBoundingClientRect();
+    if (!to.height) return;
+    animation.current = marker.animate(
+      [
+        { transform: `translateY(${from.top - to.top}px) scaleY(${from.height / to.height})` },
+        { transform: "none" },
+      ],
+      { duration: 200, easing: "ease-out" },
+    );
+  });
+
+  return (
+    <ul ref={listRef} className="ml-4 space-y-0.5 border-l border-sidebar-border px-2 py-1">
+      {children}
+    </ul>
+  );
+}
+
 function NavigationItem({
   item,
   pathname,
@@ -90,9 +128,10 @@ function NavigationItem({
   const itemClasses = cn(
     nested && "-ml-[9px] w-[calc(100%+9px)] rounded-l-none bg-clip-padding pl-[17px]",
     active && sidebarNavActiveClass,
+    nested && "border-transparent",
   );
   const childList = Boolean(item.items?.length) && (
-    <ul className="ml-4 space-y-0.5 border-l border-sidebar-border px-2 py-1">
+    <NestedNavigationList>
       {item.items?.map((child) => (
         <NavigationItem
           key={child.id}
@@ -104,7 +143,7 @@ function NavigationItem({
           labels={labels}
         />
       ))}
-    </ul>
+    </NestedNavigationList>
   );
   const label = (
     <>
@@ -115,6 +154,13 @@ function NavigationItem({
       )}
       <span className="min-w-0 flex-1 text-left wrap-anywhere">{item.label}</span>
       {item.badge != null && <span className="shrink-0">{item.badge}</span>}
+      {nested && (item.collapsible !== false || item.href) && (
+        <span
+          aria-hidden="true"
+          data-sidebar-marker={active ? "active" : "inactive"}
+          className="pointer-events-none invisible absolute inset-y-0 -left-0.5 z-10 w-0.5 origin-top bg-sidebar-primary data-[sidebar-marker=active]:visible"
+        />
+      )}
     </>
   );
   const link = item.onSelect ? (

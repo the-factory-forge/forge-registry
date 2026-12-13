@@ -180,6 +180,8 @@ expand/collapse button. Its section stays active on its own route or any active
 child, while `aria-current="page"` on the parent identifies only its exact
 route. An empty child list still renders the parent link, which supports
 asynchronously loaded project navigation. Empty groups without a link are hidden.
+Nested navigation guides stay visible on hover. The active marker slides between
+siblings in the same branch and moves instantly with reduced motion.
 
 ### Project version
 
