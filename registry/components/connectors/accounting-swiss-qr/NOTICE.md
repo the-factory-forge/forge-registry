@@ -1,5 +1,9 @@
 # Third-party notices
 
+The embedded Liberation Sans fonts and their SIL Open Font License are shipped
+by the Accounting PDF companion. Retain `plugins/accounting/pdf/NOTICE.md` with
+redistributed source.
+
 This connector uses npm-distributed SwissQRBill 4.4.4, PDFKit 0.21.0 and pdf-lib 1.17.1 (MIT). Their packages retain their respective notices and transitive dependency licenses. They are installed, not vendored here. Keep package licenses when redistributing a built application.
 
 SwissQRBill embeds Project Nayuki's QR generator. Its upstream source includes the following notice, retained here alongside the connector. The evaluation also identified MIT/Zlib (pako), 0BSD (tslib), and Apache-2.0 headers in brotli decoder sources; retain those upstream notices in redistributed artifacts.
