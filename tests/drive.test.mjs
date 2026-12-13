@@ -68,7 +68,7 @@ await test("Drive UI ships independently; only the companion contains storage de
   assert.deepEqual(server.registryDependencies, ["@forge/drive", "@forge/database"]);
   assert.deepEqual(server.dependencies, [
     "drizzle-orm@1.0.0-rc.4",
-    "postgres@3.4.9",
+    "@libsql/client@0.18.0",
     "@aws-sdk/client-s3",
     "@aws-sdk/s3-request-presigner",
     "zod@4.6.7",
@@ -89,7 +89,7 @@ await test("Drive UI ships independently; only the companion contains storage de
       if (item === ui)
         assert.doesNotMatch(
           source,
-          /plugins\/(?:customers|projects)|drive\/server|drizzle-orm|@aws-sdk|from "postgres"/,
+          /plugins\/(?:customers|projects)|drive\/server|drizzle-orm|@aws-sdk|@libsql\/client/,
         );
     }
   }

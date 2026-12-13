@@ -1,14 +1,5 @@
 import { sql } from "drizzle-orm";
-import {
-  boolean,
-  integer,
-  jsonb,
-  pgTable,
-  text,
-  index,
-  check,
-  primaryKey,
-} from "drizzle-orm/pg-core";
+import { integer, sqliteTable, text, index, check, primaryKey } from "drizzle-orm/sqlite-core";
 
 import type { MenuLabelIcon } from "@/components/plugins/menus/label-presets";
 import type {
@@ -19,32 +10,40 @@ import type {
   WeeklySection,
 } from "@/components/plugins/menus/types";
 
-export const menuCategories = pgTable("menu_category", {
+export const menuCategories = sqliteTable("menu_category", {
   id: text("id").primaryKey(),
   version: integer("version").notNull().default(1),
   position: integer("position").notNull(),
-  translations: jsonb("translations").$type<Record<string, string>>().notNull(),
-  descriptions: jsonb("descriptions").$type<Record<string, string>>().notNull().default({}),
+  translations: text("translations", { mode: "json" }).$type<Record<string, string>>().notNull(),
+  descriptions: text("descriptions", { mode: "json" })
+    .$type<Record<string, string>>()
+    .notNull()
+    .default({}),
 });
 
-export const menuCards = pgTable("restaurant_menu", {
+export const menuCards = sqliteTable("restaurant_menu", {
   id: text("id").primaryKey(),
   version: integer("version").notNull().default(1),
   position: integer("position").notNull(),
-  translations: jsonb("translations").$type<Record<string, MenuTranslation>>().notNull(),
-  published: boolean("published").notNull().default(false),
+  translations: text("translations", { mode: "json" })
+    .$type<Record<string, MenuTranslation>>()
+    .notNull(),
+  published: integer("published", { mode: "boolean" }).notNull().default(false),
   displayMode: text("display_mode").$type<"lines" | "photos">().notNull().default("lines"),
   startDate: text("start_date"),
   endDate: text("end_date"),
   kind: text("kind").$type<MenuKind>().notNull().default("standard"),
-  weekdays: jsonb("weekdays").$type<number[]>().notNull().default([]),
-  weeklySections: jsonb("weekly_sections").$type<WeeklySection[]>().notNull().default([]),
+  weekdays: text("weekdays", { mode: "json" }).$type<number[]>().notNull().default([]),
+  weeklySections: text("weekly_sections", { mode: "json" })
+    .$type<WeeklySection[]>()
+    .notNull()
+    .default([]),
   currencyLabel: text("currency_label"),
   copyRequestId: text("copy_request_id").unique(),
   copySourceId: text("copy_source_id"),
 });
 
-export const menuCardSections = pgTable(
+export const menuCardSections = sqliteTable(
   "menu_section",
   {
     menuId: text("menu_id")
@@ -61,14 +60,14 @@ export const menuCardSections = pgTable(
   ],
 );
 
-export const menuLabels = pgTable(
+export const menuLabels = sqliteTable(
   "menu_label",
   {
     id: text("id").primaryKey(),
     kind: text("kind").$type<"allergen" | "dietary">().notNull(),
     icon: text("icon").$type<MenuLabelIcon>(),
     position: integer("position").notNull(),
-    translations: jsonb("translations").$type<Record<string, string>>().notNull(),
+    translations: text("translations", { mode: "json" }).$type<Record<string, string>>().notNull(),
   },
   (table) => [
     check(
@@ -81,26 +80,28 @@ export const menuLabels = pgTable(
   ],
 );
 
-export const menuItems = pgTable(
+export const menuItems = sqliteTable(
   "menu_item",
   {
     id: text("id").primaryKey(),
     version: integer("version").notNull(),
     categoryId: text("category_id").references(() => menuCategories.id, { onDelete: "restrict" }),
     priceMinor: integer("price_minor"),
-    sizes: jsonb("sizes").$type<MenuItemSize[]>().notNull().default([]),
+    sizes: text("sizes", { mode: "json" }).$type<MenuItemSize[]>().notNull().default([]),
     position: integer("position").notNull(),
-    visible: boolean("visible").notNull(),
-    soldOut: boolean("sold_out").notNull(),
+    visible: integer("visible", { mode: "boolean" }).notNull(),
+    soldOut: integer("sold_out", { mode: "boolean" }).notNull(),
     spiceLevel: integer("spice_level").$type<MenuSpiceLevel>().notNull().default(0),
     imageEntryId: text("image_entry_id"),
-    labelIds: jsonb("label_ids").$type<string[]>().notNull(),
-    translations: jsonb("translations").$type<Record<string, MenuTranslation>>().notNull(),
+    labelIds: text("label_ids", { mode: "json" }).$type<string[]>().notNull(),
+    translations: text("translations", { mode: "json" })
+      .$type<Record<string, MenuTranslation>>()
+      .notNull(),
   },
   (table) => [
     index("menu_item_category_position").on(table.categoryId, table.position),
     check("menu_item_spice_level_check", sql`${table.spiceLevel} between 0 and 3`),
-    check("menu_item_sizes_check", sql`jsonb_typeof(${table.sizes}) = 'array'`),
+    check("menu_item_sizes_check", sql`json_type(${table.sizes}) = 'array'`),
   ],
 );
 

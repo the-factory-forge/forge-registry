@@ -51,6 +51,6 @@
       "target": "@components/plugins/time-tracking/dashboard-model.ts"
     }
   ],
-  "docs": "Add @forge/time-tracking-storage for PostgreSQL. Mount its optional extension endpoint to let staff choose Connect browser extension on the tracker and confirm their site in the extension. Add @forge/time-tracking-leave for vacation requests as needed. Wire staff sessions, authorized projects, the business time zone and timer and timesheet actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md",
+  "docs": "Add @forge/time-tracking-storage for SQLite. Mount its optional extension endpoint to let staff choose Connect browser extension on the tracker and confirm their site in the extension. Add @forge/time-tracking-leave for vacation requests as needed. Wire staff sessions, authorized projects, the business time zone and timer and timesheet actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md",
   "type": "registry:block"
 }

@@ -21,7 +21,19 @@ await test("persistence runtime rejects handwritten SQL, including aliased impor
       continue;
     assert.deepEqual(rawQueries(await readFile(new URL(path, root), "utf8")), false, path);
   }
-  assert.deepEqual(rawQueries(await readFile(new URL("utils/database.ts", root), "utf8")), false);
+  // These two parameter-bound predicates have no Drizzle SQLite equivalent.
+  const database = await readFile(new URL("utils/database.ts", root), "utf8");
+  const expressions = [...database.matchAll(/sql`[^`]+`/g)].map(([value]) => value);
+  assert.deepEqual(expressions, [
+    "sql`${column} like ${pattern} escape '\\\\'`",
+    "sql`exists(select 1 from json_each(${column}) where value = ${id})`",
+  ]);
+  assert.equal(
+    rawQueries(
+      database.replace("sql, type SQLWrapper", "type SQLWrapper").replace(/sql`[^`]+`/g, ""),
+    ),
+    false,
+  );
   assert.deepEqual(
     rawQueries(await readFile(new URL("utils/database-migrations.ts", root), "utf8")),
     false,

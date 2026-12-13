@@ -17,7 +17,6 @@ import {
   eq,
   exists,
   gt,
-  ilike,
   inArray,
   isNull,
   lte,
@@ -25,7 +24,7 @@ import {
   notExists,
   or,
 } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { alias } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 
 import {
@@ -64,7 +63,12 @@ import {
   validScope,
   validSort,
 } from "@/components/plugins/drive/utils";
-import { lockPlugin, containsPattern } from "@/components/utils/database";
+import {
+  isUniqueViolation,
+  lockPlugin,
+  matchesPattern,
+  containsPattern,
+} from "@/components/utils/database";
 import { storageFilename } from "@/components/utils/storage-filename";
 
 type QueryDb = DriveTransaction;
@@ -91,17 +95,7 @@ function publicEntry(row: Entry): DriveEntry {
 }
 function storageError(error: unknown): never {
   if (error instanceof DriveError) throw error;
-  if (error && typeof error === "object") {
-    if ("code" in error && error.code === "23505") throw new DriveError("CONFLICT");
-    if (
-      "cause" in error &&
-      error.cause &&
-      typeof error.cause === "object" &&
-      "code" in error.cause &&
-      error.cause.code === "23505"
-    )
-      throw new DriveError("CONFLICT");
-  }
+  if (isUniqueViolation(error)) throw new DriveError("CONFLICT");
   throw new DriveError("STORAGE");
 }
 function offsetFor(cursor?: string) {
@@ -438,7 +432,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
             storageName,
             input: fields,
             state: "active",
-            expiresAt: expiresAt.toISOString(),
+            expiresAt,
           })
           .returning();
         upload = created;
@@ -528,7 +522,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
                 inSpace(spaceId),
                 atParent(parentId),
                 inArray(entries.state, ["ready", "deleting"]),
-                ilike(entries.name, containsPattern(search.slice(0, 255))),
+                matchesPattern(entries.name, containsPattern(search.slice(0, 255))),
               ),
             )
             .orderBy(desc(entries.kind), direction(column), entries.name, entries.id)
@@ -799,7 +793,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
                 inSpace(spaceId),
                 eq(entries.id, entries.trashRootId),
                 inArray(entries.state, ["trashed", "purging"]),
-                ilike(entries.name, containsPattern(search.slice(0, 255))),
+                matchesPattern(entries.name, containsPattern(search.slice(0, 255))),
               ),
             )
             .orderBy(direction(entries[sort.field]), entries.id)
@@ -1065,12 +1059,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
               db
                 .select({ id: uploads.id })
                 .from(uploads)
-                .where(
-                  and(
-                    eq(uploads.spaceId, spaces.id),
-                    lte(uploads.expiresAt, new Date().toISOString()),
-                  ),
-                ),
+                .where(and(eq(uploads.spaceId, spaces.id), lte(uploads.expiresAt, new Date()))),
             ),
           ),
         )
@@ -1120,7 +1109,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
               .where(
                 and(
                   eq(uploads.spaceId, spaceId ?? missingSpace),
-                  lte(uploads.expiresAt, new Date().toISOString()),
+                  lte(uploads.expiresAt, new Date()),
                 ),
               )
               .orderBy(uploads.expiresAt)
@@ -1147,7 +1136,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
               // Retain idempotency tombstones, but avoid revisiting cleaned reservations.
               await tx
                 .update(uploads)
-                .set({ expiresAt: "infinity" })
+                .set({ expiresAt: new Date(8640000000000000) })
                 .where(eq(uploads.id, upload.id));
             }
           });

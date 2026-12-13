@@ -1,9 +1,10 @@
-// Template schema fixture: forge-template 1ed3eb20962adcf9235b5f35ac74a405f8f216e7.
-import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+// Local SQLite fixture mirroring the host’s Better Auth schema.
+import { index, sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth.schema.fixture.ts";
 
-export const agentKey = pgTable(
+export const agentKey = sqliteTable(
   "agent_key",
   {
     id: text("id").primaryKey(),
@@ -13,9 +14,11 @@ export const agentKey = pgTable(
     name: text("name").notNull(),
     tokenHash: text("token_hash").notNull().unique(),
     encryptedToken: text("encrypted_token").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    lastUsedAt: timestamp("last_used_at"),
-    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsec') * 1000 as integer))`)
+      .notNull(),
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [index("agent_key_user_id_idx").on(table.userId)],
 );

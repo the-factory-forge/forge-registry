@@ -70,8 +70,8 @@ export function AgentsPreview() {
               Read-only tools
             </label>
             <p>
-              Production hosts supply the authenticated runtime, PostgreSQL store and private
-              attachment storage. Install only the plugin connectors the website needs.
+              Production hosts supply the authenticated runtime, SQLite store and private attachment
+              storage. Install only the plugin connectors the website needs.
             </p>
           </div>
         }

@@ -139,6 +139,6 @@
       "target": "@components/plugins/accounting/sidebar-actions.tsx"
     }
   ],
-  "docs": "Wire authorized customer and billing routes, currency, sender details and staff actions. Add @forge/accounting-storage for PostgreSQL, @forge/accounting-pdf to render PDFs for print or email, @forge/accounting-products for catalog lines, @forge/accounting-mailing for email or @forge/accounting-swiss-qr for CHF payment slips.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md",
+  "docs": "Wire authorized customer and billing routes, currency, sender details and staff actions. Add @forge/accounting-storage for SQLite, @forge/accounting-pdf to render PDFs for print or email, @forge/accounting-products for catalog lines, @forge/accounting-mailing for email or @forge/accounting-swiss-qr for CHF payment slips.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md",
   "type": "registry:block"
 }

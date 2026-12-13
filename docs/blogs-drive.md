@@ -1,6 +1,6 @@
 # Blogs and Drive
 
-Install `@forge/blogs-drive` for the editor and `@forge/blogs-drive-server` for server integration. Both storage services use the same PostgreSQL database and their existing scoped object stores. The connector adds no tables. Upgrade all storage services and maintenance workers before creating linked covers. Older workers only understand Blogs-owned S3 keys.
+Install `@forge/blogs-drive` for the editor and `@forge/blogs-drive-server` for server integration. Both storage services use the same SQLite database and their existing scoped object stores. The connector adds no tables. Upgrade all storage services and maintenance workers before creating linked covers. Older workers only understand Blogs-owned S3 keys.
 
 ## Server
 

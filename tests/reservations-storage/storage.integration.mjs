@@ -4,10 +4,9 @@ import "../drive-storage/register.mjs";
 import "../register-mailing.mjs";
 import { test } from "node:test";
 
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
-import { initializeStorage } from "../persistence/migrations.mjs";
+import { initializeStorage, sqliteFixture } from "../persistence/migrations.mjs";
 
 const { createReservationsService, deriveManagementSecret } =
   await import("../../registry/components/plugins/reservations/server/index.ts");
@@ -15,21 +14,15 @@ const { reservationPolicyDefaults } =
   await import("../../registry/components/plugins/reservations/model.ts");
 const { signManagementLink } =
   await import("../../registry/components/plugins/reservations/server/links.ts");
-const pool = postgres(
-  "postgres://reservations_test:local_reservations_test_only@127.0.0.1:55451/reservations_test",
-  { max: 8, prepare: false },
-);
+const pool = await sqliteFixture();
 const queries = [];
-const db = drizzle({ client: pool, logger: { logQuery: (query) => queries.push(query) } });
+const db = drizzle({ client: pool.client, logger: { logQuery: (query) => queries.push(query) } });
 const secret = deriveManagementSecret("reservations-integration-only-secret");
 const rejected = (promise, code) => assert.rejects(promise, (e) => e.code === code);
 
-await test("PostgreSQL booking integrity, authorization, private links and durable notifications", async (t) => {
-  t.after(() => pool.end());
-  await pool.unsafe(
-    "DROP TABLE IF EXISTS reservations_notification,reservations_booking,reservations_resource,reservations_service,reservations_settings CASCADE",
-  );
-  await initializeStorage(pool, ["reservations"]);
+await test("SQLite booking integrity, authorization, private links and durable notifications", async (t) => {
+  t.after(pool.close);
+  await initializeStorage(pool);
   let clock = new Date("2026-09-27T06:00:00Z");
   let clockReads = 0;
   let mailFails = false;
@@ -68,8 +61,8 @@ await test("PostgreSQL booking integrity, authorization, private links and durab
     "FORBIDDEN",
   );
   await admin.saveSettings({ version: 0, timeZone: "Europe/Zurich" });
-  await pool.unsafe(
-    "UPDATE reservations_settings SET document = (document - 'mode') || jsonb_build_object('publicBookingEnabled', false)",
+  await pool.client.execute(
+    "UPDATE reservations_settings SET document = json_set(json_remove(document,'$.mode'),'$.publicBookingEnabled',json('false'))",
   );
   const configuration = await admin.configuration();
   assert.equal(configuration.mode, "appointment");
@@ -410,8 +403,8 @@ await test("PostgreSQL booking integrity, authorization, private links and durab
   await t.test(
     "stay transactions, policy snapshots, closures, private moves and delivery retries",
     async () => {
-      await pool.unsafe(
-        "TRUNCATE reservations_notification,reservations_booking,reservations_resource,reservations_service,reservations_settings CASCADE",
+      await pool.client.executeMultiple(
+        "DELETE FROM reservations_notification; DELETE FROM reservations_booking; DELETE FROM reservations_resource; DELETE FROM reservations_service; DELETE FROM reservations_settings;",
       );
       clock = new Date("2026-09-27T06:00:00Z");
       const sent = [];

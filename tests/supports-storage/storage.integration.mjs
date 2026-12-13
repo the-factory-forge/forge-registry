@@ -15,15 +15,13 @@ import {
   HeadObjectCommand,
 } from "@aws-sdk/client-s3";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
+import { migrate } from "drizzle-orm/libsql/migrator";
 
 const { createSupportsStorage } =
   await import("../../registry/components/plugins/supports/server/storage.server.ts");
 import * as schema from "../../registry/components/plugins/supports/server/schema.ts";
-import { pluginLocks } from "../../registry/components/utils/database.ts";
-import { generatedMigration } from "../persistence/migrations.mjs";
+import { generatedMigration, sqliteFixture } from "../persistence/migrations.mjs";
 
 const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6f4sAAAAASUVORK5CYII=",
@@ -41,13 +39,8 @@ const input = (overrides = {}) => ({
 });
 
 await test("supports persistence, authorization, concurrent retries and private image recovery", async (t) => {
-  const connection = "postgres://blogs_test:local_blogs_test_only@127.0.0.1:55440/blogs_test";
-  const root = postgres(connection, { max: 1, onnotice: () => {} });
-  const database = `supports_${randomUUID().replaceAll("-", "")}`;
-  const url = new URL(connection);
-  url.pathname = database;
-  const pool = postgres(url.href, { max: 8, onnotice: () => {} });
-  const db = drizzle({ client: pool });
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
   const folder = await mkdtemp(join(tmpdir(), "forge-supports-migrations-"));
   const s3 = new S3Client({
     endpoint: "http://127.0.0.1:19040",
@@ -77,18 +70,14 @@ await test("supports persistence, authorization, concurrent retries and private 
       await s3.send(new DeleteBucketCommand({ Bucket: bucket }));
     } finally {
       s3.destroy();
-      await pool.end();
-      await root`drop database if exists ${root(database)}`;
-      await root.end();
       await rm(folder, { recursive: true, force: true });
     }
   });
-  await root`create database ${root(database)}`;
   const migration = join(folder, "20261109000000_supports");
   await mkdir(migration);
   await writeFile(
     join(migration, "migration.sql"),
-    (await generatedMigration({}, { ...schema, pluginLocks })).join("\n--> statement-breakpoint\n"),
+    (await generatedMigration()).join("\n--> statement-breakpoint\n"),
   );
   await migrate(db, { migrationsFolder: folder });
   await s3.send(new CreateBucketCommand({ Bucket: bucket }));

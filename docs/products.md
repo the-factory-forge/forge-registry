@@ -8,7 +8,7 @@ Configure the [registry namespace](../README.md#installing-from-the-registry), t
 
 ```sh
 pnpm dlx shadcn@4.22.1 add @forge/products
-# Optional PostgreSQL implementation
+# Optional SQLite implementation
 pnpm dlx shadcn@4.22.1 add @forge/products-storage
 ```
 
@@ -34,7 +34,7 @@ Banner, thumbnail and gallery fields use the shared Attachments card. Open an im
 
 For file selection, supply `uploadImage(file)` to `ProductForm`. The adapter returns a durable image path or HTTPS URL after the upload succeeds. The picker accepts JPEG, PNG and WebP up to 10 MiB per photo. If the host uses protected media, pass the same `imageUrl(src)` resolver to the form, catalog and detail components. Store stable references and resolve temporary delivery URLs at read time. Supply `imageDetails(src)` when the host knows the filename, byte size or upload date for a saved image. Otherwise the editor takes the filename from the stored path.
 
-The host owns file storage, authorization and cleanup. Validate the file contents on the server, scope uploads to the site and Products, and authorize private previews and public image reads against current publication. Clean up abandoned or removed uploads once no saved product references them. The storage companion saves image references and descriptions in PostgreSQL. On update, omitting `media` preserves it; passing `media: {}` clears it.
+The host owns file storage, authorization and cleanup. Validate the file contents on the server, scope uploads to the site and Products, and authorize private previews and public image reads against current publication. Clean up abandoned or removed uploads once no saved product references them. The storage companion saves image references and descriptions in SQLite. On update, omitting `media` preserves it; passing `media: {}` clears it.
 
 ## Product categories
 
@@ -59,7 +59,7 @@ const product = await staff.create({ name: "Notebook" });
 await staff.setPublished(product.id, product.version, true);
 ```
 
-For an existing Products installation, generate an additive migration for the category and assignment tables and the shared plugin lock table if absent. Existing products start uncategorized. Older installations also need the migration for the `translations` JSONB column on `forge_product`. Its default of `{}` preserves existing content as the primary language. Add the nullable, unique `slug` column. Existing products keep their UUID URLs. Add the non-null `media` JSONB column with default `{}` for products without images. Apply the migration before running the updated storage companion.
+For an existing Products installation, generate an additive migration for the category and assignment tables and the shared plugin lock table if absent. Existing products start uncategorized. Older installations also need the migration for the `translations` JSON text column on `forge_product`. Its default of `{}` preserves existing content as the primary language. Add the nullable, unique `slug` column. Existing products keep their UUID URLs. Add the non-null `media` JSON text column with default `{}` for products without images. Apply the migration before running the updated storage companion.
 
 The staff service checks `read`, `create`, `edit`, `publish`, or `delete` against fresh host authorization on every operation. Staff reads include private records. The public query returns catalog fields only, in case-insensitive primary name order with ID as the tie-breaker. Both lists return `{ items, nextCursor }` and accept a decimal offset cursor. Pages default to 50 rows and allow at most 100.
 

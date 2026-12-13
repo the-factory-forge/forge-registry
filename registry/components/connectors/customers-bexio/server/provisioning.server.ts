@@ -1,4 +1,4 @@
-import { eq, ilike, or } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -15,6 +15,7 @@ import {
   type CustomersServiceOptions,
 } from "@/components/plugins/customers/server/service.server";
 import type { Customer } from "@/components/plugins/customers/types";
+import { matchesPattern } from "@/components/utils/database";
 
 /** Uses Customers' transaction-bound auth and profile creation; no compensating account deletion. */
 export function createBexioCustomerProvisioner<Context>(
@@ -57,7 +58,7 @@ export function createBexioCustomerProvisioner<Context>(
             or(
               ...values
                 .slice(offset, offset + 100)
-                .map((email) => ilike(users.email, email.replace(/[\\%_]/g, "\\$&"))),
+                .map((email) => matchesPattern(users.email, email.replace(/[\\%_]/g, "\\$&"))),
             ),
           );
         for (const row of rows) {

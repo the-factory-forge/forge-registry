@@ -397,7 +397,7 @@ Preview `/en/menus`, `/fr/menus`, and `/en/admin/menus`. In-memory edits survive
 client navigation and reset on reload. The staff preview includes a failure
 toggle and Drive's upload flow. Run `pnpm test`, `pnpm typecheck`, `pnpm check`,
 `pnpm build`, and browser tests, then verify a local shadcn consumer install
-before publishing. Test the storage companion against disposable PostgreSQL and
+before publishing. Test the storage companion against disposable SQLite and
 S3 services; do not point it at a restaurant or TC database during development.
 
 ## Action confirmations

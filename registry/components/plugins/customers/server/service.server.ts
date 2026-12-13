@@ -1,4 +1,4 @@
-import { and, eq, ilike, or } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { customerInputSchema } from "@/components/plugins/customers/inputs";
@@ -12,6 +12,9 @@ import {
   type CustomerStatus,
 } from "@/components/plugins/customers/types";
 import {
+  isUniqueViolation,
+  databaseErrorCode,
+  matchesPattern,
   containsPattern,
   directoryQuerySchema,
   lockPlugin,
@@ -79,11 +82,9 @@ export function createCustomersService<Context>(options: CustomersServiceOptions
     } catch (error) {
       if (error instanceof CustomersError) throw error;
       if (error instanceof z.ZodError) throw new CustomersError("INVALID");
-      const cause = error instanceof Error && error.cause ? error.cause : error;
-      if (cause && typeof cause === "object" && "code" in cause) {
-        if (cause.code === "23505") throw new CustomersError("CONFLICT");
-        if (["23503", "23001"].includes(String(cause.code))) throw new CustomersError("IN_USE");
-      }
+      if (isUniqueViolation(error)) throw new CustomersError("CONFLICT");
+      if (databaseErrorCode(error) === "SQLITE_CONSTRAINT_FOREIGNKEY")
+        throw new CustomersError("IN_USE");
       if (
         error &&
         typeof error === "object" &&
@@ -111,7 +112,7 @@ export function createCustomersService<Context>(options: CustomersServiceOptions
     const matches = await tx
       .select({ id: users.id })
       .from(users)
-      .where(ilike(users.email, email.replace(/[\\%_]/g, "\\$&")));
+      .where(matchesPattern(users.email, email.replace(/[\\%_]/g, "\\$&")));
     if (matches.some((row) => row.id !== id)) throw new CustomersError("CONFLICT");
   }
   async function invite(context: Context, customer: Customer) {
@@ -137,9 +138,9 @@ export function createCustomersService<Context>(options: CustomersServiceOptions
             .where(
               and(
                 or(
-                  ilike(users.name, pattern),
-                  ilike(users.email, pattern),
-                  ilike(customers.companyName, pattern),
+                  matchesPattern(users.name, pattern),
+                  matchesPattern(users.email, pattern),
+                  matchesPattern(customers.companyName, pattern),
                 ),
                 status ? eq(users.emailVerified, status === "verified") : undefined,
               ),
@@ -188,11 +189,7 @@ export function createCustomersService<Context>(options: CustomersServiceOptions
           const value = customerInputSchema.parse(input);
           await permit(context, "edit", id);
           return db.transaction(async (tx) => {
-            await tx
-              .select({ id: customers.id })
-              .from(customers)
-              .where(eq(customers.id, id))
-              .for("update");
+            await tx.select({ id: customers.id }).from(customers).where(eq(customers.id, id));
             await permit(context, "edit", id);
             const current = await read(tx, id);
             if (value.name !== current.name || value.email !== current.email.toLowerCase()) {
@@ -222,11 +219,7 @@ export function createCustomersService<Context>(options: CustomersServiceOptions
           z.boolean().parse(verified);
           await permit(context, "verify", id);
           return db.transaction(async (tx) => {
-            await tx
-              .select({ id: customers.id })
-              .from(customers)
-              .where(eq(customers.id, id))
-              .for("update");
+            await tx.select({ id: customers.id }).from(customers).where(eq(customers.id, id));
             await permit(context, "verify", id);
             await read(tx, id);
             const api = await options.authForTransaction(tx);
@@ -241,11 +234,7 @@ export function createCustomersService<Context>(options: CustomersServiceOptions
         guard(async () => {
           await permit(context, "delete", id);
           await db.transaction(async (tx) => {
-            await tx
-              .select({ id: customers.id })
-              .from(customers)
-              .where(eq(customers.id, id))
-              .for("update");
+            await tx.select({ id: customers.id }).from(customers).where(eq(customers.id, id));
             await permit(context, "delete", id);
             await read(tx, id);
             const api = await options.authForTransaction(tx);

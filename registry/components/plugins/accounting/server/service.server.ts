@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { and, asc, desc, eq, ilike, or, gt, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, or, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -28,6 +28,7 @@ import type {
 import type { CustomerUserTable } from "@/components/plugins/customers/server/schema";
 import {
   directoryQuerySchema,
+  matchesPattern,
   containsPattern,
   type PluginDatabase,
   type DatabaseTransaction,
@@ -89,12 +90,12 @@ export function createOffersService<C>({
     async function permit(action: Action, owner?: string, id?: string) {
       if (!(await authorize(context, action, owner, id))) throw new Error("FORBIDDEN");
     }
-    async function read(tx: DatabaseTransaction, id: string, action: Action, lock = false) {
+    async function read(tx: DatabaseTransaction, id: string, action: Action) {
       const q = tx
         .select()
         .from(offers)
         .where(eq(offers.id, key.parse(id)));
-      const [row] = await (lock ? q.for("update") : q);
+      const [row] = await q;
       if (!row) throw new Error("NOT_FOUND");
       await permit(action, row.customerId, row.id);
       return row;
@@ -107,7 +108,7 @@ export function createOffersService<C>({
     ) {
       revision.parse(version);
       return db.transaction(async (tx) => {
-        const row = await read(tx, id, action, true);
+        const row = await read(tx, id, action);
         if (row.version !== version) throw new Error("CONFLICT");
         const patch = await fn(tx, row);
         const [result] = await tx
@@ -153,11 +154,14 @@ export function createOffersService<C>({
               q.status ? eq(offers.status, q.status) : undefined,
               q.search
                 ? or(
-                    ilike(offers.title, pattern),
-                    ilike(offers.issuedCustomer, pattern),
+                    matchesPattern(offers.title, pattern),
+                    matchesPattern(offers.issuedCustomer, pattern),
                     and(
                       isNull(offers.issuedCustomer),
-                      or(ilike(customers.companyName, pattern), ilike(contactName, pattern)),
+                      or(
+                        matchesPattern(customers.companyName, pattern),
+                        matchesPattern(contactName, pattern),
+                      ),
                     ),
                     number <= 2147483647 ? eq(offers.number, number) : undefined,
                   )
@@ -232,19 +236,19 @@ export function createOffersService<C>({
         }),
       delete: (id: string, version: number) =>
         db.transaction(async (tx) => {
-          const row = await read(tx, id, "delete", true);
+          const row = await read(tx, id, "delete");
           if (row.version !== revision.parse(version)) throw new Error("CONFLICT");
           await tx.delete(offers).where(eq(offers.id, id));
         }),
       document: (id: string) =>
         db.transaction(async (tx) => {
-          const row = await read(tx, id, "read", true);
+          const row = await read(tx, id, "read");
           const { bytes } = await generateAccountingPdf(tx, customers, users, row, renderPdf);
           return { number: row.number, bytes };
         }),
       send: (id: string, issuedToken: string) =>
         db.transaction(async (tx) => {
-          const row = await read(tx, id, "send", true);
+          const row = await read(tx, id, "send");
           if (!row.issued || row.issued.token !== key.parse(issuedToken))
             throw new Error("CONFLICT");
           if (row.sentAt) return row;
@@ -284,8 +288,7 @@ export async function backfillOfferDraftTotals(tx: DatabaseTransaction, { offers
         ),
       )
       .orderBy(asc(offers.id))
-      .limit(100)
-      .for("update");
+      .limit(100);
     for (const row of rows) {
       if (!row.draft) continue;
       const { gross } = documentTotals(row.draft.lines, "CHF", row.draft.pricing);

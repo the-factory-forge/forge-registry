@@ -11,27 +11,20 @@ import {
   GetObjectCommand,
   DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
-import { generatedMigration } from "../persistence/migrations.mjs";
+import {
+  generatedMigration,
+  initializeStorage,
+  sqliteFixture,
+} from "../persistence/migrations.mjs";
 import { fixture, send } from "./fixture.mjs";
-const schema = await import("../../registry/components/plugins/agents/server/schema.ts");
 const { createAgentsStore } =
   await import("../../registry/components/plugins/agents/server/store.server.ts");
 
 await test("generated Drizzle schema, durable approvals, concurrent processes and private object cleanup", async (t) => {
-  const namespace = `agents_${randomUUID().replaceAll("-", "")}`;
-  const connection =
-    process.env.AGENTS_TEST_DATABASE_URL ??
-    "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const root = postgres(connection, { max: 1, onnotice: () => {} });
-  const pool = postgres(connection, {
-    max: 6,
-    connection: { search_path: namespace },
-    onnotice: () => {},
-  });
-  const db = drizzle({ client: pool });
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
   const bucket = `agents-${randomUUID()}`;
   const endpoint = process.env.AGENTS_TEST_S3_URL ?? "http://127.0.0.1:19039";
   const s3 = new S3Client({
@@ -45,14 +38,9 @@ await test("generated Drizzle schema, durable approvals, concurrent processes an
   t.after(async () => {
     await s3.send(new DeleteBucketCommand({ Bucket: bucket }));
     s3.destroy();
-    await pool.end();
-    await root`drop schema if exists ${root(namespace)} cascade`;
-    await root.end();
   });
-  await root`create schema ${root(namespace)}`;
-  for (const sql of await generatedMigration({}, schema))
-    await pool.unsafe(sql.replaceAll('"public".', ""));
-  assert.deepEqual(await generatedMigration(schema, schema), []);
+  await initializeStorage(pool, "agents.fixture");
+  assert.deepEqual(await generatedMigration("agents.fixture", "agents.fixture"), []);
   const store = createAgentsStore(db);
   const attachments = {
     keyPrefix: "integration/agents/",

@@ -5,8 +5,7 @@ import test from "node:test";
 
 import { S3Client } from "@aws-sdk/client-s3";
 import { and, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
 import {
   createDriveTranscription,
@@ -15,26 +14,13 @@ import {
 import { DriveTranscriptionError } from "../../registry/components/connectors/drive-transcription/types.ts";
 import * as driveSchema from "../../registry/components/plugins/drive/server/schema.ts";
 import { createDriveStorage } from "../../registry/components/plugins/drive/server/storage.server.ts";
-import { pluginLocks } from "../../registry/components/utils/database.ts";
-import { generatedMigration } from "./migrations.mjs";
+import { initializeStorage, sqliteFixture } from "./migrations.mjs";
 const { driveSpaces, driveEntries } = driveSchema;
 
 void test("Drive transcripts stay scoped, versioned, durable and safe across concurrent workers", async (t) => {
-  const ns = "transcripts_" + randomUUID().replaceAll("-", "");
-  const url =
-    process.env.TEST_DATABASE_URL ??
-    "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const admin = postgres(url, { max: 1, onnotice() {} }),
-    pool = postgres(url, { max: 8, connection: { search_path: ns }, onnotice() {} }),
-    db = drizzle({ client: pool });
-  t.after(async () => {
-    await pool.end();
-    await admin`drop schema if exists ${admin(ns)} cascade`;
-    await admin.end();
-  });
-  await admin`create schema ${admin(ns)}`;
-  for (const sql of await generatedMigration({}, { ...driveSchema, pluginLocks, driveTranscripts }))
-    await pool.unsafe(sql.replaceAll('"public".', ""));
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
+  await initializeStorage(pool);
   const spaceId = randomUUID(),
     scope = { type: "project", id: "alpha" };
   await db.insert(driveSpaces).values({ id: spaceId, entityType: scope.type, entityId: scope.id });

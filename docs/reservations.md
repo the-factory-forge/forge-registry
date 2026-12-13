@@ -2,7 +2,7 @@
 
 `@forge/reservations` provides guest appointment and overnight stay booking, private booking management,
 staff year/month/week/day/agenda calendars, and settings editors. `@forge/reservations-storage`
-adds a PostgreSQL service, Drizzle tables, signed management
+adds a SQLite service, Drizzle tables, signed management
 links, and a durable email queue. Both distribute editable source.
 
 ```sh
@@ -27,8 +27,8 @@ is required by the item. Existing host authentication supplies staff authorizati
 1. Include the companion's exported Drizzle tables and `pluginLocks` in the host
    schema. Generate, review and apply its migration following the
    [persistence guide](./persistence.md).
-2. Supply a typed Drizzle PostgreSQL database with query builders and `transaction`, using
-   the default Read Committed transaction isolation. Use a separate database per
+2. Supply a typed Drizzle SQLite database with query builders and `transaction`, using
+   libSQL write transactions (`BEGIN IMMEDIATE`). Use a separate database per
    business, as in Forge's existing deployment convention.
 3. Derive the management signing key from an existing server-only host secret with
    `deriveManagementSecret`. Use a cryptographically random root secret of at least
@@ -254,8 +254,8 @@ Changing the business time zone preserves existing appointment instants and thei
 display zone. Availability, schedule checks and newly rescheduled bookings use the
 current business zone; the management client exposes it separately for time selection.
 
-All scheduling writes use one transaction-level advisory lock per database and
-recalculate availability after locking. Use the service for all writes. Direct SQL
+All scheduling writes acquire the SQLite writer lock before
+recalculating availability. Use the service for all writes. Direct SQL
 changes bypass this protocol. Requests also check record versions. Retrying a booking
 requires the same UUID request ID and normalized payload; changing that payload with
 the same key returns `CONFLICT`. A successful replay returns the current reservation.
@@ -309,7 +309,7 @@ rows still show their start/end dates. The footer uses shared pagination, with
 Hosts must expose the new authenticated `ReservationsAdminClient.listPage` method:
 `listPage({ page, resourceId?, serviceId?, status? })` returns `{ items, hasMore }`.
 Pages are positive integers up to 1,000,000. The service validates inputs and applies
-filters, ordering, limit and offset in PostgreSQL before returning rows. Calendar
+filters, ordering, limit and offset in SQLite before returning rows. Calendar
 `list` reads keep their existing 43-day maximum. Update the UI, storage companion
 and host transport together; no database migration is required.
 
@@ -387,14 +387,11 @@ and must never be used as a production authorization adapter.
 
 ```sh
 pnpm test
-docker compose -f tests/reservations-storage/compose.yaml up -d --wait
 pnpm test:reservations-storage
 TEST_BASE_URL=http://localhost:3215 node --test tests/reservations.browser.mjs
-docker compose -f tests/reservations-storage/compose.yaml down
 ```
 
-The PostgreSQL test drops only reservation tables in its dedicated local
-`reservations_test` database. Never point it at a customer database. Browser tests
+The integration test creates a disposable local SQLite file. Browser tests
 expect a running showroom. Run the repository format/lint/build checks, regenerate
 registry output, and verify a disposable shadcn consumer install before publication.
 

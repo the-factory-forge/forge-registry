@@ -1,15 +1,11 @@
 import {
-  bigint,
   index,
   integer,
-  jsonb,
-  pgTable,
-  serial,
+  sqliteTable,
   text,
-  uuid,
-  type AnyPgColumn,
-  type PgTable,
-} from "drizzle-orm/pg-core";
+  type AnySQLiteColumn,
+  type SQLiteTable,
+} from "drizzle-orm/sqlite-core";
 
 import type {
   InvoiceInput,
@@ -22,45 +18,42 @@ import type {
   IssuedOffer,
   OfferStatus,
 } from "@/components/plugins/accounting/offers/model";
-export type AccountingCustomerTable = PgTable & {
-  id: AnyPgColumn<{ data: string; notNull: true }>;
-  companyName: AnyPgColumn<{ data: string }>;
-  street: AnyPgColumn<{ data: string }>;
-  city: AnyPgColumn<{ data: string }>;
-  addressComplement: AnyPgColumn<{ data: string }>;
+export type AccountingCustomerTable = SQLiteTable & {
+  id: AnySQLiteColumn<{ data: string; notNull: true }>;
+  companyName: AnySQLiteColumn<{ data: string }>;
+  street: AnySQLiteColumn<{ data: string }>;
+  city: AnySQLiteColumn<{ data: string }>;
+  addressComplement: AnySQLiteColumn<{ data: string }>;
 };
 export type AccountingContactTable = AccountingCustomerTable & {
-  name: AnyPgColumn<{ data: string; notNull: true }>;
-  email: AnyPgColumn<{ data: string; notNull: true }>;
+  name: AnySQLiteColumn<{ data: string; notNull: true }>;
+  email: AnySQLiteColumn<{ data: string; notNull: true }>;
 };
-function customerKey(customers: AccountingCustomerTable) {
-  return customers.id.getSQLType() === "uuid" ? uuid("customer_id") : text("customer_id");
-}
 export function createOffersSchema(customers: AccountingCustomerTable) {
-  const offers = pgTable(
+  const offers = sqliteTable(
     "forge_offer",
     {
-      id: text("id").primaryKey(),
-      number: serial("number").notNull().unique(),
-      customerId: customerKey(customers)
+      id: text("id").notNull().unique(),
+      number: integer("number").primaryKey({ autoIncrement: true }),
+      customerId: text("customer_id")
         .notNull()
         .references(() => customers.id, { onDelete: "restrict" }),
       version: integer("version").notNull().default(1),
       currency: text("currency").notNull(),
       status: text("status").$type<OfferStatus>().notNull().default("draft"),
-      draft: jsonb("draft").$type<OfferInput>(),
-      issued: jsonb("issued").$type<IssuedOffer>(),
+      draft: text("draft", { mode: "json" }).$type<OfferInput>(),
+      issued: text("issued", { mode: "json" }).$type<IssuedOffer>(),
       issuedCustomer: text("issued_customer"),
       sentAt: text("sent_at"),
       title: text("title").notNull(),
       date: text("date").notNull(),
       validUntil: text("valid_until").notNull(),
-      net: bigint("net", { mode: "number" }).notNull(),
-      gross: bigint("gross", { mode: "number" }).notNull(),
+      net: integer("net").notNull(),
+      gross: integer("gross").notNull(),
     },
     (t) => [index("forge_offer_owner").on(t.customerId, t.number)],
   );
-  const documents = pgTable("forge_offer_document", {
+  const documents = sqliteTable("forge_offer_document", {
     offerId: text("offer_id")
       .primaryKey()
       .references(() => offers.id, { onDelete: "cascade" }),
@@ -72,12 +65,12 @@ export type OffersSchema = ReturnType<typeof createOffersSchema>;
 
 export function createAccountingSchema(customers: AccountingCustomerTable) {
   const offerSchema = createOffersSchema(customers);
-  const invoices = pgTable(
+  const invoices = sqliteTable(
     "forge_invoice",
     {
-      id: text("id").primaryKey(),
-      number: serial("number").notNull().unique(),
-      customerId: customerKey(customers)
+      id: text("id").notNull().unique(),
+      number: integer("number").primaryKey({ autoIncrement: true }),
+      customerId: text("customer_id")
         .notNull()
         .references(() => customers.id, { onDelete: "restrict" }),
       sourceOfferId: text("source_offer_id")
@@ -85,22 +78,22 @@ export function createAccountingSchema(customers: AccountingCustomerTable) {
         .references(() => offerSchema.offers.id, { onDelete: "set null" }),
       currency: text("currency").notNull(),
       version: integer("version").notNull().default(1),
-      content: jsonb("content").$type<InvoiceInput>().notNull(),
-      issued: jsonb("issued").$type<IssuedInvoice>(),
-      payments: jsonb("payments").$type<InvoicePayment[]>().notNull().default([]),
+      content: text("content", { mode: "json" }).$type<InvoiceInput>().notNull(),
+      issued: text("issued", { mode: "json" }).$type<IssuedInvoice>(),
+      payments: text("payments", { mode: "json" }).$type<InvoicePayment[]>().notNull().default([]),
       sentAt: text("sent_at"),
       title: text("title").notNull(),
       date: text("date").notNull(),
       dueDate: text("due_date").notNull(),
       status: text("status").$type<InvoiceStatus>().notNull(),
       issuedCustomer: text("issued_customer"),
-      net: bigint("net", { mode: "number" }).notNull(),
-      gross: bigint("gross", { mode: "number" }).notNull(),
-      outstanding: bigint("outstanding", { mode: "number" }).notNull(),
+      net: integer("net").notNull(),
+      gross: integer("gross").notNull(),
+      outstanding: integer("outstanding").notNull(),
     },
     (t) => [index("forge_invoice_owner").on(t.customerId, t.number)],
   );
-  const invoiceDocuments = pgTable("forge_invoice_document", {
+  const invoiceDocuments = sqliteTable("forge_invoice_document", {
     invoiceId: text("invoice_id")
       .primaryKey()
       .references(() => invoices.id, { onDelete: "cascade" }),

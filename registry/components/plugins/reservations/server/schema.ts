@@ -1,14 +1,5 @@
 import { sql } from "drizzle-orm";
-import {
-  check,
-  index,
-  integer,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  unique,
-} from "drizzle-orm/pg-core";
+import { check, index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 
 import type {
   Reservation,
@@ -18,27 +9,29 @@ import type {
   ReservationMode,
 } from "@/components/plugins/reservations/types";
 
-export const reservationSettings = pgTable(
+export const reservationSettings = sqliteTable(
   "reservations_settings",
   {
     id: text("id").primaryKey(),
-    document: jsonb("document").$type<ReservationSettings & { mode?: ReservationMode }>().notNull(),
+    document: text("document", { mode: "json" })
+      .$type<ReservationSettings & { mode?: ReservationMode }>()
+      .notNull(),
   },
   (t) => [check("reservations_settings_id_check", sql`${t.id} = 'business'`)],
 );
-export const reservationResources = pgTable("reservations_resource", {
+export const reservationResources = sqliteTable("reservations_resource", {
   id: text("id").primaryKey(),
-  document: jsonb("document").$type<ReservationResource>().notNull(),
+  document: text("document", { mode: "json" }).$type<ReservationResource>().notNull(),
 });
-export const reservationServices = pgTable("reservations_service", {
+export const reservationServices = sqliteTable("reservations_service", {
   id: text("id").primaryKey(),
-  document: jsonb("document").$type<ReservationService>().notNull(),
+  document: text("document", { mode: "json" }).$type<ReservationService>().notNull(),
 });
-export const reservations = pgTable(
+export const reservations = sqliteTable(
   "reservations_booking",
   {
     id: text("id").primaryKey(),
-    document: jsonb("document").$type<Reservation>().notNull(),
+    document: text("document", { mode: "json" }).$type<Reservation>().notNull(),
     status: text("status")
       .$type<Reservation["status"]>()
       .generatedAlwaysAs(sql`document->>'status'`),
@@ -51,8 +44,8 @@ export const reservations = pgTable(
     serviceId: text("service_id")
       .notNull()
       .references(() => reservationServices.id),
-    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
-    occupiedEnd: timestamp("occupied_end", { withTimezone: true }).notNull(),
+    startsAt: integer("starts_at", { mode: "timestamp_ms" }).notNull(),
+    occupiedEnd: integer("occupied_end", { mode: "timestamp_ms" }).notNull(),
   },
   (t) => [
     check("reservations_booking_check", sql`${t.occupiedEnd} > ${t.startsAt}`),
@@ -61,7 +54,7 @@ export const reservations = pgTable(
   ],
 );
 
-export const reservationNotifications = pgTable(
+export const reservationNotifications = sqliteTable(
   "reservations_notification",
   {
     id: text("id").primaryKey(),
@@ -72,12 +65,14 @@ export const reservationNotifications = pgTable(
     kind: text("kind")
       .$type<"booked" | "rescheduled" | "confirmed" | "rejected" | "cancelled" | "link">()
       .notNull(),
-    document: jsonb("document").$type<Reservation>().notNull(),
+    document: text("document", { mode: "json" }).$type<Reservation>().notNull(),
     attempts: integer("attempts").notNull().default(0),
-    nextAttempt: timestamp("next_attempt", { withTimezone: true }).notNull().defaultNow(),
-    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    nextAttempt: integer("next_attempt", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
+    leaseUntil: integer("lease_until", { mode: "timestamp_ms" }),
     leaseId: text("lease_id"),
-    sentAt: timestamp("sent_at", { withTimezone: true }),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }),
     error: text("error"),
   },
   (t) => [

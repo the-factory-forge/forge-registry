@@ -2,7 +2,7 @@
 
 `@forge/agents` supplies an operation-first staff chat page. Conversations belong
 to one user and one operation. `@forge/agents-server` supplies provider-independent
-orchestration and PostgreSQL/Drizzle persistence. The host supplies fresh staff
+orchestration and SQLite/Drizzle persistence. The host supplies fresh staff
 sessions, transport and private object storage. It can supply its own model runtime
 or use the optional website connection for OpenAI, Anthropic or DeepSeek.
 
@@ -60,8 +60,8 @@ const client = agents.client(requestContext);
 Export `agentsConversations` and `agentsAttachments` from the host's composed
 Drizzle schema. Generate, review and apply an additive migration through that
 project's existing journal. Installation never applies migrations. Conversations
-store structured messages and approval records in JSONB; uploaded bytes never go
-into PostgreSQL. The store locks each conversation row for state transitions and
+store structured messages and approval records in JSON text; uploaded bytes never go
+into SQLite. The store serializes state transitions in SQLite write transactions and
 does not hold a transaction open while calling a model or business service.
 
 ## Runtime and transport
@@ -151,7 +151,7 @@ secret with `deriveModelEncryptionKey`, using `BETTER_AUTH_SECRET` for Better Au
 hosts. This requires no additional environment variable or Better Auth dependency.
 The helper requires at least 32 bytes and uses HKDF-SHA256 with the context
 `forge/agents-model-connection/v1`. Keep the root secret stable and stored separately
-from PostgreSQL. Replacing it requires re-entering the provider key or explicitly
+from SQLite. Replacing it requires re-entering the provider key or explicitly
 re-encrypting the credentials first; conversations are not encrypted by this key.
 Existing hosts may keep passing their separate 32-byte `encryptionKey`. Switching
 from `AGENTS_ENCRYPTION_KEY` to derivation requires re-entering the provider key once;
@@ -431,8 +431,8 @@ scheduler, runtime plugin discovery or background job engine.
 ## Verification
 
 Run `node --test tests/agents.test.mjs tests/agents-connectors.test.mjs tests/agents-models.test.mjs` for the
-core and connector contracts. With the existing Drive PostgreSQL/MinIO test
-containers running, use `node --test tests/agents/storage.integration.mjs` for
+core and connector contracts. With the existing Drive MinIO test
+container running, use `node --test tests/agents/storage.integration.mjs` for
 generated migrations, durable approvals, concurrent clients and private files.
 `tests/agents.browser.mjs` covers the deterministic showroom. A host must separately
 verify its real provider, session/transport protection, quotas, migrations, S3

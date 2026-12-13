@@ -1,15 +1,13 @@
 import "../drive-storage/register.mjs";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import test from "node:test";
 
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
 import { createCustomersSchema } from "../../registry/components/plugins/customers/server/schema.ts";
 import { user } from "./auth.schema.fixture.ts";
-import { generatedMigration } from "./migrations.mjs";
+import { initializeStorage, sqliteFixture } from "./migrations.mjs";
 const { createOffersSchema, createOffersService, backfillOfferDraftTotals } =
   await import("../../registry/components/plugins/accounting/server/index.ts");
 import {
@@ -17,21 +15,11 @@ import {
   emptyLine,
 } from "../../registry/components/plugins/accounting/offers/model.ts";
 await test("Offers retain issued terms, restrict customer access and make delivery retryable", async (t) => {
-  const ns = "offers_" + randomUUID().replaceAll("-", "");
-  const url = "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const admin = postgres(url, { max: 1, onnotice: () => {} });
-  const pool = postgres(url, { connection: { search_path: ns }, onnotice: () => {} });
-  const db = drizzle({ client: pool });
-  t.after(async () => {
-    await pool.end();
-    await admin`drop schema if exists ${admin(ns)} cascade`;
-    await admin.end();
-  });
-  await admin`create schema ${admin(ns)}`;
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
   const customers = createCustomersSchema(user),
     schema = createOffersSchema(customers);
-  for (const statement of await generatedMigration({}, { user, customers, ...schema }))
-    await pool.unsafe(statement.replaceAll('"public".', ""));
+  await initializeStorage(pool, "offers.fixture");
   for (const id of ["a", "b"]) {
     await db.insert(user).values({ id, name: id, email: id + "@example.test" });
     await db.insert(customers).values({ id, city: "Old address" });

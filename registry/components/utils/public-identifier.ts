@@ -1,4 +1,4 @@
-/** Public URLs accept a saved slug or a PostgreSQL UUID in the same path segment. */
+/** Public URLs accept a saved slug or a UUID in the same path segment. */
 export const publicSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const publicIdPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 

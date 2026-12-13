@@ -1,40 +1,35 @@
 import { sql } from "drizzle-orm";
-import {
-  primaryKey,
-  boolean,
-  check,
-  index,
-  integer,
-  jsonb,
-  pgTable,
-  text,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { primaryKey, check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import type { CatalogProduct, Product } from "@/components/plugins/products/model";
 import { sharedCategories as productCategories } from "@/components/utils/category-schema";
 
 export { productCategories };
 
-export const products = pgTable(
+export const products = sqliteTable(
   "forge_product",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
     slug: text("slug").unique(),
     name: text("name").notNull(),
     sortName: text("sort_name").generatedAlwaysAs(sql`lower(name)`),
     description: text("description").notNull().default(""),
-    characteristics: jsonb("characteristics")
+    characteristics: text("characteristics", { mode: "json" })
       .$type<CatalogProduct["characteristics"]>()
       .notNull()
       .default([]),
-    media: jsonb("media").$type<NonNullable<Product["media"]>>().notNull().default({}),
-    translations: jsonb("translations")
+    media: text("media", { mode: "json" })
+      .$type<NonNullable<Product["media"]>>()
+      .notNull()
+      .default({}),
+    translations: text("translations", { mode: "json" })
       .$type<NonNullable<Product["translations"]>>()
       .notNull()
       .default({}),
     priceMinor: integer("price_minor"),
-    published: boolean("published").notNull().default(false),
+    published: integer("published", { mode: "boolean" }).notNull().default(false),
     version: integer("version").notNull().default(1),
   },
   (t) => [
@@ -43,13 +38,13 @@ export const products = pgTable(
   ],
 );
 
-export const productCategoryAssignments = pgTable(
+export const productCategoryAssignments = sqliteTable(
   "forge_product_category_assignment",
   {
-    productId: uuid("product_id")
+    productId: text("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
-    categoryId: uuid("category_id")
+    categoryId: text("category_id")
       .notNull()
       .references(() => productCategories.id),
   },

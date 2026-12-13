@@ -13,7 +13,7 @@ import {
   notExists,
   or,
 } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { alias } from "drizzle-orm/sqlite-core";
 
 import { renderEmail } from "@/components/plugins/mailing";
 import {
@@ -130,8 +130,6 @@ export function createReservationsService<Context>(options: ReservationsServiceO
   function mutate<T>(action: (tx: ReservationsTransaction) => Promise<T>) {
     return safe(() =>
       db.transaction(async (tx) => {
-        // shortcut: one scheduling writer per business/database; switch to ordered resource
-        // locks when measured write throughput warrants the additional locking protocol.
         await lockPlugin(tx, "forge-reservations");
         await installationMode(tx, true);
         return action(tx);

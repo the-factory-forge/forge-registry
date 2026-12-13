@@ -19,7 +19,7 @@ Production adoption remains a separate host change.
 ## Host wiring
 
 Generate and review a migration containing the existing Supports tables and the
-four exported `supportsGithub*` Drizzle tables. Use the same PostgreSQL database
+four exported `supportsGithub*` Drizzle tables. Use the same SQLite database
 and transaction implementation for both services. One database/schema belongs to
 one site, as with Supports. Persist jobs, mappings and delivery receipts across
 restarts; rebuilding them can duplicate remote content.
@@ -313,7 +313,7 @@ removed content stays absent before restarting the schedulers.
 ## Validation and production acceptance
 
 Run the unit/browser suites and `pnpm test:supports-github` against the disposable
-PostgreSQL fixture described in [Supports](./supports.md#verification-and-adoption).
+SQLite fixture described in [Supports](./supports.md#verification-and-adoption).
 Tests cover transaction rollback, staff guards, private identity checks, signatures,
 duplicates, reordered events, competing workers, lost responses and DB finalization,
 echoes, stale status, concurrent historical export, long/image-only replies,

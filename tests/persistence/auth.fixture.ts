@@ -12,7 +12,7 @@ export function createAuth(database: DatabaseTransaction) {
     secret: "disposable-local-drizzle-integration-secret",
     baseURL: "http://localhost:3000",
     telemetry: { enabled: false },
-    database: drizzleAdapter(database, { provider: "pg", schema }),
+    database: drizzleAdapter(database, { provider: "sqlite", schema }),
     plugins: [
       admin({
         roles: {

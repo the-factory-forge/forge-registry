@@ -63,7 +63,7 @@ Compose `driveTranscripts` with the existing Drive tables in the site's Drizzle
 schema. Generate and review the additive migration through the host's normal
 process. Installation never migrates or copies existing SiniGest report caches.
 Audio remains in its existing S3 Drive object; transcript text, revision, processing
-claim and sanitized failure code live in PostgreSQL. Permanent deletion of a
+claim and sanitized failure code live in SQLite. Permanent deletion of a
 Drive entry cascades its transcript rows; trash retains them but source access
 must reject trashed files.
 

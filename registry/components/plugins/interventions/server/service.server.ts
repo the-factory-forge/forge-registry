@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, desc, eq, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -9,6 +9,7 @@ import {
 } from "@/components/plugins/interventions/model";
 import { interventions } from "@/components/plugins/interventions/server/schema";
 import {
+  matchesPattern,
   containsPattern,
   directoryQuerySchema,
   type PluginDatabase,
@@ -53,7 +54,12 @@ export function createInterventionsService<Actor>(options: {
       people.some((p) => requested.get(p.id) !== !!p.external)
     )
       throw new Error("FORBIDDEN");
-    return interventionDraftSchema.parse({ ...draft, participants: people });
+    const resolved = interventionDraftSchema.parse({ ...draft, participants: people });
+    return {
+      ...resolved,
+      startsAt: new Date(resolved.startsAt),
+      endsAt: new Date(resolved.endsAt),
+    };
   }
   return {
     async list(actor: Actor, input: unknown = {}) {
@@ -66,8 +72,8 @@ export function createInterventionsService<Actor>(options: {
         .where(
           q.search
             ? or(
-                ilike(interventions.title, containsPattern(q.search)),
-                ilike(interventions.location, containsPattern(q.search)),
+                matchesPattern(interventions.title, containsPattern(q.search)),
+                matchesPattern(interventions.location, containsPattern(q.search)),
               )
             : undefined,
         )

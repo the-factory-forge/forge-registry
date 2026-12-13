@@ -328,7 +328,7 @@ duplicate transitions. Browser exports SHALL not import the server companion.
 - **WHEN** staff attach images to a ticket or reply
 - **THEN** each submission accepts at most five PNG/JPEG/WebP/GIF images of 10 MiB each
 - **AND** the server verifies byte signatures, MIME agreement, size, ownership and unclaimed state
-- **AND** bytes are private S3 objects under `<site>/supports/`, with metadata and durable references in PostgreSQL
+- **AND** bytes are private S3 objects under `<site>/supports/`, with metadata and durable references in SQLite
 - **AND** unattached images remain uploader-private until transactionally claimed by a ticket or reply
 
 #### Scenario: Recovering from partial storage failure
@@ -1100,7 +1100,7 @@ uploads SHALL preserve other edits and allow retry or cancellation.
 - **WHEN** the employee selects an uploaded or library image
 - **THEN** crop confirmation prepares the configured WebP output before upload
 - **AND** host adapters follow [the upload contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/host-integration/spec.md#requirement-user-uploaded-file-persistence) through existing optional photo callbacks
-- **AND** a successful upload stores the bytes in S3 and persists only metadata and a durable reference in PostgreSQL
+- **AND** a successful upload stores the bytes in S3 and persists only metadata and a durable reference in SQLite
 
 #### Scenario: Employee photo upload fails
 
@@ -1471,7 +1471,7 @@ the optimistic mutation isolation requirement.
 #### Scenario: Connecting scoped Drive storage
 
 - **WHEN** a host connects Drive to entity records and object storage
-- **THEN** `@forge/drive-storage` SHALL provide `createDriveStorage`, PostgreSQL metadata,
+- **THEN** `@forge/drive-storage` SHALL provide `createDriveStorage`, SQLite metadata,
   private S3-compatible object storage and server-authorized scope access.
   Projects may own spaces; customers reach files through their projects rather
   than a separate customer Drive section. Other features may supply their own scopes.
@@ -2312,7 +2312,7 @@ existing host adapters and separate selected-day slot reads.
 
 - **WHEN** a host installs the Reservations server companion
 - **THEN** `@forge/reservations-storage` SHALL provide `createReservationsService` with
-  PostgreSQL persistence, transactional conflict checks, idempotency, version checks,
+  SQLite persistence, transactional conflict checks, idempotency, version checks,
   private management links and durable notification jobs. Its server exports SHALL include
   `deriveManagementSecret` for deriving a reservation key from an existing host secret
   without an additional environment variable. The host SHALL own email
@@ -2448,23 +2448,23 @@ SHALL remain available for explicit retry without resubmitting successes.
 ### Requirement: Typed plugin persistence
 
 Persistent plugins SHALL use schema-backed Drizzle queries and inferred database
-types. Transaction callbacks SHALL accept typed host queries. Shared lock rows
-SHALL be inserted if absent, locked for update in the transaction and retained.
+types. Transaction callbacks SHALL accept typed host queries. SQLite write transactions SHALL take the writer lock before reading mutable state.
+Shared lock rows SHALL be inserted if absent and retained.
 Drive traversal and subtree mutations SHALL be batched under their existing scope lock. Menus image writes
 and Drive mutations SHALL share the same scope lock.
 
 #### Scenario: Competing mutations
 
 - **WHEN** two writers target the same existing lock scope
-- **THEN** only one transaction holds its row lock at a time
+- **THEN** only one SQLite transaction holds the writer lock at a time
 - **AND** rollback releases the lock without deleting its durable row
 - **AND** folder checks, publication conflicts, booking collisions and notification leases retain their guarantees
 
-#### Scenario: Adopting row locks
+#### Scenario: Adopting SQLite
 
-- **WHEN** a host upgrades from advisory locks
+- **WHEN** a host moves from PostgreSQL to SQLite
 - **THEN** it stops old writers and workers before backfilling and validating the new schema
-- **AND** it never runs advisory-lock writers concurrently with row-lock writers
+- **AND** it never runs the old and new database writers concurrently
 
 #### Scenario: Mutating a wide Drive folder
 

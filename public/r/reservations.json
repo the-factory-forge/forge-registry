@@ -92,6 +92,6 @@
       "target": "@components/plugins/reservations/year.tsx"
     }
   ],
-  "docs": "For the optional PostgreSQL backend, install @forge/reservations-storage separately after other items when using shadcn 4.22.1. Follow the Reservations integration guide to configure migrations, host routes, staff authorization and email delivery.\nhttps://github.com/the-factory-forge/forge-registry/blob/89f1aaa09239a4de5ab217cefc28813b39e361c1/docs/reservations.md",
+  "docs": "For the optional SQLite backend, install @forge/reservations-storage separately after other items when using shadcn 4.22.1. Follow the Reservations integration guide to configure migrations, host routes, staff authorization and email delivery.\nhttps://github.com/the-factory-forge/forge-registry/blob/89f1aaa09239a4de5ab217cefc28813b39e361c1/docs/reservations.md",
   "type": "registry:block"
 }

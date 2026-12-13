@@ -32,3 +32,6 @@ import { createBexioContactLinksSchema } from "../../registry/components/connect
 export const bexioLinks = createBexioContactLinksSchema(customers);
 
 export * from "../../registry/components/connectors/supports-github/server/schema.ts";
+
+export * from "../../registry/components/plugins/interventions/server/schema.ts";
+export * from "../../registry/components/connectors/drive-transcription/server/schema.ts";

@@ -1,50 +1,49 @@
 import { sql } from "drizzle-orm";
 import {
-  pgTable,
-  uuid,
+  sqliteTable,
   text,
-  bigint,
-  timestamp,
   unique,
   foreignKey,
   check,
   index,
   uniqueIndex,
-  jsonb,
-} from "drizzle-orm/pg-core";
-export const driveSpaces = pgTable(
+  integer,
+} from "drizzle-orm/sqlite-core";
+export const driveSpaces = sqliteTable(
   "drive_space",
   {
-    id: uuid("id").primaryKey(),
+    id: text("id").primaryKey(),
     entityType: text("entity_type").notNull(),
     entityId: text("entity_id").notNull(),
   },
   (t) => [unique("drive_space_entity").on(t.entityType, t.entityId)],
 );
-export const driveEntries = pgTable(
+export const driveEntries = sqliteTable(
   "drive_entry",
   {
-    id: uuid("id").primaryKey(),
-    spaceId: uuid("space_id")
+    id: text("id").primaryKey(),
+    spaceId: text("space_id")
       .notNull()
       .references(() => driveSpaces.id),
-    parentId: uuid("parent_id"),
+    parentId: text("parent_id"),
     kind: text("kind").$type<"file" | "folder">().notNull(),
     name: text("name").notNull(),
-    size: bigint("size", { mode: "number" }).notNull().default(0),
+    size: integer("size").notNull().default(0),
     contentType: text("content_type").notNull().default("application/octet-stream"),
-    storageId: uuid("storage_id"),
+    storageId: text("storage_id"),
     storageName: text("storage_name"),
     state: text("state")
       .$type<"uploading" | "ready" | "deleting" | "trashed" | "purging">()
       .notNull(),
-    uploadedAt: timestamp("uploaded_at", { withTimezone: true }),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-    trashRootId: uuid("trash_root_id"),
-    originalParentId: uuid("original_parent_id"),
+    uploadedAt: integer("uploaded_at", { mode: "timestamp_ms" }),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
+    trashRootId: text("trash_root_id"),
+    originalParentId: text("original_parent_id"),
     originalPath: text("original_path"),
-    deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
   },
   (t) => [
     unique("drive_entry_space_id").on(t.spaceId, t.id),
@@ -72,17 +71,17 @@ export const driveEntries = pgTable(
   ],
 );
 
-export const driveUploads = pgTable(
+export const driveUploads = sqliteTable(
   "drive_upload",
   {
-    id: uuid("id").primaryKey(),
-    spaceId: uuid("space_id")
+    id: text("id").primaryKey(),
+    spaceId: text("space_id")
       .notNull()
       .references(() => driveSpaces.id),
-    entryId: uuid("entry_id").notNull(),
-    storageId: uuid("storage_id").notNull(),
+    entryId: text("entry_id").notNull(),
+    storageId: text("storage_id").notNull(),
     storageName: text("storage_name"),
-    input: jsonb("input")
+    input: text("input", { mode: "json" })
       .$type<{
         parentId: string | null;
         name: string;
@@ -92,7 +91,7 @@ export const driveUploads = pgTable(
       }>()
       .notNull(),
     state: text("state").$type<"active" | "completed" | "cancelled">().notNull(),
-    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "string" }).notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   },
   (t) => [
     check("drive_upload_state", sql`${t.state} in ('active', 'completed', 'cancelled')`),

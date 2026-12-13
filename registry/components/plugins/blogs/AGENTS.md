@@ -25,7 +25,7 @@ for the affected flow.
 - `server/storage.server.ts` commits article, history, projections and idempotency
   results together. `projections.server.ts` backfills query data;
   `readiness.server.ts` blocks service startup on missing or stale projections.
-- PostgreSQL stores text and metadata; private S3 stores images. Drafts,
+- SQLite stores text and metadata; private S3 stores images. Drafts,
   publications and retained history protect references from cleanup. `readImage`
   authorizes current public references and returns `no-store`; publication never
   makes an object's ACL public. Text-only operations work without image storage.

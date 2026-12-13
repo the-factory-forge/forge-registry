@@ -1,11 +1,11 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgTable, text } from "drizzle-orm/pg-core";
+import { check, index, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import type { CustomersSchema } from "@/components/plugins/customers/server/schema";
 import type { ProjectStatus } from "@/components/plugins/projects/types";
 
 export function createProjectsSchema(customers: CustomersSchema) {
-  return pgTable(
+  return sqliteTable(
     "project",
     {
       id: text("id").primaryKey(),

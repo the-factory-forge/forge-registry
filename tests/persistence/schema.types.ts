@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle } from "drizzle-orm/libsql";
 
 import type { ForgeCustomerBulkImportAdapter } from "../../registry/components/connectors/customers-bexio/contracts.ts";
 import {
@@ -22,7 +22,7 @@ import * as schema from "./schema.ts";
 
 // Compiled by tsc, never executed. The host has auth relations and arbitrary additional tables.
 export async function checkHostTypes() {
-  const db = drizzle({ connection: "postgres://unused", relations: schema.authRelations });
+  const db = drizzle({ connection: "file:unused.sqlite", relations: schema.authRelations });
   const drive: DriveDatabase = db;
   const blogs: BlogsDatabase = db;
   const customers = createCustomersService({

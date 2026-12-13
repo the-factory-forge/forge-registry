@@ -14,8 +14,9 @@ host without granting employee access or leaving orphan identities.
 
 ## Decision
 
-Use persistent named row locks for plugin concurrency. Keep existing lock scopes,
-including Menus/Drive image operations, and stop old advisory-lock writers before
+Use file-backed SQLite and asynchronous Drizzle libSQL write transactions.
+One writer at a time protects all existing scopes, including Menus and Drive image
+operations. Retain named lock rows for compatibility and stop old writers before
 enabling replacements. Large Drive subtree reads and mutations use bounded batches
 under one scope lock and transaction; failure rolls back the whole mutation.
 

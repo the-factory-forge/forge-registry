@@ -54,6 +54,6 @@
       "target": "@components/plugins/time-tracking/fields.tsx"
     }
   ],
-  "docs": "Pass the authorized employee's entries, week, business time zone and project options, and supply save and delete callbacks for their own time. Add @forge/time-tracking-storage for PostgreSQL-backed timesheets.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#employee-workspace",
+  "docs": "Pass the authorized employee's entries, week, business time zone and project options, and supply save and delete callbacks for their own time. Add @forge/time-tracking-storage for SQLite-backed timesheets.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md#employee-workspace",
   "type": "registry:component"
 }

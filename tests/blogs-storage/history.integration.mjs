@@ -14,16 +14,14 @@ import {
   HeadObjectCommand,
   ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
-import { initializeStorage } from "../persistence/migrations.mjs";
+import { initializeStorage, sqliteFixture } from "../persistence/migrations.mjs";
 
 const { createBlogsStorage } =
   await import("../../registry/components/plugins/blogs/server/storage.server.ts");
 const { canAccessBlog } = await import("../../registry/components/plugins/blogs/permissions.ts");
 const { emptyContent, slugify } = await import("../../registry/components/plugins/blogs/utils.ts");
-const connection = "postgres://blogs_test:local_blogs_test_only@127.0.0.1:55440/blogs_test";
 const request = () => ({ requestId: randomUUID() });
 const rejected = (promise, code) => assert.rejects(promise, (error) => error.code === code);
 const image = Buffer.from(
@@ -31,15 +29,9 @@ const image = Buffer.from(
   "base64",
 );
 
-await test("localized history uses transactional PostgreSQL and private image references", async (t) => {
-  const schema = `history_${randomUUID().replaceAll("-", "")}`;
-  const root = postgres(connection, { max: 1, onnotice: () => {} });
-  const pool = postgres(connection, {
-    max: 8,
-    connection: { search_path: schema },
-    onnotice: () => {},
-  });
-  const db = drizzle({ client: pool });
+await test("localized history uses transactional SQLite and private image references", async (t) => {
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
   const s3 = new S3Client({
     endpoint: "http://127.0.0.1:19040",
     region: "us-east-1",
@@ -111,8 +103,7 @@ await test("localized history uses transactional PostgreSQL and private image re
     });
 
   try {
-    await root`create schema ${root(schema)}`;
-    await initializeStorage(pool, ["blogs", "drive"]);
+    await initializeStorage(pool);
     await s3.send(new CreateBucketCommand({ Bucket: bucket }));
 
     await t.test(
@@ -351,7 +342,7 @@ await test("localized history uses transactional PostgreSQL and private image re
         assert.equal((await headers(alice, article)).length, 2);
         assert.equal((await headers(alice, article, "fr")).length, 1);
         const [stored] =
-          await pool`select count(*)::int as count from blogs_history where article_id=${article.id} and locale='en'`;
+          await pool`select count(*) as count from blogs_history where article_id=${article.id} and locale='en'`;
         assert.equal(stored.count, 2);
       },
     );
@@ -458,19 +449,14 @@ await test("localized history uses transactional PostgreSQL and private image re
                   omitMissingImages: false,
                 })
             : () => alice.publish(input);
-          await pool.unsafe(
-            "create function fail_publication_commit() returns trigger language plpgsql as $$ begin raise exception 'forced transaction rollback'; end $$",
-          );
           // Fail after the article, history and projections have all been written.
-          await pool.unsafe(
-            `create trigger fail_publication_commit before insert on blogs_mutation for each row when (new.id='${input.requestId}') execute function fail_publication_commit()`,
+          await pool.client.execute(
+            `create trigger fail_publication_commit before insert on blogs_mutation for each row when (new.id='${input.requestId}') begin select raise(abort, 'forced transaction rollback'); end`,
           );
           try {
             await rejected(commit(), "STORAGE");
           } finally {
-            await pool.unsafe(
-              "drop trigger fail_publication_commit on blogs_mutation; drop function fail_publication_commit()",
-            );
+            await pool.client.execute("drop trigger fail_publication_commit");
           }
           assert.deepEqual(await alice.get(article.id), before);
           assert.deepEqual(await headers(alice, article), retained);
@@ -549,7 +535,7 @@ await test("localized history uses transactional PostgreSQL and private image re
           if (translation.published) delete translation.published.shared.author;
         }
         await pool`delete from blogs_history where article_id=${article.id}`;
-        await pool`update blogs_article set document=${JSON.stringify(legacy)}::jsonb where id=${article.id}`;
+        await pool`update blogs_article set document=${JSON.stringify(legacy)} where id=${article.id}`;
         await db.transaction((tx) => storage.backfillHistory(tx));
         article = await admin.get(article.id);
         const unknownSource = article.translations.en.history.publishedId;
@@ -660,7 +646,7 @@ await test("localized history uses transactional PostgreSQL and private image re
         });
         article = await publish(alice, article);
         const [object] =
-          await pool`update blogs_object set created_at=now()-interval '2 days' where id=${asset.id} returning key`;
+          await pool`update blogs_object set created_at=unixepoch() * 1000 - 172800000 where id=${asset.id} returning key`;
         await storage.maintenance();
         await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: object.key }));
         await rejected(storage.readImage(asset.id), "NOT_FOUND");
@@ -755,7 +741,7 @@ await test("localized history uses transactional PostgreSQL and private image re
         const publication = structuredClone(article.translations.en.published);
         const version = article.version;
         await pool`delete from blogs_history where article_id=${article.id}`;
-        await pool`update blogs_article set document=document #- '{translations,en,history}' #- '{translations,en,shared}' where id=${article.id}`;
+        await pool`update blogs_article set document=json_remove(document,'$.translations.en.history','$.translations.en.shared') where id=${article.id}`;
         const first = await db.transaction((tx) => storage.backfillHistory(tx));
         assert.equal(first.updated, 1);
         article = await alice.get(article.id);
@@ -784,7 +770,7 @@ await test("localized history uses transactional PostgreSQL and private image re
           delete translation.shared;
         }
         await pool`delete from blogs_history where article_id=${article.id}`;
-        await pool`update blogs_article set document=${JSON.stringify(legacy)}::jsonb where id=${article.id}`;
+        await pool`update blogs_article set document=${JSON.stringify(legacy)} where id=${article.id}`;
         await db.transaction((tx) => storage.backfillHistory(tx));
         article = await alice.get(article.id);
         assert.deepEqual(article.translations.en.draft, before.translations.en.draft);
@@ -842,17 +828,17 @@ await test("localized history uses transactional PostgreSQL and private image re
         const script = `
         import './tests/drive-storage/register.mjs';
         import assert from 'node:assert/strict';
-        import postgres from 'postgres';
-        import { drizzle } from 'drizzle-orm/postgres-js';
+        import {createClient} from '@libsql/client';
+        import { drizzle } from 'drizzle-orm/libsql';
         const { createBlogsStorage } = await import(${JSON.stringify(source)});
-        const pool = postgres(${JSON.stringify(connection)}, { max: 2, connection: { search_path: ${JSON.stringify(schema)} } });
+        const clientDb = createClient({url: ${JSON.stringify(pool.url)}});
         try {
-          const client = createBlogsStorage({ db: drizzle({ client: pool }), keyPrefix: 'history-test/blogs/', locales: ['en','fr'], authorize: async () => true, resolveEditor: async () => ({id:'alice',name:'Alice'}) }).client('alice');
+          const client = createBlogsStorage({ db: drizzle({ client: clientDb }), keyPrefix: 'history-test/blogs/', locales: ['en','fr'], authorize: async () => true, resolveEditor: async () => ({id:'alice',name:'Alice'}) }).client('alice');
           const headers = await client.history.list({id:${JSON.stringify(article.id)},locale:'en'});
           assert.equal(headers.length,1);
           const saved = await client.history.get({id:${JSON.stringify(article.id)},locale:'en',versionId:headers[0].id});
           assert.equal(saved.content.markdown,'Persistent history');
-        } finally { await pool.end(); }
+        } finally { clientDb.close(); }
       `;
         await promisify(execFile)(process.execPath, ["--input-type=module", "-e", script], {
           cwd: process.cwd(),
@@ -866,9 +852,6 @@ await test("localized history uses transactional PostgreSQL and private image re
         await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: object.Key }));
       await s3.send(new DeleteBucketCommand({ Bucket: bucket }));
     } finally {
-      await pool.end();
-      await root.unsafe(`drop schema if exists "${schema}" cascade`);
-      await root.end();
       s3.destroy();
     }
   }

@@ -1,43 +1,23 @@
 import "../drive-storage/register.mjs";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import test from "node:test";
 
 import { eq, inArray } from "drizzle-orm";
-import { pgTable, text } from "drizzle-orm/pg-core";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
+import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { createProjectTimeDeletion } from "../../registry/components/connectors/projects-time-tracking/server.ts";
 import { createTimeTrackingSchema } from "../../registry/components/plugins/time-tracking/server/schema.ts";
-import { sharedCategories } from "../../registry/components/utils/category-schema.ts";
-import { pluginLocks } from "../../registry/components/utils/database.ts";
-import { generatedMigration } from "./migrations.mjs";
+import { initializeStorage, sqliteFixture } from "./migrations.mjs";
 
 await test("project deletion resolves time atomically with consent and authorization", async (t) => {
-  const url =
-    process.env.TEST_DATABASE_URL ??
-    "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const namespace = "project_time_" + randomUUID().replaceAll("-", "");
-  const setup = postgres(url, { max: 1, onnotice: () => {} });
-  await setup.unsafe("CREATE SCHEMA " + namespace);
-  const pool = postgres(url, { connection: { search_path: namespace } });
-  const db = drizzle({ client: pool });
-  t.after(async () => {
-    await pool.end();
-    await setup.unsafe("DROP SCHEMA " + namespace + " CASCADE");
-    await setup.end();
-  });
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
 
-  const staff = pgTable("staff", { id: text().primaryKey() });
-  const projects = pgTable("project", { id: text().primaryKey() });
+  const staff = sqliteTable("staff", { id: text().primaryKey() });
+  const projects = sqliteTable("project", { id: text().primaryKey() });
   const { timeEntries } = createTimeTrackingSchema(staff, projects);
-  for (const statement of await generatedMigration(
-    {},
-    { staff, projects, timeEntries, sharedCategories, pluginLocks },
-  )) {
-    await pool.unsafe(statement.replaceAll('"public".', ""));
-  }
+  await initializeStorage(pool, "time.fixture");
   await db.insert(staff).values([{ id: "employee" }, { id: "other" }]);
   await db
     .insert(projects)
@@ -66,10 +46,10 @@ await test("project deletion resolves time atomically with consent and authoriza
     db,
     timeEntries,
     staff: async (id) => (id === "guest" ? null : { id, admin: id === "admin" }),
-    async authorizeDelete(actor, id, tx, removing) {
+    async authorizeDelete(actor, id, tx) {
       if (actor === "denied") return false;
       const query = tx.select().from(projects).where(eq(projects.id, id));
-      const [project] = await (removing ? query.for("update") : query);
+      const [project] = await query;
       return !!project;
     },
     async transferTargets(_, id, billable, tx) {

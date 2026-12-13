@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 
-import { pgTable, text, uuid } from "drizzle-orm/pg-core";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
 import { emptyLine } from "../../registry/components/plugins/accounting/pricing.ts";
 import {
@@ -13,32 +11,14 @@ import {
   createInvoicesService,
   createOffersService,
 } from "../../registry/components/plugins/accounting/server/index.ts";
-import { generatedMigration } from "./migrations.mjs";
+import { initializeStorage, sqliteFixture } from "./migrations.mjs";
 
 await test("UUID contacts, host rollback and external delivery receipts", async (t) => {
-  const namespace = "accounting_contacts_" + randomUUID().replaceAll("-", "");
-  const url = "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const admin = postgres(url, { max: 1, onnotice() {} });
-  const pool = postgres(url, { connection: { search_path: namespace }, onnotice() {} });
-  const db = drizzle({ client: pool });
-  t.after(async () => {
-    await pool.end();
-    await admin`drop schema if exists ${admin(namespace)} cascade`;
-    await admin.end();
-  });
-  await admin`create schema ${admin(namespace)}`;
-  const customers = pgTable("customer", {
-    id: uuid().primaryKey(),
-    name: text().notNull(),
-    email: text().notNull(),
-    companyName: text(),
-    street: text(),
-    city: text(),
-    addressComplement: text(),
-  });
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
+  const { customers } = await import("./contacts.fixture.ts");
   const schema = createAccountingSchema(customers);
-  for (const sql of await generatedMigration({}, { customers, ...schema }))
-    await pool.unsafe(sql.replaceAll('"public".', ""));
+  await initializeStorage(pool, "contacts.fixture");
   const owner = randomUUID();
   await db.insert(customers).values({ id: owner, name: "Contact", email: "contact@example.test" });
   const options = {

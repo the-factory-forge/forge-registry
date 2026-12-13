@@ -1,8 +1,8 @@
 # Plugin persistence
 
-Each project owns one PostgreSQL database, one composed Drizzle schema and its
+Each project owns one durable SQLite file, one composed Drizzle schema and its
 committed migration history. Registry companions use Drizzle 1.0.0-rc.4 and
-Postgres.js. Import their server entrypoints only from host server modules;
+`@libsql/client` 0.18.0 with `drizzle-orm/libsql`. Import their server entrypoints only from host server modules;
 browser pages keep using callbacks or the existing client contracts.
 
 ## Compose the schema
@@ -38,13 +38,42 @@ export const customers = createCustomersSchema(user);
 export const projects = createProjectsSchema(customers);
 ```
 
-The example composes every companion; remove exports for features the host does
+The example composes several companions; remove exports for features the host does
 not install. The template default remains Auth and Employees. The disposable
-`tests/persistence/schema.ts` fixture composes every companion with a copy of the
+`tests/persistence/schema.ts` fixture composes these companions with a copy of the
 template's auth schema without changing the template default.
 
-Use `drizzle({ client: postgres(connectionString), relations })` with the host's
-existing Relations v2 configuration. `PluginDatabase` and `DatabaseTransaction`
+## Open the site database
+
+Use the existing host client with Relations v2. For a new adapter, resolve a trusted
+local path (`file:./.data/site.sqlite` for development or `file:/data/site.sqlite`
+on a persistent production volume). Check that the expected file exists before
+opening an existing site. Enable WAL at initialization, check foreign keys are on
+and keep the journal and shared memory files on the same local volume.
+
+```ts
+import { drizzle } from "drizzle-orm/libsql";
+
+import { createSqliteClient } from "@/components/utils/database-client";
+
+const client = createSqliteClient(process.env.DATABASE_URL!);
+const db = drizzle({ client, relations });
+```
+
+Use one application replica per site. The adapter opens an independent connection
+for each transaction attempt or standalone statement. A busy connection can
+retain an unfinished statement. Retry only a busy BEGIN or standalone statement
+for up to five seconds, yielding between attempts. Never replay a transaction
+callback, commit, mail delivery or upload. Each libSQL write transaction takes
+SQLite's writer lock before its first read. Keep remote work out of that critical
+section where possible. Pass the same transaction into every related operation.
+
+Use integer `timestamp_ms` columns for instants, integer booleans, ISO text for
+calendar dates, text UUIDs and JSON text for documents and arrays. The registry
+escapes search wildcards and binds JSON ID membership tests. SQLite's built-in
+LIKE folds ASCII letters. Test customer-specific Unicode searches separately.
+
+`PluginDatabase` and `DatabaseTransaction`
 accept hosts with additional tables/relations. Deletion guards and author-retention
 callbacks can use typed `select`, `insert`, `update` and `delete` on the supplied
 transaction. Do not use the outer database from inside a transaction callback.
@@ -52,10 +81,9 @@ Schema exports include inferred record types; no asserted raw-query rows are nee
 
 ## Generate, review, migrate
 
-1. Pin `drizzle-orm` and `drizzle-kit` to `1.0.0-rc.4`, preserving the project's
-   Postgres.js connection and database identity. If migrating pre-1.0 Kit history,
-   run the pinned Kit's `up` command and review its format conversion; retain
-   every applied migration's SQL and ordering.
+1. Use a compatible pinned Drizzle ORM and Kit pair. Generate with the SQLite
+   dialect and a separate `drizzle-sqlite/` migration directory. Configure
+   Better Auth with `provider: "sqlite"`.
 2. For auth configuration changes, generate a candidate with the host's pinned
    Better Auth CLI. Reconcile intended fields and Relations v2 definitions into
    the existing auth schema, preserving host additions. The template's
@@ -69,22 +97,25 @@ Schema exports include inferred record types; no asserted raw-query rows are nee
 
 This follows the [Better Auth adapter workflow](https://better-auth.com/docs/adapters/drizzle)
 and [Drizzle generation workflow](https://orm.drizzle.team/docs/drizzle-kit-generate).
-Application reads/writes use the typed query builder. Handwritten SQL is limited
-to schema definitions and reviewed migrations/backfills. Mailing has no database;
+Application queries use the typed builder. The shared predicates in
+`utils/database.ts` bind literal search text and JSON array membership. Keep
+DDL and data conversions in schema definitions and reviewed migrations. Mailing has no database;
 employee identity operations stay on Better Auth backed by Drizzle.
 
 ## Existing-host cutover
 
-Back up and inspect the actual host schema/history first. Registry source is not
-a migration baseline. The registry tests initialize fresh databases from current
-Drizzle schemas; historical schemas and SQL upgrade fixtures are not retained. For a
-database originally created manually, reconcile/baseline its existing tables with Kit's reviewed introspection
-workflow before generating additive changes. Never replay a fresh schema over it.
+Keep existing PostgreSQL consumers pinned to their installed source until their
+site is ready. Stop writers and jobs. Import a final snapshot into a new migrated
+SQLite file. Preserve IDs, password hashes, token values, object keys, timestamps,
+relationships and explicit document numbers. Omit generated columns. Seed
+`sqlite_sequence` for `forge_offer` and `forge_invoice` to at least the old sequence
+high-water mark, including deleted numbers. Map Drive's infinite upload expiry
+to 8640000000000000 milliseconds. Log skipped rows for review.
 
-Stop **all old writers and workers** during cutover. Advisory locks and row locks
-do not coordinate. Add the common `forge_plugin_lock` table and keep its rows
-permanently. The replacement retains global Blogs/Reservations/menus-taxonomy
-scopes and per-space Drive scopes, including the Menus image scope.
+Check counts and rejected rows, `PRAGMA integrity_check`, `PRAGMA foreign_key_check`,
+sign-in and representative reads and writes before reopening. Keep PostgreSQL
+inactive for rollback. Switching back after accepting SQLite writes requires
+reconciliation. Never run both sets of writers together.
 
 For Blogs, generate the new translation/publication/category tables and the
 article author/category and history image-reference columns. With writers still
@@ -117,16 +148,15 @@ enabling routes or starting workers:
 ```ts
 import { assertMigrationsApplied } from "@/components/utils/database-migrations";
 
-await assertMigrationsApplied(db, { migrationsFolder: "./drizzle" });
+await assertMigrationsApplied(db, { migrationsFolder: "./drizzle-sqlite" });
 await blogs.preflight(); // blogs is the host's createBlogsStorage instance
 // Only now enable application traffic and cleanup/notification workers.
 ```
 
 The journal check compares every local migration's name, timestamp and hash with
 the project's existing journal. It rejects missing, pending, edited or unknown
-migrations; pass the host's `migrationsSchema`/`migrationsTable` when customized.
-It never applies a migration. The template runs this check in `db:preflight`,
-production `start` and its Docker entrypoint, after Docker's existing migrate step.
+migrations; pass the host's `migrationsTable` when customized.
+It never applies a migration. Run the host preflight after the approved migration step.
 Hosts installing Blogs must also await the blog preflight in their server and
 worker bootstrap. Keep the startup command failed when either check rejects.
 

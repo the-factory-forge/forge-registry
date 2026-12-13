@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 
-import { and, eq, ilike, or } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { projectStatusSchema, projectInputSchema } from "@/components/plugins/projects/inputs";
 import type { ProjectsSchema } from "@/components/plugins/projects/server/schema";
 import type { ProjectStatus } from "@/components/plugins/projects/types";
 import {
+  databaseErrorCode,
+  matchesPattern,
   containsPattern,
   directoryQuerySchema,
   type DirectoryQuery,
@@ -47,13 +49,7 @@ export function createProjectsService<Context>({
     } catch (error) {
       if (error instanceof ProjectsError) throw error;
       if (error instanceof z.ZodError) throw new ProjectsError("INVALID");
-      const cause = error instanceof Error && error.cause ? error.cause : error;
-      if (
-        cause &&
-        typeof cause === "object" &&
-        "code" in cause &&
-        ["23503", "23001"].includes(String(cause.code))
-      )
+      if (databaseErrorCode(error) === "SQLITE_CONSTRAINT_FOREIGNKEY")
         throw new ProjectsError("IN_USE");
       throw new ProjectsError("STORAGE");
     }
@@ -70,7 +66,7 @@ export function createProjectsService<Context>({
     ) {
       idSchema.parse(id);
       return db.transaction(async (tx) => {
-        const [row] = await tx.select().from(projects).where(eq(projects.id, id)).for("update");
+        const [row] = await tx.select().from(projects).where(eq(projects.id, id));
         if (!row) throw new ProjectsError("NOT_FOUND");
         await permit(context, action, row.ownerId, row.id);
         if (action === "delete") {
@@ -98,7 +94,10 @@ export function createProjectsService<Context>({
               and(
                 eq(projects.ownerId, ownerId),
                 status ? eq(projects.status, status) : undefined,
-                or(ilike(projects.name, pattern), ilike(projects.description, pattern)),
+                or(
+                  matchesPattern(projects.name, pattern),
+                  matchesPattern(projects.description, pattern),
+                ),
               ),
             )
             .orderBy(projects.name, projects.id)

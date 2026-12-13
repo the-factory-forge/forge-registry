@@ -24,7 +24,7 @@ export interface ProjectTimeDeletionOptions<Context> {
     context: Context,
     tx: DatabaseTransaction,
   ): Promise<{ id: string; admin: boolean } | null>;
-  /** Check permission against the persisted source project. Lock it for update on removal. */
+  /** Check permission against the persisted source project. Reuse the write transaction on removal. */
   authorizeDelete(
     this: void,
     context: Context,
@@ -59,8 +59,9 @@ export function createProjectTimeDeletion<Context>({
     const [entries] = await tx
       .select({
         count: count(),
-        otherStaff: sql<boolean>`coalesce(bool_or(${timeEntries.employeeId} <> ${actor.id}), false)`,
-        billable: sql<boolean>`coalesce(bool_or(${timeEntries.billable}), false)`,
+        otherStaff:
+          sql<boolean>`coalesce(max(${timeEntries.employeeId} <> ${actor.id}), 0)`.mapWith(Boolean),
+        billable: sql<boolean>`coalesce(max(${timeEntries.billable}), 0)`.mapWith(Boolean),
       })
       .from(timeEntries)
       .where(eq(timeEntries.projectId, id));

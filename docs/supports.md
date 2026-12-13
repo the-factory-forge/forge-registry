@@ -4,7 +4,7 @@
 paginated table, short creation dialog and a ticket discussion page. All staff
 can view every ticket, post replies and close, cancel or reopen it. Customer and anonymous
 accounts are excluded. The companion `supports-storage` persists records in
-PostgreSQL and images in private S3-compatible storage.
+SQLite and images in private S3-compatible storage.
 
 ## Install
 
@@ -145,7 +145,7 @@ Compose the exported tables and the shared `pluginLocks` table in the host's
 Drizzle schema, then generate, review and apply an additive migration using the
 [persistence workflow](./persistence.md). Installation never applies migrations.
 Before upgrading `supports-storage`, apply the generated migration that adds
-`supports_ticket.author_name`. PostgreSQL derives this column from each saved
+`supports_ticket.author_name`. SQLite derives this column from each saved
 author snapshot, including existing tickets. Custom list adapters can order by
 their existing author-name field. Include the nullable `supports_ticket.priority`
 column and its P0–P4 check in the reviewed migration. Existing rows start with no priority.
@@ -192,7 +192,7 @@ actor or arbitrary context from the browser. Denied reads should clear host cach
 For image transport, use a bounded multipart endpoint. The client can pass a
 `File`, while the server may call `supports.upload(context, {requestId, name,
 contentType, bytes})`. Enforce the 10 MiB request limit before buffering. Never
-store file bytes or base64 data in PostgreSQL. The service validates signatures,
+store file bytes or base64 data in SQLite. The service validates signatures,
 size, name and MIME agreement; attachment IDs must belong to the submitting actor
 and must not already be claimed. Serve only authorized attachment URLs.
 
@@ -246,7 +246,7 @@ historical export, staff visibility, media links, delivery and operator recovery
 
 Run `node --test tests/supports.test.mjs` and the browser suite at the showroom's
 `TEST_BASE_URL`. The storage suite uses disposable databases and buckets on the
-existing Blogs PostgreSQL/MinIO fixture:
+existing Blogs MinIO fixture and temporary SQLite files:
 
 ```sh
 docker compose -p forge-supports-tests -f tests/blogs-storage/compose.yaml up -d --wait

@@ -7,13 +7,12 @@ import { join } from "node:path";
 import test from "node:test";
 
 import { hashPassword } from "better-auth/crypto";
-import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
+import { migrate } from "drizzle-orm/libsql/migrator";
 
 import { assertMigrationsApplied } from "../../registry/components/utils/database-migrations.ts";
 import { createAuth } from "./auth.fixture.ts";
-import { generatedMigration } from "./migrations.mjs";
+import { generatedMigration, sqliteFixture } from "./migrations.mjs";
 import * as schema from "./schema.ts";
 
 const { createArticle } = await import("../../registry/components/plugins/blogs/model.ts");
@@ -21,26 +20,17 @@ const { backfillBlogProjections, assertBlogStorageReady, createBlogsStorage } =
   await import("../../registry/components/plugins/blogs/server/index.ts");
 
 await test("current schema migrations replay safely and gate blog startup", async (t) => {
-  const connection = "postgres://blogs_test:local_blogs_test_only@127.0.0.1:55440/blogs_test";
-  const database = `startup_${randomUUID().replaceAll("-", "")}`;
-  const root = postgres(connection, { max: 1, onnotice: () => {} });
-  const url = new URL(connection);
-  url.pathname = database;
-  const pool = postgres(url.href, { max: 4, onnotice: () => {} });
-  const db = drizzle({ client: pool, relations: schema.authRelations });
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client, relations: schema.authRelations });
   const folder = await mkdtemp(join(tmpdir(), "forge-startup-journal-"));
   t.after(async () => {
-    await pool.end();
-    await root`drop database if exists ${root(database)}`;
-    await root.end();
     await rm(folder, { recursive: true, force: true });
   });
-  await root`create database ${root(database)}`;
   await assert.rejects(assertBlogStorageReady(db), /Blog storage is not ready/);
   await migrate(db, { migrationsFolder: folder });
   const migrationName = "20261023000000_current";
   await mkdir(join(folder, migrationName));
-  const migration = (await generatedMigration({}, schema)).join("\n--> statement-breakpoint\n");
+  const migration = (await generatedMigration()).join("\n--> statement-breakpoint\n");
   await writeFile(join(folder, migrationName, "migration.sql"), migration);
   await assert.rejects(
     assertMigrationsApplied(db, { migrationsFolder: folder }),
@@ -48,7 +38,7 @@ await test("current schema migrations replay safely and gate blog startup", asyn
   );
   await migrate(db, { migrationsFolder: folder });
   await assertMigrationsApplied(db, { migrationsFolder: folder });
-  const journal = await pool`select * from drizzle.__drizzle_migrations order by id`;
+  const journal = await pool`select * from __drizzle_migrations order by id`;
   assert.equal(journal.length, 1);
   assert.deepEqual(await assertBlogStorageReady(db), { articles: 0, history: 0 });
   const editor = { id: "existing-user", name: "Existing Author" };
@@ -95,11 +85,11 @@ await test("current schema migrations replay safely and gate blog startup", asyn
   };
   const payload = { content: draft, shared: article.shared };
   const key = `startup-test/blogs/${article.id}/${imageId}/existing.png`;
-  await pool`insert into blogs_article (id,version,document,updated_at) values (${article.id},1,${JSON.stringify(article)}::jsonb,${now})`;
+  await pool`insert into blogs_article (id,version,document,updated_at) values (${article.id},1,${JSON.stringify(article)},${Date.parse(now)})`;
   await db
     .insert(schema.sharedCategories)
     .values({ id: categoryId, name: "Existing", slugs: { en: "existing" } });
-  await pool`insert into blogs_history (id,article_id,locale,number,header,payload) values (${revisionId},${article.id},'en',1,${JSON.stringify(header)}::jsonb,${JSON.stringify(payload)}::jsonb)`;
+  await pool`insert into blogs_history (id,article_id,locale,number,header,payload) values (${revisionId},${article.id},'en',1,${JSON.stringify(header)},${JSON.stringify(payload)})`;
   await pool`insert into blogs_object (id,article_id,key,kind,name,content_type,size,state) values (${imageId},${article.id},${key},'image','existing.png','image/png',5,'ready')`;
   await db
     .insert(schema.user)
@@ -147,7 +137,7 @@ await test("current schema migrations replay safely and gate blog startup", asyn
   const drive = await pool`select * from drive_entry`;
   await migrate(db, { migrationsFolder: folder });
   await assertMigrationsApplied(db, { migrationsFolder: folder });
-  assert.deepEqual(await pool`select * from drizzle.__drizzle_migrations order by id`, journal);
+  assert.deepEqual(await pool`select * from __drizzle_migrations order by id`, journal);
   assert.equal(await readFile(join(folder, migrationName, "migration.sql"), "utf8"), migration);
   await writeFile(
     join(folder, migrationName, "migration.sql"),
@@ -174,7 +164,7 @@ await test("current schema migrations replay safely and gate blog startup", asyn
   );
   await assert.rejects(
     db.insert(schema.user).values({ id: "duplicate", name: "No", email: "existing@example.test" }),
-    (error) => error.cause?.code === "23505",
+    (error) => error.cause?.extendedCode === "SQLITE_CONSTRAINT_UNIQUE",
   );
   const before = {
     article: (await pool`select document from blogs_article`)[0].document,
@@ -217,11 +207,11 @@ await test("current schema migrations replay safely and gate blog startup", asyn
   assert.deepEqual((await pool`select header,payload from blogs_history`)[0], before.history);
   assert.deepEqual(await pool`select id,key from blogs_object`, before.objects);
   assert.deepEqual((await pool`select author_ids,category_ids from blogs_article`)[0], {
-    author_ids: [editor.id],
-    category_ids: [categoryId],
+    author_ids: JSON.stringify([editor.id]),
+    category_ids: JSON.stringify([categoryId]),
   });
   assert.deepEqual((await pool`select asset_ids,author_id from blogs_history`)[0], {
-    asset_ids: [imageId],
+    asset_ids: JSON.stringify([imageId]),
     author_id: editor.id,
   });
   async function startHost() {
@@ -239,8 +229,8 @@ await test("current schema migrations replay safely and gate blog startup", asyn
         () => pool`delete from blogs_translation where kind='publication'`,
         () => pool`update blogs_translation set search_text='stale'`,
         () => pool`delete from blogs_publication_category`,
-        () => pool`update blogs_article set author_ids='{}'`,
-        () => pool`update blogs_history set asset_ids='{}'`,
+        () => pool`update blogs_article set author_ids='[]'`,
+        () => pool`update blogs_history set asset_ids='[]'`,
       ]) {
         await corrupt();
         await assert.rejects(assertBlogStorageReady(db), /Blog storage is not ready/);
@@ -255,7 +245,7 @@ await test("current schema migrations replay safely and gate blog startup", asyn
     },
   );
   await migrate(db, { migrationsFolder: folder });
-  assert.deepEqual(await pool`select * from drizzle.__drizzle_migrations order by id`, journal);
+  assert.deepEqual(await pool`select * from __drizzle_migrations order by id`, journal);
   assert.deepEqual((await pool`select document from blogs_article`)[0].document, before.article);
   assert.deepEqual((await pool`select header,payload from blogs_history`)[0], before.history);
   assert.deepEqual(await pool`select id,key from blogs_object`, before.objects);

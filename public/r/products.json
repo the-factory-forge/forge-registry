@@ -83,6 +83,6 @@
       "target": "@components/plugins/products/product-form.tsx"
     }
   ],
-  "docs": "Connect public catalog routes and authorized staff actions, set the site currency and supply image storage when using uploads. Add @forge/products-storage for PostgreSQL.\nhttps://github.com/the-factory-forge/forge-registry/blob/6f75f93294657607011ce12e78b0bc2687385304/docs/products.md#install-and-connect",
+  "docs": "Connect public catalog routes and authorized staff actions, set the site currency and supply image storage when using uploads. Add @forge/products-storage for SQLite.\nhttps://github.com/the-factory-forge/forge-registry/blob/6f75f93294657607011ce12e78b0bc2687385304/docs/products.md#install-and-connect",
   "type": "registry:block"
 }

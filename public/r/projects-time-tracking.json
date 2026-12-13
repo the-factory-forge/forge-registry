@@ -25,6 +25,6 @@
       "target": "@components/connectors/projects-time-tracking/types.ts"
     }
   ],
-  "docs": "Use ProjectTimeDeleteButton with the Projects deleteControl slot or in a custom project screen. Supply authorized details and removal actions or install @forge/projects-time-tracking-server for PostgreSQL.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects.md",
+  "docs": "Use ProjectTimeDeleteButton with the Projects deleteControl slot or in a custom project screen. Supply authorized details and removal actions or install @forge/projects-time-tracking-server for SQLite.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects.md",
   "type": "registry:block"
 }

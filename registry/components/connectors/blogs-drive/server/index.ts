@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, ilike, inArray, lte, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lte, or } from "drizzle-orm";
 import { z } from "zod";
 
 import type { BlogsStorageOptions } from "@/components/plugins/blogs/server";
@@ -7,7 +7,7 @@ import type { createDriveStorage } from "@/components/plugins/drive/server";
 import { driveEntries, driveSpaces } from "@/components/plugins/drive/server/schema";
 import type { DriveScope, DriveSpace } from "@/components/plugins/drive/types";
 import { DriveError } from "@/components/plugins/drive/utils";
-import { containsPattern, type PluginDatabase } from "@/components/utils/database";
+import { matchesPattern, containsPattern, type PluginDatabase } from "@/components/utils/database";
 
 export function createBlogsDriveLibrary<Context>({
   db,
@@ -96,7 +96,7 @@ export function createBlogsDriveLibrary<Context>({
               inArray(driveEntries.contentType, ["image/jpeg", "image/png", "image/webp"]),
               gt(driveEntries.size, 0),
               lte(driveEntries.size, maxBytes),
-              ilike(driveEntries.name, containsPattern(query.data.search)),
+              matchesPattern(driveEntries.name, containsPattern(query.data.search)),
             ),
           )
           .orderBy(asc(driveEntries.name), asc(driveEntries.id))

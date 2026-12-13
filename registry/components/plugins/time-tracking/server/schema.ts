@@ -1,26 +1,22 @@
 import { sql } from "drizzle-orm";
 import {
-  bigint,
-  boolean,
   check,
-  date,
   index,
   integer,
-  uuid,
-  pgTable,
+  sqliteTable,
   primaryKey,
   text,
   uniqueIndex,
-  type AnyPgColumn,
-} from "drizzle-orm/pg-core";
+  type AnySQLiteColumn,
+} from "drizzle-orm/sqlite-core";
 
 import { sharedCategories as timeCategories } from "@/components/utils/category-schema";
 
 export function createTimeTrackingSchema(
-  user: { id: AnyPgColumn<{ data: string }> },
-  project: { id: AnyPgColumn<{ data: string }> },
+  user: { id: AnySQLiteColumn<{ data: string }> },
+  project: { id: AnySQLiteColumn<{ data: string }> },
 ) {
-  const timeEntries = pgTable(
+  const timeEntries = sqliteTable(
     "time_entry",
     {
       id: text().primaryKey(),
@@ -30,11 +26,11 @@ export function createTimeTrackingSchema(
       projectId: text("project_id")
         .notNull()
         .references(() => project.id, { onDelete: "restrict" }),
-      categoryId: uuid("category_id").references(() => timeCategories.id, { onDelete: "restrict" }),
+      categoryId: text("category_id").references(() => timeCategories.id, { onDelete: "restrict" }),
       taskName: text("task_name").notNull().default(""),
-      billable: boolean().notNull().default(false),
-      start: bigint("started_at_ms", { mode: "number" }).notNull(),
-      end: bigint("ended_at_ms", { mode: "number" }),
+      billable: integer({ mode: "boolean" }).notNull().default(false),
+      start: integer("started_at_ms").notNull(),
+      end: integer("ended_at_ms"),
     },
     (t) => [
       index("time_entry_category").on(t.categoryId),
@@ -45,14 +41,14 @@ export function createTimeTrackingSchema(
       check("time_entry_duration", sql`${t.end} is null or ${t.end} > ${t.start}`),
     ],
   );
-  const weeklyTargets = pgTable(
+  const weeklyTargets = sqliteTable(
     "time_weekly_target",
     {
       employeeId: text("employee_id")
         .notNull()
         .references(() => user.id, { onDelete: "restrict" }),
-      week: date().notNull(),
-      singleWeek: boolean("single_week").notNull(),
+      week: text().notNull(),
+      singleWeek: integer("single_week", { mode: "boolean" }).notNull(),
       minutes: integer().notNull(),
     },
     (t) => [

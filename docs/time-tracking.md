@@ -1,6 +1,6 @@
 # Employee time tracking
 
-Install `@forge/time-tracking` for the team dashboard and timesheet. Install `@forge/time-tracking-storage` for its PostgreSQL service. Add `@forge/time-tracking-leave` and `@forge/time-tracking-leave-storage` for vacation requests and the public holiday calendar. The vacation components can also be installed independently. [Showroom](https://registry.the-corner.swiss/en/time/dashboard)
+Install `@forge/time-tracking` for the team dashboard and timesheet. Install `@forge/time-tracking-storage` for its SQLite service. Add `@forge/time-tracking-leave` and `@forge/time-tracking-leave-storage` for vacation requests and the public holiday calendar. The vacation components can also be installed independently. [Showroom](https://registry.the-corner.swiss/en/time/dashboard)
 
 ## Host setup
 

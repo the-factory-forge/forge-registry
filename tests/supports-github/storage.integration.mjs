@@ -4,8 +4,7 @@ import { randomUUID, createHmac } from "node:crypto";
 import test from "node:test";
 
 import { eq, and } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
 const schema =
   await import("../../registry/components/connectors/supports-github/server/schema.ts");
@@ -14,26 +13,13 @@ const { createSupportsGithub } =
 import * as core from "../../registry/components/plugins/supports/server/schema.ts";
 const { createSupportsStorage } =
   await import("../../registry/components/plugins/supports/server/storage.server.ts");
-import { pluginLocks } from "../../registry/components/utils/database.ts";
-import { generatedMigration } from "../persistence/migrations.mjs";
+import { initializeStorage, sqliteFixture } from "../persistence/migrations.mjs";
 import { githubMock } from "./github-mock.mjs";
 
 await test("Supports–GitHub transactional delivery and recovery", async (t) => {
-  const connection = "postgres://blogs_test:local_blogs_test_only@127.0.0.1:55440/blogs_test";
-  const root = postgres(connection, { max: 1, onnotice: () => {} });
-  const name = `supports_github_${randomUUID().replaceAll("-", "")}`;
-  const url = new URL(connection);
-  url.pathname = name;
-  const pool = postgres(url.href, { max: 8, onnotice: () => {} });
-  const db = drizzle({ client: pool });
-  t.after(async () => {
-    await pool.end();
-    await root`drop database if exists ${root(name)}`;
-    await root.end();
-  });
-  await root`create database ${root(name)}`;
-  for (const statement of await generatedMigration({}, { ...core, ...schema, pluginLocks }))
-    await pool.unsafe(statement);
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
+  await initializeStorage(pool);
   const secret = "disposable-webhook-secret-only";
   async function fixture(mappings = {}) {
     for (const table of [
@@ -171,11 +157,8 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
     async () => {
       const f = await fixture();
       const ticket = await f.create();
-      await pool.unsafe(
-        `create function reject_completion() returns trigger language plpgsql as $$ begin if NEW.state = 'done' then raise exception 'simulated persistence failure'; end if; return NEW; end $$`,
-      );
-      await pool.unsafe(
-        `create trigger reject_completion before update on supports_github_job for each row execute function reject_completion()`,
+      await pool.client.execute(
+        `create trigger reject_completion before update on supports_github_job when NEW.state = 'done' begin select raise(abort, 'simulated persistence failure'); end`,
       );
       try {
         await f.connector.process();
@@ -187,8 +170,7 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
         assert.equal((await f.ui.retry(ticket.id)).failure, "UNCERTAIN");
         assert.equal(f.remote.issues.length, 1);
       } finally {
-        await pool.unsafe(`drop trigger reject_completion on supports_github_job`);
-        await pool.unsafe(`drop function reject_completion()`);
+        await pool.client.execute(`drop trigger reject_completion`);
       }
       f.remote.settings.denied = false;
       await f.drain(2);
@@ -397,7 +379,7 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
     await f.comment(ticket.id, "Second follow-up");
 
     f.remote.settings.fail = null;
-    await pool`update supports_github_job set available_at = now() where ticket_id = ${ticket.id}`;
+    await pool`update supports_github_job set available_at = ${Date.now()} where ticket_id = ${ticket.id}`;
     await f.connector.reconcile();
     await f.drain();
     assert.equal(f.remote.issues.length, 0);

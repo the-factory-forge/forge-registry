@@ -143,25 +143,10 @@ and `production` to `done`. Canceled is new. Hosts that need to keep the
 previous distinction between prospect and construction should preserve it in a
 host-owned field before converting.
 
-For the default PostgreSQL companion, include this change in the host migration
-and coordinate it with the deployment that adopts the new values.
-
-```sql
-BEGIN;
-ALTER TABLE project DROP CONSTRAINT project_status;
-UPDATE project
-SET status = CASE status
-  WHEN 'requested' THEN 'draft'
-  WHEN 'prospect' THEN 'pending'
-  WHEN 'under-construction' THEN 'pending'
-  WHEN 'production' THEN 'done'
-END
-WHERE status IN ('requested', 'prospect', 'under-construction', 'production');
-ALTER TABLE project ALTER COLUMN status SET DEFAULT 'draft';
-ALTER TABLE project ADD CONSTRAINT project_status
-  CHECK (status IN ('draft', 'pending', 'done', 'canceled'));
-COMMIT;
-```
+During import, map `requested` to `draft`, `prospect` and `under-construction`
+to `pending`, and `production` to `done`. Preserve other recognized statuses.
+For an existing SQLite table, review the generated table rebuild and transform
+the status values during the copy. Validate the new constraint before serving.
 
 This narrows the form callback contract. Stop reading `url`, `ownerId` and
 `assigneeId` from `onCreate` or `onSave` values. Remove `ProjectDirectoryProps` and
@@ -236,7 +221,7 @@ owner and page state. See the [bounded directory contract](./persistence.md#boun
 ## Deleting projects with linked time
 
 Install `@forge/projects-time-tracking` for the confirmation, or install
-`@forge/projects-time-tracking-server` to include the PostgreSQL integration.
+`@forge/projects-time-tracking-server` to include the SQLite integration.
 Use `deleteControl` on project lists and detail pages, or mount
 `ProjectTimeDeleteButton` beside a host-owned project action.
 
@@ -261,8 +246,8 @@ installed time entry table and implement these host callbacks:
 
 - `staff` identifies active staff and the admin permission to manage entries
   logged by others.
-- `authorizeDelete` checks the persisted source project. For removal, take its
-  row lock with `FOR UPDATE` on the supplied transaction before authorizing it.
+- `authorizeDelete` checks the persisted source project. For removal, read and authorize it
+  using the supplied SQLite write transaction.
 - `transferTargets` returns only eligible destination IDs and names, filtered by
   the current actor’s permissions and the supplied billable flag. Recheck
   destination access and billability inside the transaction on submission.

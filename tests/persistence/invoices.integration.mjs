@@ -1,11 +1,9 @@
 import "../drive-storage/register.mjs";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import test from "node:test";
 
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
 import {
   emptyOffer,
@@ -19,24 +17,13 @@ import {
 } from "../../registry/components/plugins/accounting/server/index.ts";
 import { createCustomersSchema } from "../../registry/components/plugins/customers/server/schema.ts";
 import { user } from "./auth.schema.fixture.ts";
-import { generatedMigration } from "./migrations.mjs";
+import { initializeStorage, sqliteFixture } from "./migrations.mjs";
 await test("Invoice conversion, corrections, settlement, delivery and deletion are atomic and scoped", async (t) => {
-  const ns = "invoices_" + randomUUID().replaceAll("-", "");
-  const url = "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const admin = postgres(url, { max: 1, onnotice() {} });
-  const pool = postgres(url, { connection: { search_path: ns }, onnotice() {} });
-  const db = drizzle({ client: pool });
-  t.after(async () => {
-    await pool.end();
-    await admin`drop schema if exists ${admin(ns)} cascade`;
-    await admin.end();
-  });
-  await admin`create schema ${admin(ns)}`;
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
   const customers = createCustomersSchema(user),
     schema = createAccountingSchema(customers);
-  const previous = { user, customers, offers: schema.offers, documents: schema.documents };
-  for (const sql of await generatedMigration({}, previous))
-    await pool.unsafe(sql.replaceAll('"public".', ""));
+  await initializeStorage(pool, "offers.fixture");
   for (const id of ["a", "b"]) {
     await db.insert(user).values({ id, name: id, email: id + "@example.test" });
     await db.insert(customers).values({ id, city: "Original address" });
@@ -89,8 +76,7 @@ await test("Invoice conversion, corrections, settlement, delivery and deletion a
     .update(schema.offers)
     .set({ issued: snapshot, gross: 74589 })
     .where(eq(schema.offers.id, old.id));
-  const migration = await generatedMigration(previous, { user, customers, ...schema });
-  for (const sql of migration) await pool.unsafe(sql.replaceAll('"public".', ""));
+  await initializeStorage(pool, "invoices.fixture", "offers.fixture");
   await db.transaction((tx) => backfillOfferDraftTotals(tx, schema));
   assert.equal((await offers.get(old.id)).gross, 74589);
   assert.equal((await offers.document(old.id)).bytes.toString(), "offer");

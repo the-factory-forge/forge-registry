@@ -131,6 +131,6 @@
       "target": "@components/plugins/blogs/history-diff.ts"
     }
   ],
-  "docs": "Add @forge/blogs-storage for PostgreSQL persistence and @forge/blogs-drive when staff select images from Drive. Supply the authenticated editor client, supported languages and routes for articles, previews and images.\nhttps://github.com/the-factory-forge/forge-registry/blob/8bb30e797ef4cd444021685244fe14b56c323e31/docs/blogs.md#install-and-compose",
+  "docs": "Add @forge/blogs-storage for SQLite persistence and @forge/blogs-drive when staff select images from Drive. Supply the authenticated editor client, supported languages and routes for articles, previews and images.\nhttps://github.com/the-factory-forge/forge-registry/blob/8bb30e797ef4cd444021685244fe14b56c323e31/docs/blogs.md#install-and-compose",
   "type": "registry:block"
 }

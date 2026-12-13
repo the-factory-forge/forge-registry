@@ -11,19 +11,15 @@ import {
   DeleteObjectCommand,
   ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
-import { initializeStorage } from "../persistence/migrations.mjs";
+import { initializeStorage, sqliteFixture } from "../persistence/migrations.mjs";
 const { createBlogsStorage } =
   await import("../../registry/components/plugins/blogs/server/storage.server.ts");
 const { emptyContent } = await import("../../registry/components/plugins/blogs/utils.ts");
 
-const pool = postgres("postgres://blogs_test:local_blogs_test_only@127.0.0.1:55440/blogs_test", {
-    prepare: false,
-    max: 8,
-  }),
-  db = drizzle({ client: pool });
+const pool = await sqliteFixture();
+const db = drizzle({ client: pool.client });
 const s3 = new S3Client({
   endpoint: "http://127.0.0.1:19040",
   region: "us-east-1",
@@ -80,24 +76,9 @@ const image = Buffer.from(
 await test("private blog persistence, publication boundaries, retries, and recovery", async (t) => {
   t.after(async () => {
     s3.destroy();
-    await pool.end();
+    await pool.close();
   });
-  if (process.env.BLOGS_TEST_PHASE === "restart") {
-    const post = await storage.getPublished("en", "restart-proof");
-    assert.ok(post);
-    assert.equal(post.markdown, "Persisted Markdown");
-    assert.deepEqual(Buffer.from((await storage.readImage(post.shared.thumbnailId)).bytes), image);
-    const history = await client.history.list({ id: post.id, locale: "en" });
-    const current = history.find((version) => version.id === post.revisionId);
-    assert.equal(current.state, "publication");
-    const snapshot = await client.history.get({ id: post.id, locale: "en", versionId: current.id });
-    assert.equal(snapshot.content.markdown, "Persisted Markdown");
-    return;
-  }
-  await pool.unsafe(
-    "DROP TABLE IF EXISTS blogs_translation,blogs_publication_category,blogs_mutation,blogs_object,forge_category_import,forge_category,blogs_history,blogs_article CASCADE",
-  );
-  await initializeStorage(pool, ["blogs"]);
+  await initializeStorage(pool);
   try {
     await s3.send(new CreateBucketCommand({ Bucket: bucket }));
   } catch (error) {
@@ -120,7 +101,7 @@ await test("private blog persistence, publication boundaries, retries, and recov
       draft = await editor.save({
         ...input(draft),
         shared: draft.shared,
-        content: { ...draft.translations.en.draft, markdown: "Text needs only PostgreSQL" },
+        content: { ...draft.translations.en.draft, markdown: "Text needs only SQLite" },
       });
       const uploadInput = {
         id: draft.id,
@@ -134,7 +115,7 @@ await test("private blog persistence, publication boundaries, retries, and recov
       assert.deepEqual(await pool`select id from blogs_object`, objectsBefore);
       draft = await editor.publish(input(draft));
       const post = await local.getPublished("en", draft.id);
-      assert.equal(post.markdown, "Text needs only PostgreSQL");
+      assert.equal(post.markdown, "Text needs only SQLite");
       assert.equal((await editor.get(draft.id)).translations.en.draft.markdown, post.markdown);
       draft = await editor.unpublish(input(draft));
       assert.equal(await local.getPublished("en", draft.id), null);
@@ -244,7 +225,7 @@ await test("private blog persistence, publication boundaries, retries, and recov
       await pool`update blogs_object set key=${legacyKey} where id=${uploaded.id}`;
       await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: record.key }));
       assert.deepEqual(Buffer.from((await storage.readImage(uploaded.id, "jordan")).bytes), image);
-      await pool`update blogs_object set created_at=now()-interval '2 days' where id=${uploaded.id}`;
+      await pool`update blogs_object set created_at=unixepoch() * 1000 - 172800000 where id=${uploaded.id}`;
       await storage.maintenance();
       assert.equal((await pool`select id from blogs_object where id=${uploaded.id}`).length, 0);
       assert.equal(
@@ -293,7 +274,7 @@ await test("private blog persistence, publication boundaries, retries, and recov
   });
   await t.test("foreign stored keys cannot be read or deleted by maintenance", async () => {
     const [record] = await pool`select key from blogs_object where id=${asset.id}`;
-    await pool`update blogs_object set key=${`other-site/blogs/${article.id}/${asset.id}/image`},created_at=now()-interval '2 days' where id=${asset.id}`;
+    await pool`update blogs_object set key=${`other-site/blogs/${article.id}/${asset.id}/image`},created_at=unixepoch() * 1000 - 172800000 where id=${asset.id}`;
     const send = s3.send.bind(s3);
     const objectRequests = [];
     s3.send = (command, ...rest) => {
@@ -306,7 +287,7 @@ await test("private blog persistence, publication boundaries, retries, and recov
       assert.deepEqual(objectRequests, []);
     } finally {
       s3.send = send;
-      await pool`update blogs_object set key=${record.key},created_at=now() where id=${asset.id}`;
+      await pool`update blogs_object set key=${record.key},created_at=unixepoch() * 1000 where id=${asset.id}`;
     }
   });
   const shared = { thumbnailId: asset.id, bannerId: banner.id, categoryIds: [child.id] };
@@ -458,7 +439,9 @@ await test("private blog persistence, publication boundaries, retries, and recov
       s3.send = original;
     }
     assert.equal(
-      Number((await pool`select count(*) from blogs_object where kind='markdown'`)[0].count),
+      Number(
+        (await pool`select count(*) as count from blogs_object where kind='markdown'`)[0].count,
+      ),
       0,
     );
     const [row] = await pool`select document from blogs_article where id=${article.id}`;
@@ -473,7 +456,7 @@ await test("private blog persistence, publication boundaries, retries, and recov
     );
   });
   await t.test("cleanup preserves references and retries partial object deletion", async () => {
-    await pool.unsafe("UPDATE blogs_object SET created_at=now()-interval '2 days'");
+    await pool.client.execute("UPDATE blogs_object SET created_at=unixepoch() * 1000 - 172800000");
     const original = s3.send.bind(s3);
     let fail = true;
     s3.send = async (command, ...rest) => {
@@ -502,7 +485,8 @@ await test("private blog persistence, publication boundaries, retries, and recov
     for (let i = 0; i < 10; i++) await storage.maintenance(2);
     assert.equal(
       Number(
-        (await pool`select count(*) from blogs_object where article_id=${article.id}`)[0].count,
+        (await pool`select count(*) as count from blogs_object where article_id=${article.id}`)[0]
+          .count,
       ),
       0,
     );
@@ -584,4 +568,17 @@ await test("private blog persistence, publication boundaries, retries, and recov
   );
   const [record] = await pool`select document from blogs_article where id=${durable.id}`;
   assert.equal(record.document.translations.en.published.markdown, "Persisted Markdown");
+  await t.test("saved data survives closing and reopening SQLite", async () => {
+    pool.client.close();
+    pool.client.reconnect();
+    const post = await storage.getPublished("en", "restart-proof");
+    assert.ok(post);
+    assert.equal(post.markdown, "Persisted Markdown");
+    assert.deepEqual(Buffer.from((await storage.readImage(post.shared.thumbnailId)).bytes), image);
+    const history = await client.history.list({ id: post.id, locale: "en" });
+    const current = history.find((version) => version.id === post.revisionId);
+    assert.equal(current.state, "publication");
+    const snapshot = await client.history.get({ id: post.id, locale: "en", versionId: current.id });
+    assert.equal(snapshot.content.markdown, "Persisted Markdown");
+  });
 });

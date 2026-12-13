@@ -3,9 +3,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 
-import { pgTable, text } from "drizzle-orm/pg-core";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
+import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { createArticle } from "../../registry/components/plugins/blogs/model.ts";
 import * as blogSchema from "../../registry/components/plugins/blogs/server/schema.ts";
@@ -17,48 +16,18 @@ import {
 } from "../../registry/components/plugins/products/server/index.ts";
 import { createTimeTrackingSchema } from "../../registry/components/plugins/time-tracking/server/schema.ts";
 import { importTimeCategories } from "../../registry/components/plugins/time-tracking/server/service.server.ts";
-import {
-  categoryImports,
-  sharedCategories,
-} from "../../registry/components/utils/category-schema.ts";
-import { pluginLocks } from "../../registry/components/utils/database.ts";
-import { generatedMigration } from "./migrations.mjs";
+import { sharedCategories } from "../../registry/components/utils/category-schema.ts";
+import { initializeStorage, sqliteFixture } from "./migrations.mjs";
 
 await test("category adoption remaps only the incoming plugin’s UUID collision, exactly once", async (t) => {
-  const url =
-    process.env.TEST_DATABASE_URL ??
-    "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const ns = "categories_" + randomUUID().replaceAll("-", "");
-  const root = postgres(url, { max: 1, onnotice: () => {} });
-  await root`create schema ${root(ns)}`;
-  const pool = postgres(url, { connection: { search_path: ns }, onnotice: () => {} });
-  const db = drizzle({ client: pool });
-  t.after(async () => {
-    await pool.end();
-    await root`drop schema if exists ${root(ns)} cascade`;
-    await root.end();
-  });
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
 
-  const user = pgTable("staff", { id: text().primaryKey() });
-  const project = pgTable("project", { id: text().primaryKey() });
+  const user = sqliteTable("staff", { id: text().primaryKey() });
+  const project = sqliteTable("project", { id: text().primaryKey() });
   const time = createTimeTrackingSchema(user, project);
   const { blogsCategories: _blogsAlias, ...blogs } = blogSchema;
-  for (const stmt of await generatedMigration(
-    {},
-    {
-      user,
-      project,
-      ...blogs,
-      timeEntries: time.timeEntries,
-      products,
-      productCategoryAssignments,
-      sharedCategories,
-      categoryImports,
-      pluginLocks,
-    },
-  )) {
-    await pool.unsafe(stmt.replaceAll('"public".', ""));
-  }
+  await initializeStorage(pool, "time.fixture");
   const id = randomUUID();
   const original = { id, version: 1, parentId: null, name: "Services", translations: {} };
   await db.insert(sharedCategories).values(original);

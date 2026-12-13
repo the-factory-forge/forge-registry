@@ -2,15 +2,14 @@ import { randomUUID } from "node:crypto";
 
 import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import {
-  pgTable,
+  sqliteTable,
   text,
-  date,
   integer,
   primaryKey,
   check,
   index,
-  type AnyPgColumn,
-} from "drizzle-orm/pg-core";
+  type AnySQLiteColumn,
+} from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 
 import {
@@ -21,16 +20,16 @@ import {
 } from "@/components/plugins/time-tracking/leave/model";
 import { type PluginDatabase } from "@/components/utils/database";
 
-export function createLeaveSchema(user: { id: AnyPgColumn<{ data: string }> }) {
-  const vacationRequests = pgTable(
+export function createLeaveSchema(user: { id: AnySQLiteColumn<{ data: string }> }) {
+  const vacationRequests = sqliteTable(
     "employee_vacation_request",
     {
       id: text().primaryKey(),
       employeeId: text("employee_id")
         .notNull()
         .references(() => user.id, { onDelete: "restrict" }),
-      from: date("from_date").notNull(),
-      through: date("through_date").notNull(),
+      from: text("from_date").notNull(),
+      through: text("through_date").notNull(),
       hundredths: integer("days_hundredths").notNull(),
       status: text().$type<VacationRequest["status"]>().notNull().default("pending"),
       reviewer: text().references(() => user.id, { onDelete: "set null" }),
@@ -40,7 +39,7 @@ export function createLeaveSchema(user: { id: AnyPgColumn<{ data: string }> }) {
       check("vacation_valid_dates", sql`${t.through} >= ${t.from} and ${t.hundredths} > 0`),
     ],
   );
-  const vacationAllowances = pgTable(
+  const vacationAllowances = sqliteTable(
     "employee_vacation_allowance",
     {
       employeeId: text("employee_id")
@@ -51,8 +50,8 @@ export function createLeaveSchema(user: { id: AnyPgColumn<{ data: string }> }) {
     },
     (t) => [primaryKey({ columns: [t.employeeId, t.year] })],
   );
-  const publicHolidays = pgTable("employee_public_holiday", {
-    date: date().primaryKey(),
+  const publicHolidays = sqliteTable("employee_public_holiday", {
+    date: text().primaryKey(),
     name: text().notNull(),
   });
   return { vacationRequests, vacationAllowances, publicHolidays };

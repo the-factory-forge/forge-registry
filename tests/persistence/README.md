@@ -1,35 +1,41 @@
 # Persistence verification
 
-The fixture composes all persistence companions with forge-template's auth and
-agent-key schemas at `1ed3eb20962adcf9235b5f35ac74a405f8f216e7`. These copies are
-test-only; production Customers receives the host's actual user table.
-
-Start the existing local fixtures from the registry root:
+Each suite creates a disposable SQLite file with WAL and foreign keys. The
+registry adapter is exercised directly. The pinned Drizzle Kit CLI generates
+migrations from the composed site fixture and specific schema variants.
+The Better Auth tables are test-only. Hosts supply their real user schema.
 
 ```sh
-docker compose -p forge-drizzle-drive -f tests/drive-storage/compose.yaml up -d --wait
-docker compose -p forge-drizzle-blogs -f tests/blogs-storage/compose.yaml up -d --wait
-docker compose -p forge-drizzle-menus -f tests/menus-storage/compose.yaml up -d --wait
-docker compose -p forge-drizzle-reservations -f tests/reservations-storage/compose.yaml up -d --wait
+pnpm test
+pnpm typecheck
+pnpm test:persistence
+pnpm test:reservations-storage
+pnpm test:supports-github
+node --test tests/menus-storage/cards.integration.mjs tests/blogs-storage/authorship.integration.mjs tests/agents/connection.integration.mjs
+```
+
+The storage suites additionally use local MinIO for private objects. Drive,
+Blogs and Menus close and reopen the SQLite client within each suite.
+
+```sh
+docker compose -f tests/drive-storage/compose.yaml up -d --wait
+docker compose -f tests/blogs-storage/compose.yaml up -d --wait
+docker compose -f tests/menus-storage/compose.yaml up -d --wait
 pnpm test:storage
 pnpm test:blogs-storage
 pnpm test:menus-storage
-pnpm test:reservations-storage
-pnpm test:persistence
-pnpm test
-pnpm typecheck
+pnpm test:supports-storage
+node --test tests/agents/storage.integration.mjs
 ```
 
-`test:persistence` uses an isolated schema in the Drive test database and a
-disposable Blogs database, removing both afterward. The composed fixture generates migrations with the pinned
-Drizzle Kit API, applies them through the Drizzle migrator and verifies repeat
+The composed fixture applies migrations through the Drizzle migrator and verifies repeat
 execution preserves users, credentials and sessions. Real Better Auth admin APIs
 exercise identity/profile atomicity, auth-hook rollback, duplicate email, invitation
 failure, employee membership, project ownership and restricted deletion. Tests
 never send mail; the host invitation callback is a local delivery spy.
 
 Storage suites create fresh databases from the current registry schema exports
-using the pinned Drizzle Kit API. The Blogs suite checks authorship in a disposable schema. The Menus suite checks
+using the pinned Drizzle Kit CLI. The Blogs suite checks authorship in a disposable file. The Menus suite checks
 defaults and constraints against the current schema and tests menu adoption in a
 disposable database seeded with a minimal previous schema.
 
@@ -37,8 +43,8 @@ disposable database seeded with a minimal previous schema.
 transaction/auth compatibility. `tests/persistence.test.mjs` rejects handwritten
 runtime SQL and checks schema-only distribution. Runtime SQL in test setup is intentional.
 
-`blog-startup.integration.mjs` uses a disposable database with its real `public`
-schema and migration journal. It generates the current composed schema, checks
+`blog-startup.integration.mjs` uses a disposable SQLite file and its migration
+journal. It generates the current composed schema, checks
 that startup rejects a pending migration, then applies it through Drizzle's migrator.
 After seeding credentials/sessions, Drive records and blog documents/history/images,
 it verifies that replay preserves data and the single journal entry. Editing applied
@@ -54,9 +60,9 @@ mutation batch fails.
 Customers–Bexio uses the same composed fixture to verify its installation-scoped
 unique person constraint, competing database connections, rollback after auth
 creation and before commit, invitation resend, and bulk recovery after losing a
-committed account response. Bexio calls are mocked; auth and PostgreSQL are real.
+committed account response. The tests mock Bexio calls and use Better Auth and SQLite.
 
 Supports is included in the composed migration fixture. Its dedicated
-`pnpm test:supports-storage` suite uses the Blogs PostgreSQL/MinIO fixture with
-a disposable database and bucket. It verifies staff membership, retry receipts,
+`pnpm test:supports-storage` suite uses a disposable SQLite file and a
+private bucket on the Blogs MinIO fixture. It verifies staff membership, retry receipts,
 concurrent writes, attachment claims, migration replay and recoverable cleanup.

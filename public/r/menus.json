@@ -192,6 +192,6 @@
       "target": "@components/plugins/menus/ui.tsx"
     }
   ],
-  "docs": "Add @forge/menus-storage for PostgreSQL and Drive-backed dish photos. Wire the public and staff routes, menus client, locale, currency and authorized image URLs.\nhttps://github.com/the-factory-forge/forge-registry/blob/0d62e14c696a5dc70376f07e5f857540ed780961/docs/menus.md#install-and-integrate",
+  "docs": "Add @forge/menus-storage for SQLite and Drive-backed dish photos. Wire the public and staff routes, menus client, locale, currency and authorized image URLs.\nhttps://github.com/the-factory-forge/forge-registry/blob/0d62e14c696a5dc70376f07e5f857540ed780961/docs/menus.md#install-and-integrate",
   "type": "registry:block"
 }

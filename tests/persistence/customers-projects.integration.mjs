@@ -1,6 +1,5 @@
 import "../drive-storage/register.mjs";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,12 +7,11 @@ import test from "node:test";
 
 import { hashPassword } from "better-auth/crypto";
 import { and, count, eq, notExists } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
+import { migrate } from "drizzle-orm/libsql/migrator";
 
 import { createAuth } from "./auth.fixture.ts";
-import { generatedMigration } from "./migrations.mjs";
+import { generatedMigration, sqliteFixture } from "./migrations.mjs";
 import * as schema from "./schema.ts";
 const { createCustomersService } =
   await import("../../registry/components/plugins/customers/server/index.ts");
@@ -41,32 +39,21 @@ const input = (email, name = "Customer") => ({
 });
 
 await test("composed migrations, Better Auth customers, employee membership and project ownership", async (t) => {
-  const namespace = `persistence_${randomUUID().replaceAll("-", "")}`;
-  const connection = "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const root = postgres(connection, { max: 1, onnotice: () => {} });
-  const pool = postgres(connection, {
-    max: 8,
-    connection: { search_path: namespace },
-    onnotice: () => {},
-  });
-  const db = drizzle({ client: pool, relations: schema.authRelations });
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client, relations: schema.authRelations });
   const folder = await mkdtemp(join(tmpdir(), "forge-migrations-"));
   t.after(async () => {
-    await pool.end();
-    await root`drop schema if exists ${root(namespace)} cascade`;
-    await root.end();
     await rm(folder, { recursive: true, force: true });
   });
-  await root`create schema ${root(namespace)}`;
-  const migration = await generatedMigration({}, schema);
+  const migration = await generatedMigration();
   await mkdir(join(folder, "20261023000000_composed"));
   await writeFile(
     join(folder, "20261023000000_composed", "migration.sql"),
-    migration.map((sql) => sql.replaceAll('"public".', "")).join("\n--> statement-breakpoint\n"),
+    migration.join("\n--> statement-breakpoint\n"),
   );
-  await migrate(db, { migrationsFolder: folder, migrationsSchema: namespace });
-  await assertMigrationsApplied(db, { migrationsFolder: folder, migrationsSchema: namespace });
-  assert.deepEqual(await generatedMigration(schema, schema), []);
+  await migrate(db, { migrationsFolder: folder });
+  await assertMigrationsApplied(db, { migrationsFolder: folder });
+  assert.deepEqual(await generatedMigration("schema", "schema"), []);
   await db.insert(schema.user).values({
     id: "admin",
     name: "Admin",
@@ -100,7 +87,7 @@ await test("composed migrations, Better Auth customers, employee membership and 
     accounts: await db.select().from(schema.account),
     sessions: await db.select().from(schema.session),
   };
-  await migrate(db, { migrationsFolder: folder, migrationsSchema: namespace });
+  await migrate(db, { migrationsFolder: folder });
   assert.deepEqual(await db.select().from(schema.user), before.users);
   assert.deepEqual(await db.select().from(schema.account), before.accounts);
   assert.deepEqual(await db.select().from(schema.session), before.sessions);
@@ -320,7 +307,10 @@ await test("composed migrations, Better Auth customers, employee membership and 
   assert.ok(await customers.get(customer.id));
   await assert.rejects(
     db.delete(schema.customers).where(eq(schema.customers.id, customer.id)),
-    (error) => ["23503", "23001"].includes(error.cause?.code),
+    (error) =>
+      ["SQLITE_CONSTRAINT_FOREIGNKEY", "SQLITE_CONSTRAINT_TRIGGER"].includes(
+        error.cause?.extendedCode,
+      ),
   );
   await projects.client("admin").remove(project.id);
   await customers.remove(customer.id);
@@ -468,7 +458,7 @@ await test("composed migrations, Better Auth customers, employee membership and 
       db
         .insert(schema.bexioLinks)
         .values({ ...values(loser.localCustomerId), installationId: "fixture" }),
-      (error) => error.cause?.code === "23505",
+      (error) => error.cause?.extendedCode === "SQLITE_CONSTRAINT_UNIQUE",
     );
     await store().upsert(values(loser.localCustomerId, 102));
     await assert.rejects(store().upsert(values(winner.localCustomerId, 102)), /already linked/);
@@ -626,46 +616,49 @@ await test("composed migrations, Better Auth customers, employee membership and 
     assert.equal((await resumed.findCustomersByEmails([pending.email])).size, 0);
   });
 
-  await t.test("named locks serialize independent connections and survive rollback", async () => {
-    let release;
-    let entered;
-    const acquired = new Promise((resolve) => {
-      entered = resolve;
-    });
-    const blocked = new Promise((resolve) => {
-      release = resolve;
-    });
-    const first = db.transaction(async (tx) => {
-      await lockPlugin(tx, "concurrent-test");
-      entered();
-      await blocked;
-    });
-    await acquired;
-    let secondEntered = false;
-    const second = db.transaction(async (tx) => {
-      await lockPlugin(tx, "concurrent-test");
-      secondEntered = true;
-    });
-    await new Promise((resolve) => setTimeout(resolve, 40));
-    assert.equal(secondEntered, false);
-    release();
-    await Promise.all([first, second]);
-    await assert.rejects(
-      db.transaction(async (tx) => {
+  await t.test(
+    "SQLite serializes independent connections and releases the writer after rollback",
+    async () => {
+      let release;
+      let entered;
+      const acquired = new Promise((resolve) => {
+        entered = resolve;
+      });
+      const blocked = new Promise((resolve) => {
+        release = resolve;
+      });
+      const first = db.transaction(async (tx) => {
         await lockPlugin(tx, "concurrent-test");
-        throw new Error("rollback");
-      }),
-      /rollback/,
-    );
-    await db.transaction((tx) => lockPlugin(tx, "concurrent-test"));
-    assert.equal(
-      (
-        await db
-          .select()
-          .from(schema.pluginLocks)
-          .where(eq(schema.pluginLocks.key, "concurrent-test"))
-      ).length,
-      1,
-    );
-  });
+        entered();
+        await blocked;
+      });
+      await acquired;
+      let secondEntered = false;
+      const second = db.transaction(async (tx) => {
+        await lockPlugin(tx, "concurrent-test");
+        secondEntered = true;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      assert.equal(secondEntered, false);
+      release();
+      await Promise.all([first, second]);
+      await assert.rejects(
+        db.transaction(async (tx) => {
+          await lockPlugin(tx, "concurrent-test");
+          throw new Error("rollback");
+        }),
+        /rollback/,
+      );
+      await db.transaction((tx) => lockPlugin(tx, "concurrent-test"));
+      assert.equal(
+        (
+          await db
+            .select()
+            .from(schema.pluginLocks)
+            .where(eq(schema.pluginLocks.key, "concurrent-test"))
+        ).length,
+        1,
+      );
+    },
+  );
 });

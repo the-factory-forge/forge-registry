@@ -3,7 +3,7 @@
 `@forge/drive` installs a standalone spaces directory and an embeddable file
 browser at `@components/plugins/drive`. It has no customer, project, server,
 storage, or authentication dependency. `@forge/drive-storage` is an optional
-Node server companion using PostgreSQL 15+ through Drizzle and a private,
+Node server companion using file-backed SQLite through Drizzle and a private,
 unversioned S3-compatible bucket.
 
 Table pagination uses [`@forge/table-pagination`](./table-pagination.md), included
@@ -420,18 +420,11 @@ case-sensitive. Do not write these tables directly from application features.
 
 ```ts
 import { S3Client } from "@aws-sdk/client-s3";
-import { drizzle } from "drizzle-orm/postgres-js";
-// Host-only module. Import this only from server routes and maintenance jobs.
-import postgres from "postgres";
 
 import { createDriveStorage } from "@/components/plugins/drive/server";
+// Host-only module. Import this only from server routes and maintenance jobs.
+import { db } from "@/intranet/db";
 
-const db = drizzle({
-  client: postgres(process.env.DATABASE_URL!, {
-    max: 10,
-    connection: { statement_timeout: 60000 },
-  }),
-});
 const s3 = new S3Client({
   region: process.env.S3_REGION!,
   // For compatible providers, configure endpoint and forcePathStyle as required.
@@ -559,9 +552,8 @@ Deletion first commits a deleting subtree, then removes objects and
 metadata from leaves upward. Writes into that subtree are blocked. Storage
 failures keep cleanup metadata and return `DELETE_PENDING`; explicit retry or
 maintenance finishes it. Large trees may need multiple bounded passes. Metadata
-and SQL work for marking a subtree scale with that subtree. Per-space advisory
-locks serialize mutations and storage finalization; inject bounded SDK timeouts
-and size the host pool accordingly. This is intended for ordinary business-file
+and SQL work for marking a subtree scale with that subtree. SQLite write transactions
+serialize mutations and storage finalization. Set bounded SDK timeouts. This is intended for ordinary business-file
 spaces, not unbounded concurrent ingestion.
 
 ## Trash and restoration
@@ -633,7 +625,7 @@ folders, trash, reservations, or unfinished deletion. Remove its contents explic
 `assertSpaceEmpty(context, scope)` is useful for showing a message, but a separate
 check and write is **not** an atomic deletion guard.
 
-When the entity lives in the same PostgreSQL database, use the optional callback
+When the entity lives in the same SQLite database, use the optional callback
 on `deleteSpace` to remove the empty space and entity under the same transaction
 and scope lock:
 
@@ -676,17 +668,13 @@ can hide the embedding; **Fail next upload**, **Interrupt next deletion**, direc
 states, and the failure checkbox exercise retries and errors. The team handbook
 is read-only. Demo data resets on reload and uses no real storage.
 
-The isolated harness uses fixed localhost ports 55439 (PostgreSQL) and 19039
-(MinIO), development-only credentials, named test volumes, and a dedicated bucket.
+The isolated harness uses a temporary SQLite database and local MinIO on port 19039, development-only credentials, named test volumes, and a dedicated bucket.
 It never reads TC environment files, databases, or buckets. Docker and Node 24+
 are required. The pinned MinIO image is for local integration testing.
 
 ```sh
 docker compose -f tests/drive-storage/compose.yaml up -d --wait
 pnpm test:storage
-docker compose -f tests/drive-storage/compose.yaml restart
-docker compose -f tests/drive-storage/compose.yaml up -d --wait
-DRIVE_TEST_PHASE=restart pnpm test:storage
 # Remove only this harness and its test data when finished:
 docker compose -f tests/drive-storage/compose.yaml down --volumes
 ```

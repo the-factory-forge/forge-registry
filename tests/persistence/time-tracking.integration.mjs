@@ -1,11 +1,9 @@
 import "../drive-storage/register.mjs";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import test from "node:test";
 
-import { pgTable, text } from "drizzle-orm/pg-core";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
+import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import {
   createLeaveSchema,
@@ -14,34 +12,16 @@ import {
 import { entryVersion } from "../../registry/components/plugins/time-tracking/model.ts";
 import { createTimeTrackingSchema } from "../../registry/components/plugins/time-tracking/server/schema.ts";
 import { createTimeTrackingService } from "../../registry/components/plugins/time-tracking/server/service.server.ts";
-import { pluginLocks } from "../../registry/components/utils/database.ts";
-import { generatedMigration } from "./migrations.mjs";
+import { initializeStorage, sqliteFixture } from "./migrations.mjs";
 
 await test("employee time and leave survive reads, enforce permissions and serialize concurrent changes", async (t) => {
-  const url =
-    process.env.TIME_TRACKING_TEST_DATABASE_URL ??
-    process.env.TEST_DATABASE_URL ??
-    "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const namespace = "time_test_" + randomUUID().replaceAll("-", "");
-  const setup = postgres(url, { max: 1, onnotice: () => {} });
-  await setup.unsafe("CREATE SCHEMA " + namespace);
-  const pool = postgres(url, { connection: { search_path: namespace } }),
-    db = drizzle({ client: pool });
-  t.after(async () => {
-    await pool.end();
-    await setup.unsafe("DROP SCHEMA " + namespace + " CASCADE");
-    await setup.end();
-  });
-  const user = pgTable("staff", { id: text().primaryKey() }),
-    project = pgTable("project", { id: text().primaryKey() });
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
+  const user = sqliteTable("staff", { id: text().primaryKey() }),
+    project = sqliteTable("project", { id: text().primaryKey() });
   const schema = createTimeTrackingSchema(user, project),
     leaveSchema = createLeaveSchema(user);
-  for (const stmt of await generatedMigration(
-    {},
-    { user, project, pluginLocks, ...schema, ...leaveSchema },
-  )) {
-    await pool.unsafe(stmt.replaceAll('"public".', ""));
-  }
+  await initializeStorage(pool, "time.fixture");
   await db.insert(user).values(["a", "b", "admin", "manager"].map((id) => ({ id })));
   await db.insert(project).values([{ id: "client" }, { id: "internal" }]);
   const options = {
@@ -225,11 +205,11 @@ await test("employee time and leave survive reads, enforce permissions and seria
     [child.id, null, child.id],
   );
   await assert.rejects(time.deleteCategory("admin", child.id, child.version), /CATEGORY_IN_USE/);
-  await assert.rejects(
-    time.saveCategory("admin", { name: "Review", parentId: null }, child),
-    /CATEGORY_IN_USE/,
-  );
+  const moved = await time.saveCategory("admin", { name: "Review", parentId: null }, child);
+  assert.equal(moved.id, child.id);
+  assert.equal(moved.parentId, null);
   const [assigned] = (await time.sheet("b", date)).entries;
+  assert.equal(assigned.categoryId, moved.id);
   assert.equal(assigned.billable, false);
   await time.save("b", {
     projectId: assigned.projectId,
@@ -307,7 +287,7 @@ await test("employee time and leave survive reads, enforce permissions and seria
   });
   clock.mock.restore();
   const [closed] = await pool`select task_name, billable from time_entry where id = ${next.id}`;
-  assert.deepEqual({ ...closed }, { task_name: "Finished follow-up", billable: false });
+  assert.deepEqual({ ...closed }, { task_name: "Finished follow-up", billable: 0 });
   const inputLeave = { from: date, through: date, days: 0.5 };
   await leave.request("a", inputLeave);
   await assert.rejects(leave.pending("a"), /FORBIDDEN/);

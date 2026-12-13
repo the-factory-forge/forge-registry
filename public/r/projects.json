@@ -70,6 +70,6 @@
       "target": "@components/plugins/projects/utils.ts"
     }
   ],
-  "docs": "Supply routes, authorized customer ownership and project actions. Add @forge/projects-storage for PostgreSQL or @forge/projects-drive for the Documents tab.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects.md",
+  "docs": "Supply routes, authorized customer ownership and project actions. Add @forge/projects-storage for SQLite or @forge/projects-drive for the Documents tab.\nhttps://github.com/the-factory-forge/forge-registry/blob/20609cb6c5d29759efde1fc0d0739bcda60b0bbf/docs/projects.md",
   "type": "registry:block"
 }

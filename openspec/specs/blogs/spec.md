@@ -34,7 +34,7 @@ with chronological history and detailed comparison.
   SHALL be captured for each saved language state; unpublished edits SHALL NOT
   change a public translation. Missing public translations SHALL NOT silently
   fall back to another language.
-  `@forge/blogs-storage` SHALL provide `createBlogsStorage` with PostgreSQL and
+  `@forge/blogs-storage` SHALL provide `createBlogsStorage` with SQLite and
   private S3 persistence, fresh staff authorization, version checks and idempotent
   mutations. Blogs SHALL remain independent of Customers, Projects and Drive.
   Published, unpublished changes and draft SHALL use success, pending and
@@ -188,7 +188,7 @@ with chronological history and detailed comparison.
 
 ### Requirement: Blog content and image persistence
 
-`@forge/blogs-storage` SHALL keep current Markdown and metadata in PostgreSQL
+`@forge/blogs-storage` SHALL keep current Markdown and metadata in SQLite
 article documents, retained snapshots in separate indexed rows, and image bytes
 in private S3. Saves SHALL atomically update content, version, retention,
 projections and retry results. Text-only operations SHALL NOT contact S3.
@@ -198,7 +198,7 @@ omission under the recovery contract.
 #### Scenario: Saving while object storage is unavailable
 
 - **WHEN** an authorized editor saves or publishes an article without images while S3 is unavailable
-- **THEN** Markdown and metadata persist together in PostgreSQL
+- **THEN** Markdown and metadata persist together in SQLite
 - **AND** a database failure leaves the previous draft and publication intact
 - **AND** the operation creates no Markdown object or object-ledger entry
 
@@ -261,7 +261,7 @@ empty. Removing a cover clears its article reference.
 
 ### Requirement: Optional blog image storage
 
-Blogs SHALL remain usable with PostgreSQL when the host has no S3 client or bucket.
+Blogs SHALL remain usable with SQLite when the host has no S3 client or bucket.
 
 #### Scenario: Using Blogs without object storage
 
@@ -276,7 +276,7 @@ Blogs SHALL remain usable with PostgreSQL when the host has no S3 client or buck
 #### Scenario: Editing locally without a bucket
 
 - **WHEN** an authorized editor creates, saves and publishes an article without images and no S3 bucket is configured
-- **THEN** its text and publication persist in PostgreSQL without S3 requests
+- **THEN** its text and publication persist in SQLite without S3 requests
 - **AND** article access does not depend on object storage setup
 
 #### Scenario: Attempting an upload without image storage

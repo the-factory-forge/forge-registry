@@ -262,6 +262,6 @@ See the [Bexio API documentation](https://docs.bexio.com/) for contact endpoints
 scopes, access tokens and rate limits. The mock showcase needs none of them.
 Run `node --test tests/connectors.test.mjs`, the connector browser tests and
 `node --test tests/persistence/customers-projects.integration.mjs` against the local
-PostgreSQL fixture. The latter exercises concurrent links and real Better Auth rollback/retry;
+SQLite fixture. The latter exercises concurrent links and real Better Auth rollback/retry;
 validate a clean shadcn install before adopting. Live credentials and provider
 writes are separate host verification work.

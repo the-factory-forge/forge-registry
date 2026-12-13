@@ -17,7 +17,7 @@ before changing behavior.
   callbacks. Customers share staff auth roles: never infer membership from role.
 - Create/comment request fingerprints bind actor, operation and parsed input.
   Attachment claims and mutation receipts commit in the same transaction. Keep
-  per-request locks, ticket row locks and attachment row locks in this order.
+  request, ticket and attachment checks inside that SQLite write transaction.
 - Upload reservations commit before object writes. Unattached files belong only
   to their uploader; posting claims them for the staff-shared ticket. Cleanup
   locks and rechecks each record, retains failed work and reservation tombstones,

@@ -49,6 +49,6 @@
       "target": "@components/utils/plugin-icons.ts"
     }
   ],
-  "docs": "Connect the chat page to an authenticated streaming client and keep the selected conversation in the host URL. Add @forge/agents-server for PostgreSQL chat history and model integration, and @forge/agents-drive if staff need a Drive file picker.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md",
+  "docs": "Connect the chat page to an authenticated streaming client and keep the selected conversation in the host URL. Add @forge/agents-server for SQLite chat history and model integration, and @forge/agents-drive if staff need a Drive file picker.\nhttps://github.com/the-factory-forge/forge-registry/blob/f81ce2e4451695369eb1f53b844da3402ebebee9/docs/agents.md",
   "type": "registry:component"
 }

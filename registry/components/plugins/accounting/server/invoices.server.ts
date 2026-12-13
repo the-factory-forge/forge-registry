@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { and, asc, desc, eq, gt, ilike, isNull, lt, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -27,6 +27,7 @@ import type {
 } from "@/components/plugins/accounting/server/schema";
 import type { OffersServiceOptions } from "@/components/plugins/accounting/server/service.server";
 import {
+  matchesPattern,
   containsPattern,
   directoryQuerySchema,
   type DatabaseTransaction,
@@ -103,12 +104,12 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
     async function permit(action: InvoiceAction, owner?: string, id?: string) {
       if (!(await options.authorize(context, action, owner, id))) throw new Error("FORBIDDEN");
     }
-    async function read(tx: DatabaseTransaction, id: string, action: InvoiceAction, lock = false) {
+    async function read(tx: DatabaseTransaction, id: string, action: InvoiceAction) {
       const select = tx
         .select()
         .from(invoices)
         .where(eq(invoices.id, key.parse(id)));
-      const [row] = await (lock ? select.for("update") : select);
+      const [row] = await select;
       if (!row) throw new Error("NOT_FOUND");
       await permit(action, row.customerId, row.id);
       return row;
@@ -120,7 +121,7 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
       fn: (tx: DatabaseTransaction, row: Invoice) => Promise<T>,
     ) {
       return db.transaction(async (tx) => {
-        const row = await read(tx, id, action, true);
+        const row = await read(tx, id, action);
         if (row.version !== revision.parse(version)) throw new Error("CONFLICT");
         return fn(tx, row);
       });
@@ -250,11 +251,14 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
                   : undefined,
               q.search
                 ? or(
-                    ilike(invoices.title, search),
-                    ilike(invoices.issuedCustomer, search),
+                    matchesPattern(invoices.title, search),
+                    matchesPattern(invoices.issuedCustomer, search),
                     and(
                       isNull(invoices.issuedCustomer),
-                      or(ilike(customers.companyName, search), ilike(contactName, search)),
+                      or(
+                        matchesPattern(customers.companyName, search),
+                        matchesPattern(contactName, search),
+                      ),
                     ),
                     number <= 2147483647 ? eq(invoices.number, number) : undefined,
                   )
@@ -293,8 +297,7 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
           const [offer] = await tx
             .select()
             .from(offers)
-            .where(eq(offers.id, key.parse(id)))
-            .for("update");
+            .where(eq(offers.id, key.parse(id)));
           if (!offer) throw new Error("NOT_FOUND");
           if (!(await options.authorizeOfferRead(context, offer.customerId, id)))
             throw new Error("FORBIDDEN");
@@ -333,13 +336,13 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
         }),
       document: (id: string) =>
         db.transaction(async (tx) => {
-          const row = await read(tx, id, "read", true);
+          const row = await read(tx, id, "read");
           const { bytes } = await document(row);
           return { number: row.number, bytes };
         }),
       recordSent: (id: string, token: string, acceptedAt: string) =>
         db.transaction(async (tx) => {
-          const row = await read(tx, id, "send", true);
+          const row = await read(tx, id, "send");
           if (!row.issued || row.issued.token !== key.parse(token)) throw new Error("CONFLICT");
           const timestamp = z.iso.datetime({ offset: true }).parse(acceptedAt);
           if (Date.parse(timestamp) < Date.parse(row.issued.issuedAt)) throw new Error("INVALID");
@@ -353,7 +356,7 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
         }),
       send: (id: string, token: string) =>
         db.transaction(async (tx) => {
-          const row = await read(tx, id, "send", true);
+          const row = await read(tx, id, "send");
           if (!row.issued || row.issued.token !== key.parse(token)) throw new Error("CONFLICT");
           if (row.sentAt) return row;
           if (!options.sendEmail) throw new Error("MAIL_UNAVAILABLE");

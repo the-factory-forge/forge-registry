@@ -17,19 +17,15 @@ import {
   PutBucketLifecycleConfigurationCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle } from "drizzle-orm/libsql";
 import { chromium } from "playwright";
-import postgres from "postgres";
 
-import { initializeStorage } from "../persistence/migrations.mjs";
+import { initializeStorage, sqliteFixture } from "../persistence/migrations.mjs";
 const { createDriveStorage } =
   await import("../../registry/components/plugins/drive/server/storage.server.ts");
 
-const pool = postgres("postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test", {
-  prepare: false,
-  max: 6,
-});
-const db = drizzle({ client: pool });
+const pool = await sqliteFixture();
+const db = drizzle({ client: pool.client });
 const bucket = "forge-drive-integration";
 const s3 = new S3Client({
   endpoint: "http://127.0.0.1:19039",
@@ -122,36 +118,9 @@ async function remove(scope, entry) {
 await test("private Drive persistence and storage recovery", async (t) => {
   t.after(async () => {
     s3.destroy();
-    await pool.end();
+    await pool.close();
   });
-  if (process.env.DRIVE_TEST_PHASE === "restart") {
-    const page = await list({ type: "workspace", id: "restart" });
-    assert.equal(page.items[0].name, "Persistent.txt");
-    const { url } = await client.getDownload({
-      scope: page.space.scope,
-      entryId: page.items[0].id,
-    });
-    assert.equal(await (await fetch(url)).text(), "hello");
-    const recovery = createDriveStorage({ ...options, trash: {} });
-    const recovering = recovery.client("editor");
-    const scope = { type: "workspace", id: "trash-restart" };
-    const { items } = await recovering.listTrash({ scope });
-    assert.equal(items[0].name, "Persistent trash.txt");
-    await recovering.restoreEntry({ scope, entryId: items[0].id });
-    assert.equal(
-      await (
-        await fetch((await recovering.getDownload({ scope, entryId: items[0].id })).url)
-      ).text(),
-      "hello",
-    );
-    const pendingScope = { type: "workspace", id: "purge-restart" };
-    assert.equal((await recovering.listTrash({ scope: pendingScope })).items[0].state, "deleting");
-    for (let i = 0; i < 5; i++) await recovery.maintenance({ limit: 100 });
-    assert.equal((await recovering.listTrash({ scope: pendingScope })).items.length, 0);
-    return;
-  }
-  await pool.unsafe("DROP TABLE IF EXISTS drive_upload, drive_entry, drive_space CASCADE");
-  await initializeStorage(pool, ["drive"]);
+  await initializeStorage(pool);
   try {
     await s3.send(new CreateBucketCommand({ Bucket: bucket }));
   } catch (error) {
@@ -182,14 +151,15 @@ await test("private Drive persistence and storage recovery", async (t) => {
     await client.createFolder({ scope, parentId: null, name: "Wide tree" });
     const folder = (await list(scope)).items[0];
     const [space] = await pool`select space_id from drive_entry where id=${folder.id}`;
-    await pool`insert into drive_entry (id,space_id,parent_id,kind,name,state)
-      select gen_random_uuid(),${space.space_id},${folder.id},'folder','Child ' || i,'ready'
-      from generate_series(1,2105) i`;
+    await pool`with recursive seq(i) as (select 1 union all select i+1 from seq where i < 2105)
+      insert into drive_entry (id,space_id,parent_id,kind,name,state)
+      select '00000000-0000-4000-8000-' || printf('%012d',i),${space.space_id},${folder.id},'folder','Child ' || i,'ready'
+      from seq`;
     let fail = false,
       updates = 0,
       childQueries = 0;
     const boundedDb = drizzle({
-      client: pool,
+      client: pool.client,
       logger: {
         logQuery(query, params) {
           assert.ok(params.length <= 1010, `Unbounded Drive parameters: ${params.length}`);
@@ -220,7 +190,7 @@ await test("private Drive persistence and storage recovery", async (t) => {
     await rejected(wide.trashEntry({ scope, entryId: folder.id, token: preview.token }), "STORAGE");
     assert.equal(
       (
-        await pool`select count(*)::int as count from drive_entry where space_id=${space.space_id} and state='ready'`
+        await pool`select count(*) as count from drive_entry where space_id=${space.space_id} and state='ready'`
       )[0].count,
       2106,
     );
@@ -230,14 +200,13 @@ await test("private Drive persistence and storage recovery", async (t) => {
     assert.equal(updates, 3);
     assert.equal(
       (
-        await pool`select count(distinct deleted_at)::int as count from drive_entry where space_id=${space.space_id}`
+        await pool`select count(distinct deleted_at) as count from drive_entry where space_id=${space.space_id}`
       )[0].count,
       1,
     );
     await wide.restoreEntry({ scope, entryId: folder.id });
     assert.equal(
-      (await pool`select count(*)::int as count from drive_entry where parent_id=${folder.id}`)[0]
-        .count,
+      (await pool`select count(*) as count from drive_entry where parent_id=${folder.id}`)[0].count,
       2105,
     );
     const permanent = createDriveStorage({ ...options, db: boundedDb }).client("editor");
@@ -257,9 +226,8 @@ await test("private Drive persistence and storage recovery", async (t) => {
       }
     }
     assert.equal(
-      (
-        await pool`select count(*)::int as count from drive_entry where space_id=${space.space_id}`
-      )[0].count,
+      (await pool`select count(*) as count from drive_entry where space_id=${space.space_id}`)[0]
+        .count,
       0,
     );
     await storage.deleteSpace("editor", scope);
@@ -575,14 +543,16 @@ await test("private Drive persistence and storage recovery", async (t) => {
       // Listing fixtures need no stored objects; this test never downloads these entries.
       const fixtures = Array.from({ length: 52 }, (_, index) => ({
         id: randomUUID(),
-        space_id: spaceId,
+        spaceId,
         kind: "file",
         name: `File-${String(index).padStart(2, "0")}.txt`,
         size: index,
-        updated_at: new Date(Date.UTC(2026, 8, 1, 0, 0, index)).toISOString(),
+        updatedAt: new Date(Date.UTC(2026, 8, 1, 0, 0, index)),
         state: "ready",
       }));
-      await pool`insert into drive_entry ${pool(fixtures)}`;
+      const { driveEntries } =
+        await import("../../registry/components/plugins/drive/server/schema.ts");
+      await db.insert(driveEntries).values(fixtures);
       const ordered = (field, direction, cursor) =>
         client.listEntries({ scope, parentId: null, sort: { field, direction }, cursor });
       for (const field of ["name", "size", "updatedAt"]) {
@@ -604,7 +574,7 @@ await test("private Drive persistence and storage recovery", async (t) => {
       await rejected(ordered("name; drop table drive_entry", "asc"), "INVALID");
       await rejected(ordered("name", "desc; drop table drive_entry"), "INVALID");
       const recovering = createDriveStorage({ ...options, trash: {} }).client("editor");
-      await pool`update drive_entry set state='trashed', trash_root_id=id, original_path=name, deleted_at=updated_at, expires_at=updated_at+interval '30 days' where space_id=${spaceId} and kind='file'`;
+      await pool`update drive_entry set state='trashed', trash_root_id=id, original_path=name, deleted_at=updated_at, expires_at=updated_at + 2592000000 where space_id=${spaceId} and kind='file'`;
       for (const field of ["name", "originalPath", "deletedAt", "expiresAt"]) {
         const sort = { field, direction: "desc" };
         const first = await recovering.listTrash({ scope, sort });
@@ -700,7 +670,7 @@ await test("private Drive persistence and storage recovery", async (t) => {
     allowed = false;
     await rejected(complete(value), "NOT_FOUND");
     allowed = true;
-    await pool`update drive_upload set expires_at=now()-interval '1 minute' where id=${value.ticket.id}`;
+    await pool`update drive_upload set expires_at=unixepoch() * 1000 - 60000 where id=${value.ticket.id}`;
     await rejected(complete(value), "EXPIRED");
     await storage.maintenance();
     assert.equal((await pool`select * from drive_entry where id=${row.entry_id}`).length, 0);
@@ -740,15 +710,13 @@ await test("private Drive persistence and storage recovery", async (t) => {
         (await list()).items.some((entry) => entry.name === "recovery"),
         false,
       );
-      await pool.unsafe(
-        "CREATE OR REPLACE FUNCTION drive_test_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.state = 'ready' AND OLD.state = 'uploading' THEN RAISE EXCEPTION 'test database failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER drive_test_failure BEFORE UPDATE ON drive_entry FOR EACH ROW EXECUTE FUNCTION drive_test_fail()",
+      await pool.client.execute(
+        "CREATE TRIGGER drive_test_failure BEFORE UPDATE ON drive_entry WHEN NEW.state = 'ready' AND OLD.state = 'uploading' BEGIN SELECT RAISE(ABORT, 'test database failure'); END",
       );
       try {
         await rejected(complete(value), "STORAGE");
       } finally {
-        await pool.unsafe(
-          "DROP TRIGGER drive_test_failure ON drive_entry; DROP FUNCTION drive_test_fail()",
-        );
+        await pool.client.execute("DROP TRIGGER drive_test_failure");
       }
       assert.equal(
         (await list()).items.some((entry) => entry.name === "recovery"),
@@ -851,7 +819,7 @@ await test("private Drive persistence and storage recovery", async (t) => {
       allowed = true;
       assert.equal((await list(scope)).items.length, 0);
       for (let i = 0; i < 3; i++) await reserve(`expired-${i}`);
-      await pool`update drive_upload set expires_at=now()-interval '1 minute' where state='active'`;
+      await pool`update drive_upload set expires_at=unixepoch() * 1000 - 60000 where state='active'`;
       const result = await storage.maintenance({ limit: 1 });
       assert.ok(result.operations <= 1);
       for (let i = 0; i < 10; i++) await storage.maintenance({ limit: 5 });
@@ -988,7 +956,7 @@ await test("private Drive persistence and storage recovery", async (t) => {
       await trash(active);
       await rejected(recovery.assertSpaceEmpty("editor", scope), "CONFLICT");
       await rejected(recovery.deleteSpace("editor", scope), "CONFLICT");
-      await pool`update drive_entry set expires_at=now()-interval '1 second' where trash_root_id=${active.id}`;
+      await pool`update drive_entry set expires_at=unixepoch() * 1000 - 1000 where trash_root_id=${active.id}`;
       await rejected(recovering.restoreEntry({ scope, entryId: active.id }), "NOT_FOUND");
       for (let i = 0; i < 5; i++)
         assert.ok((await recovery.maintenance({ limit: 1 })).operations <= 1);
@@ -1068,4 +1036,31 @@ await test("private Drive persistence and storage recovery", async (t) => {
     },
   );
   await upload("Persistent.txt", null, { type: "workspace", id: "restart" });
+  await t.test("saved data survives closing and reopening SQLite", async () => {
+    pool.client.close();
+    pool.client.reconnect();
+    const page = await list({ type: "workspace", id: "restart" });
+    assert.equal(page.items[0].name, "Persistent.txt");
+    const { url } = await client.getDownload({
+      scope: page.space.scope,
+      entryId: page.items[0].id,
+    });
+    assert.equal(await (await fetch(url)).text(), "hello");
+    const recovery = createDriveStorage({ ...options, trash: {} });
+    const recovering = recovery.client("editor");
+    const scope = { type: "workspace", id: "trash-restart" };
+    const { items } = await recovering.listTrash({ scope });
+    assert.equal(items[0].name, "Persistent trash.txt");
+    await recovering.restoreEntry({ scope, entryId: items[0].id });
+    assert.equal(
+      await (
+        await fetch((await recovering.getDownload({ scope, entryId: items[0].id })).url)
+      ).text(),
+      "hello",
+    );
+    const pendingScope = { type: "workspace", id: "purge-restart" };
+    assert.equal((await recovering.listTrash({ scope: pendingScope })).items[0].state, "deleting");
+    for (let i = 0; i < 5; i++) await recovery.maintenance({ limit: 100 });
+    assert.equal((await recovering.listTrash({ scope: pendingScope })).items.length, 0);
+  });
 });

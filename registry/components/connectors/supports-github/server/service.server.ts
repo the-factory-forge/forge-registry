@@ -101,11 +101,7 @@ export function createSupportsGithub<Context>(options: SupportsGithubOptions<Con
   async function locked(tx: DatabaseTransaction, id: string) {
     supportIdSchema.parse(id);
     await supports.lock(tx, id);
-    const [binding] = await tx
-      .select()
-      .from(bindings)
-      .where(eq(bindings.ticketId, id))
-      .for("update");
+    const [binding] = await tx.select().from(bindings).where(eq(bindings.ticketId, id));
     return binding;
   }
   function configured(binding: GithubBinding) {

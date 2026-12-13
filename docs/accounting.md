@@ -4,7 +4,7 @@ Staff prepare offers, issue invoices and record payments for existing Customers 
 
 ## Installation
 
-Install the UI with `shadcn add @forge/accounting`. Add `@forge/accounting-storage` for PostgreSQL, `@forge/accounting-pdf` for A4 generation, `@forge/accounting-products` for catalog lines, and `@forge/accounting-mailing` for delivery. The UI can use host callbacks independently.
+Install the UI with `shadcn add @forge/accounting`. Add `@forge/accounting-storage` for SQLite, `@forge/accounting-pdf` for A4 generation, `@forge/accounting-products` for catalog lines, and `@forge/accounting-mailing` for delivery. The UI can use host callbacks independently.
 
 Compose the schema with the same customer profile and auth user table used by Customers. Export the returned tables to the host’s Drizzle configuration, then generate, review and apply the host migration. Each customer foreign key restricts deletion while accounting documents exist.
 
@@ -43,7 +43,7 @@ Bind `service.client(staffContext)` to authenticated server handlers. Enforce `l
 
 Replace `@forge/offers` and its four suffixed registry names with `@forge/accounting` and the matching companions. Import browser components from `@/components/plugins/accounting`, storage from its `server` entrypoint, and PDF renderers from `pdf/render.server`. The two connector directories now start with `accounting-`. The Products picker is `AccountingProductPicker`. Update host navigation and imports before removing retired source files.
 
-Compose `createAccountingSchema(customers)` once and pass it to both services. The existing offer and offer-document PostgreSQL tables keep their names, references and sequences. Generate and inspect the additive invoice migration in the host. During cutover, pause old writers and run `await db.transaction(tx => backfillOfferDraftTotals(tx, schema))` from the Accounting server entrypoint to update the directory totals of pre-existing CHF drafts. The backfill is repeatable and skips issued records. Issued offers without a rounding marker retain their original amounts when rendered. Existing PDF rows may remain in place as archives. The services no longer read or write them. A new draft or reissue uses current pricing.
+Compose `createAccountingSchema(customers)` once and pass it to both services. IDs remain unique text keys. Each document number is a SQLite autoincrement primary key. Import explicit numbers and advance `sqlite_sequence` to at least the PostgreSQL sequence high-water mark to prevent reuse. Generate and inspect the additive invoice migration in the host. During cutover, pause old writers and run `await db.transaction(tx => backfillOfferDraftTotals(tx, schema))` from the Accounting server entrypoint to update the directory totals of pre-existing CHF drafts. The backfill is repeatable and skips issued records. Issued offers without a rounding marker retain their original amounts when rendered. Existing PDF rows may remain in place as archives. The services no longer read or write them. A new draft or reissue uses current pricing.
 
 ## Shared pricing
 
@@ -101,7 +101,7 @@ Staff can save another draft under the same number after issuance. The directory
 
 The send handler takes the issued token the staff member reviewed. It locks the record, resolves the recipient (current for offers, frozen for invoices), renders the attachment, and sends to that recipient’s email. It marks the revision sent after the provider accepts the request. Repeating a completed send returns the existing receipt. After an ambiguous provider failure, retry with the same token, sender configuration and message copy within the transport’s idempotency window. Reconcile with the provider before retrying outside that window. A Sent indicator records provider acceptance.
 
-Run the Offers and Invoices model/PDF, browser and PostgreSQL tests for pricing, document isolation, access and delivery.
+Run the Offers and Invoices model/PDF, browser and SQLite tests for pricing, document isolation, access and delivery.
 
 ## Exact time, discounts and invoice snapshots
 

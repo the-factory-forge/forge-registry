@@ -11,7 +11,8 @@ export async function accountingRecipient(
   tx: DatabaseTransaction,
   customers: AccountingCustomerTable & Partial<Pick<AccountingContactTable, "name" | "email">>,
   users:
-    | (Pick<CustomerUserTable, "id" | "name" | "email"> & import("drizzle-orm/pg-core").PgTable)
+    | (Pick<CustomerUserTable, "id" | "name" | "email"> &
+        import("drizzle-orm/sqlite-core").SQLiteTable)
     | undefined,
   customerId: string,
 ) {
@@ -39,7 +40,8 @@ export async function generateAccountingPdf<T extends { recipient: OfferRecipien
   tx: DatabaseTransaction,
   customers: AccountingCustomerTable & Partial<Pick<AccountingContactTable, "name" | "email">>,
   users:
-    | (Pick<CustomerUserTable, "id" | "name" | "email"> & import("drizzle-orm/pg-core").PgTable)
+    | (Pick<CustomerUserTable, "id" | "name" | "email"> &
+        import("drizzle-orm/sqlite-core").SQLiteTable)
     | undefined,
   row: { customerId: string; issued: T | null },
   render: (document: T) => Promise<Uint8Array>,

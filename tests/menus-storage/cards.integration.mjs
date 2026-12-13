@@ -1,41 +1,16 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import test from "node:test";
 
 import "../drive-storage/register.mjs";
-import { generateDrizzleJson, generateMigration } from "drizzle-kit/api-postgres";
-import { integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
 const { createMenusService } =
   await import("../../registry/components/plugins/menus/server/service.server.ts");
-import { generatedMigration, storageSchema } from "../persistence/migrations.mjs";
+import { initializeStorage, sqliteFixture } from "../persistence/migrations.mjs";
 
 await test("menu adoption preserves flat data and protects shared categories, dishes, and weekly drafts", async (t) => {
-  const fixture = "postgres://menus_test:local_menus_test_only@127.0.0.1:55441/menus_test";
-  const override = process.env.E2E_DATABASE_URL;
-  const target = new URL(override ?? fixture);
-  if (override) {
-    assert.ok(
-      ["127.0.0.1", "localhost"].includes(target.hostname) && target.pathname.endsWith("_e2e"),
-    );
-  }
-  const root = postgres(target.href, { max: 1, onnotice: () => {} });
-  const database = `menu_cards_${randomUUID().replaceAll("-", "")}`;
-  const url = new URL(target);
-  url.pathname = database;
-  const pool = postgres(url.href, { max: 3 });
-  t.after(async () => {
-    await pool.end();
-    try {
-      await root`drop database if exists ${root(database)}`;
-    } finally {
-      await root.end();
-    }
-  });
-  await root`create database ${root(database)}`;
-  const db = drizzle({ client: pool });
+  const pool = await sqliteFixture(t);
+  const db = drizzle({ client: pool.client });
   const image = Buffer.from([0xff, 0xd8, 0xff]);
   const service = createMenusService({
     db,
@@ -43,25 +18,13 @@ await test("menu adoption preserves flat data and protects shared categories, di
     authorize: async (actor) => actor === "staff",
     drive: { readTrustedFile: async () => ({ bytes: image, contentType: "image/jpeg" }) },
   });
-  const all = await storageSchema(["menus"]);
-  const { menuCards: _menuCards, menuCardSections: _menuCardSections, ...legacy } = all;
-  const original = {
-    ...legacy,
-    menuCategories: pgTable("menu_category", {
-      id: text("id").primaryKey(),
-      position: integer("position").notNull(),
-      translations: jsonb("translations").notNull(),
-    }),
-  };
   const staff = service.client("staff");
   const cards = service.cardsClient("staff");
-  for (const statement of await generatedMigration({}, original)) await pool.unsafe(statement);
-  // Existing consumers required a category before adopting this nullable schema.
-  await pool`alter table menu_item alter column category_id set not null`;
+  await initializeStorage(pool, "menus-original.fixture");
   const drinksId = crypto.randomUUID();
   await pool`insert into menu_category (id,position,translations)
-        values (${drinksId},0,'{"en":"Drinks"}'::jsonb)`;
-  for (const statement of await generatedMigration(original, legacy)) await pool.unsafe(statement);
+        values (${drinksId},0,'{"en":"Drinks"}')`;
+  await initializeStorage(pool, "menus-legacy.fixture", "menus-original.fixture");
   const [drinks] = await staff.categories();
   assert.deepEqual(drinks, {
     id: drinksId,
@@ -89,20 +52,9 @@ await test("menu adoption preserves flat data and protects shared categories, di
   assert.equal((await service.publicMenu("en"))[0].items[0].id, item.id);
   const savedItem = await staff.get(item.id);
   await assert.rejects(pool`update menu_item set category_id=null where id=${item.id}`, {
-    code: "23502",
+    extendedCode: "SQLITE_CONSTRAINT_NOTNULL",
   });
-  const previous = await generateDrizzleJson(legacy);
-  const oldCategoryColumn = previous.ddl.find(
-    (entry) =>
-      entry.entityType === "columns" && entry.table === "menu_item" && entry.name === "category_id",
-  );
-  assert.ok(oldCategoryColumn);
-  oldCategoryColumn.notNull = true;
-  const migration = await generateMigration(previous, await generateDrizzleJson(all, previous.id));
-  assert.ok(
-    migration.some((statement) => /ALTER COLUMN "category_id" DROP NOT NULL/.test(statement)),
-  );
-  for (const statement of migration) await pool.unsafe(statement);
+  await initializeStorage(pool, "menus-current.fixture", "menus-legacy.fixture");
   assert.deepEqual(await staff.get(item.id), savedItem);
   await pool`update menu_item set category_id=null where id=${item.id}`;
   assert.deepEqual(await staff.listUnassigned(), [{ ...savedItem, categoryId: null }]);

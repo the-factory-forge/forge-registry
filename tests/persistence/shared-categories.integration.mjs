@@ -4,19 +4,14 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 
 import { eq } from "drizzle-orm";
-import { pgTable, text, uuid } from "drizzle-orm/pg-core";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
+import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import * as blogTables from "../../registry/components/plugins/blogs/server/schema.ts";
 import {
   blogCategoryUsage,
   createBlogsStorage,
 } from "../../registry/components/plugins/blogs/server/storage.server.ts";
-import {
-  products,
-  productCategoryAssignments,
-} from "../../registry/components/plugins/products/server/schema.ts";
 import {
   createProductsService,
   productCategoryUsage,
@@ -28,36 +23,14 @@ import {
   createCategoryService,
   importCategoryTree,
   lockSharedCategories,
-  sharedCategories,
 } from "../../registry/components/utils/category-storage.server.ts";
-import { pluginLocks } from "../../registry/components/utils/database.ts";
-import { generatedMigration } from "./migrations.mjs";
+import { initializeStorage, sqliteFixture } from "./migrations.mjs";
+import { references } from "./time.fixture.ts";
 
-const references = pgTable("category_reference_fixture", {
-  id: uuid().primaryKey().defaultRandom(),
-  categoryId: uuid("category_id")
-    .notNull()
-    .references(() => sharedCategories.id),
-  label: text().notNull(),
-});
-
-async function fixture(t, tables = {}) {
-  const namespace = "categories_" + randomUUID().replaceAll("-", "");
-  const url = "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const setup = postgres(url, { max: 1, onnotice: () => {} });
-  const pool = postgres(url, { connection: { search_path: namespace }, onnotice: () => {} });
-  t.after(async () => {
-    await pool.end();
-    await setup`drop schema if exists ${setup(namespace)} cascade`;
-    await setup.end();
-  });
-  await setup`create schema ${setup(namespace)}`;
-  const statements = await generatedMigration(
-    {},
-    { sharedCategories, categoryImports, pluginLocks, references, ...tables },
-  );
-  for (const statement of statements) await pool.unsafe(statement.replaceAll('"public".', ""));
-  const db = drizzle({ client: pool });
+async function fixture(t) {
+  const pool = await sqliteFixture(t);
+  await initializeStorage(pool, "time.fixture");
+  const db = drizzle({ client: pool.client });
   const adapter = {
     key: "fixture",
     async inUse(tx, id) {
@@ -87,19 +60,10 @@ const category = (name, parentId = null) => ({
 });
 
 await test("replacement and moves update current references across plugins while preserving history", async (t) => {
-  const staff = pgTable("employee_fixture", { id: text().primaryKey() });
-  const project = pgTable("project_fixture", { id: text().primaryKey() });
+  const staff = sqliteTable("staff", { id: text().primaryKey() });
+  const project = sqliteTable("project", { id: text().primaryKey() });
   const time = createTimeTrackingSchema(staff, project);
-  const { db, service } = await fixture(t, {
-    ...Object.fromEntries(
-      Object.entries(blogTables).filter(([, table]) => table !== sharedCategories),
-    ),
-    products,
-    productCategoryAssignments,
-    staff,
-    project,
-    timeEntries: time.timeEntries,
-  });
+  const { db, service } = await fixture(t);
   const adapters = [productCategoryUsage, timeCategoryUsage(time), blogCategoryUsage("en")];
   const categories = service(adapters);
   const source = await categories.saveCategory("staff", category("Editorial"));

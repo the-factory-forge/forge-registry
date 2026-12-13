@@ -8,4 +8,4 @@ Read the [integration guide](../../../../docs/products.md) and [Products require
 - The server companion checks fresh staff authorization. Updates compare and increment the version in one write. Deletion checks the version in the same statement that removes the row. Public list and detail queries select published records and project only catalog fields. `@forge/public-identifier` resolves the nullable slug and UUID in one public route segment.
 - Keep host routing, transport, currency, cache invalidation and customer fields in adapters. The showroom’s private mock and public catalog share a provider. The browser entrypoint must stay independent of server imports.
 
-Run `tests/products.test.mjs`, `tests/products.browser.mjs` and `tests/persistence/products.integration.mjs`. The integration test uses the Drive PostgreSQL fixture with its own temporary schema.
+Run `tests/products.test.mjs`, `tests/products.browser.mjs` and `tests/persistence/products.integration.mjs`. The integration test uses the temporary SQLite fixture.

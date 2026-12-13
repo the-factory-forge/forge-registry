@@ -9,21 +9,17 @@ import {
   ListObjectsV2Command,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
-import { initializeStorage } from "../persistence/migrations.mjs";
+import { initializeStorage, sqliteFixture } from "../persistence/migrations.mjs";
 
 const { createDriveStorage } =
   await import("../../registry/components/plugins/drive/server/storage.server.ts");
 const { createMenusService, menuImageDeleteGuard } =
   await import("../../registry/components/plugins/menus/server/service.server.ts");
 
-const pool = postgres("postgres://menus_test:local_menus_test_only@127.0.0.1:55441/menus_test", {
-  prepare: false,
-  max: 6,
-});
-const db = drizzle({ client: pool });
+const pool = await sqliteFixture();
+const db = drizzle({ client: pool.client });
 const s3 = new S3Client({
   endpoint: "http://127.0.0.1:19041",
   region: "us-east-1",
@@ -43,7 +39,7 @@ const rejected = (promise, code) => assert.rejects(promise, (error) => error.cod
 await test("menus, Better Auth-shaped authorization, and private Drive images", async (t) => {
   t.after(async () => {
     s3.destroy();
-    await pool.end();
+    await pool.close();
   });
   const drive = createDriveStorage({
     db,
@@ -66,31 +62,11 @@ await test("menus, Better Auth-shaped authorization, and private Drive images", 
     authorize: async (actor) => actor === "staff",
   });
   const staff = menus.client("staff");
-  if (process.env.MENUS_TEST_PHASE === "restart") {
-    const publicMenu = await menus.publicMenu("fr");
-    assert.equal(publicMenu.length, 1);
-    assert.equal(publicMenu[0].items[0].name, "Still available");
-    assert.equal(publicMenu[0].items[0].spiceLevel, 2);
-    assert.equal(publicMenu[0].items[0].labels[0].icon, "bean");
-    assert.deepEqual(publicMenu[0].items[0].sizes, [
-      { id: "glass", priceMinor: 370, name: "2 dl" },
-      { id: "bottle", priceMinor: 2200, name: "1,5 l" },
-    ]);
-    assert.equal(publicMenu[0].items[0].priceMinor, 370);
-    assert.deepEqual(
-      (await staff.list()).map((item) => item.translations.en.name),
-      ["Order anchor", "Still available"],
-    );
-    return;
-  }
 
-  await pool.unsafe(
-    "DROP TABLE IF EXISTS menu_section, restaurant_menu, menu_item, menu_label, menu_category, drive_upload, drive_entry, drive_space CASCADE",
-  );
-  await initializeStorage(pool, ["drive", "menus"]);
-  await pool`insert into menu_category (id,position,translations) values ('schema-category',0,'{"en":"Schema"}'::jsonb)`;
+  await initializeStorage(pool);
+  await pool`insert into menu_category (id,position,translations) values ('schema-category',0,'{"en":"Schema"}')`;
   await pool`insert into menu_item (id,version,category_id,price_minor,position,visible,sold_out,label_ids,translations)
-    values ('schema-item',1,'schema-category',0,0,false,false,'[]'::jsonb,'{"en":{"name":"Schema","description":""}}'::jsonb)`;
+    values ('schema-item',1,'schema-category',0,0,false,false,'[]','{"en":{"name":"Schema","description":""}}')`;
   assert.equal(
     (await pool`select spice_level from menu_item where id='schema-item'`)[0].spice_level,
     0,
@@ -102,27 +78,27 @@ await test("menus, Better Auth-shaped authorization, and private Drive images", 
   );
   await assert.rejects(
     pool`update menu_item set spice_level=4 where id='schema-item'`,
-    (error) => error.code === "23514",
+    (error) => error.extendedCode === "SQLITE_CONSTRAINT_CHECK",
   );
   assert.deepEqual((await pool`select sizes from menu_item where id='schema-item'`)[0].sizes, []);
   const savedSizes = [{ id: "small", priceMinor: 900, translations: { en: "Small" } }];
-  await pool`update menu_item set sizes=${JSON.stringify(savedSizes)}::jsonb where id='schema-item'`;
+  await pool`update menu_item set sizes=${JSON.stringify(savedSizes)} where id='schema-item'`;
   assert.deepEqual(
     (await pool`select sizes from menu_item where id='schema-item'`)[0].sizes,
     savedSizes,
   );
   await assert.rejects(
-    pool`update menu_item set sizes='{}'::jsonb where id='schema-item'`,
-    (error) => error.code === "23514",
+    pool`update menu_item set sizes='{}' where id='schema-item'`,
+    (error) => error.extendedCode === "SQLITE_CONSTRAINT_CHECK",
   );
   await pool`insert into menu_label (id,kind,position,translations)
-    values ('schema-label','allergen',0,'{"en":"Milk"}'::jsonb)`;
+    values ('schema-label','allergen',0,'{"en":"Milk"}')`;
   assert.equal((await pool`select icon from menu_label where id='schema-label'`)[0].icon, null);
   await pool`update menu_label set icon='bean' where id='schema-label'`;
   assert.equal((await pool`select icon from menu_label where id='schema-label'`)[0].icon, "bean");
   await assert.rejects(
     pool`update menu_label set icon='unknown' where id='schema-label'`,
-    (error) => error.code === "23514",
+    (error) => error.extendedCode === "SQLITE_CONSTRAINT_CHECK",
   );
   await pool`delete from menu_label where id='schema-label'`;
   await pool`delete from menu_item where id='schema-item'`;
@@ -599,4 +575,22 @@ await test("menus, Better Auth-shaped authorization, and private Drive images", 
     translations: { en: { name: "Order anchor", description: "" } },
   });
   await staff.reorder([anchor, await staff.get(durable.id)]);
+  await t.test("saved data survives closing and reopening SQLite", async () => {
+    pool.client.close();
+    pool.client.reconnect();
+    const publicMenu = await menus.publicMenu("fr");
+    assert.equal(publicMenu.length, 1);
+    assert.equal(publicMenu[0].items[0].name, "Still available");
+    assert.equal(publicMenu[0].items[0].spiceLevel, 2);
+    assert.equal(publicMenu[0].items[0].labels[0].icon, "bean");
+    assert.deepEqual(publicMenu[0].items[0].sizes, [
+      { id: "glass", priceMinor: 370, name: "2 dl" },
+      { id: "bottle", priceMinor: 2200, name: "1,5 l" },
+    ]);
+    assert.equal(publicMenu[0].items[0].priceMinor, 370);
+    assert.deepEqual(
+      (await staff.list()).map((item) => item.translations.en.name),
+      ["Order anchor", "Still available"],
+    );
+  });
 });

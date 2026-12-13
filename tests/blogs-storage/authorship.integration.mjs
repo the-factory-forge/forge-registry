@@ -4,10 +4,9 @@ import "../drive-storage/register.mjs";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
-import { initializeStorage } from "../persistence/migrations.mjs";
+import { initializeStorage, sqliteFixture } from "../persistence/migrations.mjs";
 
 const { createBlogsStorage } =
   await import("../../registry/components/plugins/blogs/server/storage.server.ts");
@@ -15,32 +14,17 @@ const { canAccessBlog } = await import("../../registry/components/plugins/blogs/
 const { emptyContent } = await import("../../registry/components/plugins/blogs/utils.ts");
 
 void test("trusted authors, collaborative drafts, deleted signatures and language snapshots", async () => {
-  const fixture = "postgres://blogs_test:local_blogs_test_only@127.0.0.1:55440/blogs_test";
-  const override = process.env.BLOGS_AUTHOR_TEST_DATABASE_URL;
-  const target = new URL(override ?? fixture);
-  if (override) {
-    assert.ok(
-      ["127.0.0.1", "localhost"].includes(target.hostname) && target.pathname.endsWith("_e2e"),
-    );
-  }
-  const schema = `authors_${randomUUID().replaceAll("-", "")}`;
-  const root = postgres(target.href, { max: 1, onnotice: () => {} });
-  const pool = postgres(target.href, {
-    max: 4,
-    connection: { search_path: schema },
-    onnotice: () => {},
-  });
+  const pool = await sqliteFixture();
   try {
-    await root`create schema ${root(schema)}`;
     const accounts = new Map([
       ["author", "Original author"],
       ["colleague", "Draft editor"],
       ["admin", "Administrator"],
     ]);
-    await initializeStorage(pool, ["blogs"]);
+    await initializeStorage(pool);
     let restrictedId;
     const storage = createBlogsStorage({
-      db: drizzle({ client: pool }),
+      db: drizzle({ client: pool.client }),
       keyPrefix: "author-tests/blogs/",
       locales: ["en", "fr"],
       resolveAuthorNames: async (ids) =>
@@ -208,7 +192,7 @@ void test("trusted authors, collaborative drafts, deleted signatures and languag
     accounts.set("author", "Final name before departure");
     const [beforeDeparture] = await pool`select document from blogs_article where id=${article.id}`;
     await assert.rejects(
-      drizzle({ client: pool }).transaction(async (tx) => {
+      drizzle({ client: pool.client }).transaction(async (tx) => {
         await storage.snapshotAuthorName(tx, {
           id: "author",
           name: accounts.get("author"),
@@ -220,7 +204,7 @@ void test("trusted authors, collaborative drafts, deleted signatures and languag
     );
     const [afterRollback] = await pool`select document from blogs_article where id=${article.id}`;
     assert.deepEqual(afterRollback.document, beforeDeparture.document);
-    await drizzle({ client: pool }).transaction((tx) =>
+    await drizzle({ client: pool.client }).transaction((tx) =>
       storage.snapshotAuthorName(tx, {
         id: "author",
         name: accounts.get("author"),
@@ -258,7 +242,7 @@ void test("trusted authors, collaborative drafts, deleted signatures and languag
       if (translation.published) delete translation.published.shared.author;
     }
     await pool`delete from blogs_history where article_id=${article.id}`;
-    await pool`update blogs_article set document=${JSON.stringify(legacy)}::jsonb where id=${article.id}`;
+    await pool`update blogs_article set document=${JSON.stringify(legacy)} where id=${article.id}`;
     const legacySignature = (await storage.getPublished("en", "article-en")).editor;
     await assert.rejects(
       admin.publish(mutation(legacy)),
@@ -288,8 +272,6 @@ void test("trusted authors, collaborative drafts, deleted signatures and languag
     article = await colleague.publish(mutation(article));
     assert.equal((await storage.getPublished("en", "article-en")).shared.author.id, "colleague");
   } finally {
-    await pool.end();
-    await root`drop schema if exists ${root(schema)} cascade`;
-    await root.end();
+    await pool.close();
   }
 });

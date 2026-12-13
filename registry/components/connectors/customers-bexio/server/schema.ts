@@ -1,19 +1,19 @@
+import { sql } from "drizzle-orm";
 import {
   integer,
-  pgTable,
+  sqliteTable,
   text,
-  timestamp,
   uniqueIndex,
-  type AnyPgColumn,
-} from "drizzle-orm/pg-core";
+  type AnySQLiteColumn,
+} from "drizzle-orm/sqlite-core";
 
 import type { BexioSyncStatus } from "@/components/connectors/customers-bexio/contracts";
 
 /** Instantiate with the host's customer membership key; generate migrations in the host. */
 export function createBexioContactLinksSchema(customer: {
-  id: AnyPgColumn<{ data: string; notNull: true }>;
+  id: AnySQLiteColumn<{ data: string; notNull: true }>;
 }) {
-  return pgTable(
+  return sqliteTable(
     "bexio_contact_link",
     {
       id: text("id")
@@ -27,10 +27,14 @@ export function createBexioContactLinksSchema(customer: {
       bexioCompanyId: integer("bexio_company_id"),
       lastSyncedEmail: text("last_synced_email"),
       syncStatus: text("sync_status").$type<BexioSyncStatus>().notNull(),
-      lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+      lastSyncedAt: integer("last_synced_at", { mode: "timestamp_ms" }),
       lastError: text("last_error"),
-      createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-      updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+      createdAt: integer("created_at", { mode: "timestamp_ms" })
+        .notNull()
+        .default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
+      updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+        .notNull()
+        .default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
     },
     (table) => [
       uniqueIndex("bexio_link_customer_unique").on(table.installationId, table.localCustomerId),

@@ -9,13 +9,11 @@ import {
 } from "@aws-sdk/client-s3";
 import {
   and,
-  arrayContains,
   count,
   desc,
   eq,
   gt,
   exists,
-  ilike,
   inArray,
   isNotNull,
   notInArray,
@@ -107,8 +105,13 @@ import {
   saveSharedCategory,
   type CategoryUsageAdapter,
 } from "@/components/utils/category-storage.server";
-import { databaseErrorCode } from "@/components/utils/database";
-import { lockPlugin, containsPattern, type DatabaseTransaction } from "@/components/utils/database";
+import { includesId, isUniqueViolation } from "@/components/utils/database";
+import {
+  lockPlugin,
+  matchesPattern,
+  containsPattern,
+  type DatabaseTransaction,
+} from "@/components/utils/database";
 import { CategoryError, type NamedCategory } from "@/components/utils/named-category";
 import { resolvePublicIdentifier } from "@/components/utils/public-identifier";
 import { storageFilename } from "@/components/utils/storage-filename";
@@ -233,7 +236,7 @@ export function blogCategoryUsage(primaryLocale: string): CategoryUsageAdapter {
     const rows = await tx
       .select({ document: articles.document })
       .from(articles)
-      .where(arrayContains(articles.categoryIds, [sourceId]));
+      .where(includesId(articles.categoryIds, sourceId));
     for (const row of rows) {
       const article = replaceBlogCategory(row.document, sourceId, target, tree, previousParentId);
       await tx
@@ -250,7 +253,7 @@ export function blogCategoryUsage(primaryLocale: string): CategoryUsageAdapter {
       const rows = await tx
         .select({ id: articles.id })
         .from(articles)
-        .where(arrayContains(articles.categoryIds, [id]))
+        .where(includesId(articles.categoryIds, id))
         .limit(1);
       return rows.length > 0;
     },
@@ -365,7 +368,7 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
           throw new BlogsError("INVALID");
         throw new BlogsError("CONFLICT");
       }
-      if (databaseErrorCode(error) === "23505") throw new BlogsError("CONFLICT");
+      if (isUniqueViolation(error)) throw new BlogsError("CONFLICT");
       throw new BlogsError("STORAGE");
     }
   }
@@ -427,7 +430,7 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
     const records = await tx
       .select({ document: articles.document })
       .from(articles)
-      .where(arrayContains(articles.authorIds, [author.id]));
+      .where(includesId(articles.authorIds, author.id));
     for (const { document } of records) {
       for (const field of authorFields(document))
         if (field.author?.id === author.id) field.author = { id: author.id, name: author.name };
@@ -1247,7 +1250,7 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
       .where(
         and(
           eq(historyTable.articleId, candidate.articleId),
-          arrayContains(historyTable.assetIds, [candidate.id]),
+          includesId(historyTable.assetIds, candidate.id),
         ),
       )
       .limit(1);
@@ -1273,7 +1276,7 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
                 and(
                   eq(translations.articleId, articles.id),
                   eq(translations.kind, "draft"),
-                  ilike(translations.searchText, containsPattern(search)),
+                  matchesPattern(translations.searchText, containsPattern(search)),
                 ),
               ),
           ),
@@ -1472,9 +1475,9 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
           for (const id of draft.categoryIds) categoryCounts[id] = (categoryCounts[id] ?? 0) + 1;
         const filtered = and(
           visible,
-          ilike(translations.searchText, containsPattern(search)),
+          matchesPattern(translations.searchText, containsPattern(search)),
           input.categoryId && categoryCounts[input.categoryId]
-            ? arrayContains(translations.categoryIds, [input.categoryId])
+            ? includesId(translations.categoryIds, input.categoryId)
             : undefined,
         );
         const [{ total }] = await tx.select({ total: count() }).from(translations).where(filtered);

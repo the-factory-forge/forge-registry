@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { and, arrayContains, eq, inArray, isNull, notExists } from "drizzle-orm";
+import { and, eq, inArray, isNull, notExists } from "drizzle-orm";
 import { z } from "zod";
 
 import { driveEntries, driveSpaces } from "@/components/plugins/drive/server/schema";
@@ -45,7 +45,7 @@ import type {
   MenusClient,
   WeeklySection,
 } from "@/components/plugins/menus/types";
-import { databaseErrorCode } from "@/components/utils/database";
+import { includesId, databaseErrorCode } from "@/components/utils/database";
 import { lockPlugin } from "@/components/utils/database";
 
 export type MenusDatabase = DriveDatabase;
@@ -157,7 +157,7 @@ async function hasMenuSections(db: QueryDb) {
     await db.select({ menuId: menuCardSections.menuId }).from(menuCardSections).limit(0);
     return true;
   } catch (error) {
-    if (databaseErrorCode(error) === "42P01") return false;
+    if (databaseErrorCode(error) === "NO_SUCH_TABLE") return false;
     throw error;
   }
 }
@@ -221,7 +221,7 @@ async function safe<T>(action: () => Promise<T>): Promise<T> {
       if (error.code === "FORBIDDEN") throw new MenuError("FORBIDDEN");
       if (error.code === "CONFLICT") throw new MenuError("IN_USE");
     }
-    if (databaseErrorCode(error) === "23503") throw new MenuError("IN_USE");
+    if (databaseErrorCode(error) === "SQLITE_CONSTRAINT_FOREIGNKEY") throw new MenuError("IN_USE");
     throw new MenuError("STORAGE");
   }
 }
@@ -358,7 +358,7 @@ export function createMenusService<Context>({
           await permit(context, "edit");
           return db.transaction(async (tx) => {
             await taxonomyLock(tx);
-            const rows = await tx.select().from(menuItems).orderBy(menuItems.id).for("update");
+            const rows = await tx.select().from(menuItems).orderBy(menuItems.id);
             const items = rows.map(itemFromRow);
             const ordered = reorderMenuItems(items, order);
             const versions = new Map(items.map((item) => [item.id, item.version]));
@@ -498,11 +498,7 @@ export function createMenusService<Context>({
                 throw new MenuError("CONFLICT");
               if (current.kind === "weekly") throw new MenuError("IN_USE");
             }
-            const dishes = await tx
-              .select()
-              .from(menuItems)
-              .where(eq(menuItems.categoryId, id))
-              .for("update");
+            const dishes = await tx.select().from(menuItems).where(eq(menuItems.categoryId, id));
             if (!removal.items && dishes.length) throw new MenuError("IN_USE");
             const versions = new Map(removal.items?.map((item) => [item.id, item.version]));
             if (
@@ -587,7 +583,7 @@ export function createMenusService<Context>({
                     tx
                       .select({ id: menuItems.id })
                       .from(menuItems)
-                      .where(arrayContains(menuItems.labelIds, [id])),
+                      .where(includesId(menuItems.labelIds, id)),
                   ),
                 ),
               )
@@ -735,8 +731,7 @@ export function createMenusService<Context>({
               .select()
               .from(menuItems)
               .where(inArray(menuItems.categoryId, ids))
-              .orderBy(menuItems.id)
-              .for("update");
+              .orderBy(menuItems.id);
             const after = placeMenuItems(before, groups);
             const versions = new Map(before.map(({ id, version }) => [id, version]));
             for (const { id, version, position, categoryId } of after) {

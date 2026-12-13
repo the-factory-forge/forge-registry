@@ -70,6 +70,6 @@
       "target": "@components/plugins/supports/schema.ts"
     }
   ],
-  "docs": "Guard the ticket routes and connect a staff-authorized client. Use @forge/supports-storage for PostgreSQL and private images. Add @forge/supports-github and @forge/supports-github-server to sync tickets with a private repository.\nhttps://github.com/the-factory-forge/forge-registry/blob/7740838308e29bf3fa07bc732e493ea9a1158daf/docs/supports.md",
+  "docs": "Guard the ticket routes and connect a staff-authorized client. Use @forge/supports-storage for SQLite and private images. Add @forge/supports-github and @forge/supports-github-server to sync tickets with a private repository.\nhttps://github.com/the-factory-forge/forge-registry/blob/7740838308e29bf3fa07bc732e493ea9a1158daf/docs/supports.md",
   "type": "registry:block"
 }

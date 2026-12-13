@@ -3,28 +3,18 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 
 const { createProductsService } =
   await import("../../registry/components/plugins/products/server/index.ts");
 const { products } = await import("../../registry/components/plugins/products/server/schema.ts");
-import { initializeStorage } from "./migrations.mjs";
+import { initializeStorage, sqliteFixture } from "./migrations.mjs";
 
 async function fixture(t) {
-  const ns = "products_" + randomUUID().replaceAll("-", "");
-  const url = "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const root = postgres(url, { max: 1, onnotice: () => {} });
-  const pool = postgres(url, { connection: { search_path: ns }, onnotice: () => {} });
-  t.after(async () => {
-    await pool.end();
-    await root`drop schema if exists ${root(ns)} cascade`;
-    await root.end();
-  });
-  await root`create schema ${root(ns)}`;
-  await initializeStorage(pool, ["products"]);
+  const pool = await sqliteFixture(t);
+  await initializeStorage(pool);
   const permissions = new Set(["read", "create", "edit", "publish"]);
-  const db = drizzle({ client: pool });
+  const db = drizzle({ client: pool.client });
   const service = createProductsService({
     db,
     authorize: async (ctx, action) => ctx === "staff" && permissions.has(action),
@@ -35,7 +25,7 @@ async function fixture(t) {
   return { db, permissions, service, staff, other, rejects };
 }
 
-await test("Products PostgreSQL publishing lifecycle, bounded public reads, competing writes and deletion", async (t) => {
+await test("Products SQLite publishing lifecycle, bounded public reads, competing writes and deletion", async (t) => {
   const { permissions, service, staff, other, rejects } = await fixture(t);
   const privateRow = await staff.create({ name: "A private product", published: true });
   const createId = randomUUID();
@@ -244,7 +234,6 @@ await test("Products uses the shared two-level taxonomy and filters published as
     nextCursor: null,
   });
   await rejects(staff.deleteCategory(pads.id, pads.version), "CATEGORY_IN_USE");
-  await rejects(staff.saveCategory({ name: "Pads", parentId: gifts.id }, pads), "CATEGORY_IN_USE");
   await rejects(
     staff.save(record.id, record.version, { name: "Lost", categoryIds: [randomUUID()] }),
     "INVALID",
@@ -279,13 +268,19 @@ await test("Products uses the shared two-level taxonomy and filters published as
   const publicCategories = await service.publicCategories();
   assert.equal(publicCategories.find((c) => c.id === pads.id).name, latest.name);
   assert.equal(publicCategories.find((c) => c.id === paper.id).translations.fr, "Papier");
-  await staff.save(record.id, published.version, { name: "Notepad", categoryIds: [] });
+  const moved = await staff.saveCategory({ name: latest.name, parentId: gifts.id }, latest);
+  assert.equal(moved.id, pads.id);
+  assert.equal(moved.parentId, gifts.id);
+  const reassigned = await staff.get(record.id);
+  assert.deepEqual(new Set(reassigned.categoryIds), new Set([...selected, gifts.id]));
+  assert.equal(reassigned.version, published.version + 1);
+  await staff.save(record.id, reassigned.version, { name: "Notepad", categoryIds: [] });
   assert.deepEqual(
     (await service.publicCategories()).map((c) => c.id),
     [gifts.id],
   );
   await rejects(staff.deleteCategory(pads.id, pads.version), "CONFLICT");
-  await staff.deleteCategory(pads.id, latest.version);
+  await staff.deleteCategory(pads.id, moved.version);
   await staff.deleteCategory(books.id, books.version);
   await staff.deleteCategory(paper.id, paper.version);
   await rejects(other.deleteCategory(gifts.id, gifts.version), "FORBIDDEN");

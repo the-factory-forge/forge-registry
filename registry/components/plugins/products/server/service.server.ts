@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, ilike, isNull, exists, inArray, notInArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, exists, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -32,8 +32,9 @@ import {
   type CategoryUsageAdapter,
 } from "@/components/utils/category-storage.server";
 import {
+  matchesPattern,
   containsPattern,
-  databaseErrorCode,
+  isUniqueViolation,
   directoryQuerySchema,
   type PluginDatabase,
   type DatabaseTransaction,
@@ -51,7 +52,7 @@ export interface ProductsServiceOptions<Context> {
 }
 
 function handleWriteError(error: unknown): never {
-  if (databaseErrorCode(error) === "23505") throw new ProductsError("SLUG_TAKEN");
+  if (isUniqueViolation(error)) throw new ProductsError("SLUG_TAKEN");
   throw error;
 }
 
@@ -277,8 +278,7 @@ export function createProductsService<Context>({
               .select({ id: productCategories.id, parentId: productCategories.parentId })
               .from(productCategories)
               .where(inArray(productCategories.id, categoryIds))
-              .orderBy(asc(productCategories.id))
-              .for("share"),
+              .orderBy(asc(productCategories.id)),
           )
         : categoryIds;
       const row = current
@@ -376,7 +376,9 @@ export function createProductsService<Context>({
         db
           .select({ id: products.id })
           .from(products)
-          .where(and(scope, search ? ilike(products.name, containsPattern(search)) : undefined))
+          .where(
+            and(scope, search ? matchesPattern(products.name, containsPattern(search)) : undefined),
+          )
           .orderBy(...order)
           .offset(cursor)
           .limit(pageSize + 1);
@@ -435,7 +437,7 @@ export function createProductsService<Context>({
             .from(products)
             .where(
               and(
-                search ? ilike(products.name, containsPattern(search)) : undefined,
+                search ? matchesPattern(products.name, containsPattern(search)) : undefined,
                 status ? eq(products.published, status === "published") : undefined,
               ),
             )

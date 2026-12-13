@@ -1,14 +1,5 @@
 import { sql } from "drizzle-orm";
-import {
-  check,
-  index,
-  integer,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-} from "drizzle-orm/pg-core";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import type {
   SupportAuthor,
@@ -17,7 +8,7 @@ import type {
   SupportType,
 } from "@/components/plugins/supports/types";
 
-export const supportsTickets = pgTable(
+export const supportsTickets = sqliteTable(
   "supports_ticket",
   {
     id: text("id").primaryKey(),
@@ -26,10 +17,14 @@ export const supportsTickets = pgTable(
     type: text("type").$type<SupportType>().notNull(),
     status: text("status").$type<SupportStatus>().notNull().default("open"),
     priority: text("priority").$type<SupportPriority>(),
-    author: jsonb("author").$type<SupportAuthor>().notNull(),
+    author: text("author", { mode: "json" }).$type<SupportAuthor>().notNull(),
     authorName: text("author_name").generatedAlwaysAs(sql`author->>'name'`),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
   },
   (table) => [
     index("supports_ticket_updated").on(table.updatedAt, table.id),
@@ -37,7 +32,7 @@ export const supportsTickets = pgTable(
   ],
 );
 
-export const supportsActivity = pgTable(
+export const supportsActivity = sqliteTable(
   "supports_activity",
   {
     id: text("id").primaryKey(),
@@ -47,13 +42,15 @@ export const supportsActivity = pgTable(
     kind: text("kind").$type<"comment" | "status">().notNull(),
     body: text("body").notNull().default(""),
     status: text("status").$type<SupportStatus>(),
-    author: jsonb("author").$type<SupportAuthor>().notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    author: text("author", { mode: "json" }).$type<SupportAuthor>().notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
   },
   (table) => [index("supports_activity_ticket").on(table.ticketId, table.createdAt, table.id)],
 );
 
-export const supportsAttachments = pgTable(
+export const supportsAttachments = sqliteTable(
   "supports_attachment",
   {
     id: text("id").primaryKey(),
@@ -69,8 +66,10 @@ export const supportsAttachments = pgTable(
       .notNull(),
     ticketId: text("ticket_id").references(() => supportsTickets.id),
     activityId: text("activity_id").references(() => supportsActivity.id),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
   },
   (table) => [
     uniqueIndex("supports_attachment_request").on(table.actorId, table.requestId),
@@ -79,7 +78,7 @@ export const supportsAttachments = pgTable(
   ],
 );
 
-export const supportsMutations = pgTable("supports_mutation", {
+export const supportsMutations = sqliteTable("supports_mutation", {
   key: text("key").primaryKey(),
   fingerprint: text("fingerprint").notNull(),
   ticketId: text("ticket_id")

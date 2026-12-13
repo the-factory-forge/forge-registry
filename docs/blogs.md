@@ -7,7 +7,7 @@ stale projections block operations until the reviewed backfill is complete.
 
 `@forge/blogs` provides administration, a Markdown editor with a live TanStack
 Markdown preview, category management, and public listing/article components.
-`@forge/blogs-storage` stores Markdown in PostgreSQL and uploaded images in private S3.
+`@forge/blogs-storage` stores Markdown in SQLite and uploaded images in private S3.
 S3 configuration is optional for text editing and publishing. Neither item
 depends on customers, projects, or Drive.
 
@@ -170,7 +170,7 @@ Configure credentials on the server only:
 import { createBlogsStorage } from "@/components/plugins/blogs/server";
 
 const storage = createBlogsStorage<HostRequestContext>({
-  db, // Drizzle PostgreSQL database
+  db, // Drizzle SQLite database
   s3, // AWS SDK v3 S3Client, or undefined when image storage is not configured
   bucket, // server configuration, or undefined; an empty value is also unconfigured
   locales: ["en", "fr"],
@@ -184,7 +184,7 @@ const storage = createBlogsStorage<HostRequestContext>({
 });
 ```
 
-Leave `s3` and `bucket` unset when developing with PostgreSQL only. Do not gate the
+Leave `s3` and `bucket` unset when developing with SQLite only. Do not gate the
 editor or call a host S3 configuration helper that throws before creating the
 companion. Keep the explicit site/plugin prefix, which does not require a bucket.
 Text creation, edits, categories and image-free publication remain available.
@@ -201,8 +201,8 @@ permissions so mutation responses can return the refreshed article. Administrati
 listing checks both list-level and per-article permissions. UI capabilities hide
 controls but never authorize server operations.
 
-PostgreSQL stores complete draft and publication snapshots, including Markdown, as
-atomic JSONB documents. S3 stores uploaded images only. Saving or reading text
+SQLite stores complete draft and publication snapshots, including Markdown, as
+atomic JSON text documents. S3 stores uploaded images only. Saving or reading text
 does not access S3; publishing checks the images referenced by that publication. Object reservations are committed before writes so a
 failed database commit leaves cleanup metadata. Request IDs make retries safe;
 article versions reject stale writes. Preserve the request ID on uncertain
@@ -211,11 +211,10 @@ explicitly without silently overwriting a local draft or advancing its version.
 The editor's **Refresh article** action explicitly adopts the latest version for
 the next save while retaining unsaved content, settings and history origin.
 
-Writes, consistent reads, and maintenance use a shared PostgreSQL advisory lock.
+Writes, consistent reads and maintenance use a shared SQLite write transaction.
 Administrative permission filtering examines matching metadata before pagination;
 public listing filters/paginates in SQL without fetching Markdown. These choices
-fit small editorial sites. High-throughput hosts should move to per-article locks
-and SQL-backed visibility rules. One configured database/schema represents one
+fit small editorial sites. One configured database/schema represents one
 website, not a multitenant authorization boundary.
 
 ## Object filenames
@@ -465,15 +464,11 @@ Showroom routes are `/en/blogs`, `/en/admin/blogs`, and `/fr/blogs`. A dedicated
 provider shares in-memory state across navigation; full reloads reset it. Controls
 demonstrate different editors, permission differences, failures, and both themes.
 
-The integration harness uses dedicated Docker volumes and fixed test-only
-credentials on localhost ports 55440/19040. It never reads host credentials:
+The integration harness uses temporary SQLite files and local MinIO on port 19040. It never reads host credentials:
 
 ```sh
 docker compose -f tests/blogs-storage/compose.yaml up -d --build --wait
 pnpm test:blogs-storage
-docker compose -f tests/blogs-storage/compose.yaml restart
-docker compose -f tests/blogs-storage/compose.yaml up -d --wait
-BLOGS_TEST_PHASE=restart pnpm test:blogs-storage
 # Remove disposable integration data when finished:
 docker compose -f tests/blogs-storage/compose.yaml down --volumes
 ```
@@ -773,7 +768,7 @@ authors. Do not expose it as a browser action or run it at every startup.
 
 Stop incompatible writers before adopting the schema, companion and host
 transport together. Current projections stay in `blogs_article.document`;
-`blogs_history` stores separate JSONB headers and full payloads with an indexed
+`blogs_history` stores separate JSON text headers and full payloads with an indexed
 article/language/number key. Reads load headers or a selected body, and writes
 keep small mutation results. Source/reprise references do not cascade when their
 source version is removed. Deleting an article removes its history; image

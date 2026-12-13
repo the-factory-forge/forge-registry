@@ -7,7 +7,7 @@ import {
 } from "@/components/connectors/customers-bexio/contracts";
 import { BexioApiError } from "@/components/connectors/customers-bexio/server/client.server";
 import type { BexioContactLinksSchema } from "@/components/connectors/customers-bexio/server/schema";
-import { databaseErrorCode, type PluginDatabase } from "@/components/utils/database";
+import { isUniqueViolation, type PluginDatabase } from "@/components/utils/database";
 
 const id = z.string().trim().min(1).max(200);
 const stateSchema = z.object({
@@ -40,7 +40,7 @@ export function createBexioContactLinkStore({
       return await operation();
     } catch (error) {
       if (error instanceof BexioApiError) throw error;
-      if (databaseErrorCode(error) === "23505")
+      if (isUniqueViolation(error))
         throw new BexioApiError("This Bexio person is already linked to another customer.");
       throw new BexioApiError(
         "Bexio link storage is unavailable. Retry after resolving the storage issue.",

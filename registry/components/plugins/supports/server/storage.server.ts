@@ -7,7 +7,7 @@ import {
   type S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, ne, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -44,6 +44,7 @@ import type {
   SupportAttachment,
 } from "@/components/plugins/supports/types";
 import {
+  matchesPattern,
   containsPattern,
   lockPlugin,
   type DatabaseTransaction,
@@ -128,10 +129,10 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
       throw new SupportsError("INVALID");
     return storage;
   }
-  async function record(tx: DatabaseTransaction, id: string, lock = false) {
+  async function record(tx: DatabaseTransaction, id: string) {
     supportIdSchema.parse(id);
     const query = tx.select().from(tickets).where(eq(tickets.id, id));
-    const [row] = await (lock ? query.for("update") : query);
+    const [row] = await query;
     if (!row) throw new SupportsError("NOT_FOUND");
     return row;
   }
@@ -143,7 +144,7 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
     activityId: string | null,
   ) {
     for (const id of [...ids].sort()) {
-      const [row] = await tx.select().from(attachments).where(eq(attachments.id, id)).for("update");
+      const [row] = await tx.select().from(attachments).where(eq(attachments.id, id));
       if (!row || row.actorId !== actorId) throw new SupportsError("FORBIDDEN");
       if (row.state !== "ready" || row.ticketId || row.expiresAt <= new Date())
         throw new SupportsError("CONFLICT");
@@ -175,7 +176,7 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
       let activityId: string | null = null;
       if ("id" in input) {
         id = input.id;
-        const row = await record(tx, id, true);
+        const row = await record(tx, id);
         await permit(context, "comment", id);
         // Preserve transaction order even when writes share a millisecond or a host clock drifts.
         now = new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1));
@@ -215,7 +216,7 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
   }
   async function removeObject(id: string) {
     await db.transaction(async (tx) => {
-      const [row] = await tx.select().from(attachments).where(eq(attachments.id, id)).for("update");
+      const [row] = await tx.select().from(attachments).where(eq(attachments.id, id));
       if (!row || row.ticketId || row.state === "attached" || row.state === "deleted") return;
       if (row.state !== "cleanup" && row.expiresAt > new Date()) return;
       const { s3, bucket } = objectKey(row.key);
@@ -283,11 +284,7 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
         return id;
       });
       return db.transaction(async (tx) => {
-        const [row] = await tx
-          .select()
-          .from(attachments)
-          .where(eq(attachments.id, id))
-          .for("update");
+        const [row] = await tx.select().from(attachments).where(eq(attachments.id, id));
         if (row.state === "attached" || (row.state === "ready" && row.expiresAt > new Date()))
           return asset(row);
         if (row.state !== "uploading" || row.expiresAt <= new Date())
@@ -321,7 +318,10 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
           const byActivity = sort.field === "updatedAt" ? [] : [desc(tickets.updatedAt)];
           const pattern = containsPattern(search);
           const where = and(
-            or(ilike(tickets.title, pattern), ilike(tickets.description, pattern)),
+            or(
+              matchesPattern(tickets.title, pattern),
+              matchesPattern(tickets.description, pattern),
+            ),
             status && eq(tickets.status, status),
           );
           const [rows, totals] = await Promise.all([
@@ -400,7 +400,7 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
           const actor = await permit(context, "status", id);
           const status = supportStatusSchema.parse(input);
           await db.transaction(async (tx) => {
-            const row = await record(tx, id, true);
+            const row = await record(tx, id);
             await permit(context, "status", id);
             if (row.status === status) return;
             const now = new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1));
@@ -422,7 +422,7 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
           await permit(context, "status", id);
           const priority = supportPrioritySchema.nullable().parse(input);
           await db.transaction(async (tx) => {
-            const row = await record(tx, id, true);
+            const row = await record(tx, id);
             await permit(context, "status", id);
             if (row.priority === priority) return;
             const updatedAt = new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1));
@@ -445,11 +445,7 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
           const actor = await permit(context, "upload");
           supportIdSchema.parse(id);
           await db.transaction(async (tx) => {
-            const [row] = await tx
-              .select()
-              .from(attachments)
-              .where(eq(attachments.id, id))
-              .for("update");
+            const [row] = await tx.select().from(attachments).where(eq(attachments.id, id));
             if (!row || row.actorId !== actor.id) throw new SupportsError("FORBIDDEN");
             if (row.ticketId || row.state === "attached") throw new SupportsError("CONFLICT");
             if (row.state !== "deleted")
@@ -522,7 +518,7 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
   const integration: SupportsIntegration<Context> = {
     authorize: permit,
     async lock(tx, id) {
-      await record(tx, id, true);
+      await record(tx, id);
     },
     async snapshot(tx, id) {
       const row = await record(tx, id);
@@ -563,7 +559,7 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
             : value.body.trim().length > 0 && value.status === null,
         )
         .parse(raw);
-      const row = await record(tx, id, true);
+      const row = await record(tx, id);
       const [previous] = await tx.select().from(activity).where(eq(activity.id, input.id));
       if (previous) throw new SupportsError("CONFLICT");
       await tx

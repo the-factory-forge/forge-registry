@@ -3,26 +3,16 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/libsql";
 const { createInterventionsService } =
   await import("../../registry/components/plugins/interventions/server/service.server.ts");
-import { initializeStorage } from "./migrations.mjs";
+import { initializeStorage, sqliteFixture } from "./migrations.mjs";
 await test("intervention storage authorizes actors, resolves participants and rejects competing writes", async (t) => {
-  const ns = "interventions_" + randomUUID().replaceAll("-", "");
-  const url = "postgres://drive_test:local_drive_test_only@127.0.0.1:55439/drive_test";
-  const root = postgres(url, { max: 1, onnotice() {} });
-  const pool = postgres(url, { connection: { search_path: ns }, onnotice() {} });
-  t.after(async () => {
-    await pool.end();
-    await root`drop schema if exists ${root(ns)} cascade`;
-    await root.end();
-  });
-  await root`create schema ${root(ns)}`;
-  await initializeStorage(pool, ["interventions"]);
+  const pool = await sqliteFixture(t);
+  await initializeStorage(pool);
   const person = { id: randomUUID(), name: "Actual employee", email: "employee@example.test" };
   const options = {
-    db: drizzle({ client: pool }),
+    db: drizzle({ client: pool.client }),
     authorize: async (actor) => actor === "admin",
     people: async (_actor, _tx, ids) => (ids.includes(person.id) ? [person] : []),
   };

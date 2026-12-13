@@ -1,4 +1,4 @@
-# ADR-0009: PostgreSQL blog content and S3 images
+# ADR-0009: SQLite blog content and S3 images
 
 ## Status
 
@@ -17,7 +17,7 @@ for that unused format is unnecessary.
 
 ## Decision
 
-Store current draft/publication Markdown in PostgreSQL JSONB article documents
+Store current draft/publication Markdown as SQLite JSON text in article documents
 and complete localized snapshots in the separate, indexed `blogs_history` table.
 Keep five publications, including live, and one saved draft per language, with
 stable publication numbers. Drafts display their translated label, while internal

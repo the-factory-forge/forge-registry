@@ -99,7 +99,7 @@ export function createAgentsStore(db: PluginDatabase): AgentsStore {
     },
     change(id, ownerId, update) {
       return db.transaction(async (tx) => {
-        const [row] = await tx.select().from(conversations).where(owner(id, ownerId)).for("update");
+        const [row] = await tx.select().from(conversations).where(owner(id, ownerId));
         if (!row) throw new AgentsError("NOT_FOUND");
         const result = update(row.document);
         await tx
