@@ -11,6 +11,7 @@ import {
 } from "@/components/plugins/agents/server/execution.server";
 export { agentSnapshot } from "@/components/plugins/agents/server/execution.server";
 
+import { agentOperation } from "@/components/plugins/agents/server/tools";
 import type {
   AgentActor,
   AgentAttachmentStore,
@@ -20,6 +21,7 @@ import type {
   AgentServerOperation,
   AgentsStore,
   AgentStoredAttachment,
+  AgentTool,
 } from "@/components/plugins/agents/server/types";
 import {
   AgentsError,
@@ -30,6 +32,7 @@ import {
 } from "@/components/plugins/agents/types";
 import { storageFilename } from "@/components/utils/storage-filename";
 
+const allDomainsId = "assistant";
 const id = z.string().min(1).max(250);
 const sendInput = z.object({
   conversationId: id,
@@ -132,13 +135,84 @@ export function createAgentsService<Context>(options: AgentsServiceOptions<Conte
       throw new AgentsError("INVALID");
   }
   if (options.attachments) parse(prefixSchema, options.attachments.keyPrefix);
+  // A registered operation keeps its ID, including existing host-defined assistants.
+  const combinedTools = new Map<
+    string,
+    { operation: AgentServerOperation<Context>; tool: AgentTool<Context> }
+  >();
+  const domains = operations.has(allDomainsId)
+    ? []
+    : options.operations.map((operation) => ({
+        operation,
+        tools: operation.tools
+          .filter((tool) => options.attachments || !tool.requiresAttachments)
+          .map((tool) => {
+            // Stored proposals and downloads must stay tied to their source when other domains change.
+            const suffix = createHash("sha256")
+              .update(JSON.stringify([operation.id, tool.name]))
+              .digest("hex")
+              .slice(0, 24);
+            const name = `${tool.name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 39)}_${suffix}`;
+            combinedTools.set(name, { operation, tool });
+            const authorized = async (context: Context) =>
+              !tool.authorize || (await tool.authorize(context));
+            const combined: AgentTool<Context> = {
+              ...tool,
+              name,
+              description: `${operation.label}: ${tool.description}`,
+              authorize: async (context) =>
+                (await operation.authorize(context)) && (await authorized(context)),
+            };
+            return { combined, authorized };
+          }),
+      }));
+  const allDomains = agentOperation<Context>(
+    allDomainsId,
+    "All domains",
+    async (context) => {
+      const actor = await options.actor(context);
+      if (!actor || actor.connection) return false;
+      for (const { operation, tools } of domains) {
+        if (!tools.length || !(await operation.authorize(context))) continue;
+        for (const { authorized } of tools) if (await authorized(context)) return true;
+      }
+      return false;
+    },
+    domains.flatMap(({ tools }) => tools.map(({ combined }) => combined)),
+  );
+  allDomains.description = "Work across authorized domains in one conversation.";
+
+  async function turnTools(context: Context, operation: AgentServerOperation<Context>) {
+    if (operation === allDomains) {
+      const available = await Promise.all(
+        domains.map(async ({ operation: source, tools }) => {
+          if (!tools.length || !(await source.authorize(context))) return [];
+          return Promise.all(
+            tools.map(async ({ combined, authorized }) =>
+              (await authorized(context)) ? combined : null,
+            ),
+          );
+        }),
+      );
+      return available.flat().filter((tool) => tool !== null);
+    }
+    return (
+      await Promise.all(
+        operation.tools.map(async (tool) =>
+          !tool.authorize || (await tool.authorize(context)) ? tool : null,
+        ),
+      )
+    ).filter((tool) => tool !== null);
+  }
+
   async function owner(context: Context) {
     const actor = await options.actor(context);
     if (!actor) throw new AgentsError("FORBIDDEN");
     return parse(id, actor.id);
   }
   async function permit(context: Context, operationId: string) {
-    const operation = operations.get(parse(id, operationId));
+    const requested = parse(id, operationId);
+    const operation = operations.get(requested) ?? (requested === allDomainsId ? allDomains : null);
     if (!operation || !(await operation.authorize(context))) throw new AgentsError("FORBIDDEN");
     return operation;
   }
@@ -317,24 +391,24 @@ export function createAgentsService<Context>(options: AgentsServiceOptions<Conte
         const record = await checkRun();
         let called = false;
         let providerContext: unknown;
+        const tools = await turnTools(context, operation);
+        const sourceInstructions =
+          operation === allDomains
+            ? new Set(tools.map((tool) => combinedTools.get(tool.name)?.operation.instructions))
+            : [];
+        const instructions = [operation.instructions, ...sourceInstructions]
+          .filter(Boolean)
+          .join("\n\n");
         for await (const event of runtime.stream({
           instructions: input.locale
-            ? `${operation.instructions} Current interface locale: ${input.locale}. Use it as the default reply language for ambiguous greetings, test messages or nonsensical text. Adapt when the user clearly uses or explicitly requests another language. Determine the user's language from user messages, not previous assistant replies or tool output.`
-            : operation.instructions,
+            ? `${instructions} Current interface locale: ${input.locale}. Use it as the default reply language for ambiguous greetings, test messages or nonsensical text. Adapt when the user clearly uses or explicitly requests another language. Determine the user's language from user messages, not previous assistant replies or tool output.`
+            : instructions,
           messages: record.messages,
-          tools: (
-            await Promise.all(
-              operation.tools.map(async (tool) =>
-                !tool.authorize || (await tool.authorize(context)) ? tool : null,
-              ),
-            )
-          )
-            .filter((tool) => tool !== null)
-            .map((tool) => ({
-              name: tool.name,
-              description: tool.description,
-              inputSchema: z.toJSONSchema(tool.schema, { io: "input" }),
-            })),
+          tools: tools.map((tool) => ({
+            name: tool.name,
+            description: tool.description,
+            inputSchema: z.toJSONSchema(tool.schema, { io: "input" }),
+          })),
           signal,
         })) {
           await checkRun();
@@ -480,7 +554,13 @@ export function createAgentsService<Context>(options: AgentsServiceOptions<Conte
     change,
     get,
     files,
-    resultHref: (context, action) => options.resultHref?.(context, action),
+    resultHref(context, action) {
+      const source = action.operationId === allDomainsId && combinedTools.get(action.tool);
+      return options.resultHref?.(
+        context,
+        source ? { ...action, operationId: source.operation.id, tool: source.tool.name } : action,
+      );
+    },
   });
   async function connectionActor(context: Context) {
     const actor = await options.actor(context);
@@ -649,7 +729,10 @@ export function createAgentsService<Context>(options: AgentsServiceOptions<Conte
         async operations() {
           await owner(context);
           const allowed = await Promise.all(
-            options.operations.map(async (operation) =>
+            (allDomains.tools.length
+              ? [allDomains, ...options.operations]
+              : options.operations
+            ).map(async (operation) =>
               (await operation.authorize(context))
                 ? {
                     id: operation.id,

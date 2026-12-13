@@ -1,6 +1,5 @@
 "use client";
 import {
-  ArrowLeftIcon,
   CalendarDaysIcon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -16,6 +15,7 @@ import {
 import { useCallback, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { breadcrumbLinkClass, PageBreadcrumb } from "@/components/back-link";
 import { Button, buttonStyles, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import {
@@ -395,6 +395,7 @@ function InterventionForm({
   const [leaving, setLeaving] = useState<"back" | "cancel" | null>(null);
   const navigation = useEditorNavigation(dirty, busy, onNavigationStateChange);
   const value = editing ? draft : (current ?? draft);
+  const pageTitle = value.title || l.newTitle;
   function edit(name: keyof InterventionDraft) {
     if (!onSave || busy || !current) return;
     setPreviewOnOpen(false);
@@ -414,8 +415,8 @@ function InterventionForm({
         disabled={busy}
         onClick={() => edit(name)}
         className={cn(
-          "-mx-2 block min-h-10 min-w-0 rounded-md px-2 py-1 text-start text-primary hover:bg-primary/5 focus-visible:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-          name === "title" ? "w-full" : "text-base font-medium",
+          "block min-h-10 min-w-0 rounded-md py-1 text-start text-primary hover:bg-primary/5 focus-visible:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          name === "title" ? "w-full px-1" : "-mx-2 px-2 text-base font-medium",
           (name === "startsAt" || name === "endsAt") && "max-w-xs",
         )}
       >
@@ -556,14 +557,6 @@ function InterventionForm({
   ) : null;
   return (
     <section className="mx-auto max-w-3xl min-w-0 space-y-6 [overflow-wrap:anywhere]">
-      <Button
-        variant="link"
-        onClick={() => (dirty ? setLeaving("back") : onBack())}
-        disabled={busy}
-      >
-        <ArrowLeftIcon aria-hidden="true" />
-        {l.back}
-      </Button>
       <EditorLeaveDialog
         open={Boolean(leaving || blockedNavigation)}
         pending={busy}
@@ -590,30 +583,52 @@ function InterventionForm({
           editing && "flex-col sm:flex-row sm:items-center",
         )}
       >
-        <h1
-          aria-label={value.title || l.newTitle}
-          className="w-full min-w-0 flex-1 text-xl font-semibold"
-        >
-          {editing ? (
-            <input
-              ref={editTarget === "title" ? focus : undefined}
-              id={`${prefix}-title`}
-              aria-label={l.name}
-              aria-invalid={invalidField === "title" || undefined}
-              aria-describedby={invalidField === "title" ? `${prefix}-error` : undefined}
-              form={`${prefix}-form`}
-              required
-              maxLength={200}
+        <PageBreadcrumb
+          className="w-full flex-1 [&_li:last-child]:flex-1"
+          backLink={
+            <Button
+              variant="plain"
+              className={cn(
+                breadcrumbLinkClass,
+                "min-w-0 ps-0! disabled:no-underline disabled:opacity-50",
+              )}
+              onClick={() => (dirty ? setLeaving("back") : onBack())}
               disabled={busy}
-              className={cn(inputClass, "font-semibold sm:text-xl md:text-xl")}
-              value={draft.title}
-              placeholder={l.newTitle}
-              onChange={(e) => change({ title: e.target.value })}
-            />
-          ) : (
-            editable("title", l.name, value.title || l.newTitle)
-          )}
-        </h1>
+            >
+              <span className="truncate" title={l.back}>
+                {l.back}
+              </span>
+            </Button>
+          }
+        >
+          <h1 aria-label={pageTitle} className="min-w-0">
+            {editing ? (
+              <input
+                ref={editTarget === "title" ? focus : undefined}
+                id={`${prefix}-title`}
+                aria-label={l.name}
+                aria-invalid={invalidField === "title" || undefined}
+                aria-describedby={invalidField === "title" ? `${prefix}-error` : undefined}
+                form={`${prefix}-form`}
+                required
+                maxLength={200}
+                disabled={busy}
+                className={cn(inputClass, "font-bold")}
+                value={draft.title}
+                placeholder={l.newTitle}
+                onChange={(e) => change({ title: e.target.value })}
+              />
+            ) : (
+              editable(
+                "title",
+                l.name,
+                <span className="block truncate" title={pageTitle}>
+                  {pageTitle}
+                </span>,
+              )
+            )}
+          </h1>
+        </PageBreadcrumb>
         {actionButtons}
       </header>
       {invalidField === "title" && error && (

@@ -6,6 +6,35 @@ import { chromium } from "./showroom-browser.mjs";
 
 const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
 const browser = await chromium.launch();
+await test("Agents: All domains is selected by default and restores a combined conversation", async (t) => {
+  const context = await browser.newContext();
+  t.after(() => context.close());
+  const page = await context.newPage();
+  await page.goto(`${baseURL}/en/agents`);
+
+  const all = page.getByRole("radio", { name: "All domains", exact: true });
+  await all.waitFor();
+  assert.equal(await page.getByRole("radio").first().getAttribute("value"), "all");
+  assert.equal(await all.isChecked(), true);
+  assert.equal(new URL(page.url()).searchParams.has("conversation"), false);
+
+  await page.getByRole("textbox", { name: "Message", exact: true }).fill("list");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByText("Reservations has “Sample record”.", { exact: false }).waitFor();
+  assert.equal(
+    await page.getByText("Blogs has “Sample record”.", { exact: false }).isVisible(),
+    true,
+  );
+  const { searchParams } = new URL(page.url());
+  assert.equal(searchParams.get("operation"), "all");
+  assert.ok(searchParams.get("conversation"));
+
+  await page.reload();
+  await page.getByText("Reservations has “Sample record”.", { exact: false }).waitFor();
+  const history = page.getByRole("navigation", { name: "Conversations", exact: true });
+  assert.equal(await history.locator('button[aria-current="page"]').count(), 1);
+});
+
 await test("Agents: operation selection, individual approvals, saved history and navigation", async (t) => {
   const context = await browser.newContext();
   t.after(() => context.close());
@@ -13,10 +42,6 @@ await test("Agents: operation selection, individual approvals, saved history and
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${baseURL}/en/agents`);
-  assert.equal(
-    await page.getByRole("textbox", { name: "Message", exact: true }).isDisabled(),
-    true,
-  );
   const blogs = page.getByRole("radio", { name: "Blogs", exact: true });
   await blogs.waitFor();
   assert.equal(await page.getByText("Work with blogs.", { exact: true }).isVisible(), true);
@@ -31,7 +56,7 @@ await test("Agents: operation selection, individual approvals, saved history and
   await page.getByRole("textbox", { name: "Message", exact: true }).waitFor();
   assert.equal(new URL(page.url()).searchParams.get("operation"), "review");
   await page.goBack();
-  await blogs.waitFor();
+  await page.getByRole("radio", { name: "All domains", exact: true, checked: true }).waitFor();
   await page.setViewportSize({ width: 1440, height: 740 });
   await blogs.focus();
   await page.keyboard.press("Space");
@@ -330,8 +355,7 @@ await test("Agents: operation choices preserve drafts and the first message star
   const newConversation = page.getByRole("button", { name: "New conversation", exact: true });
   assert.equal(await newConversation.innerText(), "New conversation");
   await newConversation.click();
-  await operation.waitFor();
-  assert.equal(await operation.isChecked(), true);
+  await page.getByRole("radio", { name: "All domains", exact: true, checked: true }).waitFor();
   assert.equal(await newConversation.isDisabled(), true);
   assert.equal(new URL(page.url()).searchParams.has("conversation"), false);
   assert.equal(await page.getByRole("textbox", { name: "Message", exact: true }).inputValue(), "");

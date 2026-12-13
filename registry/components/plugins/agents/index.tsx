@@ -94,6 +94,8 @@ export interface AgentsPageProps {
   settings?: AgentsSettingsClient;
   /** Optional host-owned assistant connection controls; the host authorizes their transport. */
   connectionSettings?: React.ReactNode;
+  /** Initial operation for empty chats, when returned by the authenticated client. */
+  defaultOperationId?: string;
   operationId: string | null;
   conversationId: string | null;
   onSelectionChange: (selection: {
@@ -775,7 +777,8 @@ function AgentsContent({
   refreshVersion,
   settings,
   connectionSettings,
-  operationId,
+  defaultOperationId = "assistant",
+  operationId: selectedOperationId,
   conversationId,
   onSelectionChange,
   labels: overrides,
@@ -854,6 +857,9 @@ function AgentsContent({
   const picker = useRef<HTMLInputElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const followTranscript = useRef(true);
+  const defaultOperation = operations.find(({ id }) => id === defaultOperationId);
+  const operationId =
+    selectedOperationId ?? (conversationId ? null : (defaultOperation?.id ?? null));
   const key = conversationId ?? operationId ?? "";
   const draft: AgentDrafts[string] = drafts[key] ?? { text: "", attachments: [] };
   const operation = operations.find((operation) => operation.id === operationId);
@@ -901,8 +907,8 @@ function AgentsContent({
         setOperations(ops);
         setHistory(chats);
         if (
-          (operationId && !ops.some((operation) => operation.id === operationId)) ||
-          (chat && chat.operationId !== operationId)
+          (selectedOperationId && !ops.some((operation) => operation.id === selectedOperationId)) ||
+          (chat && chat.operationId !== selectedOperationId)
         ) {
           setLoadError({ code: "NOT_FOUND" });
           return;
@@ -920,7 +926,15 @@ function AgentsContent({
       generation.current = request + 1;
       abort();
     };
-  }, [client, operationId, conversationId, revision, refreshVersion, setOperations, setHistory]);
+  }, [
+    client,
+    selectedOperationId,
+    conversationId,
+    revision,
+    refreshVersion,
+    setOperations,
+    setHistory,
+  ]);
   useLayoutEffect(() => {
     const element = transcript.current;
     if (element && followTranscript.current) element.scrollTop = element.scrollHeight;
@@ -1124,7 +1138,10 @@ function AgentsContent({
               setError("");
               setFailedFile(null);
               setCrop(null);
-              onSelectionChange({ operationId, conversationId: null });
+              onSelectionChange({
+                operationId: defaultOperation?.id ?? operationId,
+                conversationId: null,
+              });
             }}
           >
             <PlusIcon className="size-4 shrink-0" aria-hidden="true" />

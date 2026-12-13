@@ -9,7 +9,7 @@ import {
 } from "@/components/plugins/agents/types";
 import { createDriveMock } from "@/showroom/drive/drive-mock";
 
-const operations: AgentOperation[] = [
+const pluginOperations: AgentOperation[] = [
   "Blogs",
   "Employees",
   "Customers",
@@ -23,18 +23,30 @@ const operations: AgentOperation[] = [
   supportsWebSearch: true,
   description: `Work with ${label.toLowerCase()}.`,
 }));
-operations.push({
-  id: "review",
-  supportsWebSearch: true,
-  label: "Example workflow",
-  description: "A host-defined operation can combine selected plugin tools.",
-});
-operations[0].attachmentOptions = [
+pluginOperations[0].attachmentOptions = [
   { label: "Thumbnail", crop: { width: 1200, height: 900 } },
   { label: "Banner", crop: { width: 1600, height: 900 } },
   { label: "Article image" },
 ];
-operations[1].attachmentOptions = [{ label: "Employee photo", crop: { width: 512, height: 512 } }];
+pluginOperations[1].attachmentOptions = [
+  { label: "Employee photo", crop: { width: 512, height: 512 } },
+];
+const allOperation: AgentOperation = {
+  id: "all",
+  label: "All domains",
+  description: "Work across plugin domains in one conversation.",
+  supportsWebSearch: true,
+};
+const operations = [
+  allOperation,
+  ...pluginOperations,
+  {
+    id: "review",
+    supportsWebSearch: true,
+    label: "Example workflow",
+    description: "A host-defined operation can combine selected plugin tools.",
+  },
+];
 type State = {
   chats: Record<string, AgentConversation>;
   files: Record<string, { conversationId: string; attachment: AgentAttachment }>;
@@ -206,13 +218,25 @@ export function createAgentsMock(basePath = "/en/agents") {
           });
         }
         const reading = /^list\b|^show\b/i.test(input.text);
-        const text = searching
-          ? `Demo web search for “${searchMessage.text}”. Sample result: Example news bulletin.`
-          : input.resume
-            ? "The previous decision is saved. What would you like to do next?"
-            : reading
-              ? `The sample record is “${load().names[chat.operationId] ?? "Sample record"}”. No records were changed.`
-              : "Review the proposed change below. The sample record changes only after you approve.";
+        const allDomains = chat.operationId === allOperation.id;
+        const names = load().names;
+        let text: string;
+        if (searching) {
+          text = `Demo web search for “${searchMessage.text}”. Sample result: Example news bulletin.`;
+        } else if (input.resume) {
+          text = "The previous decision is saved. What would you like to do next?";
+        } else if (reading && allDomains) {
+          text = pluginOperations
+            .map(({ id, label }) => `${label} has “${names[id] ?? "Sample record"}”.`)
+            .join(" ");
+        } else if (reading) {
+          text = `The sample record is “${names[chat.operationId] ?? "Sample record"}”. No records were changed.`;
+        } else if (allDomains) {
+          text = "Choose a specific domain in a new conversation to update its sample record.";
+        } else {
+          text =
+            "Review the proposed change below. The sample record changes only after you approve.";
+        }
         if (load().connection) {
           answer.text = `Demo model: ${load().connection!.model}. `;
           yield { type: "text", text: answer.text };
@@ -226,7 +250,7 @@ export function createAgentsMock(basePath = "/en/agents") {
           save();
           yield { type: "text", text: part };
         }
-        if (!input.resume && !reading && !searching) {
+        if (!input.resume && !reading && !searching && !allDomains) {
           if (settings.readOnly) throw new AgentsError("FORBIDDEN");
           chat.actions.push({
             id: crypto.randomUUID(),

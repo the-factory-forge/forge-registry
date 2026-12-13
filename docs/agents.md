@@ -234,7 +234,11 @@ still provides a real protocol test with disposable Blogs records.
 and opens its existing dialog. The conversation has no additional header. Domain
 cards appear only in empty chats. Hosts validate selection in the URL and restore
 it on reload and Back/Forward. Unknown or unauthorized selections show
-unavailable feedback.
+unavailable feedback. All domains (`assistant`) starts selected in a new chat when
+the authenticated client returns it. Hosts with another ID can pass
+`defaultOperationId`. An explicit URL selection takes precedence, and opening a
+saved conversation restores its own operation.
+
 The first Send creates the saved chat and submits the draft once. Enter sends;
 Shift+Enter inserts a newline. Cmd+Enter and Ctrl+Enter remain supported. Empty
 drafts, disabled/pending controls, repeated keys and composing input do not send.
@@ -404,6 +408,22 @@ schemas must round-trip normalized arguments when proposals are revalidated.
 Write tools receive the freshly revalidated prepared snapshot as the final `run`
 argument. Pass its reviewed deletion/retention token to the domain service;
 obtaining a replacement preview inside `run` would bypass the approved scope.
+
+The shared Agents service offers **All domains** first for signed-in staff with
+at least one available tool. It uses the stable operation ID `assistant`.
+The runtime receives only installed tools allowed by both the original operation
+and the tool's authorization. These checks also apply when a tool is called, a
+write is approved, or a result is downloaded. Each write still requires its own
+approval. The combined operation uses generic file attachments when private
+staging is configured. Domain-specific upload presets and Web Search remain
+available in their own operations.
+
+A host that already registers `assistant` keeps that operation and its existing
+conversations. Its existing authorization remains the host's responsibility.
+Custom transports can return a combined operation through `operations()` and
+handle its ID like any other operation. Connected assistants continue to use
+their explicitly registered, scoped tools.
+
 Instructions, business fields and customer/Factory workflow choices stay in the
 host, outside registry-managed files. There is no workflow graph builder,
 scheduler, runtime plugin discovery or background job engine.

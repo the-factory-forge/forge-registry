@@ -17,6 +17,142 @@ await test("private conversations require a staff identity and an enabled operat
   await rejects(f.client.get(chat.id), "FORBIDDEN");
   await rejects(f.client.remove(chat.id), "FORBIDDEN");
 });
+await test("All domains offers only authorized tools and keeps source checks on saved work", async () => {
+  const { operation, state } = fixture();
+  const [read, write] = operation.tools;
+  let canReadDrive = false;
+  let canWriteBlogs = true;
+  let revokeDriveDuringTurn = false;
+  let driveReads = 0;
+  const modelTools = [];
+  const drive = {
+    ...operation,
+    id: "drive",
+    label: "Drive",
+    instructions: "Trusted Drive instructions.",
+    authorize: async () => canReadDrive,
+    tools: [
+      {
+        ...read,
+        async run() {
+          driveReads++;
+          return "Drive record";
+        },
+        async download() {
+          return { url: "https://example.org/file", name: "file" };
+        },
+      },
+      { ...write, authorize: async () => false },
+      { ...read, name: "attachment_only", requiresAttachments: true },
+    ],
+  };
+  operation.tools = [read, { ...write, authorize: async () => canWriteBlogs }];
+  const f = fixture({
+    operations: [operation, drive],
+    attachments: undefined,
+    resultHref: (_context, { operationId, tool }) => `/${operationId}/${tool}`,
+    actor: async (id) => ({
+      id,
+      ...(id === "connected" && { connection: { id: "grant", clientId: "client" } }),
+    }),
+    runtime: {
+      async *stream({ instructions, messages, tools }) {
+        modelTools.push({ instructions, tools });
+        const last = messages.at(-1);
+        if (last.role === "tool" || last.text === "inspect") {
+          yield { type: "text", text: "Done." };
+          return;
+        }
+        const description = last.text === "read Drive" ? "Drive: get" : "Blogs: save";
+        const tool = tools.find((tool) => tool.description === description);
+        assert.ok(tool);
+        if (revokeDriveDuringTurn) canReadDrive = false;
+        yield {
+          type: "tool",
+          name: tool.name,
+          input: last.text === "read Drive" ? {} : { value: last.text },
+        };
+      },
+    },
+  });
+
+  const all = (await f.client.operations()).at(0);
+  assert.equal(all.label, "All domains");
+  const chat = await f.client.create(all.id);
+  assert.equal((await f.client.list(all.id))[0].operationId, all.id);
+  assert.equal(
+    (await f.service.client("connected").operations()).some(({ id }) => id === all.id),
+    false,
+  );
+  await rejects(f.service.external("connected").read(all.id, "get", {}), "FORBIDDEN");
+  await rejects(f.service.client("other").get(chat.id), "NOT_FOUND");
+
+  await send(f.client, chat.id, "inspect");
+  assert.deepEqual(
+    modelTools.at(-1).tools.map(({ description }) => description),
+    ["Blogs: get", "Blogs: save"],
+  );
+  assert.doesNotMatch(modelTools.at(-1).instructions, /Trusted Drive instructions/);
+
+  canReadDrive = true;
+  const readResult = await send(f.client, chat.id, "read Drive");
+  const { instructions, tools } = modelTools.at(-1);
+  assert.match(instructions, /Trusted Drive instructions/);
+  assert.deepEqual(
+    tools.map(({ description }) => description),
+    ["Blogs: get", "Blogs: save", "Drive: get"],
+  );
+  assert.equal(new Set(tools.map(({ name }) => name)).size, tools.length);
+  const download = readResult.chat.messages.find((message) => message.download);
+  canReadDrive = false;
+  await rejects(f.client.download(chat.id, download.id), "FORBIDDEN");
+  canReadDrive = true;
+  revokeDriveDuringTurn = true;
+  await rejects(send(f.client, chat.id, "read Drive"), "FORBIDDEN");
+  assert.equal(driveReads, 1);
+
+  revokeDriveDuringTurn = false;
+  const prepared = await send(f.client, chat.id, "New title");
+  const [action] = prepared.chat.actions;
+  assert.equal(action.status, "pending");
+  canWriteBlogs = false;
+  await rejects(
+    f.client.decide({
+      conversationId: chat.id,
+      actionId: action.id,
+      approve: true,
+    }),
+    "FORBIDDEN",
+  );
+  assert.equal((await f.client.get(chat.id)).actions[0].status, "stale");
+  assert.equal(state.writes, 0);
+
+  canWriteBlogs = true;
+  const retry = await send(f.client, chat.id, "Authorized title");
+  const approved = await f.client.decide({
+    conversationId: chat.id,
+    actionId: retry.chat.actions.at(-1).id,
+    approve: true,
+  });
+  assert.equal(approved.actions.at(-1).resultHref, "/blogs/save");
+  assert.equal(state.writes, 1);
+
+  state.allowed = false;
+  assert.deepEqual(await f.client.operations(), []);
+  await rejects(f.client.create(all.id), "FORBIDDEN");
+});
+
+await test("a host-defined assistant keeps its operation and saved conversations", async () => {
+  const { operation } = fixture();
+  const f = fixture({ operations: [{ ...operation, id: "assistant", label: "Host assistant" }] });
+  const chat = await f.client.create("assistant");
+  assert.deepEqual(
+    (await f.client.operations()).map(({ label }) => label),
+    ["Host assistant"],
+  );
+  assert.equal((await f.client.get(chat.id)).operationId, "assistant");
+});
+
 await test("reads execute directly and runtime history comes exclusively from the server", async () => {
   const f = fixture();
   const chat = await f.create();
@@ -51,7 +187,10 @@ await test("explicit web search sends only the query and resumes from the saved 
     if (queries.length === 1) throw new Error("offline");
     return hits;
   };
-  assert.equal((await f.client.operations())[0].supportsWebSearch, true);
+  assert.equal(
+    (await f.client.operations()).find(({ id }) => id === "blogs").supportsWebSearch,
+    true,
+  );
   await rejects(send(f.client, chat.id, "", { webSearch: true }), "INVALID");
   await rejects(send(f.client, chat.id, "local news", { webSearch: true }), "RUNTIME");
   const requestId = randomUUID();

@@ -95,6 +95,7 @@ export function AgentsPreview() {
               settingsSaved:
                 "Demo settings saved. The next sample response will show the selected model.",
             }}
+            defaultOperationId="all"
             operationId={search.operation ?? null}
             conversationId={search.conversation ?? null}
             onSelectionChange={({ operationId, conversationId }) => {
