@@ -8,6 +8,7 @@ export type CategoryErrorCode =
   | "CONFLICT"
   | "CATEGORY_IN_USE"
   | "CATEGORY_NAME_TAKEN"
+  | "CATEGORY_PARENT_TRANSLATION_REQUIRED"
   | "FORBIDDEN"
   | "SLUG_TAKEN";
 export class CategoryError extends Error {
@@ -40,8 +41,17 @@ export type NamedCategoryInput = z.input<typeof categoryInputSchema>;
 export type NamedCategory = z.output<typeof categoryInputSchema> & {
   id: string;
   version: number;
+  position?: number;
 };
+export const unorderedCategoryPosition = 2_147_483_647;
 export type CategoryRevision = Pick<NamedCategory, "id" | "version">;
+const categoryRevisionSchema = z.object({ id: z.uuid(), version: z.number().int().positive() });
+export const categoryMoveSchema = z.object({
+  source: categoryRevisionSchema,
+  target: categoryRevisionSchema,
+  placement: z.enum(["before", "after", "inside"]),
+});
+export type CategoryMove = z.infer<typeof categoryMoveSchema>;
 export interface CategoriesClient {
   categories(): Promise<NamedCategory[]>;
   saveCategory(
@@ -49,6 +59,7 @@ export interface CategoriesClient {
     current?: CategoryRevision,
     createId?: string,
   ): Promise<NamedCategory>;
+  moveCategory?(input: CategoryMove): Promise<NamedCategory>;
   deleteCategory(id: string, version: number, replacementId?: string): Promise<void>;
 }
 
@@ -104,6 +115,52 @@ export function validateCategory(
   };
 }
 
+/** Plan a relative move against the current tree in display order. */
+export function planCategoryMove(categories: readonly NamedCategory[], input: CategoryMove) {
+  const parsed = categoryMoveSchema.safeParse(input);
+  if (!parsed.success) throw new CategoryError("INVALID");
+  const { source, target, placement } = parsed.data;
+  const current = categories.find((category) => category.id === source.id);
+  const anchor = categories.find((category) => category.id === target.id);
+  if (current?.version !== source.version || anchor?.version !== target.version)
+    throw new CategoryError("CONFLICT");
+  if (
+    current.id === anchor.id ||
+    (placement === "inside"
+      ? !current.parentId || anchor.parentId !== null
+      : Boolean(current.parentId) !== Boolean(anchor.parentId))
+  )
+    throw new CategoryError("INVALID");
+
+  const parentId = placement === "inside" ? anchor.id : anchor.parentId;
+  const reparented = current.parentId !== parentId;
+  if (reparented) validateCategory({ ...current, parentId }, categories, source);
+  const next = { ...current, parentId, version: current.version + Number(reparented) };
+  const siblings = categories.filter((category) => category.parentId === parentId);
+  const ordered = siblings.filter((category) => category.id !== current.id);
+  const index = ordered.findIndex((category) => category.id === anchor.id);
+  ordered.splice(
+    placement === "inside" ? ordered.length : index + Number(placement === "after"),
+    0,
+    next,
+  );
+  if (!reparented && ordered.every((category, i) => category.id === siblings[i].id))
+    return { moved: current, ordered: siblings, updates: [], reparented };
+
+  const positions = new Map(siblings.map((category) => [category.id, category.position]));
+  const positioned = ordered.map((category, position) => ({ ...category, position }));
+  return {
+    moved: positioned.find((category) => category.id === current.id)!,
+    ordered: positioned,
+    updates: positioned.filter(
+      (category) =>
+        (reparented && category.id === current.id) ||
+        positions.get(category.id) !== category.position,
+    ),
+    reparented,
+  };
+}
+
 function availableName(name: string, occupied: (candidate: string) => boolean, max: number) {
   if (!occupied(name)) return name;
   for (let suffix = 1; ; suffix++) {
@@ -156,7 +213,13 @@ export function planCategoryRemoval(
   for (const child of children) {
     const parentId = replacement!.id;
     const name = availableSiblingName({ name: child.name, parentId }, remaining, incomingNames);
-    const updated = { ...child, parentId, name, version: child.version + 1 };
+    const updated = {
+      ...child,
+      parentId,
+      name,
+      position: unorderedCategoryPosition,
+      version: child.version + 1,
+    };
     moved.push(updated);
     remaining.push(updated);
   }
@@ -168,12 +231,14 @@ export function replaceCategorySelection(
   sourceId: string,
   replacement: Pick<NamedCategory, "id">,
   categories: readonly Pick<NamedCategory, "id" | "parentId">[],
+  previousParentId?: string | null,
 ) {
   const parents = new Map(categories.map((c) => [c.id, c.parentId]));
   const result = new Set<string>();
   for (const currentId of ids) {
     const id = currentId === sourceId ? replacement.id : currentId;
-    result.add(id);
+    // A remaining child of the former parent still adds that parent below.
+    if (currentId !== previousParentId) result.add(id);
     const parentId = parents.get(id);
     if (parentId) result.add(parentId);
   }

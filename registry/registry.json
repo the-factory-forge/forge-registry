@@ -330,7 +330,9 @@
         "@forge/editor-form",
         "@forge/table-styles",
         "@forge/ui-shims",
-        "@forge/buttons"
+        "@forge/buttons",
+        "@forge/icon-tooltip",
+        "@forge/named-category"
       ]
     },
     {
@@ -372,7 +374,7 @@
       "name": "category-editor",
       "type": "registry:ui",
       "title": "Category editor",
-      "description": "Give staff a page to create, translate, rename and delete shared categories and subcategories.",
+      "description": "Give staff a page to create, translate, reorder and delete shared categories and subcategories.",
       "files": [
         {
           "path": "registry/components/category-editor-page.tsx",

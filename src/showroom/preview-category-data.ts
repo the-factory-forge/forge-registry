@@ -3,7 +3,11 @@ import { useMemo, useSyncExternalStore } from "react";
 import { productCategorySelection } from "@/components/plugins/products/model";
 import type { VacationRequest } from "@/components/plugins/time-tracking/leave/model";
 import type { TimeEntry } from "@/components/plugins/time-tracking/model";
-import { planCategoryImport, type NamedCategory } from "@/components/utils/named-category";
+import {
+  planCategoryImport,
+  unorderedCategoryPosition,
+  type NamedCategory,
+} from "@/components/utils/named-category";
 
 import { sampleBlogCategories } from "./blogs/blogs-categories";
 import { sampleCategories as productCategories } from "./products/products-samples";
@@ -98,6 +102,9 @@ function parse(raw: string): Demo {
     data.categories.push(...blogs.inserted);
     data.sampleCategoryIds = Object.fromEntries([...products.mapping, ...blogs.mapping]);
   }
+  data.categories.sort(
+    (a, b) => (a.position ?? unorderedCategoryPosition) - (b.position ?? unorderedCategoryPosition),
+  );
   return data;
 }
 export const serverPreviewData = () => parse("");

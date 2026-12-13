@@ -74,12 +74,18 @@ await suite("Blogs browser", async () => {
     await slug.fill("");
     await page.getByText(origin + "/fr/blogs/" + existing, { exact: true }).waitFor();
     await page.goto(baseURL + "/en/admin/blogs/categories");
+    const create = page.getByRole("button", { name: "Category", exact: true });
+    await create.click();
+    await page.waitForURL("**/categories/new");
+    assert.equal(await create.isDisabled(), true);
     const group = page.getByRole("group", { name: "English", exact: true });
     const categorySlug = group.getByRole("textbox", { name: "Slug", exact: true });
     const newUrl = await group.getByText(/^https:.*category=[a-f0-9-]{36}$/).innerText();
     await group.getByRole("textbox", { name: "Name (English)", exact: true }).fill("New category");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Category saved.");
+    await page.waitForURL("**/categories/" + new URL(newUrl).searchParams.get("category"));
+    assert.equal(await create.isEnabled(), true);
     await group.getByText(newUrl, { exact: true }).waitFor();
     await page.getByRole("button", { name: "Ideas & practice", exact: true }).click();
     const path = "/en/blogs?category=ideas-practice";
@@ -149,8 +155,39 @@ await suite("Blogs browser", async () => {
     assert.equal(await slug.inputValue(), "");
   });
 
+  await test("category form switches keep one history entry and restore the selected form", async (t) => {
+    const page = await preview(t, "/en/admin/blogs");
+    await page.goto(baseURL + "/categories#preview");
+    const historyLength = await page.evaluate(() => history.length);
+    const manager = await page
+      .getByRole("heading", { name: "Categories", exact: true })
+      .elementHandle();
+    const create = page.getByRole("button", { name: "Category", exact: true });
+    await create.click();
+    await page.waitForURL("**/categories/new#preview");
+    assert.equal(await create.isDisabled(), true);
+
+    const name = page.getByRole("textbox", { name: "Name (English)", exact: true });
+    await name.fill("Unsaved category");
+    await page.getByRole("button", { name: "Client work", exact: true }).click();
+    const guard = page.getByRole("dialog", { name: "Keep your changes?", exact: true });
+    await guard.getByRole("button", { name: "Discard changes", exact: true }).click();
+    const editPath = "/categories/8358328c-e894-4c88-8ab2-304ce8dfdd81#preview";
+    await page.waitForURL(baseURL + editPath);
+    assert.equal(await name.inputValue(), "Client work");
+    assert.equal(await manager.evaluate((heading) => heading.isConnected), true);
+    assert.equal(await page.evaluate(() => history.length), historyLength);
+
+    await page.goBack();
+    await page.waitForURL(baseURL + "/en/admin/blogs");
+    await page.goForward();
+    await page.waitForURL(baseURL + editPath);
+    await page.reload();
+    assert.equal(await name.inputValue(), "Client work");
+  });
+
   await test("touch users can copy a localized category URL without hovering", async (t) => {
-    const page = await preview(t, "/fr/admin/blogs/categories", {
+    const page = await preview(t, "/categories/new?lang=fr", {
       hasTouch: true,
       viewport: { width: 390, height: 844 },
       permissions: ["clipboard-read", "clipboard-write"],
@@ -345,7 +382,7 @@ await suite("Blogs browser", async () => {
     await link.click();
     await page.waitForURL("**/categories");
     await page.getByRole("heading", { name: "Categories", exact: true }).waitFor();
-    await page.getByRole("button", { name: "Create", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Category", exact: true }).waitFor();
   });
   await test("editor publication badge saves immediately and protects drafts on failure", async (t) => {
     const page = await preview(t, `/en/admin/blogs/${existing}`, {
@@ -1294,7 +1331,7 @@ await suite("Blogs browser", async () => {
     );
   });
   await test("categories, optional translations, required publication fields, directory states", async (t) => {
-    const page = await preview(t, "/en/admin/blogs/categories");
+    const page = await preview(t, "/categories/new");
     const english = page.getByRole("group", { name: "English", exact: true }),
       french = page.getByRole("group", { name: "Français", exact: true });
     await english
@@ -1321,6 +1358,7 @@ await suite("Blogs browser", async () => {
     await page.getByRole("button", { name: "Delete category", exact: true }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await page.waitForURL("**/categories");
     await page.getByRole("link", { name: "Blogs", exact: true }).click();
     await directoryState(page, "Loading").click();
     await page.getByRole("status").filter({ hasText: "Loading" }).waitFor();

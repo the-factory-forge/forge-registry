@@ -130,9 +130,27 @@ Products SHALL supply a staff directory, a shared create/edit form, a public cat
 - **AND** the catalog uses the shared public category sidebar to show nested categories and clear the active filter
 - **AND** Products owns its assignments and public filters include only categories on published products
 
+#### Scenario: Switching between shared category forms
+
+- **WHEN** staff open `/categories/new` or `/categories/:categoryId`
+- **THEN** the category manager shows the creation form or the selected category form
+- **AND** the Category action is disabled while the main-category creation form is open
+- **WHEN** staff switch forms within the category manager
+- **THEN** the current history entry is replaced and browser Back returns to the previous page
+
+#### Scenario: Ordering shared categories
+
+- **WHEN** authorized staff use the header action or a main category’s add action
+- **THEN** the editor starts a main category or a direct subcategory of that main category, respectively
+- **WHEN** they reorder siblings or change a category’s parent by dragging or saving the edit form
+- **THEN** the editor persists the sibling order and the category keeps its identity
+- **AND** active product and blog references include the new parent and retain the former parent only if another selected child still needs it
+- **AND** time entries retain their category ID and blog history retains its captured assignments
+- **AND** failed moves leave the saved tree and all references intact
+
 #### Scenario: Replacing a shared category
 
-- **WHEN** active staff delete a category with assignments or children at `/categories`
+- **WHEN** active staff delete a category with assignments or children at `/categories/:categoryId`
 - **THEN** they choose a replacement, and all installed participants reassign current uses before deletion in one transaction
 - **AND** children retain their identities and move to the replacement main category
 - **AND** a colliding sibling name takes the first free numbered suffix starting with `-1`

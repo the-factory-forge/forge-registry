@@ -8,6 +8,8 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
+import { unorderedCategoryPosition } from "@/components/utils/named-category";
+
 export const sharedCategories = pgTable("forge_category", {
   id: uuid("id").primaryKey().defaultRandom(),
   parentId: uuid("parent_id").references((): AnyPgColumn => sharedCategories.id, {
@@ -17,6 +19,7 @@ export const sharedCategories = pgTable("forge_category", {
   nameLocale: text("name_locale"),
   translations: jsonb("translations").$type<Record<string, string>>().notNull().default({}),
   slugs: jsonb("slugs").$type<Record<string, string>>().notNull().default({}),
+  position: integer("position").notNull().default(unorderedCategoryPosition),
   version: integer("version").notNull().default(1),
 });
 

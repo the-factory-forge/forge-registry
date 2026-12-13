@@ -109,7 +109,7 @@ void test("menu errors focus price, then reveal the missing base translation", a
 });
 
 void test("publishing points to a selected category missing its translation", async (t) => {
-  const page = await open(t, "/en/admin/blogs/categories");
+  const page = await open(t, "/categories/new");
   await page
     .getByRole("group", { name: "English", exact: true })
     .getByRole("textbox", { name: "Name (English)", exact: true })

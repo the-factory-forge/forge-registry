@@ -95,3 +95,177 @@ await test("the shared manager replaces used categories across Blogs, Products a
   await page.goto(base + "/en/products/linen-notebook");
   await page.getByText(/Inside the studio.*Notebooks|Notebooks.*Inside the studio/).waitFor();
 });
+
+await test("the category manager creates at the selected level and persists drag and keyboard moves", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(base + "/categories");
+  const tree = page.getByRole("navigation", { name: "Categories", exact: true });
+  const category = (name) => tree.getByRole("button", { name, exact: true });
+  const row = (name) =>
+    tree
+      .locator("[data-category-row]")
+      .filter({ has: page.getByRole("button", { name, exact: true }) });
+  const branch = (name) =>
+    tree.locator("li").filter({ has: page.getByRole("button", { name, exact: true }) });
+  const handle = (name) => tree.getByRole("button", { name: `Move ${name}`, exact: true });
+  const name = page.getByRole("textbox", { name: "Name (English)" });
+  const save = page.getByRole("button", { name: "Save", exact: true });
+
+  await page.getByRole("button", { name: "Category", exact: true }).click();
+  await name.fill("Testing");
+  await save.click();
+  await category("Testing").waitFor();
+  assert.equal(
+    await category("Testing").evaluate(
+      (button) => button.closest("li").parentElement.parentElement.tagName,
+    ),
+    "NAV",
+  );
+  await tree.getByRole("button", { name: "Add subcategory to Testing", exact: true }).click();
+  await page.waitForURL(
+    (url) => url.pathname === "/categories/new" && url.searchParams.has("parent"),
+  );
+  await page.reload();
+  await name.fill("Second child");
+  await save.click();
+  await branch("Testing").getByRole("button", { name: "Second child", exact: true }).waitFor();
+
+  const dragPreview = page.locator("[data-category-drag-preview]");
+  const saving = page.getByRole("status").filter({ hasText: /^Saving…$/ });
+  const firstParent = tree.locator("ul").first().locator("> li").first();
+  const visibleGrips = () =>
+    tree
+      .locator('button[aria-label^="Move "]')
+      .evaluateAll(
+        (buttons) => buttons.filter((button) => getComputedStyle(button).opacity !== "0").length,
+      );
+  async function panelPositions() {
+    return Promise.all([
+      tree.evaluate((nav) => nav.getBoundingClientRect().top + window.scrollY),
+      name.evaluate((input) => input.closest("form").getBoundingClientRect().top + window.scrollY),
+    ]);
+  }
+  async function drop(source, target, relativeY, { cancel = false, duringSave } = {}) {
+    await row(target).scrollIntoViewIfNeeded();
+    await handle(source).scrollIntoViewIfNeeded();
+    const from = await handle(source).boundingBox();
+    const to = await row(target).boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    assert.equal(await dragPreview.count(), 0);
+    await page.mouse.move(from.x + from.width / 2 + 8, from.y + from.height / 2);
+    await dragPreview.waitFor();
+    assert.equal(await dragPreview.textContent(), source);
+    assert.equal(
+      await dragPreview.evaluate((element) => getComputedStyle(element).pointerEvents),
+      "none",
+    );
+    const started = await dragPreview.boundingBox();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height * relativeY, { steps: 8 });
+    const moved = await dragPreview.boundingBox();
+    assert.ok(started.x !== moved.x || started.y !== moved.y);
+    if (cancel) {
+      await page.keyboard.press("Escape");
+      await dragPreview.waitFor({ state: "hidden" });
+    }
+    const positions = await panelPositions();
+    await page.mouse.up();
+    await dragPreview.waitFor({ state: "hidden" });
+    if (!cancel) {
+      await saving.waitFor();
+      await duringSave?.();
+      assert.deepEqual(await panelPositions(), positions);
+      await saving.waitFor({ state: "hidden" });
+      assert.deepEqual(await panelPositions(), positions);
+    }
+  }
+
+  const grip = handle("Client work");
+  const gripOpacity = () => grip.evaluate((button) => getComputedStyle(button).opacity);
+  await page.getByRole("heading", { name: "Categories", exact: true }).hover();
+  assert.equal(await gripOpacity(), "0");
+  await category("Client work").focus();
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await gripOpacity(), "1");
+  await grip.blur();
+  await row("Client work").hover();
+  assert.equal(await gripOpacity(), "1");
+  await page.getByRole("heading", { name: "Categories", exact: true }).hover();
+  assert.equal(await gripOpacity(), "0");
+  await row("Client work").hover();
+  assert.equal(
+    await tree
+      .getByRole("button", { name: "Add subcategory to Client work" })
+      .evaluate((button) => getComputedStyle(button).opacity),
+    "1",
+  );
+  await drop("Testing", "Client work", 0.25, { cancel: true });
+  assert.equal(
+    await tree
+      .locator("ul")
+      .first()
+      .locator("> li")
+      .first()
+      .getByRole("button", {
+        name: "Client work",
+        exact: true,
+      })
+      .count(),
+    1,
+  );
+  await drop("Testing", "Client work", 0.25, {
+    duringSave: async () => {
+      assert.equal(
+        await firstParent.getByRole("button", { name: "Testing", exact: true }).count(),
+        1,
+      );
+      await page.mouse.move(0, 0);
+      assert.equal(await visibleGrips(), 0);
+    },
+  });
+  await firstParent.getByRole("button", { name: "Testing", exact: true }).waitFor();
+  const movedChild = branch("Testing").getByRole("button", { name: "Planning", exact: true });
+  await drop("Planning", "Testing", 0.5, {
+    duringSave: async () => assert.equal(await movedChild.count(), 1),
+  });
+  await movedChild.waitFor();
+
+  await category("Planning").click();
+  await name.fill("Unsaved planning name");
+  await handle("Planning").press("ArrowUp");
+  const children = branch("Testing").locator("ul > li [data-category-row]");
+  await children.first().getByRole("button", { name: "Planning", exact: true }).waitFor();
+  await saving.waitFor({ state: "hidden" });
+  assert.equal(await name.inputValue(), "Unsaved planning name");
+
+  await page.getByRole("checkbox", { name: "Simulate action failures" }).check();
+  const positionsBeforeFailure = await panelPositions();
+  await handle("Planning").press("ArrowDown");
+  await saving.waitFor();
+  assert.equal(
+    await children.first().getByRole("button", { name: "Second child", exact: true }).count(),
+    1,
+  );
+  await page.getByText("Could not move the category. Try again.", { exact: true }).waitFor();
+  assert.deepEqual(await panelPositions(), positionsBeforeFailure);
+  assert.equal(
+    await children.first().getByRole("button", { name: "Planning", exact: true }).count(),
+    1,
+  );
+  await name.fill("Planning");
+  await page.mouse.move(0, 0);
+  await page.reload();
+  await children.first().getByRole("button", { name: "Planning", exact: true }).waitFor();
+  assert.equal(await visibleGrips(), 0);
+
+  await drop("Notebooks", "Testing", 0.5);
+  await branch("Testing").getByRole("button", { name: "Notebooks", exact: true }).waitFor();
+  await page.getByRole("checkbox", { name: "Read-only" }).check();
+  assert.equal(await tree.getByRole("button", { name: /^Move |^Add subcategory to / }).count(), 0);
+
+  await page.goto(base + "/en/products/linen-notebook");
+  await page.getByText(/Testing.*Notebooks|Notebooks.*Testing/).waitFor();
+  assert.equal(await page.getByText(/Stationery.*Notebooks|Notebooks.*Stationery/).count(), 0);
+});

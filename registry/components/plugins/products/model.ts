@@ -92,7 +92,8 @@ export class ProductsError extends Error {
     | "CONFLICT"
     | "SLUG_TAKEN"
     | "CATEGORY_IN_USE"
-    | "CATEGORY_NAME_TAKEN";
+    | "CATEGORY_NAME_TAKEN"
+    | "CATEGORY_PARENT_TRANSLATION_REQUIRED";
   constructor(code: ProductsError["code"]) {
     super(code);
     this.code = code;

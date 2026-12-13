@@ -3,10 +3,13 @@ import type { BlogArticle, BlogCategory } from "@/components/plugins/blogs/types
 import { blogPagePost } from "@/components/plugins/blogs/utils";
 import {
   CategoryError,
+  planCategoryMove,
   planCategoryRemoval,
   replaceCategorySelection,
   validateCategory,
+  type CategoryMove,
   type CategoryRevision,
+  type NamedCategory,
   type NamedCategoryInput,
 } from "@/components/utils/named-category";
 
@@ -70,22 +73,56 @@ function assigned(id: string, data: ReturnType<typeof readPreviewData>) {
   );
 }
 
+function planReferenceUpdates(
+  id: string,
+  replacement: NamedCategory,
+  categories: NamedCategory[],
+  previousParentId?: string | null,
+) {
+  const products = getProductsPreviewStore();
+  const blogs = getShowroomBlogsMock();
+  const rows = products.rows.map((p) =>
+    p.categoryIds?.includes(id)
+      ? {
+          ...p,
+          categoryIds: replaceCategorySelection(
+            p.categoryIds,
+            id,
+            replacement,
+            categories,
+            previousParentId,
+          ),
+          version: p.version + 1,
+        }
+      : p,
+  );
+  const tree = categories.map((c) => asBlogCategory(c, "en"));
+  const target = asBlogCategory(replacement, "en");
+  const articles = blogs
+    .all()
+    .map((a) => replaceBlogCategory(a, id, target, tree, previousParentId));
+  return () => {
+    products.rows = rows;
+    blogs.replaceArticles(articles);
+  };
+}
+
 export async function savePreviewCategory(
   input: NamedCategoryInput,
   current?: CategoryRevision,
   createId?: string,
 ) {
-  return changeTimeData((data) => {
-    const fields = validateCategory(
-      input,
-      data.categories,
-      current,
-      !!current && assigned(current.id, data),
-    );
+  const { saved, updateReferences } = changeTimeData((data) => {
+    const fields = validateCategory(input, data.categories, current);
     const previous = data.categories.find((c) => c.id === current?.id);
     const id = previous?.id ?? createId ?? crypto.randomUUID();
     if (!previous && data.categories.some((c) => c.id === id)) throw new CategoryError("CONFLICT");
-    const saved = { ...fields, id, version: (previous?.version ?? 0) + 1 };
+    const saved = {
+      ...fields,
+      id,
+      version: (previous?.version ?? 0) + 1,
+      position: previous?.parentId === fields.parentId ? previous.position : undefined,
+    };
     if (previous) {
       const old = asBlogCategory(previous, "en");
       const next = asBlogCategory(saved, "en");
@@ -102,15 +139,35 @@ export async function savePreviewCategory(
       )
         throw new CategoryError("CATEGORY_IN_USE");
     }
-    data.categories = [...data.categories.filter((c) => c.id !== id), saved];
-    return saved;
+    if (previous) data.categories = data.categories.map((c) => (c.id === id ? saved : c));
+    else data.categories.push(saved);
+    const updateReferences =
+      previous && previous.parentId !== saved.parentId
+        ? planReferenceUpdates(id, saved, data.categories, previous.parentId)
+        : undefined;
+    return { saved, updateReferences };
   });
+  updateReferences?.();
+  return saved;
+}
+
+export async function movePreviewCategory(input: CategoryMove) {
+  const { moved, updateReferences } = changeTimeData((data) => {
+    const { moved, updates, reparented } = planCategoryMove(data.categories, input);
+    const previous = data.categories.find((category) => category.id === moved.id)!;
+    const positions = new Map(updates.map((category) => [category.id, category]));
+    data.categories = data.categories.map((category) => positions.get(category.id) ?? category);
+    const updateReferences = reparented
+      ? planReferenceUpdates(moved.id, moved, data.categories, previous.parentId)
+      : undefined;
+    return { moved, updateReferences };
+  });
+  updateReferences?.();
+  return moved;
 }
 
 export async function removePreviewCategory(id: string, version: number, replacementId?: string) {
-  const products = getProductsPreviewStore();
-  const blogs = getShowroomBlogsMock();
-  const next = changeTimeData((data) => {
+  const updateReferences = changeTimeData((data) => {
     const { categories, replacement } = planCategoryRemoval(
       data.categories,
       id,
@@ -118,18 +175,7 @@ export async function removePreviewCategory(id: string, version: number, replace
       replacementId,
     );
     if (!replacement && assigned(id, data)) throw new CategoryError("CATEGORY_IN_USE");
-    const rows = products.rows.map((p) =>
-      replacement && p.categoryIds?.includes(id)
-        ? {
-            ...p,
-            categoryIds: replaceCategorySelection(p.categoryIds, id, replacement, categories),
-            version: p.version + 1,
-          }
-        : p,
-    );
-    const tree = categories.map((c) => asBlogCategory(c, "en"));
-    const target = replacement && asBlogCategory(replacement, "en");
-    const articles = target && blogs.all().map((a) => replaceBlogCategory(a, id, target, tree));
+    const updateReferences = replacement && planReferenceUpdates(id, replacement, categories);
     data.categories = categories;
     if (replacement)
       for (const entry of data.entries)
@@ -137,10 +183,9 @@ export async function removePreviewCategory(id: string, version: number, replace
     for (const [seedId, currentId] of Object.entries(data.sampleCategoryIds ?? {})) {
       if (currentId === id) data.sampleCategoryIds![seedId] = replacement?.id ?? null;
     }
-    return { rows, articles };
+    return updateReferences;
   });
-  products.rows = next.rows;
-  if (next.articles) blogs.replaceArticles(next.articles);
+  updateReferences?.();
 }
 
 export function visibleBlogCategories(

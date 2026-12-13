@@ -86,7 +86,7 @@ const category = (name, parentId = null) => ({
   translations: { fr: "Traduction" },
 });
 
-await test("one replacement updates products, time entries, and blog drafts and publications while preserving history", async (t) => {
+await test("replacement and moves update current references across plugins while preserving history", async (t) => {
   const staff = pgTable("employee_fixture", { id: text().primaryKey() });
   const project = pgTable("project_fixture", { id: text().primaryKey() });
   const time = createTimeTrackingSchema(staff, project);
@@ -193,6 +193,59 @@ await test("one replacement updates products, time entries, and blog drafts and 
   assert.deepEqual(new Set((await blogs.publicCategories("en")).map((row) => row.id)), publicIds);
   assert.deepEqual(await blogs.publicCategories("fr"), []);
   assert.deepEqual(await history(), before);
+
+  const destination = await categories.saveCategory("staff", category("Collections"));
+  const untranslated = await categories.saveCategory("staff", {
+    ...category("Sans anglais"),
+    nameLocale: "fr",
+    translations: {},
+  });
+  const otherChild = await categories.saveCategory("staff", category("Digital", parent.id));
+  const both = await productClient.create({
+    name: "Both",
+    categoryIds: [target.id, otherChild.id],
+  });
+  const parentOnly = await productClient.create({ name: "Parent only", categoryIds: [parent.id] });
+  await assert.rejects(
+    categories.moveCategory("staff", { source: target, target: untranslated, placement: "inside" }),
+    /CATEGORY_PARENT_TRANSLATION_REQUIRED/,
+  );
+  assert.deepEqual(await productClient.get(product.id), replaced);
+  assert.equal(
+    (await categories.categories("staff")).find((row) => row.id === target.id).parentId,
+    parent.id,
+  );
+
+  const moved = await categories.moveCategory("staff", {
+    source: target,
+    target: destination,
+    placement: "inside",
+  });
+  const movedIds = new Set([destination.id, target.id]);
+  assert.equal(moved.id, target.id);
+  assert.equal(moved.parentId, destination.id);
+  assert.deepEqual(new Set((await productClient.get(product.id)).categoryIds), movedIds);
+  assert.deepEqual(
+    new Set((await productClient.get(both.id)).categoryIds),
+    new Set([...movedIds, otherChild.id, parent.id]),
+  );
+  assert.deepEqual(await productClient.get(parentOnly.id), parentOnly);
+  assert.deepEqual(
+    new Set((await editor.get(article.id)).translations.en.shared.categoryIds),
+    new Set([...movedIds, privateCategory.id]),
+  );
+  const movedPublication = await blogs.getPublished("en", article.id);
+  assert.deepEqual(new Set(movedPublication.shared.categoryIds), movedIds);
+  assert.equal(movedPublication.markdown, published.markdown);
+  assert.deepEqual((await db.select().from(time.timeEntries))[0], entry);
+  assert.deepEqual(await history(), before);
+
+  await categories.saveCategory("staff", { ...moved, parentId: parent.id }, moved);
+  assert.deepEqual(new Set((await productClient.get(product.id)).categoryIds), publicIds);
+  assert.deepEqual(
+    new Set((await blogs.getPublished("en", article.id)).shared.categoryIds),
+    publicIds,
+  );
 });
 
 await test("staff control the shared catalog and stale versions cannot replace an assigned category", async (t) => {
@@ -392,4 +445,38 @@ await test("imports keep distinct records, map child parents and safely replay a
     "topics-3",
   );
   assert.deepEqual(await importTree(), ids);
+});
+
+await test("category moves preserve sibling order and category identity across reads", async (t) => {
+  const { db, service } = await fixture(t);
+  const categories = service();
+  const source = await categories.saveCategory("staff", category("Alpha"));
+  const destination = await categories.saveCategory("staff", category("Zulu"));
+  const child = await categories.saveCategory("staff", category("Child", source.id));
+  const sibling = await categories.saveCategory("staff", category("Sibling", destination.id));
+  const order = { source: destination, target: source, placement: "before" };
+  await assert.rejects(categories.moveCategory("guest", order), /FORBIDDEN/);
+  await categories.moveCategory("staff", order);
+  const move = { source: child, target: destination, placement: "inside" };
+  const moved = await categories.moveCategory("staff", move);
+  assert.equal(moved.id, child.id);
+  assert.equal(moved.parentId, destination.id);
+  assert.equal(moved.version, child.version + 1);
+  await assert.rejects(categories.moveCategory("staff", move), /CONFLICT/);
+  const tree = await service().categories("staff");
+  assert.deepEqual(
+    tree.filter((row) => !row.parentId).map((row) => row.id),
+    [destination.id, source.id],
+  );
+  assert.deepEqual(
+    tree.filter((row) => row.parentId === destination.id).map((row) => row.id),
+    [sibling.id, child.id],
+  );
+
+  await db.insert(references).values({ categoryId: child.id, label: "Used" });
+  await assert.rejects(
+    categories.moveCategory("staff", { source: moved, target: source, placement: "inside" }),
+    /CATEGORY_IN_USE/,
+  );
+  assert.deepEqual(await categories.categories("staff"), tree);
 });

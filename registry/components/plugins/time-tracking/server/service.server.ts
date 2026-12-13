@@ -63,6 +63,9 @@ export function timeCategoryUsage({
         .limit(1);
       return rows.length > 0;
     },
+    async reparent() {
+      // Time entries store the category ID, which is stable across moves.
+    },
     async replace(tx, sourceId, replacement) {
       await tx
         .update(timeEntries)

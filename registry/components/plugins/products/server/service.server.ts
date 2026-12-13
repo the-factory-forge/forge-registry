@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, isNull, exists, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, isNull, exists, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -129,6 +129,80 @@ export function importProductCategories(
   });
 }
 
+async function updateProductCategoryAssignments(
+  tx: DatabaseTransaction,
+  sourceId: string,
+  replacement: NamedCategory,
+  previousParentId?: string | null,
+) {
+  const replacing = sourceId !== replacement.id;
+  const categoryIds = replacement.parentId ? [replacement.parentId] : [];
+  if (replacing) categoryIds.push(replacement.id);
+  let cursor: string | undefined;
+  for (;;) {
+    const batch = await tx
+      .select({ id: products.id, version: products.version })
+      .from(products)
+      .innerJoin(assignments, eq(products.id, assignments.productId))
+      .where(
+        and(eq(assignments.categoryId, sourceId), cursor ? gt(products.id, cursor) : undefined),
+      )
+      .orderBy(products.id)
+      .limit(250);
+    if (!batch.length) return;
+
+    for (const [version, rows] of Map.groupBy(batch, (row) => row.version)) {
+      await tx
+        .update(products)
+        .set({ version: version + 1 })
+        .where(
+          inArray(
+            products.id,
+            rows.map((row) => row.id),
+          ),
+        );
+    }
+    const productIds = batch.map((row) => row.id);
+    if (categoryIds.length)
+      await tx
+        .insert(assignments)
+        .values(
+          productIds.flatMap((productId) =>
+            categoryIds.map((categoryId) => ({ productId, categoryId })),
+          ),
+        )
+        .onConflictDoNothing();
+    if (replacing)
+      await tx
+        .delete(assignments)
+        .where(
+          and(eq(assignments.categoryId, sourceId), inArray(assignments.productId, productIds)),
+        );
+    if (previousParentId) {
+      const remainingChildren = tx
+        .select({ productId: assignments.productId })
+        .from(assignments)
+        .innerJoin(productCategories, eq(assignments.categoryId, productCategories.id))
+        .where(
+          and(
+            eq(productCategories.parentId, previousParentId),
+            inArray(assignments.productId, productIds),
+          ),
+        );
+      await tx
+        .delete(assignments)
+        .where(
+          and(
+            eq(assignments.categoryId, previousParentId),
+            inArray(assignments.productId, productIds),
+            notInArray(assignments.productId, remainingChildren),
+          ),
+        );
+    }
+    cursor = batch.at(-1)!.id;
+  }
+}
+
 export const productCategoryUsage: CategoryUsageAdapter = {
   key: "products",
   async inUse(tx, id) {
@@ -139,47 +213,11 @@ export const productCategoryUsage: CategoryUsageAdapter = {
       .limit(1);
     return rows.length > 0;
   },
-  async replace(tx, sourceId, replacement) {
-    const categoryIds = replacement.parentId
-      ? [replacement.parentId, replacement.id]
-      : [replacement.id];
-    for (;;) {
-      const batch = await tx
-        .select({ id: products.id, version: products.version })
-        .from(products)
-        .innerJoin(assignments, eq(products.id, assignments.productId))
-        .where(eq(assignments.categoryId, sourceId))
-        .orderBy(products.id)
-        .limit(250)
-        .for("update", { of: products });
-      if (!batch.length) return;
-
-      for (const [version, rows] of Map.groupBy(batch, (row) => row.version)) {
-        await tx
-          .update(products)
-          .set({ version: version + 1 })
-          .where(
-            inArray(
-              products.id,
-              rows.map((row) => row.id),
-            ),
-          );
-      }
-      const productIds = batch.map((row) => row.id);
-      await tx
-        .insert(assignments)
-        .values(
-          productIds.flatMap((productId) =>
-            categoryIds.map((categoryId) => ({ productId, categoryId })),
-          ),
-        )
-        .onConflictDoNothing();
-      await tx
-        .delete(assignments)
-        .where(
-          and(eq(assignments.categoryId, sourceId), inArray(assignments.productId, productIds)),
-        );
-    }
+  replace(tx, sourceId, replacement) {
+    return updateProductCategoryAssignments(tx, sourceId, replacement);
+  },
+  reparent(tx, previous, next) {
+    return updateProductCategoryAssignments(tx, previous.id, next, previous.parentId);
   },
 };
 

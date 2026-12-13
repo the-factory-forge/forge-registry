@@ -11,8 +11,11 @@ import {
 import {
   CategoryError,
   planCategoryImport,
+  planCategoryMove,
   planCategoryRemoval,
+  unorderedCategoryPosition,
   validateCategory,
+  type CategoryMove,
   type CategoryRevision,
   type NamedCategory,
   type NamedCategoryInput,
@@ -27,6 +30,13 @@ export interface CategoryUsageAdapter {
     tx: DatabaseTransaction,
     sourceId: string,
     replacement: NamedCategory,
+    categories: readonly NamedCategory[],
+  ): Promise<void>;
+  /** Update references derived from the parent while retaining the category's ID. */
+  reparent?(
+    tx: DatabaseTransaction,
+    previous: NamedCategory,
+    next: NamedCategory,
     categories: readonly NamedCategory[],
   ): Promise<void>;
   validateUpdate?(
@@ -74,11 +84,25 @@ async function inUse(
   return false;
 }
 
+async function updateParentReferences(
+  tx: DatabaseTransaction,
+  previous: NamedCategory,
+  next: NamedCategory,
+  categories: readonly NamedCategory[],
+  adapters: readonly CategoryUsageAdapter[],
+) {
+  const updatedTree = categories.map((category) => (category.id === next.id ? next : category));
+  for (const adapter of adapters) {
+    if (adapter.reparent) await adapter.reparent(tx, previous, next, updatedTree);
+    else if (await adapter.inUse(tx, next.id)) throw new CategoryError("CATEGORY_IN_USE");
+  }
+}
+
 export function listSharedCategories(tx: DatabaseTransaction) {
   return tx
     .select()
     .from(sharedCategories)
-    .orderBy(asc(sharedCategories.name), asc(sharedCategories.id));
+    .orderBy(asc(sharedCategories.position), asc(sharedCategories.name), asc(sharedCategories.id));
 }
 
 /** Trusted transaction entrypoint for authorized plugin commands. */
@@ -108,15 +132,18 @@ export async function saveSharedCategory(
     );
     if (moved || lostTranslation || (value.nameLocale ?? null) !== previous.nameLocale)
       await requireUsageAdapters(tx, adapters);
-    if (moved && (await inUse(tx, previous.id, adapters)))
-      throw new CategoryError("CATEGORY_IN_USE");
     const next = { ...previous, ...value, version: previous.version + 1 };
     for (const adapter of adapters) await adapter.validateUpdate?.(tx, previous, next);
     const [record] = await tx
       .update(sharedCategories)
-      .set({ ...value, version: next.version })
+      .set({
+        ...value,
+        ...(moved && { position: unorderedCategoryPosition }),
+        version: next.version,
+      })
       .where(eq(sharedCategories.id, previous.id))
       .returning();
+    if (moved) await updateParentReferences(tx, previous, record, categories, adapters);
     return record;
   }
   const [record] = await tx
@@ -126,6 +153,31 @@ export async function saveSharedCategory(
     .returning();
   if (!record) throw new CategoryError("CONFLICT");
   return record;
+}
+
+async function moveSharedCategory(
+  tx: DatabaseTransaction,
+  input: CategoryMove,
+  adapters: readonly CategoryUsageAdapter[],
+  authorize: () => Promise<void>,
+) {
+  await lockSharedCategories(tx);
+  await authorize();
+  const categories = await listSharedCategories(tx);
+  const { moved, updates, reparented } = planCategoryMove(categories, input);
+  const previous = categories.find((category) => category.id === moved.id)!;
+  if (reparented) {
+    await requireUsageAdapters(tx, adapters);
+    for (const adapter of adapters) await adapter.validateUpdate?.(tx, previous, moved);
+  }
+  for (const { id, parentId, position, version } of updates) {
+    await tx
+      .update(sharedCategories)
+      .set({ parentId, position, version })
+      .where(eq(sharedCategories.id, id));
+  }
+  if (reparented) await updateParentReferences(tx, previous, moved, categories, adapters);
+  return moved;
 }
 
 export async function deleteSharedCategory(
@@ -147,7 +199,12 @@ export async function deleteSharedCategory(
   for (const child of plan.moved) {
     await tx
       .update(sharedCategories)
-      .set({ parentId: child.parentId, name: child.name, version: child.version })
+      .set({
+        parentId: child.parentId,
+        name: child.name,
+        position: child.position,
+        version: child.version,
+      })
       .where(eq(sharedCategories.id, child.id));
   }
   if (plan.replacement) {
@@ -184,6 +241,12 @@ export function createCategoryService<C>({
       await authorize(context);
       return db.transaction((tx) =>
         saveSharedCategory(tx, input, current, createId, adapters, () => authorize(context, tx)),
+      );
+    },
+    async moveCategory(context: C, input: CategoryMove) {
+      await authorize(context);
+      return db.transaction((tx) =>
+        moveSharedCategory(tx, input, adapters, () => authorize(context, tx)),
       );
     },
     async deleteCategory(context: C, id: string, version: number, replacementId?: string) {

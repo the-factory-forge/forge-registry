@@ -51,6 +51,7 @@ import { Route as LocaleLoginRouteImport } from './routes/$locale.login'
 import { Route as LocaleResetPasswordRouteImport } from './routes/$locale.reset-password'
 import { Route as AttachmentsIndexRouteImport } from './routes/attachments/index'
 import { Route as AttachmentsLightboxRouteImport } from './routes/attachments/lightbox'
+import { Route as CategoriesCategoryIdRouteImport } from './routes/categories.$categoryId'
 import { Route as ConnectorsConnectorRouteImport } from './routes/connectors.$connector'
 import { Route as MailingSplatRouteImport } from './routes/mailing.$'
 import { Route as TimeChar123SectionChar125RouteImport } from './routes/time.{-$section}'
@@ -278,6 +279,11 @@ const AttachmentsLightboxRoute = AttachmentsLightboxRouteImport.update({
   path: '/attachments/lightbox',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CategoriesCategoryIdRoute = CategoriesCategoryIdRouteImport.update({
+  id: '/$categoryId',
+  path: '/$categoryId',
+  getParentRoute: () => CategoriesRoute,
+} as any)
 const ConnectorsConnectorRoute = ConnectorsConnectorRouteImport.update({
   id: '/connectors/$connector',
   path: '/connectors/$connector',
@@ -407,7 +413,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
-  '/categories': typeof CategoriesRoute
+  '/categories': typeof CategoriesRouteWithChildren
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
   '/copy-email-button': typeof CopyEmailButtonRoute
@@ -439,6 +445,7 @@ export interface FileRoutesByFullPath {
   '/$locale/login': typeof LocaleLoginRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/attachments/lightbox': typeof AttachmentsLightboxRoute
+  '/categories/$categoryId': typeof CategoriesCategoryIdRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
   '/time/{-$section}': typeof TimeChar123SectionChar125Route
@@ -467,7 +474,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
-  '/categories': typeof CategoriesRoute
+  '/categories': typeof CategoriesRouteWithChildren
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
   '/copy-email-button': typeof CopyEmailButtonRoute
@@ -499,6 +506,7 @@ export interface FileRoutesByTo {
   '/$locale/login': typeof LocaleLoginRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/attachments/lightbox': typeof AttachmentsLightboxRoute
+  '/categories/$categoryId': typeof CategoriesCategoryIdRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
   '/time/{-$section}': typeof TimeChar123SectionChar125Route
@@ -534,7 +542,7 @@ export interface FileRoutesById {
   '/_supports': typeof SupportsRouteWithChildren
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
-  '/categories': typeof CategoriesRoute
+  '/categories': typeof CategoriesRouteWithChildren
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
   '/copy-email-button': typeof CopyEmailButtonRoute
@@ -566,6 +574,7 @@ export interface FileRoutesById {
   '/$locale/login': typeof LocaleLoginRoute
   '/$locale/reset-password': typeof LocaleResetPasswordRoute
   '/attachments/lightbox': typeof AttachmentsLightboxRoute
+  '/categories/$categoryId': typeof CategoriesCategoryIdRoute
   '/connectors/$connector': typeof ConnectorsConnectorRoute
   '/mailing/$': typeof MailingSplatRoute
   '/time/{-$section}': typeof TimeChar123SectionChar125Route
@@ -628,6 +637,7 @@ export interface FileRouteTypes {
     | '/$locale/login'
     | '/$locale/reset-password'
     | '/attachments/lightbox'
+    | '/categories/$categoryId'
     | '/connectors/$connector'
     | '/mailing/$'
     | '/time/{-$section}'
@@ -688,6 +698,7 @@ export interface FileRouteTypes {
     | '/$locale/login'
     | '/$locale/reset-password'
     | '/attachments/lightbox'
+    | '/categories/$categoryId'
     | '/connectors/$connector'
     | '/mailing/$'
     | '/time/{-$section}'
@@ -754,6 +765,7 @@ export interface FileRouteTypes {
     | '/$locale/login'
     | '/$locale/reset-password'
     | '/attachments/lightbox'
+    | '/categories/$categoryId'
     | '/connectors/$connector'
     | '/mailing/$'
     | '/time/{-$section}'
@@ -789,7 +801,7 @@ export interface RootRouteChildren {
   SupportsRoute: typeof SupportsRouteWithChildren
   ActionToastRoute: typeof ActionToastRoute
   ButtonsRoute: typeof ButtonsRoute
-  CategoriesRoute: typeof CategoriesRoute
+  CategoriesRoute: typeof CategoriesRouteWithChildren
   ContentSidebarLayoutRoute: typeof ContentSidebarLayoutRoute
   CookieBannerRoute: typeof CookieBannerRoute
   CopyEmailButtonRoute: typeof CopyEmailButtonRoute
@@ -1124,6 +1136,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AttachmentsLightboxRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/categories/$categoryId': {
+      id: '/categories/$categoryId'
+      path: '/$categoryId'
+      fullPath: '/categories/$categoryId'
+      preLoaderRoute: typeof CategoriesCategoryIdRouteImport
+      parentRoute: typeof CategoriesRoute
+    }
     '/connectors/$connector': {
       id: '/connectors/$connector'
       path: '/connectors/$connector'
@@ -1376,6 +1395,18 @@ const SupportsRouteWithChildren = SupportsRoute._addFileChildren(
   SupportsRouteChildren,
 )
 
+interface CategoriesRouteChildren {
+  CategoriesCategoryIdRoute: typeof CategoriesCategoryIdRoute
+}
+
+const CategoriesRouteChildren: CategoriesRouteChildren = {
+  CategoriesCategoryIdRoute: CategoriesCategoryIdRoute,
+}
+
+const CategoriesRouteWithChildren = CategoriesRoute._addFileChildren(
+  CategoriesRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ReservationsRouteRoute: ReservationsRouteRouteWithChildren,
@@ -1386,7 +1417,7 @@ const rootRouteChildren: RootRouteChildren = {
   SupportsRoute: SupportsRouteWithChildren,
   ActionToastRoute: ActionToastRoute,
   ButtonsRoute: ButtonsRoute,
-  CategoriesRoute: CategoriesRoute,
+  CategoriesRoute: CategoriesRouteWithChildren,
   ContentSidebarLayoutRoute: ContentSidebarLayoutRoute,
   CookieBannerRoute: CookieBannerRoute,
   CopyEmailButtonRoute: CopyEmailButtonRoute,

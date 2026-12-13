@@ -20,7 +20,7 @@ import {
 import type { LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
-import { ErrorBadge } from "@/components/status";
+import { ErrorBadge, LoadingBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { editorActionsClass, SlugInput, type SlugLinkLabels } from "@/components/utils/editor-form";
 import {
@@ -29,13 +29,16 @@ import {
   type EditorNavigationProps,
 } from "@/components/utils/editor-navigation";
 import {
+  CategoryError,
   categoryName,
+  planCategoryMove,
   type CategoriesClient,
+  type CategoryMove,
   type NamedCategory,
   type NamedCategoryInput,
 } from "@/components/utils/named-category";
 import type { PublicRecordPath } from "@/components/utils/public-identifier";
-import { useMutationAction } from "@/components/utils/use-optimistic-action";
+import { useMutationAction, useOptimisticAction } from "@/components/utils/use-optimistic-action";
 
 export const categoryEditorLabels = {
   back: "Back",
@@ -45,12 +48,20 @@ export const categoryEditorLabels = {
   categoryDeleteError:
     "Could not delete. Check that the category is empty and unused, then try again.",
   categoryDeleted: "Category deleted.",
-  categoryInUse: "This category is in use. Remove its assignments before moving it.",
+  categoryInUse: "Could not update all references to this category.",
+  categoryParentTranslationRequired:
+    "Translate the new parent into each language where this category is published.",
   categoryNameTaken: "This name is already used under the same parent.",
   categorySaved: "Category saved.",
   close: "Close",
   confirmDelete: "Delete",
-  createAction: "Create",
+  createAction: "Category",
+  addChild: (name: string) => `Add subcategory to ${name}`,
+  moveCategory: (name: string) => `Move ${name}`,
+  moveHelp:
+    "Drag to reorder or move a subcategory. On the keyboard, use Up and Down to reorder, or change the parent in the editor.",
+  categoryMoved: "Category order saved.",
+  moveError: "Could not move the category. Try again.",
   deleteCategory: "Delete category",
   deleteDescription: (name: string) => `Permanently delete “${name}”?`,
   deleting: "Deleting…",
@@ -76,6 +87,17 @@ export const categoryEditorLabels = {
 };
 export interface CategoryEditorPageProps extends EditorNavigationProps {
   categories: readonly NamedCategory[];
+  /** Host-owned selection. Use "new" for creation and undefined for the category list. */
+  selection?: {
+    id: string | undefined;
+    /** Parent of the draft when the selection is "new". */
+    parentId?: string;
+    /** A completed mutation can update the URL without prompting to save its draft again. */
+    onChange: (
+      id: string | undefined,
+      options?: { afterMutation?: true; parentId?: string },
+    ) => void;
+  };
   locale?: string;
   /** The first language is the primary name and fallback. */
   locales: readonly { code: string; name: string }[];
@@ -94,6 +116,8 @@ export interface CategoryEditorPageProps extends EditorNavigationProps {
   /** Supply when the host can replace references across every installed plugin. */
   onReplace?: (id: string, version: number, replacementId: string) => Promise<void>;
   onDelete?: CategoriesClient["deleteCategory"];
+  /** Persist a relative move and refresh the supplied categories. */
+  onMove?: CategoriesClient["moveCategory"];
 }
 
 export function CategoryEditorPage(props: CategoryEditorPageProps) {
@@ -106,6 +130,7 @@ export function CategoryEditorPage(props: CategoryEditorPageProps) {
 
 function Categories({
   categories,
+  selection,
   locale = "en",
   locales,
   backHref,
@@ -115,14 +140,37 @@ function Categories({
   onSave,
   onDelete,
   onReplace,
+  onMove,
   getPublicPath,
   slugLinkLabels,
   onNavigationStateChange,
   blockedNavigation,
 }: CategoryEditorPageProps) {
   const labels = { ...categoryEditorLabels, ...overrides };
-  const [editor, setEditor] = useState<{ key: number; category?: NamedCategory }>({ key: 0 });
-  const current = editor.category;
+  const selectedId = selection?.id;
+  const selectedParentId = selectedId === "new" ? selection?.parentId : undefined;
+  const selectedCategory = categories.find((category) => category.id === selectedId);
+  const [editor, setEditor] = useState<{
+    key: number;
+    selectedId?: string;
+    category?: NamedCategory;
+    parentId?: string;
+  }>(() => ({ key: 0, selectedId, category: selectedCategory, parentId: selectedParentId }));
+  // Snapshot the opened revision so a refresh preserves the draft and its conflict check.
+  if (
+    editor.selectedId !== selectedId ||
+    (selection && editor.parentId !== selectedParentId) ||
+    (!editor.category && selectedCategory)
+  ) {
+    setEditor({
+      key: editor.key + 1,
+      selectedId,
+      parentId: selectedParentId,
+      category: editor.category?.id === selectedId ? editor.category : selectedCategory,
+    });
+  }
+  const current = !selection || editor.category?.id === selectedId ? editor.category : undefined;
+  const creating = selection ? selectedId === "new" : !current;
   const [replacementId, setReplacementId] = useState("");
   const hasChildren = !!current && categories.some((category) => category.parentId === current.id);
   const replacementOptions =
@@ -146,15 +194,24 @@ function Categories({
       (result) => {
         onNavigationStateChange?.({ dirty: false, pending: false });
         notify(labels.categorySaved);
-        proceed?.();
-        select(result);
+        if (proceed) {
+          proceed();
+          return;
+        }
+        if (selection && result.id !== selectedId) {
+          setEditor((previous) => ({ ...previous, category: result }));
+          selection.onChange(result.id, { afterMutation: true });
+        } else {
+          setEditor(({ key }) => ({ key: key + 1, selectedId, category: result }));
+        }
       },
     );
     if (!accepted && save.isCurrent()) onNavigationStateChange?.({ dirty: true, pending: false });
     setSubmitting((owner) => (owner === saveOwner ? undefined : owner));
   }
-  function select(category?: NamedCategory) {
-    setEditor(({ key }) => ({ key: key + 1, category }));
+  function select(id: string | undefined, category?: NamedCategory, parentId?: string) {
+    if (selection) selection.onChange(id, parentId ? { parentId } : undefined);
+    else setEditor(({ key }) => ({ key: key + 1, category, parentId }));
   }
   const root = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -170,7 +227,9 @@ function Categories({
         if (!current || current.id !== id) throw new Error("CONFLICT");
         if (onReplace && replacementId) await onReplace(id, current.version, replacementId);
         else await onDelete(id, current.version);
-        select();
+        onNavigationStateChange?.({ dirty: false, pending: false });
+        if (selection) selection.onChange(undefined, { afterMutation: true });
+        else select(undefined);
       }),
     confirmationContent: (deleting) =>
       onReplace &&
@@ -218,31 +277,87 @@ function Categories({
       actionError: onReplace ? labels.replacementError : labels.categoryDeleteError,
     },
   });
-  const pending = saving || deletion.pending;
+  const move = useOptimisticAction(deletion.items, onMove);
+  const pending = saving || deletion.pending || move.pending;
   const selectCurrent = (id: string) => {
-    if (current?.id !== id) select(deletion.items.find((category) => category.id === id));
+    if (current?.id !== id)
+      select(
+        id,
+        deletion.items.find((category) => category.id === id),
+      );
   };
   return (
     <CategoryManager
       rootRef={root}
       className={className}
-      categories={deletion.items.map((category) => ({
+      categories={move.value.map((category) => ({
         id: category.id,
         parentId: category.parentId,
         name: categoryName(category, locale),
       }))}
-      selectedId={current?.id}
+      selectedId={current?.id ?? editor.parentId}
       onSelect={selectCurrent}
       title={labels.categories}
       backLabel={labels.back}
       backHref={backHref}
       linkComponent={linkComponent}
-      onCreate={onSave ? () => select() : undefined}
+      onCreate={onSave ? () => select("new") : undefined}
+      createDisabled={creating && !editor.parentId && !!selection}
       createLabel={labels.createAction}
+      onCreateChild={
+        onSave
+          ? (id) => {
+              if (editor.parentId !== id) select("new", undefined, id);
+            }
+          : undefined
+      }
+      addChildLabel={labels.addChild}
+      onMove={
+        onMove &&
+        ((sourceId, { targetId, placement }) => {
+          const source = categories.find((category) => category.id === sourceId);
+          const target = categories.find((category) => category.id === targetId);
+          if (!source || !target || pending) return;
+          const input = {
+            source: { id: source.id, version: source.version },
+            target: { id: target.id, version: target.version },
+            placement,
+          };
+          let started = false;
+          void move
+            .run(
+              (latest) => previewCategoryMove(latest, input),
+              () => {
+                started = true;
+                return onMove(input);
+              },
+              (result) => {
+                notify(labels.categoryMoved);
+                setEditor((selection) =>
+                  selection.category?.id === source.id &&
+                  selection.category.version === source.version
+                    ? { ...selection, category: result }
+                    : selection,
+                );
+              },
+            )
+            .catch((error: unknown) => {
+              if (started && move.isCurrent())
+                notify(categoryErrorLabel(error, labels) ?? labels.moveError, "error");
+            });
+        })
+      }
+      moveLabel={labels.moveCategory}
+      moveHelp={labels.moveHelp}
+      actionStatus={
+        onMove && (
+          <LoadingBadge label={labels.pending} className={move.pending ? undefined : "invisible"} />
+        )
+      }
       emptyLabel={labels.noCategories}
       disabled={pending}
     >
-      {(current || onSave) && (
+      {(current || (creating && onSave)) && (
         <NamedCategoryEditor
           key={editor.key}
           {...{
@@ -256,6 +371,7 @@ function Categories({
             onNavigationStateChange,
             blockedNavigation,
           }}
+          createParentId={editor.parentId ?? ""}
           headingRef={heading}
           error={save.error}
           onSave={onSave && saveCategory}
@@ -279,8 +395,40 @@ function Categories({
   );
 }
 
+function previewCategoryMove(categories: readonly NamedCategory[], input: CategoryMove) {
+  try {
+    const { moved, ordered, updates } = planCategoryMove(categories, input);
+    if (!updates.length) return categories;
+    const siblings = ordered.values();
+    return categories.map((category) =>
+      category.id === moved.id || category.parentId === moved.parentId
+        ? (siblings.next().value ?? category)
+        : category,
+    );
+  } catch (error) {
+    // A refresh can invalidate the preview while the host is still resolving the write.
+    if (error instanceof CategoryError) return categories;
+    throw error;
+  }
+}
+
+function categoryErrorLabel(error: unknown, labels: typeof categoryEditorLabels) {
+  const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+  switch (code) {
+    case "CATEGORY_IN_USE":
+      return labels.categoryInUse;
+    case "CATEGORY_NAME_TAKEN":
+      return labels.categoryNameTaken;
+    case "CATEGORY_PARENT_TRANSLATION_REQUIRED":
+      return labels.categoryParentTranslationRequired;
+    case "CONFLICT":
+      return labels.categoryConflict;
+  }
+}
+
 function NamedCategoryEditor({
   current,
+  createParentId,
   categories,
   locales,
   labels,
@@ -295,6 +443,7 @@ function NamedCategoryEditor({
   onNavigationStateChange,
 }: EditorNavigationProps & {
   current?: NamedCategory;
+  createParentId: string;
   categories: readonly NamedCategory[];
   locales: CategoryEditorPageProps["locales"];
   labels: typeof categoryEditorLabels;
@@ -312,14 +461,16 @@ function NamedCategoryEditor({
   const [slugs, setSlugs] = useState(current?.slugs ?? {});
   const [name, setName] = useState(current?.name ?? "");
   const [translations, setTranslations] = useState(current?.translations ?? {});
-  const [parentId, setParentId] = useState(current?.parentId ?? "");
+  const originalParentId = current?.parentId ?? createParentId;
+  const [parentOverride, setParentOverride] = useState<string>();
+  const parentId = parentOverride ?? originalParentId;
   const categoryTranslations = Object.fromEntries(
     Object.entries(translations).filter(([, value]) => value.trim()),
   );
   const filledSlugs = Object.fromEntries(Object.entries(slugs).filter(([, value]) => value.trim()));
   const dirty =
     name !== (current?.name ?? "") ||
-    parentId !== (current?.parentId ?? "") ||
+    parentId !== originalParentId ||
     JSON.stringify(categoryTranslations) !== JSON.stringify(current?.translations ?? {}) ||
     JSON.stringify(filledSlugs) !== JSON.stringify(current?.slugs ?? {});
   const pristine = !!current && !dirty;
@@ -360,7 +511,6 @@ function NamedCategoryEditor({
       </div>
     );
   }
-  const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
   const primary =
     locales.find(({ code }) => code === current?.nameLocale) ??
     (current?.nameLocale ? { code: current.nameLocale, name: current.nameLocale } : locales[0]);
@@ -397,15 +547,7 @@ function NamedCategoryEditor({
             >
               {deleteAction}
               {Boolean(error) && (
-                <ErrorBadge>
-                  {code === "CATEGORY_IN_USE"
-                    ? labels.categoryInUse
-                    : code === "CATEGORY_NAME_TAKEN"
-                      ? labels.categoryNameTaken
-                      : code === "CONFLICT"
-                        ? labels.categoryConflict
-                        : labels.saveError}
-                </ErrorBadge>
+                <ErrorBadge>{categoryErrorLabel(error, labels) ?? labels.saveError}</ErrorBadge>
               )}
               {onSave && (
                 <Button
@@ -426,8 +568,8 @@ function NamedCategoryEditor({
           <NativeSelect
             className={categoryInputClass}
             value={parentId}
-            disabled={!!current && categories.some((category) => category.parentId === current.id)}
-            onChange={(event) => setParentId(event.target.value)}
+            disabled={!current || categories.some((category) => category.parentId === current.id)}
+            onChange={(event) => setParentOverride(event.target.value)}
           >
             <option value="">{labels.mainCategory}</option>
             {categories

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useMatch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
 import {
@@ -9,9 +9,13 @@ import { blogLocales } from "@/showroom/blogs/blogs-mock";
 import { LivePreview } from "@/showroom/live-preview";
 import { usePreviewData } from "@/showroom/preview-category-data";
 import { PreviewNavigationSections } from "@/showroom/preview-controls";
-import { ShowroomLink, useShowroomEditorGuard } from "@/showroom/routing";
+import { ShowroomLink, useShowroomEditorGuard, useShowroomHydrated } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
-import { removePreviewCategory, savePreviewCategory } from "@/showroom/shared-categories";
+import {
+  movePreviewCategory,
+  removePreviewCategory,
+  savePreviewCategory,
+} from "@/showroom/shared-categories";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { frenchSlugLinkLabels } from "@/showroom/slug-link-labels";
 
@@ -25,12 +29,20 @@ const frenchLabels: CategoryEditorPageProps["labels"] = {
   categoryConflict: "Cette catégorie a changé. Rouvrez-la pour vérifier sa nouvelle version.",
   categoryDeleteError: "Impossible de supprimer cette catégorie.",
   categoryDeleted: "Catégorie supprimée.",
-  categoryInUse: "Cette catégorie est utilisée.",
+  categoryInUse: "Impossible de mettre à jour toutes les références à cette catégorie.",
+  categoryParentTranslationRequired:
+    "Traduisez la nouvelle catégorie parente dans chaque langue de publication de cette catégorie.",
   categoryNameTaken: "Ce nom existe déjà sous le même parent.",
   categorySaved: "Catégorie enregistrée.",
   close: "Fermer",
   confirmDelete: "Supprimer",
-  createAction: "Créer",
+  createAction: "Catégorie",
+  addChild: (name) => `Ajouter une sous-catégorie à ${name}`,
+  moveCategory: (name) => `Déplacer ${name}`,
+  moveHelp:
+    "Faites glisser les catégories pour les réorganiser ou déplacer une sous-catégorie. Au clavier, utilisez Haut et Bas pour réorganiser ou modifiez la catégorie parente dans le formulaire.",
+  categoryMoved: "Ordre des catégories enregistré.",
+  moveError: "Impossible de déplacer la catégorie. Réessayez.",
   deleteCategory: "Supprimer la catégorie",
   deleteDescription: (name) => `Supprimer définitivement « ${name} » ?`,
   deleting: "Suppression…",
@@ -56,14 +68,22 @@ const frenchLabels: CategoryEditorPageProps["labels"] = {
 };
 
 function CategoriesExample() {
-  const { lang } = Route.useSearch();
+  const { lang, parent } = Route.useSearch();
+  const categoryId = useMatch({
+    from: "/categories/$categoryId",
+    shouldThrow: false,
+    select: (match) => match.params.categoryId,
+  });
+  const hydrated = useShowroomHydrated();
+  const navigate = Route.useNavigate();
+  const categoryPath = categoryId ? `/categories/${encodeURIComponent(categoryId)}` : "/categories";
   const locale = lang ?? "en";
   const { categories } = usePreviewData();
   const [readOnly, setReadOnly] = useState(false);
   const [fail, setFail] = useState(false);
-  const guard = useShowroomEditorGuard();
+  const guard = useShowroomEditorGuard((current, next) => current.parent !== next.parent);
   const actions = useMemo<
-    Pick<CategoryEditorPageProps, "onSave" | "onDelete" | "onReplace">
+    Pick<CategoryEditorPageProps, "onSave" | "onDelete" | "onReplace" | "onMove">
   >(() => {
     if (readOnly) return {};
     const run = async <T,>(action: () => Promise<T>) => {
@@ -72,6 +92,7 @@ function CategoriesExample() {
       return action();
     };
     return {
+      onMove: (input) => run(() => movePreviewCategory(input)),
       onSave: (...args) => run(() => savePreviewCategory(...args)),
       onDelete: (...args) => run(() => removePreviewCategory(...args)),
       onReplace: (...args) => run(() => removePreviewCategory(...args)),
@@ -92,7 +113,15 @@ function CategoriesExample() {
       }
       controls={
         <>
-          <ShowroomLink href={locale === "en" ? "/categories?lang=fr" : "/categories"}>
+          <ShowroomLink
+            href={
+              categoryPath +
+              (locale === "en" ? "?lang=fr" : "") +
+              (categoryId === "new" && parent
+                ? (locale === "en" ? "&" : "?") + new URLSearchParams({ parent })
+                : "")
+            }
+          >
             {locale === "en" ? "Français" : "English"}
           </ShowroomLink>
           <label className="flex items-center gap-2">
@@ -122,6 +151,31 @@ function CategoriesExample() {
           <CategoryEditorPage
             {...guard}
             categories={categories}
+            selection={{
+              // Existing browser records can differ from the server's sample tree.
+              id: hydrated || categoryId === "new" ? categoryId : undefined,
+              parentId: parent,
+              onChange: (id, change) => {
+                const options = {
+                  replace: true,
+                  ignoreBlocker: change?.afterMutation,
+                  resetScroll: false,
+                  hashScrollIntoView: false,
+                  search: (previous: { lang?: string }) => ({
+                    ...previous,
+                    parent: id === "new" ? change?.parentId : undefined,
+                  }),
+                  hash: true,
+                } as const;
+                void (id
+                  ? navigate({
+                      ...options,
+                      to: "/categories/$categoryId",
+                      params: { categoryId: id },
+                    })
+                  : navigate({ ...options, to: "/categories" }));
+              },
+            }}
             locales={blogLocales}
             locale={locale}
             className="showroom-page"
@@ -139,8 +193,9 @@ function CategoriesExample() {
 }
 
 export const Route = createFileRoute("/categories")({
-  validateSearch: (search: Record<string, unknown>): { lang?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { lang?: string; parent?: string } => ({
     lang: search.lang === "fr" ? "fr" : undefined,
+    parent: typeof search.parent === "string" ? search.parent : undefined,
   }),
   head: () => showroomHead({ title, description, path: "/categories" }),
   component: CategoriesExample,

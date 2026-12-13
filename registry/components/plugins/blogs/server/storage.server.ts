@@ -108,8 +108,8 @@ import {
   type CategoryUsageAdapter,
 } from "@/components/utils/category-storage.server";
 import { databaseErrorCode } from "@/components/utils/database";
-import { lockPlugin, containsPattern } from "@/components/utils/database";
-import { CategoryError } from "@/components/utils/named-category";
+import { lockPlugin, containsPattern, type DatabaseTransaction } from "@/components/utils/database";
+import { CategoryError, type NamedCategory } from "@/components/utils/named-category";
 import { resolvePublicIdentifier } from "@/components/utils/public-identifier";
 import { storageFilename } from "@/components/utils/storage-filename";
 
@@ -220,6 +220,30 @@ export function importBlogCategories(
 }
 
 export function blogCategoryUsage(primaryLocale: string): CategoryUsageAdapter {
+  async function updateAssignments(
+    tx: DatabaseTransaction,
+    sourceId: string,
+    replacement: NamedCategory,
+    categories: readonly NamedCategory[],
+    previousParentId?: string | null,
+  ) {
+    await lockPlugin(tx, "forge-blogs");
+    const tree = categories.map((row) => asBlogCategory(row, primaryLocale));
+    const target = asBlogCategory(replacement, primaryLocale);
+    const rows = await tx
+      .select({ document: articles.document })
+      .from(articles)
+      .where(arrayContains(articles.categoryIds, [sourceId]));
+    for (const row of rows) {
+      const article = replaceBlogCategory(row.document, sourceId, target, tree, previousParentId);
+      await tx
+        .update(articles)
+        .set({ document: article, version: article.version })
+        .where(eq(articles.id, article.id));
+      await updateBlogProjections(tx, article);
+    }
+  }
+
   return {
     key: "blogs",
     async inUse(tx, id) {
@@ -248,22 +272,9 @@ export function blogCategoryUsage(primaryLocale: string): CategoryUsageAdapter {
         .limit(1);
       assertBlog(!used.length, "IN_USE");
     },
-    async replace(tx, sourceId, replacement, categories) {
-      await lockPlugin(tx, "forge-blogs");
-      const tree = categories.map((row) => asBlogCategory(row, primaryLocale));
-      const target = asBlogCategory(replacement, primaryLocale);
-      const rows = await tx
-        .select({ document: articles.document })
-        .from(articles)
-        .where(arrayContains(articles.categoryIds, [sourceId]));
-      for (const row of rows) {
-        const article = replaceBlogCategory(row.document, sourceId, target, tree);
-        await tx
-          .update(articles)
-          .set({ document: article, version: article.version })
-          .where(eq(articles.id, article.id));
-        await updateBlogProjections(tx, article);
-      }
+    replace: updateAssignments,
+    reparent(tx, previous, next, categories) {
+      return updateAssignments(tx, previous.id, next, categories, previous.parentId);
     },
   };
 }
@@ -350,7 +361,8 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
       if (error instanceof BlogsError) throw error;
       if (error instanceof CategoryError) {
         if (error.code === "CATEGORY_IN_USE") throw new BlogsError("IN_USE");
-        if (error.code === "INVALID") throw new BlogsError("INVALID");
+        if (error.code === "INVALID" || error.code === "CATEGORY_PARENT_TRANSLATION_REQUIRED")
+          throw new BlogsError("INVALID");
         throw new BlogsError("CONFLICT");
       }
       if (databaseErrorCode(error) === "23505") throw new BlogsError("CONFLICT");

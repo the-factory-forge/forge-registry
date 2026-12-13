@@ -19,7 +19,11 @@ import {
   validateContent,
   draftShared,
 } from "@/components/plugins/blogs/utils";
-import { replaceCategorySelection, type NamedCategory } from "@/components/utils/named-category";
+import {
+  CategoryError,
+  replaceCategorySelection,
+  type NamedCategory,
+} from "@/components/utils/named-category";
 import { publicIdPattern, publicSlugPattern } from "@/components/utils/public-identifier";
 
 export function asBlogCategory(category: NamedCategory, primaryLocale: string): BlogCategory {
@@ -38,12 +42,28 @@ export function replaceBlogCategory(
   sourceId: string,
   replacement: BlogCategory,
   categories: readonly BlogCategory[],
+  previousParentId?: string | null,
 ): BlogArticle {
   let changed = false;
   function replace(shared: BlogShared, publishedLocale?: string) {
     if (!shared.categoryIds.includes(sourceId)) return shared;
     changed = true;
-    const ids = replaceCategorySelection(shared.categoryIds, sourceId, replacement, categories);
+    const ids = replaceCategorySelection(
+      shared.categoryIds,
+      sourceId,
+      replacement,
+      categories,
+      previousParentId,
+    );
+    if (
+      sourceId === replacement.id &&
+      publishedLocale &&
+      replacement.parentId &&
+      !categories.find((category) => category.id === replacement.parentId)?.translations[
+        publishedLocale
+      ]?.name
+    )
+      throw new CategoryError("CATEGORY_PARENT_TRANSLATION_REQUIRED");
     if (publishedLocale) {
       for (const id of ids)
         assertBlog(

@@ -57,7 +57,8 @@ export function ActionToastProvider({ children, closeLabel }: ActionToastProvide
 export function useActionToast() {
   const { add } = Toast.useToastManager<ActionToastData>();
   const closeLabel = useContext(ActionToastContext) ?? "Close";
-  return (message: string) => add({ title: message, type: "success", data: { closeLabel } });
+  return (message: string, type: "success" | "error" = "success") =>
+    add({ title: message, type, data: { closeLabel } });
 }
 
 function ActionToastViewport({ closeLabel }: { closeLabel: string }) {
