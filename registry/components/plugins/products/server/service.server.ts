@@ -152,16 +152,17 @@ async function updateProductCategoryAssignments(
       .limit(250);
     if (!batch.length) return;
 
-    for (const [version, rows] of Map.groupBy(batch, (row) => row.version)) {
+    const idsByVersion = new Map<number, string[]>();
+    for (const { id, version } of batch) {
+      const ids = idsByVersion.get(version);
+      if (ids) ids.push(id);
+      else idsByVersion.set(version, [id]);
+    }
+    for (const [version, ids] of idsByVersion) {
       await tx
         .update(products)
         .set({ version: version + 1 })
-        .where(
-          inArray(
-            products.id,
-            rows.map((row) => row.id),
-          ),
-        );
+        .where(inArray(products.id, ids));
     }
     const productIds = batch.map((row) => row.id);
     if (categoryIds.length)

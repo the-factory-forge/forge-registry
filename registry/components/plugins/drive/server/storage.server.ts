@@ -579,7 +579,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
           const rows = await subtree(tx, spaceId!, source.id);
           if (rows.some((row) => row.state !== "ready")) throw new DriveError("CONFLICT");
           const ids = new Map(rows.map((row) => [row.id, randomUUID()]));
-          for (const row of rows.toReversed()) {
+          for (const row of rows.reverse()) {
             await tx.insert(entries).values({
               id: ids.get(row.id)!,
               spaceId: spaceId!,

@@ -31,7 +31,7 @@ export function useTimeEntriesPreview(id: string, viewerId: string, locale: stri
       allowBillable: project.ownerId !== "company",
     };
   });
-  const categories = data.categories.toSorted((a, b) =>
+  const categories = [...data.categories].sort((a, b) =>
     categoryName(a, locale).localeCompare(categoryName(b, locale), locale),
   );
   const optionsByCategory = categories.map((c) => {

@@ -18,6 +18,8 @@ Keep typography, spacing and radii independent of color changes.
 
 Vite Plus 1.3.0 configures Oxlint and Oxfmt in `vite.config.ts`. Linting includes
 type-aware rules and type checking; `pnpm typecheck` also runs `tsc --noEmit`.
+Keep the TypeScript library level at ES2022 to match `forge-template`. Consumers
+compile the registry source with their own TypeScript configuration.
 TanStack Start uses Vite for development and builds; Nitro serves the production output.
 
 After implementation, run `pnpm format && pnpm lint:fix` and review automatic

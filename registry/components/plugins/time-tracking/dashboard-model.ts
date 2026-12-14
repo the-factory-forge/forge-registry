@@ -44,7 +44,8 @@ export function summarizeTeamTime(
     const start = Math.max(entry.start, days[0].start);
     const end = Math.min(entry.end ?? now, now);
     if (end <= start) continue;
-    const dayIndex = days.findLastIndex((day) => day.start <= start);
+    let dayIndex = days.length - 1;
+    while (dayIndex > 0 && days[dayIndex].start > start) dayIndex--;
     for (let i = dayIndex; i < days.length && days[i].start < end; i++) {
       days[i].duration += Math.min(end, days[i + 1]?.start ?? now) - Math.max(start, days[i].start);
     }
@@ -70,7 +71,7 @@ export function summarizeTeamTime(
     days,
     recent: recent
       .filter((e) => visible(e) && e.start <= now)
-      .toSorted((a, b) => b.start - a.start || b.id.localeCompare(a.id))
+      .sort((a, b) => b.start - a.start || b.id.localeCompare(a.id))
       .slice(0, recentEntryLimit)
       .map((e) => ({
         id: e.id,

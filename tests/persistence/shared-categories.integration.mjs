@@ -169,6 +169,7 @@ await test("replacement and moves update current references across plugins while
     name: "Both",
     categoryIds: [target.id, otherChild.id],
   });
+  const targetOnly = await productClient.create({ name: "Target only", categoryIds: [target.id] });
   const parentOnly = await productClient.create({ name: "Parent only", categoryIds: [parent.id] });
   await assert.rejects(
     categories.moveCategory("staff", { source: target, target: untranslated, placement: "inside" }),
@@ -188,6 +189,9 @@ await test("replacement and moves update current references across plugins while
   const movedIds = new Set([destination.id, target.id]);
   assert.equal(moved.id, target.id);
   assert.equal(moved.parentId, destination.id);
+  for (const beforeMove of [replaced, both, targetOnly]) {
+    assert.equal((await productClient.get(beforeMove.id)).version, beforeMove.version + 1);
+  }
   assert.deepEqual(new Set((await productClient.get(product.id)).categoryIds), movedIds);
   assert.deepEqual(
     new Set((await productClient.get(both.id)).categoryIds),

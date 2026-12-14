@@ -85,7 +85,7 @@ export function TeamTimeDashboard({
   const recentPeak = Math.max(1, ...lastSeven.map((d) => d.duration));
   const weeks = Array.from({ length: 12 }, (_, i) => data.days.slice(i * 7, i * 7 + 7));
   const monthLabels = weeks.map((days) =>
-    month.format((days.findLast((d) => d.date <= data.today) ?? days[0]).start),
+    month.format((days.filter((d) => d.date <= data.today).at(-1) ?? days[0]).start),
   );
   const peak = Math.max(1, ...data.days.map((d) => d.duration));
   const weekPeak = Math.max(1, ...week.map((d) => d.duration));

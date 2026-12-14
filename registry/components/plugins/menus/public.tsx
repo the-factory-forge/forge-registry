@@ -77,21 +77,22 @@ export function MenuPage({
       const section = document.getElementById(decodeURIComponent(link.hash.slice(1)));
       return section ? [{ link, section }] : [];
     });
-    if (!categories.length) return;
+    const firstCategory = categories[0];
+    if (!firstCategory) return;
+    const fromBottom = categories.reverse();
     let frame = 0;
     let currentSection: string | undefined;
     const update = () => {
       // Fragment links land at the section's scroll margin, including any host header offset.
-      const anchorOffset = parseFloat(getComputedStyle(categories[0].section).scrollMarginTop);
+      const anchorOffset = parseFloat(getComputedStyle(firstCategory.section).scrollMarginTop);
       const threshold = Math.max(navigation.getBoundingClientRect().bottom, anchorOffset) + 1;
       const current =
-        categories.findLast(({ section }) => section.getBoundingClientRect().top <= threshold) ??
-        categories[0];
-      if (!current) return;
+        fromBottom.find(({ section }) => section.getBoundingClientRect().top <= threshold) ??
+        firstCategory;
       const atBottom =
         window.scrollY > 0 &&
         window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-      const { link, section } = atBottom ? categories[categories.length - 1] : current;
+      const { link, section } = atBottom ? fromBottom[0] : current;
       if (section.id === currentSection) return;
       currentSection = section.id;
       setActiveCategory(section.id);
