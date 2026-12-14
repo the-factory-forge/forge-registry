@@ -171,7 +171,7 @@ rewrite other helpers or remove the old dependency.
 | `social-icons`                                   | Inline SVG icons: Instagram, Facebook, LinkedIn, YouTube                            |
 | `accordion`                                      | Base UI accordion with a bundled animation stylesheet                               |
 | `animations`                                     | FadeUp, FadeIn, ScaleIn, StaggerContainer, HeroAnimation, ImageReveal               |
-| `reveal`                                         | Scroll-triggered fade-up (useInView + post-hydration animate - actually plays)      |
+| `reveal`                                         | Scroll-triggered fade-up for below-the-fold content with reduced-motion support     |
 | [copy-email-button](./docs/copy-email-button.md) | Email copy icon with clipboard feedback                                             |
 | `share-button`                                   | Web Share API + clipboard fallback                                                  |
 | [section-anchor](./docs/section-anchor.md)       | Clickable titles with shareable section URLs                                        |

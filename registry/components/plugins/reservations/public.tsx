@@ -1,6 +1,6 @@
 "use client";
 import { RefreshCwIcon } from "lucide-react";
-import { useCallback, useMemo, useRef, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Temporal } from "temporal-polyfill";
 
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
@@ -171,6 +171,14 @@ export function BookingForm({
   const [startsAt, setStartsAt] = useState("");
   const [customer, setCustomer] = useState({ name: "", email: "", phone: "" });
   const [reviewing, setReviewing] = useState(false);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const serviceSelect = useRef<HTMLSelectElement>(null);
+  const wasReviewing = useRef(false);
+  useEffect(() => {
+    if (reviewing) reviewHeading.current?.focus();
+    else if (wasReviewing.current) serviceSelect.current?.focus();
+    wasReviewing.current = reviewing;
+  }, [reviewing]);
   const request = useRef<{ input: string; id: string } | null>(null);
   const action = useReservationAction(client);
   const service = catalog.services.find((s) => s.id === serviceId);
@@ -242,6 +250,7 @@ export function BookingForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={labels.service}>
               <NativeSelect
+                ref={serviceSelect}
                 className={fieldClass}
                 value={serviceId}
                 disabled={action.busy}
@@ -356,7 +365,13 @@ export function BookingForm({
         </>
       ) : (
         <div className={cn(panelClass, "space-y-3")}>
-          <h2 className="text-xl font-semibold">{service.name}</h2>
+          <h2
+            ref={reviewHeading}
+            tabIndex={-1}
+            className="text-xl font-semibold focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {service.name}
+          </h2>
           <p>{resource?.name ?? labels.anyResource}</p>
           <p>
             {stay && `${labels.arrivalDate}: `}

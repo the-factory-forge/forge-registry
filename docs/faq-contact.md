@@ -31,6 +31,12 @@ import { PageHero } from "@/components/pages/page-hero";
 and the breadcrumb routing and translation props described below. The host
 supplies the surrounding main landmark.
 
+For a responsive background, pass the original URL as `backgroundImage` and
+list the variants in `backgroundSrcSet`, ending with the original at its native
+width. The header uses `sizes="100vw"`. Set `backgroundPriority` to `true` only
+when the background is the page’s Largest Contentful Paint image. Otherwise
+the default image component loads it lazily.
+
 ## Install and update
 
 Configure the `@forge` namespace as described in [README](../README.md), then run:

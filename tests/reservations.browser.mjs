@@ -513,7 +513,15 @@ await suite("Reservations browser", async () => {
     await page.getByRole("button", { name: /^09:00(?: AM)?$/ }).click();
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Pat Example");
     await page.getByRole("textbox", { name: "Email", exact: true }).fill("pat@example.test");
-    await page.getByRole("button", { name: "Review booking" }).click();
+    const review = page.getByRole("button", { name: "Review booking" });
+    await review.press("Enter");
+    await page.locator("form h2:focus").filter({ hasText: "Consultation" }).waitFor();
+    await page.getByRole("button", { name: "Back", exact: true }).press("Enter");
+    await page
+      .getByRole("combobox", { name: "Service", exact: true })
+      .and(page.locator(":focus"))
+      .waitFor();
+    await review.press("Enter");
     await page.getByRole("button", { name: "Book appointment", exact: true }).click();
     await page.getByRole("alert").waitFor();
     assert.equal(

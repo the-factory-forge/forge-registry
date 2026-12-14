@@ -13,6 +13,18 @@ await suite("Public pages browser", async () => {
     await browser?.close();
   });
 
+  await test("newsletter prevents native email submission before hydration", async (t) => {
+    const page = await browser.newPage({ javaScriptEnabled: false });
+    t.after(() => page.close());
+    await page.goto(`${baseURL}/newsletter`);
+    const form = page
+      .locator("form")
+      .filter({ has: page.getByRole("button", { name: "Subscribe" }) });
+    assert.equal(await form.getAttribute("method"), "post");
+    assert.equal(await form.getByRole("textbox").isDisabled(), true);
+    assert.equal(await form.getByRole("button").isDisabled(), true);
+  });
+
   await test("newsletter demo retains input after failure and supports retry and disabled states", async (t) => {
     const page = await browser.newPage();
     t.after(() => page.close());

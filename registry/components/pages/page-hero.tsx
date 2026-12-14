@@ -7,6 +7,8 @@ export interface PageHeroProps {
   subtitle?: string;
   eyebrow?: string;
   backgroundImage?: string;
+  backgroundSrcSet?: string;
+  backgroundPriority?: boolean;
   overlayClass?: string;
   homeLabel: string;
   homeHref?: string;
@@ -21,6 +23,8 @@ export function PageHero({
   subtitle,
   eyebrow,
   backgroundImage,
+  backgroundSrcSet,
+  backgroundPriority,
   overlayClass,
   homeLabel,
   homeHref,
@@ -37,9 +41,10 @@ export function PageHero({
         <>
           <Image
             src={backgroundImage}
+            srcSet={backgroundSrcSet}
             alt=""
             fill
-            priority
+            priority={backgroundPriority}
             sizes="100vw"
             className="object-cover"
             aria-hidden="true"

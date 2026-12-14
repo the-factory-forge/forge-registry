@@ -237,8 +237,8 @@ Every component must include:
 Components rendering display images must support responsive variants:
 
 - The `Image` shim passes `srcSet`/`sizes` through; `ImageWithFallback` exposes a
-  `srcSet` prop; `service-card` exposes `imageSrcSet`; `page-home-hero` exposes
-  `backgroundSrcSet`.
+  `srcSet` prop; `service-card` exposes `imageSrcSet`. Both `page-hero` and
+  `page-home-hero` expose `backgroundSrcSet` and `backgroundPriority`.
 - Variant convention: `<name>-480.webp` / `<name>-800.webp` generated from the
   source with `scripts/generate-image-variants.mjs` in the **forge-template**
   repo

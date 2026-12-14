@@ -25,6 +25,7 @@ export type NewsletterProps = Omit<React.ComponentPropsWithoutRef<"section">, "o
   onSubmit: (email: string) => void | Promise<void>;
 };
 
+const emptySubscribe = () => () => {};
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function Newsletter({
@@ -53,6 +54,11 @@ export function Newsletter({
   const errorId = `${baseId}-error`;
   const successId = `${baseId}-success`;
 
+  const hydrated = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const [email, setEmail] = React.useState("");
   const [validationError, setValidationError] = React.useState<string>();
   const [submitError, setSubmitError] = React.useState<string>();
@@ -63,7 +69,7 @@ export function Newsletter({
   const inlineError = validationError || submitError || (showStatus ? errorMessage : undefined);
   const inlineSuccess = !inlineError && showStatus ? successMessage : undefined;
   const isLoading = loading || submitting;
-  const isDisabled = disabled || isLoading;
+  const isDisabled = !hydrated || disabled || isLoading;
 
   const describedBy = [privacyText ? helperId : undefined, inlineError ? errorId : undefined]
     .filter(Boolean)
@@ -120,6 +126,7 @@ export function Newsletter({
       </div>
 
       <form
+        method="post"
         onKeyDownCapture={submitFormOnShortcut}
         className="mt-4"
         onSubmit={handleSubmit}
