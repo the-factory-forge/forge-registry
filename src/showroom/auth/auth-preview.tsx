@@ -155,7 +155,7 @@ function Preview({ view, defaultEmail }: { view: View; defaultEmail?: string }) 
     >
       {view === "access-denied" ? (
         <AccessDeniedPage
-          className="showroom-fill"
+          className="showroom-fill ms-[var(--showroom-controls-width,0px)]"
           homeHref={`/${locale}/login`}
           linkComponent={ShowroomLink}
         />
