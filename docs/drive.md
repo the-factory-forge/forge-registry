@@ -441,8 +441,8 @@ export const storage = createDriveStorage({
   bucket: process.env.DRIVE_BUCKET!,
   keyPrefix: "my-website/drive/", // derive from validated SITE_NAME
   maxFileBytes: 100_000_000,
-  resolveScope: async (context: Session, scope) => {
-    const entity = await findAccessibleEntity(context, scope);
+  resolveScope: async (context: Session, scope, tx) => {
+    const entity = await findAccessibleEntity(context, scope, tx ?? db);
     if (!entity) return null; // Deny absent or inaccessible records alike.
     return {
       scope,
@@ -464,7 +464,8 @@ await storage.verifyBucket();
 ```
 
 The host must supply both callbacks. The service re-resolves access for every
-operation and again after acquiring a space lock. Listing accessible entities
+operation and again after acquiring a space lock. Use the optional third argument
+to `resolveScope` for database reads under the lock. Listing accessible entities
 must return paginated results and omit inaccessible records. All entry IDs and
 parents are checked against the authorized space. Capabilities shown in the UI
 are descriptive; they never authorize a server operation.
@@ -647,6 +648,17 @@ recheck entity existence after the transaction commits. For records in another
 service, the host must first revoke writes with a durable entity-deleting state,
 then delete contents/space and remove the entity. Ensure `resolveScope` rejects
 that state. Never reuse a deleted entity ID for an unrelated record.
+
+Drive records each pending COPY in its SQLite reservation before contacting
+storage. If cancellation wins and DELETE fails, maintenance retries at reservation
+expiry, even after a restart. It keeps bytes referenced by a live entry or a
+duplicate in trash. A lost COPY response leaves the key reserved for 24 hours
+from the last attempt. This assumes the provider finishes the copy within that
+window. A write arriving after the final cleanup can leave an orphan.
+
+While a copy or its cleanup is pending, `assertSpaceEmpty` and `deleteSpace`
+return `CONFLICT` even when the listing is empty. Retry space removal after the
+copy settles or maintenance confirms cleanup.
 
 Run bounded maintenance from a trusted host job, for example once per minute:
 
