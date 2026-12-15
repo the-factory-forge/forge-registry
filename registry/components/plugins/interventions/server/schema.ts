@@ -10,6 +10,9 @@ export const interventions = sqliteTable(
     revision: integer("revision").notNull().default(1),
     title: text("title").notNull(),
     location: text("location").notNull().default(""),
+    siteContact: text("site_contact", { mode: "json" }).$type<
+      NonNullable<InterventionDraft["siteContact"]>
+    >(),
     startsAt: integer("starts_at", { mode: "timestamp_ms" }).notNull(),
     endsAt: integer("ends_at", { mode: "timestamp_ms" }).notNull(),
     participants: text("participants", { mode: "json" })

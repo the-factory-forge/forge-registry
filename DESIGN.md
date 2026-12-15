@@ -155,6 +155,17 @@ Reusable page sections use the existing container and section-spacing helpers.
 Their host requirements are separate from showroom geometry. Adjacent action
 buttons retain at least 4px spacing; toolbars and form actions normally use 8px.
 
+### Intranet directories and editing
+
+Use [DataTable](registry/components/data-table.tsx) for directories. Follow
+[Interventions](registry/components/plugins/interventions/index.tsx) for row
+navigation and [inline editing](docs/plugins.md#inline-editing) for creation and edits.
+Check alignment across views on desktop and mobile using the
+[browser tests](tests/interventions.browser.mjs) as a reference.
+
+Template supplies the default layout. Each site controls its container, visual
+identity and workflows while preserving keyboard access and draft recovery.
+
 ### Layout stability
 
 Design asynchronous states to avoid layout shifts. Keep established headings,

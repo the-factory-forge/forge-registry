@@ -7,6 +7,7 @@ import {
   MapPinIcon,
   PaperclipIcon,
   PencilIcon,
+  PhoneIcon,
   PlusIcon,
   SendIcon,
   Trash2Icon,
@@ -68,6 +69,7 @@ export {
 } from "@/components/plugins/interventions/model";
 export type { Intervention, InterventionDraft } from "@/components/plugins/interventions/model";
 
+const pageClass = `${tablePanelClass} space-y-6`;
 const inputClass =
   "min-h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base font-medium text-primary outline-none focus:ring-2 focus:ring-ring disabled:opacity-60 aria-invalid:border-destructive md:text-sm";
 const labelClass = "text-sm text-muted-foreground";
@@ -88,7 +90,15 @@ function participantRows(people: InterventionDraft["participants"]) {
 
 function draftValues(value: InterventionDraft): InterventionDraft {
   const { title, location, startsAt, endsAt, participants, notes } = value;
-  return { title, location, startsAt, endsAt, participants, notes };
+  return {
+    title,
+    location,
+    siteContact: value.siteContact ?? null,
+    startsAt,
+    endsAt,
+    participants,
+    notes,
+  };
 }
 
 export function InterventionsList({
@@ -128,7 +138,7 @@ export function InterventionsList({
       hourCycle: "h23",
     });
   return (
-    <section className={`${tablePanelClass} space-y-6`} aria-label={l.title}>
+    <section className={pageClass} aria-label={l.title}>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-semibold">{l.title}</h1>
         <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">
@@ -275,6 +285,7 @@ export type InterventionDelivery = {
 
 type InterventionEditorProps = {
   initialLocation?: string;
+  initialSiteContact?: InterventionDraft["siteContact"];
   createGuestId?: () => string;
   intervention?: Intervention;
   people: { id: string; name: string; email: string }[];
@@ -288,7 +299,7 @@ type InterventionEditorProps = {
 
 type InterventionDetailProps = Omit<
   InterventionEditorProps,
-  "intervention" | "people" | "onSave" | "initialLocation"
+  "intervention" | "people" | "onSave" | "initialLocation" | "initialSiteContact"
 > & {
   intervention: Intervention;
   people?: InterventionEditorProps["people"];
@@ -353,11 +364,13 @@ function InterventionForm({
   labels: overrides,
   initialEditing = false,
   initialLocation = "",
+  initialSiteContact = null,
   createGuestId,
 }: Omit<InterventionDetailProps, "intervention"> & {
   intervention?: Intervention;
   initialEditing?: boolean;
   initialLocation?: string;
+  initialSiteContact?: InterventionDraft["siteContact"];
 }) {
   const l = { ...interventionsLabels, ...overrides };
   const prefix = `factory-intervention-${useId()}`;
@@ -378,6 +391,7 @@ function InterventionForm({
       (intervention ? draftValues(intervention) : undefined) ?? {
         title: "",
         location: initialLocation,
+        siteContact: initialSiteContact,
         startsAt: start.toISOString(),
         endsAt: new Date(start.getTime() + 3600000).toISOString(),
         participants: [],
@@ -483,6 +497,12 @@ function InterventionForm({
   const available = onSave
     ? people.filter((p) => !value.participants.some((item) => item.id === p.id))
     : [];
+  const contact = value.siteContact;
+  function addSiteContact() {
+    if (!editing) edit("siteContact");
+    else setEditTarget("siteContact");
+    change({ ...draftValues(value), siteContact: { name: "", phone: "", email: "" } });
+  }
   function addParticipant(person: InterventionDraft["participants"][number]) {
     if (!editing) edit("participants");
     change({ ...draftValues(value), participants: [...value.participants, person] });
@@ -556,7 +576,7 @@ function InterventionForm({
     </Button>
   ) : null;
   return (
-    <section className="mx-auto max-w-3xl min-w-0 space-y-6 [overflow-wrap:anywhere]">
+    <section className={cn(pageClass, "[overflow-wrap:anywhere]")}>
       <EditorLeaveDialog
         open={Boolean(leaving || blockedNavigation)}
         pending={busy}
@@ -731,6 +751,94 @@ function InterventionForm({
                 editable("location", l.location, value.location || "—")
               )}
             </div>
+            {contact ? (
+              <section aria-label={l.siteContact} className="min-w-0 space-y-2 pt-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h2 className="text-sm font-medium">{l.siteContact}</h2>
+                    <span className="text-xs text-muted-foreground">{l.siteContactHelp}</span>
+                  </div>
+                  {editing && (
+                    <IconButton
+                      variant="destructive"
+                      label={l.removeSiteContact}
+                      onClick={() => change({ siteContact: null })}
+                    >
+                      <Trash2Icon aria-hidden="true" />
+                    </IconButton>
+                  )}
+                </div>
+                {editing ? (
+                  <div className="grid min-w-0 gap-3 sm:grid-cols-3">
+                    {(
+                      [
+                        ["name", l.contactName, "text", 160, l.contactNameError],
+                        ["phone", l.contactPhone, "tel", 40, l.contactPhoneError],
+                        ["email", l.contactEmail, "email", 254, l.contactEmailError],
+                      ] as const
+                    ).map(([key, label, type, maxLength, message]) => {
+                      const field = `siteContact-${key}`;
+                      const invalid = invalidField === field;
+                      return (
+                        <label key={key} className="grid min-w-0 content-start gap-1.5">
+                          <span className={labelClass}>
+                            {label}
+                            {key !== "email" && <span aria-hidden="true"> *</span>}
+                          </span>
+                          <input
+                            ref={key === "name" && editTarget === "siteContact" ? focus : undefined}
+                            id={`${prefix}-${field}`}
+                            type={type}
+                            autoComplete="off"
+                            className={inputClass}
+                            maxLength={maxLength}
+                            required={key !== "email"}
+                            aria-invalid={invalid || undefined}
+                            aria-describedby={invalid ? `${prefix}-error` : undefined}
+                            value={contact[key] ?? ""}
+                            onChange={(e) =>
+                              change({ siteContact: { ...contact, [key]: e.target.value } })
+                            }
+                          />
+                          {invalid && (
+                            <span
+                              id={`${prefix}-error`}
+                              role="alert"
+                              className="text-sm text-destructive"
+                            >
+                              {message}
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
+                    {editable("siteContact", l.siteContact, contact.name)}
+                    <a
+                      className="inline-flex min-h-10 items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"
+                      href={`tel:${contact.phone.replace(/[^+0-9]/g, "")}`}
+                    >
+                      <PhoneIcon aria-hidden="true" className="size-4 shrink-0" />
+                      {contact.phone}
+                    </a>
+                    {contact.email && <span className={labelClass}>{contact.email}</span>}
+                  </div>
+                )}
+              </section>
+            ) : (
+              onSave && (
+                <Button
+                  variant="link"
+                  className="w-fit max-w-full justify-start px-0 min-[380px]:ms-[5.5rem]"
+                  onClick={addSiteContact}
+                >
+                  <PhoneIcon aria-hidden="true" />
+                  {l.addSiteContact}
+                </Button>
+              )
+            )}
           </div>
           <section className="space-y-3 border-t border-border pt-5" aria-label={l.participants}>
             <div className="flex items-center justify-between gap-3">
@@ -942,6 +1050,7 @@ function InterventionForm({
         </fieldset>
         {error &&
           !invalidField?.startsWith("participants-") &&
+          !invalidField?.startsWith("siteContact-") &&
           invalidField !== "title" &&
           invalidField !== "startsAt" &&
           invalidField !== "endsAt" && (

@@ -3990,7 +3990,7 @@
       "name": "interventions",
       "type": "registry:component",
       "title": "Interventions",
-      "description": "Plan field visits with employees and external guests, prefill a location and review calendar invitations.",
+      "description": "Plan field visits with an optional on-site contact and review invitations for employees and external guests.",
       "dependencies": ["zod", "lucide-react"],
       "registryDependencies": [
         "@forge/back-link",

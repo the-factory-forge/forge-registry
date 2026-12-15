@@ -17,6 +17,18 @@ export const interventionDraftSchema = z
   .object({
     title: z.string().trim().min(1).max(200),
     location: z.string().trim().max(500),
+    siteContact: z
+      .strictObject({
+        name: z.string().trim().min(1).max(160),
+        phone: z
+          .string()
+          .trim()
+          .max(40)
+          .regex(/^\+?[\d ().-]+$/)
+          .regex(/\d/),
+        email: z.union([z.email().max(254), z.literal("")]).optional(),
+      })
+      .nullish(),
     startsAt: z.iso.datetime(),
     endsAt: z.iso.datetime(),
     participants: z.array(interventionParticipantSchema).max(100),
@@ -59,6 +71,7 @@ export function reviseIntervention(
 ): Intervention {
   if (current.revision !== expectedRevision) throw new Error("intervention_conflict");
   return {
+    siteContact: current.siteContact,
     ...interventionDraftSchema.parse(draft),
     id: current.id,
     revision: current.revision + 1,

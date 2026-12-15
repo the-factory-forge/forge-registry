@@ -3266,6 +3266,14 @@ calendar transport and relationships to other plugins.
 - THEN its location starts with that value and remains editable
 - AND the default cannot overwrite a draft or an existing intervention, including a cleared location.
 
+### Scenario: Record a contact for access to the site
+
+- WHEN staff add an optional on-site contact under Location
+- THEN the visit stores a name and phone number with an optional email
+- AND a host prefill applies only to new visits
+- AND saving or clearing a contact leaves participants unchanged
+- AND the contact is excluded from invitation recipients, email content and calendar files.
+
 ### Scenario: Choosing a participant
 
 - GIVEN an editable intervention
