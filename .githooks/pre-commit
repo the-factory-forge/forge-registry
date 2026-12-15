@@ -22,3 +22,8 @@ if ! git diff --quiet -- public/r/ ||
   echo "Review the regenerated files, run git add public/r, then retry the commit." >&2
   exit 1
 fi
+
+if ! pnpm test:persistence; then
+  echo "Commit blocked: SQLite persistence checks failed. Run pnpm test:persistence to review the failing scenario." >&2
+  exit 1
+fi
