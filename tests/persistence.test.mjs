@@ -57,7 +57,7 @@ await test("persistence installs schema source with pinned Drizzle, never creati
   for (const name of [...names, "customers-bexio-server"]) {
     const item = items.find((item) => item.name === name);
     assert.ok(item.registryDependencies.includes("@forge/database"));
-    assert.ok(item.dependencies.includes("drizzle-orm@1.0.0-rc.4"));
+    assert.ok(item.dependencies.includes("drizzle-orm@1.0.0-rc.6"));
     assert.ok(item.files.some((file) => file.path.endsWith("/schema.ts")));
     assert.ok(item.files.every((file) => !file.path.endsWith(".sql")));
   }

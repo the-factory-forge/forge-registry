@@ -30,7 +30,7 @@ to the project's existing `components.json`:
 Then install the item:
 
 ```bash
-pnpm dlx shadcn@4.22.1 add @forge/intranet-sidebar
+pnpm dlx shadcn@4.24.1 add @forge/intranet-sidebar
 ```
 
 Files install under `src/components/`, `src/components/layouts/`, or

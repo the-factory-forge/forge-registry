@@ -4,7 +4,7 @@
   "title": "Drive storage",
   "description": "Private file storage for Drive uploads, downloads and trash, with file and folder metadata in SQLite and bytes in an S3-compatible bucket.",
   "dependencies": [
-    "drizzle-orm@1.0.0-rc.4",
+    "drizzle-orm@1.0.0-rc.6",
     "@libsql/client@0.18.0",
     "@aws-sdk/client-s3",
     "@aws-sdk/s3-request-presigner",

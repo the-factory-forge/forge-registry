@@ -64,10 +64,10 @@ await test("Drive UI ships independently; only the companion contains storage de
     "@forge/dialog-close-button",
     "@forge/status",
   ]);
-  assert.deepEqual(ui.dependencies, ["@base-ui/react", "lucide-react", "fflate@0.8.3"]);
+  assert.deepEqual(ui.dependencies, ["@base-ui/react", "lucide-react", "fflate@0.8.4"]);
   assert.deepEqual(server.registryDependencies, ["@forge/drive", "@forge/database"]);
   assert.deepEqual(server.dependencies, [
-    "drizzle-orm@1.0.0-rc.4",
+    "drizzle-orm@1.0.0-rc.6",
     "@libsql/client@0.18.0",
     "@aws-sdk/client-s3",
     "@aws-sdk/s3-request-presigner",

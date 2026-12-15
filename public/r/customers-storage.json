@@ -4,7 +4,7 @@
   "title": "Customers storage",
   "description": "Customer database for company and contact profiles linked to Better Auth accounts, with transactional identity changes and invitation recovery.",
   "dependencies": [
-    "drizzle-orm@1.0.0-rc.4",
+    "drizzle-orm@1.0.0-rc.6",
     "zod@4.6.7"
   ],
   "registryDependencies": [

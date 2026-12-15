@@ -6,14 +6,17 @@ adds a SQLite service, Drizzle tables, signed management
 links, and a durable email queue. Both distribute editable source.
 
 ```sh
-pnpm dlx shadcn@4.22.1 add @forge/reservations-storage
+pnpm dlx shadcn@4.24.1 add @forge/reservations-storage
 ```
 
-When updating several plugins, install Reservations storage last. shadcn 4.22.1
-still has the [combined-install limitation](releases/v0.0.0-rc.2.md#validation):
-it can rewrite the `renderEmail` import to another plugin. Running the command
-above separately with `--yes --overwrite` restores the Mailing import; inspect
-the diff and run the host type check after installation.
+After a combined install, check that `renderEmail` still comes from
+`@/components/plugins/mailing`. shadcn 4.24.1 preserved the import in the tested
+combination. If you encounter the [earlier import issue](releases/v0.0.0-rc.2.md#validation),
+rerun the command above separately with `--yes --overwrite`, review the diff
+and run the host type check.
+
+The calendar imports `./calendar.css`. Include the host bundler’s CSS module
+declarations (for example, `vite/client`) in the TypeScript project.
 
 Import browser components and types from `@/components/plugins/reservations`. Import
 `createReservationsService`, `deriveManagementSecret` and schema tables only from

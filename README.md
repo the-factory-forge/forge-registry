@@ -57,7 +57,7 @@ no shared Support service is required.
 
 - TanStack Start + Router, React 19, and Nitro showroom shell for previewing shared UI
 - TypeScript strict with `@/components/*`, `@/components/pages/*`, `@/components/layouts/*`, and `@/components/utils/*` aliases for registry source files; `@/*` resolves showroom files
-- Vite Plus 1.3.0 for linting and formatting, configured in `vite.config.ts`
+- Vite Plus 1.10.0 for linting and formatting, configured in `vite.config.ts`
 - Tailwind CSS v4 global styles (`@theme inline`, `@utility`)
 - shadcn/ui initialization config (`/components.json`)
 - motion (animations)
@@ -91,17 +91,17 @@ Add this namespace to the consuming project's existing `components.json`:
 From the initialized consumer project, search by task and preview the install. This booking example uses `jq` to read the item's `docs` field from shadcn's full JSON output.
 
 ```bash
-pnpm dlx shadcn@4.22.1 search @forge --query booking --json
+pnpm dlx shadcn@4.24.1 search @forge --query booking --json
 item_json=$(mktemp)
-pnpm dlx shadcn@4.22.1 view @forge/reservations > "$item_json"
+pnpm dlx shadcn@4.24.1 view @forge/reservations > "$item_json"
 jq -r '.[].docs' "$item_json"
-pnpm dlx shadcn@4.22.1 add @forge/reservations --dry-run
+pnpm dlx shadcn@4.24.1 add @forge/reservations --dry-run
 ```
 
 Install a named item once you have reviewed its requirements.
 
 ```bash
-pnpm dlx shadcn@4.22.1 add @forge/intranet-sidebar
+pnpm dlx shadcn@4.24.1 add @forge/intranet-sidebar
 ```
 
 For local consumer installs, run `pnpm registry:sync` and `PORTLESS=0 pnpm dev` here. Temporarily set the consumer's `@forge` URL to `http://localhost:3000/r/{name}.json`, then run the same install command. The namespace routes both the requested item and its dependencies to the local server; no different build is needed. Restore the published URL before committing the consumer's configuration.
@@ -233,7 +233,7 @@ See the [plugin definition and guide](./docs/plugins.md) for each feature, its s
 | [employees](./docs/intranet-auth.md)                          | Employee list, creation, editing, verification and account deletion                                 |
 | [employees-server](./docs/intranet-auth.md)                   | Validated Better Auth employee operations behind host authentication                                |
 
-Install with `pnpm dlx shadcn@4.22.1 add @forge/customers`. Open the [Customers demo](https://registry.the-corner.swiss/en/customers).
+Install with `pnpm dlx shadcn@4.24.1 add @forge/customers`. Open the [Customers demo](https://registry.the-corner.swiss/en/customers).
 
 [Agents](./docs/agents.md) adds private operation-based staff chat through `@forge/agents` and `@forge/agents-server`. Separately installable server connectors reuse Blogs, Employees, Customers, Projects, Drive, Menus and Reservations; hosts supply their model runtime and approve each change.
 
@@ -269,7 +269,7 @@ Open the [Intranet demo](https://registry.the-corner.swiss/en/intranet) or the
 focused [Sidebar demo](https://registry.the-corner.swiss/en/intranet-sidebar).
 
 ```bash
-pnpm dlx shadcn@4.22.1 add @forge/intranet-shell
+pnpm dlx shadcn@4.24.1 add @forge/intranet-shell
 ```
 
 The [cookie banner guide](./docs/cookie-banner.md) covers consent controls,

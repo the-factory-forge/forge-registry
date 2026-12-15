@@ -1273,9 +1273,8 @@ function useBlogDraft({
   onNavigationStateChange?: (state: { dirty: boolean; pending: boolean }) => void;
 }) {
   const action = useBlogAction(labels);
-  const [base, setBase] = useState(article);
+  const [base, setBaseState] = useState(article);
   const baseRef = useRef(base);
-  baseRef.current = base;
   const [content, setContent] = useState<BlogContent>(() => ({
     ...emptyContent,
     ...article.translations[locale]?.draft,
@@ -1437,10 +1436,14 @@ function useBlogDraft({
     setContent({ ...emptyContent, ...article.translations[locale]?.draft });
     setShared(structuredClone(article.translations[locale]?.shared ?? article.shared));
   }
-  function accept(result: BlogArticle, keepView = false) {
+  function setBase(result: BlogArticle) {
+    // Navigation can resume before React renders the accepted revision.
     baseRef.current = result;
-    if (!keepView) returnToDraft();
+    setBaseState(result);
+  }
+  function accept(result: BlogArticle, keepView = false) {
     setBase(result);
+    if (!keepView) returnToDraft();
     resetEdits(result);
     onSaved?.(result);
   }

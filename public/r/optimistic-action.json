@@ -4,7 +4,7 @@
   "title": "Optimistic action",
   "description": "Show the result of a plugin edit immediately while it saves, and roll back the pending change if the save fails.",
   "dependencies": [
-    "@tanstack/react-query@5.104.5"
+    "@tanstack/react-query@5.108.7"
   ],
   "files": [
     {

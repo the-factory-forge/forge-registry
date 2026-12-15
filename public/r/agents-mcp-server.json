@@ -4,7 +4,7 @@
   "title": "Agents MCP server",
   "description": "Connect an external assistant to intranet tools over MCP with scoped access and reviewable changes.",
   "dependencies": [
-    "@modelcontextprotocol/server@2.4.0"
+    "@modelcontextprotocol/server@2.5.0"
   ],
   "registryDependencies": [
     "@forge/agents-server"

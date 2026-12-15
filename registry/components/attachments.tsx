@@ -658,11 +658,9 @@ export function useFileDrop(onFile?: (file: File) => void) {
       },
       onDragLeave(event: DragEvent<HTMLElement>) {
         event.stopPropagation();
-        if (
-          !(
-            event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
-          )
-        ) {
+        if (!(
+          event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
+        )) {
           setDragging(false);
         }
       },

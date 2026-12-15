@@ -6,7 +6,7 @@
   "dependencies": [
     "@base-ui/react",
     "zod@4.6.7",
-    "temporal-polyfill@1.0.6"
+    "temporal-polyfill@1.0.9"
   ],
   "registryDependencies": [
     "@forge/buttons",

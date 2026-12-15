@@ -139,9 +139,9 @@ older cleanup code after creating copies can delete bytes still used by a copy.
 Configure the `@forge` namespace as described in the root README, then run:
 
 ```sh
-pnpm dlx shadcn@4.22.1 add @forge/drive
+pnpm dlx shadcn@4.24.1 add @forge/drive
 # Optional; also installs the browser contract transitively:
-pnpm dlx shadcn@4.22.1 add @forge/drive-storage
+pnpm dlx shadcn@4.24.1 add @forge/drive-storage
 ```
 
 Browser exports: `DrivePage`, `DriveBrowser`, their props, `DriveClient`,

@@ -12,7 +12,7 @@ Its browser-session mock is not production storage or authorization.
 ## Installation and composition
 
 ```sh
-pnpm dlx shadcn@4.22.1 add @forge/agents @forge/agents-server @forge/agents-blogs-server
+pnpm dlx shadcn@4.24.1 add @forge/agents @forge/agents-server @forge/agents-blogs-server
 ```
 
 Install only the required connectors. Neither Agents item installs the

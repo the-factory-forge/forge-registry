@@ -4,7 +4,7 @@
   "title": "Time tracking storage",
   "description": "Store timesheets in SQLite, track running project timers and billable hours, and save weekly targets and time categories. Includes the browser extension timer handler.",
   "dependencies": [
-    "drizzle-orm@1.0.0-rc.4",
+    "drizzle-orm@1.0.0-rc.6",
     "zod@4.6.7"
   ],
   "registryDependencies": [

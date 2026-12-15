@@ -3,7 +3,7 @@
 Install `@forge/reports` to write a plain-text draft, prepare a numbered version and approve the exact text reviewed. All three steps can be reopened. A saved change to the draft requires a new version for approval. Earlier versions retain their text and approval status. Continue saves changed text before opening Versions. Creating a version opens it for review.
 
 ```sh
-pnpm dlx shadcn@4.22.1 add @forge/reports
+pnpm dlx shadcn@4.24.1 add @forge/reports
 ```
 
 Existing installs under `@/components/plugins/reports` can install the updated item and switch imports to `@/components/reports`.

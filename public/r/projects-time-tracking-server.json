@@ -4,7 +4,7 @@
   "title": "Project time deletion storage",
   "description": "Resolve linked time entries and delete a project in one SQLite transaction.",
   "dependencies": [
-    "drizzle-orm@1.0.0-rc.4",
+    "drizzle-orm@1.0.0-rc.6",
     "zod@4.6.7"
   ],
   "registryDependencies": [

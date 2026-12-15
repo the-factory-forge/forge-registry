@@ -4,7 +4,7 @@
   "title": "Time tracking",
   "description": "Employee timesheets and project timers. Clock in on a project, log billable hours and review weekly targets and overtime on the team dashboard.",
   "dependencies": [
-    "lucide-react@1.60.0"
+    "lucide-react@1.91.0"
   ],
   "registryDependencies": [
     "@forge/time-entries",

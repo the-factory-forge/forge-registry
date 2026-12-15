@@ -77,8 +77,8 @@ history, including the original `.cove.jsonc` marker. Cove remains the direct pa
    `lastReconciled` revision and refresh the HTML report. Partial or failed work
    keeps the previous baseline and records outstanding work.
 
-Vite+ 1.3 pins its Vite core alias through the pnpm catalog. Its own Vitest 5
-dependency does not replace the repository's Node tests. Better Auth 1.7.12
+Vite+ 1.10 pins its Vite core alias through the pnpm catalog. Its own Vitest 5
+dependency does not replace the repository's Node tests. Better Auth 1.7.30
 supports Vitest 5, so its optional test-utilities peer no longer needs an exclusion.
 
 TypeScript 7 supplies the native `tsc` check. The Drive integration test uses

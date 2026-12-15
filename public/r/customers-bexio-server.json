@@ -5,7 +5,7 @@
   "description": "Bexio account provisioning and contact synchronization with bulk import, unique links and recovery after failed imports.",
   "dependencies": [
     "zod",
-    "drizzle-orm@1.0.0-rc.4"
+    "drizzle-orm@1.0.0-rc.6"
   ],
   "registryDependencies": [
     "@forge/customers-bexio",

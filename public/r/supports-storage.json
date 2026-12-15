@@ -4,7 +4,7 @@
   "title": "Support storage",
   "description": "Support ticket database with retry-safe replies in SQLite and private image attachments in S3-compatible storage.",
   "dependencies": [
-    "drizzle-orm@1.0.0-rc.4",
+    "drizzle-orm@1.0.0-rc.6",
     "@libsql/client@0.18.0",
     "@aws-sdk/client-s3",
     "@aws-sdk/s3-request-presigner",

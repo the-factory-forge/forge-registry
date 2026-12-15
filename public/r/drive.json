@@ -6,7 +6,7 @@
   "dependencies": [
     "@base-ui/react",
     "lucide-react",
-    "fflate@0.8.3"
+    "fflate@0.8.4"
   ],
   "registryDependencies": [
     "@forge/data-table",

@@ -4,7 +4,7 @@
   "title": "Products storage",
   "description": "Product database for a SQLite catalog with private drafts, published listings, categories and version-checked edits.",
   "dependencies": [
-    "drizzle-orm@1.0.0-rc.4",
+    "drizzle-orm@1.0.0-rc.6",
     "zod@4.6.7"
   ],
   "registryDependencies": [

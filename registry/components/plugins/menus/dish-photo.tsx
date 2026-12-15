@@ -103,12 +103,9 @@ export function DishPhotoField({
           setDragging(!pending);
         }}
         onDragLeave={(event) => {
-          if (
-            !(
-              event.relatedTarget instanceof Node &&
-              event.currentTarget.contains(event.relatedTarget)
-            )
-          )
+          if (!(
+            event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
+          ))
             setDragging(false);
         }}
         onDrop={(event) => {

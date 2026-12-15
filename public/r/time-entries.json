@@ -5,9 +5,9 @@
   "description": "Weekly time log of project hours for an employee profile or timesheet, with optional actions to add, edit and delete entries.",
   "dependencies": [
     "@base-ui/react",
-    "temporal-polyfill@1.0.6",
+    "temporal-polyfill@1.0.9",
     "zod@4.6.7",
-    "lucide-react@1.60.0"
+    "lucide-react@1.91.0"
   ],
   "registryDependencies": [
     "@forge/dialog-close-button",

@@ -4,7 +4,7 @@
   "title": "Mailing",
   "description": "Transactional email templates for account invitations, password resets and reservation confirmations. Send email as branded HTML and plain text with the optional Resend transport.",
   "dependencies": [
-    "react-email@6.11.3",
+    "react-email@6.11.20",
     "@tanstack/table-core@9.3.1"
   ],
   "files": [

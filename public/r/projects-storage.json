@@ -4,7 +4,7 @@
   "title": "Projects storage",
   "description": "Project database for customer-owned projects in SQLite, with ownership checks and protected customer deletion.",
   "dependencies": [
-    "drizzle-orm@1.0.0-rc.4",
+    "drizzle-orm@1.0.0-rc.6",
     "zod@4.6.7"
   ],
   "registryDependencies": [

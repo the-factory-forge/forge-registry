@@ -4,7 +4,7 @@
   "title": "Supports–GitHub server",
   "description": "GitHub issue sync for private support tickets, with signed webhooks, queued delivery of replies and status changes, and retry recovery.",
   "dependencies": [
-    "drizzle-orm@1.0.0-rc.4",
+    "drizzle-orm@1.0.0-rc.6",
     "zod",
     "@tanstack/markdown@0.0.16"
   ],

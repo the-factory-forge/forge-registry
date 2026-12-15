@@ -7,9 +7,9 @@ Install `@forge/products` for a public catalog, product detail pages and a staff
 Configure the [registry namespace](../README.md#installing-from-the-registry), then run:
 
 ```sh
-pnpm dlx shadcn@4.22.1 add @forge/products
+pnpm dlx shadcn@4.24.1 add @forge/products
 # Optional SQLite implementation
-pnpm dlx shadcn@4.22.1 add @forge/products-storage
+pnpm dlx shadcn@4.24.1 add @forge/products-storage
 ```
 
 - Render `ProductCatalog` with the current public page, `currency`, and `locale`. The host public loader must call `publicList` or an equivalent server query that selects published rows before pagination.

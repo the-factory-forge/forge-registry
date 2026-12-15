@@ -4,7 +4,7 @@
   "title": "Shared category storage",
   "description": "Store shared categories and replace their assignments across installed plugins in one transaction.",
   "dependencies": [
-    "drizzle-orm@1.0.0-rc.4",
+    "drizzle-orm@1.0.0-rc.6",
     "zod@4.6.7"
   ],
   "registryDependencies": [

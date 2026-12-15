@@ -1,40 +1,34 @@
 import "../drive-storage/register.mjs";
-import { execFile } from "node:child_process";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { promisify } from "node:util";
+
+import { generate } from "drizzle-kit/cli";
 
 import { createSqliteClient } from "../../registry/components/utils/database-client.ts";
 
-// Use the pinned Kit CLI. The SQLite Kit package has no public in-memory diff API.
 const cache = new Map();
 export async function generatedMigration(schema = "schema", before) {
   const key = JSON.stringify([schema, before]);
   if (cache.has(key)) return cache.get(key);
   const out = await mkdtemp(join(tmpdir(), "forge-kit-"));
   try {
-    async function generate(file, name) {
-      await promisify(execFile)(process.execPath, [
-        "node_modules/drizzle-kit/bin.cjs",
-        "generate",
-        "--dialect",
-        "sqlite",
-        "--schema",
-        "tests/persistence/" + file + ".ts",
-        "--out",
+    async function generateFile(file, name) {
+      const result = await generate({
+        dialect: "sqlite",
+        schema: `tests/persistence/${file}.ts`,
         out,
-        "--name",
         name,
-      ]);
+      });
+      if (result.status === "ok" && result.migration_path) return result.migration_path;
+      if (result.status === "no_changes" && name === "current" && schema === before) return null;
+      throw new Error(`Failed to generate migration for ${file}: ${JSON.stringify(result)}`);
     }
-    if (before) await generate(before, "before");
-    await generate(schema, "current");
-    const dir = (await readdir(out)).find((name) => name.endsWith("_current"));
-    if (!dir && schema !== before) throw new Error("Missing generated migration for " + schema);
-    const statements = dir
-      ? (await readFile(join(out, dir, "migration.sql"), "utf8"))
+    if (before) await generateFile(before, "before");
+    const migration = await generateFile(schema, "current");
+    const statements = migration
+      ? (await readFile(migration, "utf8"))
           .split("--> statement-breakpoint")
           .map((sql) => sql.trim())
           .filter(Boolean)

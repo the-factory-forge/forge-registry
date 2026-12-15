@@ -1,8 +1,8 @@
 # Persistence verification
 
-Each suite creates a disposable SQLite file with WAL and foreign keys. The
-registry adapter is exercised directly. The pinned Drizzle Kit CLI generates
-migrations from the composed site fixture and specific schema variants.
+Each suite creates a disposable SQLite file with WAL and foreign keys.
+The tests exercise the registry adapter directly and use the pinned Drizzle Kit SDK
+(`drizzle-kit/cli`) to generate migrations from the site fixture and schema variants.
 The Better Auth tables are test-only. Hosts supply their real user schema.
 
 ```sh
@@ -35,7 +35,8 @@ failure, employee membership, project ownership and restricted deletion. Tests
 never send mail; the host invitation callback is a local delivery spy.
 
 Storage suites create fresh databases from the current registry schema exports
-using the pinned Drizzle Kit CLI. The Blogs suite checks authorship in a disposable file. The Menus suite checks
+using the same SDK. The Blogs suite checks authorship in a disposable file.
+The Menus suite checks
 defaults and constraints against the current schema and tests menu adoption in a
 disposable database seeded with a minimal previous schema.
 

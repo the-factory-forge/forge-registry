@@ -1,7 +1,7 @@
 # Plugin persistence
 
 Each project owns one durable SQLite file, one composed Drizzle schema and its
-committed migration history. Registry companions use Drizzle 1.0.0-rc.4 and
+committed migration history. Registry companions use Drizzle 1.0.0-rc.6 and
 `@libsql/client` 0.18.0 with `drizzle-orm/libsql`. Import their server entrypoints only from host server modules;
 browser pages keep using callbacks or the existing client contracts.
 
