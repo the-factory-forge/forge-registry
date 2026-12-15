@@ -40,7 +40,8 @@ async function fixture(t) {
     listScopes: async () => ({ items: [] }),
   };
   const drive = (client) => createDriveStorage({ ...options, db: drizzle({ client }) });
-  const client = drive(pool.client).client("editor");
+  const storage = drive(pool.client);
+  const client = storage.client("editor");
   const peerStorage = drive(peer);
   const writer = peerStorage.client("editor");
   const objects = new Map();
@@ -48,16 +49,16 @@ async function fixture(t) {
   s3.send = async (command) => {
     const { Key, CopySource, CopySourceIfMatch } = command.input;
     if (command instanceof GetBucketVersioningCommand) return {};
-    if (command instanceof DeleteObjectCommand) {
-      objects.delete(Key);
-      return {};
-    }
     const source = CopySource && objects.get(CopySource.slice("fixture/".length));
     if (pause && command instanceof pause.type) {
       const gate = pause;
       pause = undefined;
       gate.started.resolve();
       await gate.resume.promise;
+    }
+    if (command instanceof DeleteObjectCommand) {
+      objects.delete(Key);
+      return {};
     }
     if (command instanceof HeadObjectCommand) {
       const bytes = objects.get(Key);
@@ -81,10 +82,10 @@ async function fixture(t) {
   const staging = new URL(ticket.url).pathname.slice(1);
   objects.set(staging, "file");
   const upload = { scope, uploadId: ticket.id };
-  async function paused(type, action) {
+  async function paused(type, action, operation = () => client.completeUpload(upload)) {
     const gate = { type, started: Promise.withResolvers(), resume: Promise.withResolvers() };
     pause = gate;
-    const pending = client.completeUpload(upload);
+    const pending = operation();
     await Promise.race([
       gate.started.promise,
       pending.then(() => assert.fail("S3 was never called")),
@@ -107,6 +108,9 @@ async function fixture(t) {
     ticket,
     input,
     peerStorage,
+    storage,
+    pool,
+    s3,
   };
 }
 
@@ -188,4 +192,85 @@ await test("reusing a request ID after space deletion cannot publish an older co
   assert.deepEqual((await client.listEntries(root)).items, []);
   await writer.completeUpload(upload);
   assert.deepEqual([...objects.values()], ["next"]);
+});
+
+await test("a late object deletion cannot remove a replacement or bypass the entity guard", async (t) => {
+  const { client, writer, paused, upload, peerStorage, ticket, input, objects } = await fixture(t);
+  await client.completeUpload(upload);
+  const file = { scope, entryId: ticket.entryId };
+  const preview = await client.previewDelete(file);
+  await paused(
+    DeleteObjectCommand,
+    async () => {
+      await writer.createFolder({ ...root, scope: { ...scope, id: "other" }, name: "Saved" });
+      await assert.rejects(peerStorage.deleteSpace("editor", scope), { code: "CONFLICT" });
+      await assert.rejects(writer.duplicateEntry({ ...file, name: "Late copy" }), {
+        code: "CONFLICT",
+      });
+      const retry = await peerStorage.maintenance({ limit: 1 });
+      assert.equal(retry.failures, 0);
+      await peerStorage.deleteSpace("editor", scope);
+      const replacement = await writer.prepareUpload(input);
+      objects.set(new URL(replacement.url).pathname.slice(1), "next");
+      await writer.completeUpload(upload);
+    },
+    () => client.deleteEntry({ ...file, token: preview.token }),
+  );
+  assert.deepEqual([...objects.values()], ["next"]);
+  assert.equal((await client.listEntries(root)).items.length, 1);
+});
+
+await test("a failed staging cleanup can be retried without extending a reused reservation", async (t) => {
+  const { pool, client, writer, storage, peerStorage, paused, upload, s3, input } =
+    await fixture(t);
+  await pool`update drive_upload set expires_at=0 where id=${upload.uploadId}`;
+  const send = s3.send.bind(s3);
+  s3.send = async () => {
+    throw new Error("offline");
+  };
+  assert.equal((await storage.maintenance({ limit: 1 })).failures, 1);
+  s3.send = send;
+  await paused(
+    DeleteObjectCommand,
+    async () => {
+      await assert.rejects(writer.completeUpload(upload), { code: "EXPIRED" });
+      await peerStorage.maintenance({ limit: 2 });
+      await peerStorage.deleteSpace("editor", scope);
+      await writer.prepareUpload(input);
+    },
+    () => storage.maintenance({ limit: 1 }),
+  );
+  const afterExpiry = Date.now() + 16 * 60_000;
+  t.mock.method(Date, "now", () => afterExpiry);
+  await assert.rejects(client.prepareUpload(input), { code: "EXPIRED" });
+});
+
+await test("a late COPY cannot outlive a DELETE that is still awaiting its response", async (t) => {
+  const { writer, paused, upload, objects, s3 } = await fixture(t);
+  const removed = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const send = s3.send.bind(s3);
+  s3.send = async (command) => {
+    const result = await send(command);
+    if (command instanceof DeleteObjectCommand) {
+      s3.send = send;
+      removed.resolve();
+      await release.promise;
+    }
+    return result;
+  };
+  let cancelling = Promise.resolve();
+  try {
+    await assert.rejects(
+      paused(CopyObjectCommand, async () => {
+        cancelling = writer.cancelUpload(upload);
+        await removed.promise;
+      }),
+      { code: "EXPIRED" },
+    );
+  } finally {
+    release.resolve();
+    await cancelling;
+  }
+  assert.equal(objects.size, 0);
 });

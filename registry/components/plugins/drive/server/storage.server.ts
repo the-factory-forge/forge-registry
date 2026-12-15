@@ -10,6 +10,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
+  type SQLWrapper,
   and,
   asc,
   count,
@@ -260,39 +261,69 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
       folders: rows.filter((row) => row.kind === "folder").length,
     };
   }
-  async function removeObjects(
+  async function hasStorageReference(
     tx: QueryDb,
     spaceId: string,
     storageId: string,
-    storageName: string | null,
-    entryId?: string,
+    condition: SQLWrapper,
   ) {
-    // Copies share immutable bytes; only the last reference may remove them.
     const [reference] = await tx
       .select({ id: entries.id })
       .from(entries)
+      .where(and(inSpace(spaceId), eq(entries.storageId, storageId), condition))
+      .limit(1);
+    return !!reference;
+  }
+  async function deleteObjects(keys: string[]) {
+    await verifyBucket();
+    for (const Key of keys) await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key }));
+  }
+  async function removeOrphanedCopy(
+    spaceId: string,
+    storageId: string,
+    storageName: string | null,
+  ) {
+    if (
+      await hasStorageReference(
+        db,
+        spaceId,
+        storageId,
+        inArray(entries.state, ["uploading", "ready", "trashed"]),
+      )
+    )
+      return;
+    await deleteObjects([
+      key(spaceId, storageId, storageName),
+      key(spaceId, storageId, storageName, true),
+    ]);
+  }
+  async function forgetLeaf(tx: QueryDb, row: Entry) {
+    const [removed] = await tx
+      .delete(entries)
       .where(
         and(
-          inSpace(spaceId),
-          eq(entries.storageId, storageId),
-          entryId ? ne(entries.id, entryId) : undefined,
+          inSpace(row.spaceId),
+          eq(entries.id, row.id),
+          eq(entries.state, row.state),
+          row.storageId ? eq(entries.storageId, row.storageId) : isNull(entries.storageId),
         ),
       )
-      .limit(1);
-    if (reference) return;
-    await verifyBucket();
-    for (const staging of [false, true])
-      await s3.send(
-        new DeleteObjectCommand({
-          Bucket: bucket,
-          Key: key(spaceId, storageId, storageName, staging),
-        }),
-      );
+      .returning({ id: entries.id });
+    if (removed && row.storageId)
+      await tx
+        .update(uploads)
+        .set({ state: "cancelled" })
+        .where(
+          and(
+            eq(uploads.spaceId, row.spaceId),
+            eq(uploads.entryId, row.id),
+            eq(uploads.state, "active"),
+          ),
+        );
   }
   async function finishDeletes(scope: DriveScope, limit = 100) {
-    return locked(scope, false, async (tx, spaceId) => {
-      if (!spaceId) return { remaining: 0, failures: 0, processed: 0 };
-      let failures = 0;
+    const batch = await locked(scope, false, async (tx, spaceId) => {
+      if (!spaceId) return;
       const rows = await tx
         .select()
         .from(entries)
@@ -310,31 +341,52 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
         )
         .orderBy(entries.id)
         .limit(limit);
+      const pending: { row: Entry; keys: string[] }[] = [];
       for (const row of rows) {
-        try {
-          if (row.storageId)
-            await removeObjects(tx, spaceId, row.storageId, row.storageName, row.id);
-          await tx
-            .update(uploads)
-            .set({ state: "cancelled" })
-            .where(
-              and(
-                eq(uploads.spaceId, spaceId),
-                eq(uploads.entryId, row.id),
-                eq(uploads.state, "active"),
-              ),
-            );
-          await tx.delete(entries).where(and(eq(entries.id, row.id), inSpace(spaceId)));
-        } catch {
-          failures++;
+        // Drop shared references one at a time under the lock. Only the last leaf
+        // needs S3. It stays non-copyable and blocks removal of its space until success.
+        if (
+          !row.storageId ||
+          (await hasStorageReference(tx, spaceId, row.storageId, ne(entries.id, row.id)))
+        ) {
+          await forgetLeaf(tx, row);
+          continue;
         }
+        pending.push({
+          row,
+          keys: [
+            key(spaceId, row.storageId, row.storageName),
+            key(spaceId, row.storageId, row.storageName, true),
+          ],
+        });
       }
-      const [remaining] = await tx
-        .select({ count: count() })
-        .from(entries)
-        .where(and(inSpace(spaceId), inArray(entries.state, ["deleting", "purging"])));
-      return { remaining: remaining.count, failures, processed: rows.length };
+      return { spaceId, pending, processed: rows.length };
     });
+    if (!batch) return { remaining: 0, failures: 0, processed: 0 };
+    const deleted: Entry[] = [];
+    for (const { row, keys } of batch.pending) {
+      try {
+        await deleteObjects(keys);
+        deleted.push(row);
+      } catch {
+        // The pending leaf remains available to retries and maintenance.
+      }
+    }
+    if (deleted.length)
+      await locked(scope, false, async (tx, spaceId) => {
+        if (spaceId !== batch.spaceId) return;
+        for (const row of deleted) await forgetLeaf(tx, row);
+      });
+    const [remaining] = await db
+      .select({ count: count() })
+      .from(entries)
+      .where(and(inSpace(batch.spaceId), inArray(entries.state, ["deleting", "purging"])))
+      .catch(storageError);
+    return {
+      remaining: remaining.count,
+      failures: batch.pending.length - deleted.length,
+      processed: batch.processed,
+    };
   }
   async function reservation(tx: QueryDb, spaceId: string | undefined, id: string) {
     validId(id);
@@ -754,10 +806,10 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
             if (error instanceof DriveError || (await inspect(upload)).state !== "completed")
               storageError(error);
           } finally {
-            // Deletion can finish before COPY. A storage UUID cannot acquire a new
-            // reference once its last entry (including pending or trashed copies) is gone.
+            // A DELETE can have reached S3 before its response arrives. Only a live
+            // entry (including retries and trash) can still require the copied bytes.
             if (checkForOrphan)
-              await removeObjects(db, upload.spaceId, upload.storageId, upload.storageName).catch(
+              await removeOrphanedCopy(upload.spaceId, upload.storageId, upload.storageName).catch(
                 storageError,
               );
           }
@@ -1134,7 +1186,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
         spacesProcessed++;
         const scope = { type: space.entityType, id: space.entityId };
         try {
-          await locked(scope, false, async (tx, spaceId) => {
+          const expiredUploads = await locked(scope, false, async (tx, spaceId) => {
             if (options.trash) {
               const expired = await tx
                 .select({ id: entries.id })
@@ -1163,8 +1215,8 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
                   );
               }
             }
-            if (!remaining) return;
-            const expiredUploads = await tx
+            if (!remaining) return [];
+            const expired = await tx
               .select()
               .from(uploads)
               .where(
@@ -1175,7 +1227,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
               )
               .orderBy(uploads.expiresAt)
               .limit(remaining);
-            for (const upload of expiredUploads) {
+            for (const upload of expired) {
               remaining--;
               if (upload.state === "active") {
                 await tx
@@ -1187,20 +1239,39 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
                   .set({ state: "cancelled" })
                   .where(eq(uploads.id, upload.id));
               }
-              await verifyBucket();
-              await s3.send(
-                new DeleteObjectCommand({
-                  Bucket: bucket,
-                  Key: key(spaceId!, upload.storageId, upload.storageName, true),
-                }),
-              );
-              // Retain idempotency tombstones, but avoid revisiting cleaned reservations.
-              await tx
-                .update(uploads)
-                .set({ expiresAt: new Date(8640000000000000) })
-                .where(eq(uploads.id, upload.id));
             }
+            return expired;
           });
+          const cleaned: typeof expiredUploads = [];
+          for (const upload of expiredUploads) {
+            try {
+              await deleteObjects([
+                key(upload.spaceId, upload.storageId, upload.storageName, true),
+              ]);
+              cleaned.push(upload);
+            } catch {
+              // Keep the expired timestamp so a later run retries this staging key.
+              failures++;
+            }
+          }
+          if (cleaned.length)
+            await locked(scope, false, async (tx, spaceId) => {
+              for (const upload of cleaned) {
+                if (spaceId !== upload.spaceId) continue;
+                // Retain the tombstone only for the same expired reservation.
+                await tx
+                  .update(uploads)
+                  .set({ expiresAt: new Date(8640000000000000) })
+                  .where(
+                    and(
+                      eq(uploads.spaceId, spaceId),
+                      eq(uploads.id, upload.id),
+                      eq(uploads.storageId, upload.storageId),
+                      eq(uploads.expiresAt, upload.expiresAt),
+                    ),
+                  );
+              }
+            });
           if (remaining) {
             const budget = remaining;
             remaining = 0;
