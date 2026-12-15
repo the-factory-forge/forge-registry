@@ -148,7 +148,7 @@ Browser exports: `DrivePage`, `DriveBrowser`, their props, `DriveClient`,
 `DriveScope`, `DriveSpace`, `DriveEntry`, `DriveTrashEntry`, `DriveTrashResult`, `DriveSort`, capabilities, pagination, upload and
 label types, `DriveError`, and the default XHR `transferDriveUpload`.
 Server exports live **only** at `@/components/plugins/drive/server`:
-`createDriveStorage`, `driveSpaces`, `driveEntries`, `driveUploads`, and
+`createDriveStorage`, `driveSpaces`, `driveEntries`, `driveUploads`, `driveCopyWatches`, and
 configuration/database/transaction types. Never import the server entrypoint
 into a client component or bundle credentials with the browser.
 
@@ -652,13 +652,41 @@ that state. Never reuse a deleted entity ID for an unrelated record.
 Drive records each pending COPY in its SQLite reservation before contacting
 storage. If cancellation wins and DELETE fails, maintenance retries at reservation
 expiry, even after a restart. It keeps bytes referenced by a live entry or a
-duplicate in trash. A lost COPY response leaves the key reserved for 24 hours
-from the last attempt. This assumes the provider finishes the copy within that
-window. A write arriving after the final cleanup can leave an orphan.
+duplicate in trash. If COPY never acknowledges completion, the first cleanup
+after the 24-hour grace period transfers the physical key to `drive_copy_watch`
+and clears the reservation marker in one commit. Until that succeeds, a pending
+copy can block `assertSpaceEmpty` and `deleteSpace` with `CONFLICT`. The watch
+survives space deletion. Recreating a space assigns a new UUID.
 
-While a copy or its cleanup is pending, `assertSpaceEmpty` and `deleteSpace`
-return `CONFLICT` even when the listing is empty. Retry space removal after the
-copy settles or maintenance confirms cleanup.
+### Upgrading copy recovery
+
+Export `driveCopyWatches` from your host schema. Generate the new table and
+its due-date index. Append the [backfill](./drive-copy-watch.sql) to that migration
+before deploying. Hosts with custom key layouts must also preserve their
+original path components when recording and reconstructing keys.
+Every existing cancelled ticket with a known space is included because an
+earlier cleanup could erase the pending flag. This includes cancellations which
+never reached storage. Active reservations with pending copies continue through
+normal expiry. Completed historical tickets with no pending flag and keys whose
+ticket or space was already removed cannot be identified as uncertain. Reconcile
+those separately against a trusted inventory and backup before deleting anything.
+Never infer an orphan from age alone.
+
+### Maintenance cost
+
+Keep the same dedicated unversioned bucket and prefix. No listing permission
+or new S3 lifecycle rule is required. Retain the staging expiration rule.
+Each unresolved key costs one indexed row indefinitely. A due check reschedules
+itself in SQLite before contacting storage. A crash, failed DELETE or absent
+object never ends the watch. Each check skips every referenced key, including
+trash, and otherwise issues one idempotent DELETE outside the writer. The same
+key becomes eligible again after 24 hours. No maximum arrival delay is assumed.
+
+Each run allocates at most `max(1, floor(limit / 4))` slots to the oldest due
+keys, within the normal operation budget. With a limit of 100, up to 25 keys
+are checked per run. Use a limit of at least two when other cleanup is pending.
+A backlog, outage or paused scheduler delays cleanup. Monitor failures and the
+oldest due time. A successful pass cannot guarantee a remote copy has finished.
 
 Run bounded maintenance from a trusted host job, for example once per minute:
 
@@ -667,7 +695,7 @@ const result = await storage.maintenance({ limit: 100 });
 if (result.failures) logger.warn("Drive maintenance needs retry", result);
 ```
 
-Each call attempts at most `limit` expired reservations, trash groups marked for purge,
+Each call attempts at most `limit` watched keys, expired reservations, trash groups marked for purge,
 or deleting entries (1–1000). Marking a trash group scales with its subtree; object
 cleanup remains bounded and runs from leaves upward.
 Repeated runs drain larger backlogs. Monitor failures and schedule another pass;

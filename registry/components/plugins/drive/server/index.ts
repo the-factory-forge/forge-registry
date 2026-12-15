@@ -1,6 +1,11 @@
 // Server entrypoint. Never import this module from a client component.
 export { createDriveStorage } from "@/components/plugins/drive/server/storage.server";
-export { driveSpaces, driveEntries, driveUploads } from "@/components/plugins/drive/server/schema";
+export {
+  driveCopyWatches,
+  driveSpaces,
+  driveEntries,
+  driveUploads,
+} from "@/components/plugins/drive/server/schema";
 export type {
   DriveDatabase,
   DriveStorageOptions,

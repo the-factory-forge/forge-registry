@@ -101,6 +101,19 @@ export const driveUploads = sqliteTable(
   ],
 );
 
+// No space foreign key. A remote COPY can finish after the entire space is gone.
+export const driveCopyWatches = sqliteTable(
+  "drive_copy_watch",
+  {
+    storageId: text("storage_id").primaryKey(),
+    spaceId: text("space_id").notNull(),
+    storageName: text("storage_name"),
+
+    nextCheck: integer("next_check", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("drive_copy_watch_due").on(t.nextCheck, t.storageId)],
+);
+
 export type DriveSpaceRecord = typeof driveSpaces.$inferSelect;
 export type DriveEntryRecord = typeof driveEntries.$inferSelect;
 export type DriveUploadRecord = typeof driveUploads.$inferSelect;

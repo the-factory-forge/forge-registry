@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import {
@@ -304,4 +305,128 @@ await test("recovery preserves a shared object while its last duplicate is in Tr
   await f.remove(duplicate);
   await f.recover();
   assert.equal(f.objects.size, 0);
+});
+
+for (const delay of [day - 60_000, day + 60_000, 91 * day]) {
+  await test("an unacknowledged COPY appearing after " + delay + " ms is reclaimed", async (t) => {
+    const f = await setup(t);
+    let lateWrite;
+    f.interceptCopy((write) => {
+      lateWrite = write;
+      throw new Error("lost COPY response");
+    });
+    await assert.rejects(f.complete());
+    await f.cancel();
+    await f.restart();
+    t.mock.timers.tick(16 * 60_000);
+    await f.drive.maintenance({ limit: 20 });
+    t.mock.timers.tick(day - 17 * 60_000);
+    if (delay < day) lateWrite();
+    t.mock.timers.tick(120_000);
+    await f.drive.maintenance({ limit: 20 });
+    if (delay >= day) {
+      await f.restart();
+      t.mock.timers.tick(delay - day - 60_000);
+      lateWrite();
+      assert.equal(f.objects.size, 1);
+    }
+    await f.recover();
+    assert.deepEqual((await f.client.listEntries(root)).items, []);
+    assert.equal(f.objects.size, 0);
+  });
+}
+
+await test("watching the old key survives space reuse and a failed remote delete", async (t) => {
+  const f = await setup(t);
+  let lateWrite;
+  f.interceptCopy((write) => {
+    lateWrite = write;
+    throw new Error("timeout");
+  });
+  await assert.rejects(f.complete());
+  await f.cancel();
+  await f.recover();
+  await f.drive.deleteSpace("editor", scope);
+  const replacement = await f.stage("next");
+  await f.complete();
+  await f.restart();
+  t.mock.timers.tick(30 * day);
+  lateWrite();
+  f.failNextFinalDelete();
+  const result = await f.drive.maintenance({ limit: 1 });
+  assert.equal(result.failures, 1);
+  assert.equal(f.failedDeletes, 1);
+  await f.recover();
+  assert.equal(await f.read(replacement), "next");
+  assert.deepEqual([...f.objects.values()], ["next"]);
+});
+await test("daily checks progress across failed keys, small batches and restarts", async (t) => {
+  const f = await setup(t);
+  const writes = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await f.stage("file");
+    f.interceptCopy((write) => {
+      writes.push(write);
+      throw new Error("timeout");
+    });
+    await assert.rejects(f.complete());
+    await f.cancel();
+    t.mock.timers.tick(2 * day);
+    await f.drive.maintenance({ limit: 20 });
+    await f.drive.deleteSpace("editor", scope);
+  }
+  t.mock.timers.tick(100 * day);
+  for (const write of writes) write();
+  f.failNextFinalDelete();
+  for (let pass = 0; pass < 3; pass++) {
+    await f.restart();
+    const result = await f.drive.maintenance({ limit: 1 });
+    assert.equal(result.operations, 1);
+    assert.equal(result.failures, pass === 0 ? 1 : 0);
+  }
+  assert.equal(f.objects.size, 1);
+  await f.recover();
+  assert.equal(f.objects.size, 0);
+  // An absent key at a prior check cannot prove the remote operation ended.
+  writes[0]();
+  await f.recover();
+  assert.equal(f.objects.size, 0);
+});
+
+await test("an unanswered attempt followed by a successful retry protects the last copy in Trash", async (t) => {
+  const f = await setup(t);
+  f.interceptCopy(() => {
+    throw new Error("timeout");
+  });
+  await assert.rejects(f.complete());
+  await f.complete();
+  await f.client.duplicateEntry({ ...f.original, name: "kept.txt" });
+  await f.remove(f.original);
+  const [entry] = (await f.client.listEntries(root)).items;
+  const duplicate = { scope, entryId: entry.id };
+  await f.remove(duplicate, true);
+  await f.recover();
+  assert.deepEqual([...f.objects.values()], ["file"]);
+  await f.client.restoreEntry(duplicate);
+  assert.equal(await f.read(duplicate), "file");
+  await f.remove(duplicate);
+  await f.recover();
+  assert.equal(f.objects.size, 0);
+});
+
+await test("the upgrade tracks old cleaned cancellations once and leaves other uploads alone", async (t) => {
+  const pool = await sqliteFixture(t);
+  await initializeStorage(pool);
+  const space = randomUUID();
+  await pool`insert into drive_space (id,entity_type,entity_id) values (${space},'project','legacy')`;
+  for (const state of ["cancelled", "completed", "active"]) {
+    await pool`insert into drive_upload (id,space_id,entry_id,storage_id,storage_name,input,state,expires_at)
+    values (${randomUUID()},${space},${randomUUID()},${state},'old.txt','{}',${state},8640000000000000)`;
+  }
+  const sql = await readFile(new URL("../../docs/drive-copy-watch.sql", import.meta.url), "utf8");
+  await pool.client.execute(sql);
+  await pool.client.execute(sql);
+  assert.deepEqual(await pool`select * from drive_copy_watch`, [
+    { storage_id: "cancelled", space_id: space, storage_name: "old.txt", next_check: 0 },
+  ]);
 });

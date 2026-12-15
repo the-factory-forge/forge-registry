@@ -36,6 +36,7 @@ import {
 } from "@/components/plugins/drive/server/input";
 import {
   driveEntries as entries,
+  driveCopyWatches as watches,
   driveSpaces as spaces,
   driveUploads as uploads,
 } from "@/components/plugins/drive/server/schema";
@@ -75,8 +76,8 @@ import { storageFilename } from "@/components/utils/storage-filename";
 type QueryDb = DriveTransaction;
 type Entry = typeof entries.$inferSelect;
 type Upload = typeof uploads.$inferSelect;
-// Give an accepted COPY whose response was lost a full day to settle remotely.
-const copyRecoveryWindow = 24 * 60 * 60_000;
+// After the initial grace period, unresolved keys move to independent daily checks.
+const copyCheckInterval = 24 * 60 * 60_000;
 const cleanedExpiry = new Date(8640000000000000);
 function settleCopy(input: Upload["input"], failedDelete = false): Upload["input"] {
   const pending = input.pendingCopies;
@@ -283,7 +284,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
     tx: QueryDb,
     spaceId: string,
     storageId: string,
-    condition: SQLWrapper,
+    condition?: SQLWrapper,
   ) {
     const [reference] = await tx
       .select({ id: entries.id })
@@ -307,6 +308,37 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
     )
       return;
     await deleteObjects([key(upload.spaceId, upload.storageId, upload.storageName)]);
+  }
+  // Never infer remote completion from a successful DELETE or a missing object.
+  // Space and storage UUIDs are immutable. After their last reference is gone,
+  // no subsequent upload can acquire that physical key, even for the same scope.
+  async function checkLateCopies(limit: number) {
+    const now = new Date();
+    const due = await db
+      .select()
+      .from(watches)
+      .where(lte(watches.nextCheck, now))
+      .orderBy(watches.nextCheck, watches.storageId)
+      .limit(Math.max(1, Math.floor(limit / 4)));
+    let failures = 0;
+    for (const watch of due) {
+      // Claim one slot before I/O so an outage or a process crash cannot pin
+      // the first page. A missed attempt becomes eligible again next cycle.
+      const [claimed] = await db
+        .update(watches)
+        .set({ nextCheck: new Date(Date.now() + copyCheckInterval) })
+        .where(and(eq(watches.storageId, watch.storageId), eq(watches.nextCheck, watch.nextCheck)))
+        .returning({ id: watches.storageId });
+      if (!claimed) continue;
+      try {
+        const { spaceId, storageId, storageName } = watch;
+        if (await hasStorageReference(db, spaceId, storageId)) continue;
+        await deleteObjects([key(spaceId, storageId, storageName)]);
+      } catch {
+        failures++;
+      }
+    }
+    return { processed: due.length, failures };
   }
   async function hasPendingCopies(tx: QueryDb, spaceId: string | undefined) {
     if (!spaceId) return false;
@@ -807,7 +839,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
               if (current.state === "completed") return false;
               const pendingCopies = {
                 count: (current.input.pendingCopies?.count ?? 0) + 1,
-                until: Date.now() + copyRecoveryWindow,
+                until: Date.now() + copyCheckInterval,
               };
               await tx
                 .update(uploads)
@@ -1204,6 +1236,7 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
     deleteSpaces,
     async maintenance(input: { limit?: number } = {}) {
       const { limit } = parseDriveInput(driveInputs.maintenance, input);
+      const checks = await checkLateCopies(limit);
       const pendingSpaces = await db
         .select({ entityType: spaces.entityType, entityId: spaces.entityId })
         .from(spaces)
@@ -1244,8 +1277,8 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
         )
         .orderBy(spaces.id)
         .limit(limit);
-      let failures = 0;
-      let remaining = limit;
+      let failures = checks.failures;
+      let remaining = limit - checks.processed;
       let spacesProcessed = 0;
       for (const space of pendingSpaces) {
         if (!remaining) break;
@@ -1334,6 +1367,18 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
             await locked(scope, false, async (tx, spaceId) => {
               for (const upload of cleaned) {
                 if (spaceId !== upload.spaceId) continue;
+                // Transfer responsibility atomically with clearing pendingCopies.
+                if (upload.input.pendingCopies?.count) {
+                  await tx
+                    .insert(watches)
+                    .values({
+                      storageId: upload.storageId,
+                      spaceId,
+                      storageName: upload.storageName,
+                      nextCheck: new Date(Date.now() + copyCheckInterval),
+                    })
+                    .onConflictDoNothing();
+                }
                 // Retain the tombstone only for the same expired reservation.
                 await tx
                   .update(uploads)
