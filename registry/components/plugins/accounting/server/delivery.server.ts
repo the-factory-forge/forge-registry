@@ -33,7 +33,12 @@ export function accountingDelivery<
   save: (
     tx: DatabaseTransaction,
     id: string,
-    patch: { deliveryAttempt: DeliveryAttempt | null; sentAt?: string },
+    patch: {
+      deliveryAttempt: DeliveryAttempt | null;
+      sentAt?: string;
+      sentTo?: string;
+      version?: number;
+    },
   ) => Promise<Row>;
 }) {
   async function pdf(doc: Doc) {
@@ -61,7 +66,10 @@ export function accountingDelivery<
         throw new Error("DELIVERY_PENDING");
       return save(tx, id, {
         deliveryAttempt: null,
-        ...(accepted && { sentAt: new Date().toISOString() }),
+        // Rejecting the attempt invalidates any rendering that started before it.
+        ...(accepted
+          ? { sentAt: new Date().toISOString(), sentTo: attempt.recipient }
+          : { version: row.version + 1 }),
       });
     });
   }
@@ -107,7 +115,12 @@ export function accountingDelivery<
         const row = await read(tx, id, "read");
         return { number: row.number, doc: await prepare(tx, row) };
       });
-      return { number, bytes: await pdf(doc) };
+      const bytes = await pdf(doc);
+      await db.transaction(async (tx) => {
+        const current = await read(tx, id, "read");
+        if (!isDeepStrictEqual(doc, await prepare(tx, current))) throw new Error("CONFLICT");
+      });
+      return { number, bytes };
     },
     send(id: string, token: string) {
       const key = JSON.stringify([id, token]);

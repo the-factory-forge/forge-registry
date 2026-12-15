@@ -138,6 +138,7 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
           version: row.version,
           payments: row.payments,
           sentAt: row.sentAt,
+          ...(!row.sentAt && { sentTo: null }),
           ...projection(row),
         })
         .where(eq(invoices.id, row.id))

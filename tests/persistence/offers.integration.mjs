@@ -117,7 +117,10 @@ await test("Offers retain issued terms, restrict customer access and make delive
   assert.deepEqual(sent, [[issued.issued.token, "orders@example.test", "Delivery address Draft"]]);
   assert.equal(renders, 3);
   assert.ok((await staff.get(a.id)).sentAt);
-  const renewed = await staff.issue(a.id, edited.version);
+  assert.equal((await staff.get(a.id)).sentTo, "orders@example.test");
+  await assert.rejects(staff.issue(a.id, edited.version), /CONFLICT/);
+  const renewed = await staff.issue(a.id, (await staff.get(a.id)).version);
+  assert.equal(renewed.sentTo, null);
   assert.equal(renewed.number, a.number);
   assert.equal(renewed.status, "pending");
   assert.equal(renewed.sentAt, null);

@@ -224,6 +224,7 @@ export function createOffersService<C>({
             issued,
             draft: null,
             sentAt: null,
+            sentTo: null,
             status: "pending",
             issuedCustomer: recipient.companyName || recipient.name,
             ...projection(issued.content, issued.currency),

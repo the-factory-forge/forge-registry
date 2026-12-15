@@ -140,6 +140,8 @@ await test("Invoice conversion, corrections, settlement, delivery and deletion a
   assert.equal(sent[0][2], "a@example.test");
   assert.match(sent[0][1], /Original address$/);
   assert.equal(renders, 4);
+  invoice = await staff.get(invoice.id);
+  assert.equal(invoice.sentTo, "a@example.test");
   const pay = { amountMinor: 20000, date: "2026-12-15" };
   await assert.rejects(other.addPayment(invoice.id, invoice.version, pay), /FORBIDDEN/);
   const paid = await Promise.allSettled([
