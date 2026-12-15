@@ -525,6 +525,25 @@ website permissions. Conversations always need read access to their operation;
 changes also need write access. An `agents:agents:*` grant alone gives no access
 to Blogs or another plugin through saved chats.
 
+### Input schema compatibility
+
+MCP connection and OAuth success do not prove that a client accepts the discovered
+catalogue. Inspect the emitted `tools/list` input schemas when a client reports an
+invalid tool schema; one rejected definition can block the catalogue refresh.
+
+Use [portable regex syntax](https://json-schema.org/understanding-json-schema/reference/regular_expressions)
+for tool input constraints. Unicode property escapes such as `\p{Cc}` can work in
+JavaScript while being rejected by a client's schema validator. For single-line
+text that excludes control characters, `/^[^\u0000-\u001F\u007F-\u009F\u2028\u2029]+$/u`
+is equivalent to `/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u`. Keep the existing trimming, length
+limits and server-side validation when changing notation. Fix the owning schema;
+do not remove patterns globally or weaken validation to make discovery succeed.
+
+Check the actual exported schema and the original failing client's tool refresh,
+then exercise an authorized read. Passing SDK tests or compiling a pattern in
+another regex engine is useful evidence, not proof of client acceptance. Normal
+Unicode text transformations outside tool input schemas need no such rewrite.
+
 ## External file transfers
 
 Provide private `attachments` to `createAgentsMcpHandler` to expose upload tools
