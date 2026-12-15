@@ -203,8 +203,8 @@ importers:
         specifier: 0.3.1
         version: 0.3.1(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/markdown':
-        specifier: 0.0.16
-        version: 0.0.16(react@19.3.1)
+        specifier: 1.2.2
+        version: 1.2.2(react@19.3.1)
       '@tanstack/react-query':
         specifier: 5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -236,8 +236,8 @@ importers:
         specifier: 1.91.0
         version: 1.91.0(@types/react@19.3.3)(react@19.3.1)
       motion:
-        specifier: 12.43.0
-        version: 12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 15.0.2
+        version: 15.0.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       pdf-lib:
         specifier: 1.17.1
         version: 1.17.1
@@ -1618,8 +1618,8 @@ packages:
     resolution: {integrity: sha512-w1+YvwmTkwt5n8yUqEH3IWZ9DsmorCZW/EQ3KYHnqEgIkOZpH54NvW6/Epq3Dzb8H0ifIeYX8PExvrNLIH5FIA==}
     engines: {node: '>=20.19'}
 
-  '@tanstack/markdown@0.0.16':
-    resolution: {integrity: sha512-2fGZd4VMBwV85lH5AA+Iad9DXU4/Cz+sb/P3honzrh/zqqoSYV/rXuJrG4cC7XJcpofhjbOWBL74AHf4WZrqTw==}
+  '@tanstack/markdown@1.2.2':
+    resolution: {integrity: sha512-oiQSXYmGXbeY8Zjoq1CartLH8+dOtukH1K4KrA2/JGb5oPYI6Fn92I4Nnfm/JDIO3tUBoBkUVL/+zxJGY7msLg==}
     peerDependencies:
       octane: '>=0.1.12'
       react: '>=18'
@@ -2878,18 +2878,18 @@ packages:
   fontkit@3.0.0:
     resolution: {integrity: sha512-sjSkmtEw6RYJcvEbd+LHHLp2HFDaXdAia2RTbaGcBu/5QaDhxz35249eH9G07E0PzrtlkPF9FYXHF6YXxcAa1w==}
 
-  framer-motion@12.43.0:
-    resolution: {integrity: sha512-1eaL3RvR/kAlbG7UYcpMptEyzPoENO0c6w7ZnB3/hh2vSAz/6uGAFn6fdoqTBguNstf3MsFhJHsD/0DHiclG+g==}
+  framer-motion@15.0.2:
+    resolution: {integrity: sha512-/yY8W6Fkgno4UreORp3I/DzVa2IBCjMWEZ4/c0QdYApKpsBaVY1eRRVbLMh1DviJsZvl/hCDCkrjMGXec2dgsw==}
     peerDependencies:
-      '@emotion/is-prop-valid': '*'
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
+      remix: ^3.1.0
     peerDependenciesMeta:
-      '@emotion/is-prop-valid':
-        optional: true
       react:
         optional: true
       react-dom:
+        optional: true
+      remix:
         optional: true
 
   fs-extra@11.4.0:
@@ -3319,24 +3319,24 @@ packages:
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
 
-  motion-dom@12.43.0:
-    resolution: {integrity: sha512-azKON4d9S65PEoFUiQTMTgPheEmzf2QngdRc50AKfJp9Q9mmcBVw22c8eMq9k8kxOFHdL7+WZY7N/5F/lwiDag==}
+  motion-dom@15.0.2:
+    resolution: {integrity: sha512-fFpgpfgrANJ7Xp+MY7USe//PCHPXMsWOq7udKFP0qhNLsv8+r/vTm3qTMQZL5NWKNtxBltDUNvIA2UZMFCql9g==}
 
-  motion-utils@12.39.0:
-    resolution: {integrity: sha512-8nadJAJjTtqRkmRF36FoJTrywK9nnFmnPwnSMyxaOCU7GDjN9RTMJIxx9De8ErM+vpPhMccr/6fo5WciyQLnMQ==}
+  motion-utils@15.0.0:
+    resolution: {integrity: sha512-n1UOgSR8ec3XouH9/QG9JCPYgnzzETEAYtbb1CzMHgm2n2hz+udAY30PzyecDOsSBd8Mh7ZdOq3VwyqQieAnFg==}
 
-  motion@12.43.0:
-    resolution: {integrity: sha512-BQgQbSa9Hn3/mtbib0MK53y6JSANa+YKUKlaYnWzAVDH424RYQ5LVpV3pNiWH00BA2z4ojsSdMzqT7g2FQwjuQ==}
+  motion@15.0.2:
+    resolution: {integrity: sha512-rMvRwalAK0f36b/6QJKeGQIPTJrkqt54+Nf2bXsxouavWMt7T+bRvWe7k43do1S+GXYWINNHkOuAUGRNXF5fhg==}
     peerDependencies:
-      '@emotion/is-prop-valid': '*'
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
+      remix: ^3.1.0
     peerDependenciesMeta:
-      '@emotion/is-prop-valid':
-        optional: true
       react:
         optional: true
       react-dom:
+        optional: true
+      remix:
         optional: true
 
   mrmime@2.0.1:
@@ -5364,7 +5364,7 @@ snapshots:
 
   '@tanstack/history@1.162.5': {}
 
-  '@tanstack/markdown@0.0.16(react@19.3.1)':
+  '@tanstack/markdown@1.2.2(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 
@@ -6366,11 +6366,10 @@ snapshots:
       unicode-properties: 2.0.2
       unicode-trie: 3.0.0
 
-  framer-motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  framer-motion@15.0.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
-      motion-dom: 12.43.0
-      motion-utils: 12.39.0
-      tslib: 2.8.1
+      motion-dom: 15.0.2
+      motion-utils: 15.0.0
     optionalDependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -6696,16 +6695,15 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  motion-dom@12.43.0:
+  motion-dom@15.0.2:
     dependencies:
-      motion-utils: 12.39.0
+      motion-utils: 15.0.0
 
-  motion-utils@12.39.0: {}
+  motion-utils@15.0.0: {}
 
-  motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  motion@15.0.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
-      framer-motion: 12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      tslib: 2.8.1
+      framer-motion: 15.0.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     optionalDependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)

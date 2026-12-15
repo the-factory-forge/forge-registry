@@ -322,7 +322,7 @@
           "target": "@components/category-manager.tsx"
         }
       ],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react", "motion@15.0.2"],
       "registryDependencies": [
         "@forge/back-link",
         "@forge/cn",
@@ -700,7 +700,7 @@
           "target": "@components/animations.tsx"
         }
       ],
-      "dependencies": ["motion"],
+      "dependencies": ["motion@15.0.2"],
       "registryDependencies": ["@forge/cn"]
     },
     {
@@ -715,7 +715,7 @@
           "target": "@components/reveal.tsx"
         }
       ],
-      "dependencies": ["motion"],
+      "dependencies": ["motion@15.0.2"],
       "registryDependencies": ["@forge/cn"]
     },
     {
@@ -1931,7 +1931,7 @@
       "title": "Blogs",
       "description": "Blog post editor for company news and multilingual articles. Publish blog posts with private drafts, version history and categories.",
       "docs": "Add @forge/blogs-storage for SQLite persistence and @forge/blogs-drive when staff select images from Drive. Supply the authenticated editor client, supported languages and routes for articles, previews and images.\nhttps://github.com/the-factory-forge/forge-registry/blob/8bb30e797ef4cd444021685244fe14b56c323e31/docs/blogs.md#install-and-compose",
-      "dependencies": ["@tanstack/markdown@0.0.16", "@base-ui/react", "lucide-react", "diff@9.0.0"],
+      "dependencies": ["@tanstack/markdown@1.2.2", "@base-ui/react", "lucide-react", "diff@9.0.0"],
       "registryDependencies": [
         "@forge/named-category",
         "@forge/table-status-filter",
@@ -2219,7 +2219,7 @@
         "@base-ui/react",
         "@tanstack/react-query",
         "lucide-react",
-        "motion",
+        "motion@15.0.2",
         "zod@4.6.7",
         "@tanstack/react-table@9.3.1"
       ],
@@ -3553,7 +3553,7 @@
         "@forge/dialog-close-button",
         "@forge/status"
       ],
-      "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7", "@tanstack/markdown@0.0.16"]
+      "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7", "@tanstack/markdown@1.2.2"]
     },
     {
       "name": "supports-storage",
@@ -3666,7 +3666,7 @@
           "target": "@components/connectors/supports-github/server/schema.ts"
         }
       ],
-      "dependencies": ["drizzle-orm@1.0.0-rc.6", "zod", "@tanstack/markdown@0.0.16"],
+      "dependencies": ["drizzle-orm@1.0.0-rc.6", "zod", "@tanstack/markdown@1.2.2"],
       "registryDependencies": ["@forge/supports-storage", "@forge/database"]
     },
     {

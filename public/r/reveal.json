@@ -4,7 +4,7 @@
   "title": "Reveal",
   "description": "Fade a single block upward the first time it scrolls into view.",
   "dependencies": [
-    "motion"
+    "motion@15.0.2"
   ],
   "registryDependencies": [
     "@forge/cn"

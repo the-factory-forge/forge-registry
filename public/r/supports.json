@@ -7,7 +7,7 @@
     "@base-ui/react",
     "lucide-react",
     "zod@4.6.7",
-    "@tanstack/markdown@0.0.16"
+    "@tanstack/markdown@1.2.2"
   ],
   "registryDependencies": [
     "@forge/attachments",

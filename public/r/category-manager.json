@@ -5,7 +5,7 @@
   "description": "Build a custom category editor with a two-level category list beside the selected category’s form.",
   "dependencies": [
     "lucide-react",
-    "motion"
+    "motion@15.0.2"
   ],
   "registryDependencies": [
     "@forge/back-link",

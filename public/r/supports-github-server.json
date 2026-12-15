@@ -6,7 +6,7 @@
   "dependencies": [
     "drizzle-orm@1.0.0-rc.6",
     "zod",
-    "@tanstack/markdown@0.0.16"
+    "@tanstack/markdown@1.2.2"
   ],
   "registryDependencies": [
     "@forge/supports-storage",

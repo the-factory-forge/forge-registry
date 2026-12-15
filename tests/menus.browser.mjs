@@ -4,7 +4,7 @@ import { after, before, test, suite } from "node:test";
 import { actionToast } from "./action-toast-helpers.mjs";
 import { openDriveFolderDialog, closeDriveNavigation } from "./drive-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
-import { switchPreviewLanguage } from "./showroom-helpers.mjs";
+import { openPreviewControls, switchPreviewLanguage } from "./showroom-helpers.mjs";
 
 await suite("Menus browser", async () => {
   const baseURL = process.env.TEST_BASE_URL ?? "http://localhost:3000";
@@ -942,6 +942,7 @@ await suite("Menus browser", async () => {
     await burrata.press("ArrowUp");
     await actionToast(page, "Saved.");
     assert.deepEqual(await names(), ["House pasta", "Burrata with tomatoes", "Homemade lemonade"]);
+    await openPreviewControls(page);
     await page.getByRole("checkbox", { name: "Simulate action failures", exact: true }).check();
     await burrata.press("ArrowUp");
     await page

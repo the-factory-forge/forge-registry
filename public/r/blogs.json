@@ -4,7 +4,7 @@
   "title": "Blogs",
   "description": "Blog post editor for company news and multilingual articles. Publish blog posts with private drafts, version history and categories.",
   "dependencies": [
-    "@tanstack/markdown@0.0.16",
+    "@tanstack/markdown@1.2.2",
     "@base-ui/react",
     "lucide-react",
     "diff@9.0.0"
