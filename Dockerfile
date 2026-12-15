@@ -1,6 +1,6 @@
-FROM node:24-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@12.8.1 --activate
+RUN npm install -g --ignore-scripts pnpm@12.8.1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches ./patches
 RUN pnpm install --ignore-scripts --frozen-lockfile
@@ -11,7 +11,7 @@ COPY . .
 RUN pnpm_config_ignore_scripts=true pnpm registry:sync && \
     pnpm_config_ignore_scripts=true pnpm build
 
-FROM node:24-alpine AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/.output ./.output

@@ -89,7 +89,7 @@ does not replace the explicit font families in `src/styles/globals.css`.
 ## Development and production
 
 Use Node `^24.11.0 || >=26.0.0` and pnpm 12.8.1, as pinned in `package.json`.
-CI and Docker use Node 24; development types target Node 24 as well.
+Docker builds and runs the showroom on Node 26. CI and development types target Node 24.
 
 ```sh
 pnpm install --frozen-lockfile

@@ -1,8 +1,7 @@
 # VPS deployment
 
-The public showroom uses the Node 24, multi-stage Docker and app-only Dokploy
-deployment pattern from `forge-template`, reviewed at commit
-`8db115f57c421684cd2c40fac924ef2da38a1d4f`.
+The public showroom builds and runs on Node 26 Alpine in a multi-stage Docker
+image. Dokploy deploys only the showroom app.
 The registry keeps its own Cove-based application and pinned pnpm version.
 
 The image builds registry endpoints from the current source, then builds the

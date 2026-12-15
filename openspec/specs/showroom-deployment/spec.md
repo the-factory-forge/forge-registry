@@ -8,7 +8,7 @@ Run the public registry showroom and generated item endpoints as a standalone co
 
 ### Requirement: Public standalone showroom
 
-The registry SHALL provide a Node 24 production image that serves its showroom
+The registry SHALL provide a Node 26 production image that serves its showroom
 and generated registry endpoints without authentication or external services.
 
 #### Scenario: Running without credentials
