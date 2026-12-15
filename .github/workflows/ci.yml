@@ -21,4 +21,5 @@ jobs:
       - uses: pnpm/action-setup@f53f5227a9e83886ab598c617f3c170fab62f0d3 # v6
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      - run: pnpm test:persistence
       - run: pnpm check
