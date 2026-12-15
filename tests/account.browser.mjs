@@ -23,6 +23,7 @@ void test("account keeps its intranet navigation for default and host content on
   const page = await preview(t);
   const navigation = page.getByRole("navigation", { name: "Side navigation", exact: true });
   await navigation.waitFor();
+  assert.equal(await page.getByText("Acme workspace", { exact: true }).count(), 1);
   const profile = navigation.getByRole("link", { name: "Profile settings", exact: true });
   assert.equal(await profile.getAttribute("href"), "/en/account");
   assert.equal(await profile.getAttribute("aria-current"), "page");

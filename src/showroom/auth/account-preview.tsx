@@ -173,7 +173,8 @@ export function AccountPreview() {
             ],
           },
         ]}
-        contentClassName="showroom-inset"
+        showTopbar={false}
+        contentClassName="showroom-inset pt-0!"
       >
         {custom ? (
           <AccountPage
