@@ -101,7 +101,7 @@ Staff can save another draft under the same number after issuance. The directory
 
 The current standalone send handler holds the writer while it checks the reviewed issue token, resolves the recipient (current for offers, frozen for invoices), renders the attachment and waits for the mail provider. A slow provider can therefore block unrelated saves. This path still needs to meet the [transaction contract](./persistence.md). For new integrations, use the project workflow’s short reservation, render and deliver outside the host transaction, then recheck the reserved version before recording acceptance.
 
-The existing handler It marks the revision sent after the provider accepts the request. Repeating a completed send returns the existing receipt. After an ambiguous provider failure, retry with the same token, sender configuration and message copy within the transport’s idempotency window. Reconcile with the provider before retrying outside that window. A Sent indicator records provider acceptance.
+The handler marks the revision sent after the provider accepts the request. Repeating a completed send returns the existing receipt. If the provider response is lost, reconcile the delivery before retrying unless the provider still guarantees deduplication with the same token and identical message. A changed recipient, attachment or sender can invalidate that guarantee. A Sent indicator records provider acceptance.
 
 Run the Offers and Invoices model/PDF, browser and SQLite tests for pricing, document isolation, access and delivery.
 

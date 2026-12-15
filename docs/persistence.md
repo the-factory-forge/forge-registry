@@ -73,6 +73,12 @@ Test duplicate requests, a lost reply and a permission change during the wait.
 Use a fresh snapshot before publishing a result. Check the outermost host
 transaction. Moving work outside a nested callback alone leaves the writer held.
 
+Run `pnpm test:persistence` to exercise the SQLite contracts used in CI.
+Use the [upload tests](../tests/persistence/drive-uploads.integration.mjs) for
+provider pauses and the [weekly sheet tests](../tests/persistence/time-tracking.integration.mjs)
+for reads during writes. The tests cover the paths they invoke. Include the
+new path when changing how a module calls storage or a provider.
+
 Use integer `timestamp_ms` columns for instants, integer booleans, ISO text for
 calendar dates, text UUIDs and JSON text for documents and arrays. The registry
 escapes search wildcards and binds JSON ID membership tests. SQLite's built-in
