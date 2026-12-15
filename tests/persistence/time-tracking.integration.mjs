@@ -46,6 +46,34 @@ await test("employee time and leave survive reads, enforce permissions and seria
   });
   const leave = createLeaveService({ ...options, schema: leaveSchema });
   await t.test(
+    "a sheet reads the last committed week while another writer holds SQLite",
+    async () => {
+      const week = "2026-11-02";
+      const empty = { entries: [], running: null, normalTarget: null, target: null };
+      assert.deepEqual(await time.sheet("b", week), empty);
+      await time.setTarget("admin", "b", week, true, 0);
+      assert.deepEqual(await time.sheet("b", week), { ...empty, target: 0 });
+      await time.setTarget("admin", "b", "2026-10-12", false, 2200);
+      await time.setTarget("admin", "b", "2026-10-26", false, 2400);
+      await db.transaction(async (tx) => {
+        await tx
+          .insert(schema.weeklyTargets)
+          .values({ employeeId: "b", week, singleWeek: false, minutes: 1800 });
+        assert.deepEqual(await time.sheet("admin", week, "b"), {
+          ...empty,
+          normalTarget: 2400,
+          target: 0,
+        });
+      });
+      assert.deepEqual(await time.sheet("b", week), { ...empty, normalTarget: 1800, target: 0 });
+      assert.deepEqual(await time.sheet("b", "2026-11-09"), {
+        ...empty,
+        normalTarget: 1800,
+        target: 1800,
+      });
+    },
+  );
+  await t.test(
     "timer stops and switches discard less than a minute and retain the exact boundary",
     async (t) => {
       let now = Date.parse("2026-11-24T12:00Z");

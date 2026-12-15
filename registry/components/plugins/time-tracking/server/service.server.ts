@@ -171,32 +171,44 @@ export function createTimeTrackingService<C>({
         throw new Error("FORBIDDEN");
       const week = monday(z.iso.date().parse(date)),
         [from, until] = weekBounds(week, zone);
-      return db.transaction(async (tx) => {
-        await lockPlugin(tx, "time:" + id);
-        const rows = await tx
-          .select()
-          .from(t)
-          .where(
-            and(eq(t.employeeId, id), or(isNull(t.end), and(lt(t.start, until), gt(t.end, from)))),
-          )
-          .orderBy(asc(t.start));
-        const [normal] = await tx
-          .select()
-          .from(w)
-          .where(and(eq(w.employeeId, id), eq(w.singleWeek, false), lte(w.week, week)))
-          .orderBy(desc(w.week))
-          .limit(1);
-        const [override] = await tx
-          .select()
-          .from(w)
-          .where(and(eq(w.employeeId, id), eq(w.singleWeek, true), eq(w.week, week)));
-        return {
-          entries: rows.filter((row) => row.start < until && (row.end === null || row.end > from)),
-          running: rows.find((row) => row.end === null) ?? null,
-          normalTarget: normal?.minutes ?? null,
-          target: override?.minutes ?? normal?.minutes ?? null,
-        };
-      });
+      // One SQLite snapshot, including a running timer outside the requested week.
+      // Each target contributes at most one row. Full joins keep targets on an empty sheet.
+      const times = db
+        .select()
+        .from(t)
+        .where(
+          and(eq(t.employeeId, id), or(isNull(t.end), and(lt(t.start, until), gt(t.end, from)))),
+        )
+        .as("times");
+      const normal = db
+        .select({ employeeId: w.employeeId, minutes: w.minutes })
+        .from(w)
+        .where(and(eq(w.employeeId, id), eq(w.singleWeek, false), lte(w.week, week)))
+        .orderBy(desc(w.week))
+        .limit(1)
+        .as("normal");
+      const override = db
+        .select({ employeeId: w.employeeId, minutes: w.minutes })
+        .from(w)
+        .where(and(eq(w.employeeId, id), eq(w.singleWeek, true), eq(w.week, week)))
+        .as("override");
+      const sheet = await db
+        .select()
+        .from(times)
+        .fullJoin(normal, eq(normal.employeeId, times.employeeId))
+        .fullJoin(
+          override,
+          or(eq(override.employeeId, times.employeeId), eq(override.employeeId, normal.employeeId)),
+        )
+        .orderBy(asc(times.start));
+      const rows = sheet.flatMap(({ times }) => (times ? [times] : []));
+      const normalTarget = sheet[0]?.normal?.minutes ?? null;
+      return {
+        entries: rows.filter((row) => row.start < until && (row.end === null || row.end > from)),
+        running: rows.find((row) => row.end === null) ?? null,
+        normalTarget,
+        target: sheet[0]?.override?.minutes ?? normalTarget,
+      };
     },
     async timer(
       context: C,
