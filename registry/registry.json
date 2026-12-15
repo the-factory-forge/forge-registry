@@ -3991,7 +3991,7 @@
       "type": "registry:component",
       "title": "Interventions",
       "description": "Plan field visits with an optional on-site contact and review invitations for employees and external guests.",
-      "dependencies": ["zod", "lucide-react"],
+      "dependencies": ["@base-ui/react", "zod", "lucide-react"],
       "registryDependencies": [
         "@forge/back-link",
         "@forge/cn",

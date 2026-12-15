@@ -49,6 +49,7 @@ export const interventionsLabels = {
   loading: "Loading interventions…",
   loadError: "Could not load interventions.",
   retry: "Retry",
+  organizer: "Organizer",
   invitation: "Calendar invitation",
   reviewInvitation: "Preview email",
   sendInvitation: "Send invitation",

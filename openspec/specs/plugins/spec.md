@@ -3246,6 +3246,13 @@ Interventions SHALL provide independently installable planning, participants,
 notes and invitation-review UI. Hosts SHALL own authorization, persistence,
 calendar transport and relationships to other plugins.
 
+### Scenario: Organizer and participant delivery
+
+- GIVEN a host provides an organizer for an invitation
+- WHEN the user opens the information button beside the invitation heading
+- THEN the popover identifies the organizer by name and email
+- AND delivery status remains on individual participants.
+
 ### Scenario: Planning without recording performed work
 
 - GIVEN a scheduled visit with participants

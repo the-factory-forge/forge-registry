@@ -239,6 +239,7 @@ export function InterventionsPreview() {
                 sendInvitation: "Simulate sending",
                 invitationSent: "Invitation simulated · no email sent",
               }}
+              organizer={{ name: "Taylor Smith", email: "taylor@example.test" }}
               onInvite={
                 !invitations || readOnly
                   ? undefined

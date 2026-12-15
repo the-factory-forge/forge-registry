@@ -130,6 +130,14 @@ await test("interventions use a table, keep planning edits and send only after e
   assert.equal(await page.getByText("Invitation simulated · no email sent").count(), 0);
   await page.getByRole("button", { name: "Preview email" }).click();
   const invitation = page.getByRole("region", { name: "Calendar invitation" });
+  const info = invitation.getByRole("button", { name: "Organizer" });
+  await info.focus();
+  await info.press("Enter");
+  const popup = page.getByRole("dialog");
+  await popup.waitFor();
+  assert.match(await popup.innerText(), /taylor@example.test/);
+  await page.keyboard.press("Escape");
+  await popup.waitFor({ state: "hidden" });
   assert.match(await invitation.textContent(), /alex@example.test/);
   assert.doesNotMatch(await invitation.textContent(), /Robin Lee|555 01 02|robin@example/);
   assert.match(await invitation.textContent(), /Measurements checked/);

@@ -1,5 +1,7 @@
 "use client";
+import { Popover } from "@base-ui/react/popover";
 import {
+  InfoIcon,
   CalendarDaysIcon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -306,6 +308,7 @@ type InterventionDetailProps = Omit<
   onSave?: InterventionEditorProps["onSave"];
   /** Hosts without inline persistence may still navigate to their own editor. */
   onEdit?: () => void;
+  organizer?: { name: string; email: string };
   initialInvitationReview?: boolean;
   onInvite?: (id: string, revision: number) => Promise<void>;
   getInterventionUrl?: (saved: Intervention) => string | undefined;
@@ -355,6 +358,7 @@ function InterventionForm({
   initialInvitationReview = false,
   onBack,
   onEdit,
+  organizer,
   onInvite,
   getInterventionUrl,
   deliveries,
@@ -1066,6 +1070,7 @@ function InterventionForm({
           key={`${current.id}-${current.revision}-${editing}`}
           initialReview={previewOnOpen}
           saved={current}
+          organizer={organizer}
           onInvite={onInvite}
           interventionUrl={getInterventionUrl?.(current)}
           disabled={editing}
@@ -1081,6 +1086,7 @@ function InterventionForm({
 function InterventionInvitation({
   initialReview,
   saved,
+  organizer,
   onInvite,
   interventionUrl,
   disabled,
@@ -1088,6 +1094,7 @@ function InterventionInvitation({
   l,
   locale,
 }: {
+  organizer?: InterventionDetailProps["organizer"];
   initialReview: boolean;
   saved: Intervention;
   onInvite: NonNullable<InterventionDetailProps["onInvite"]>;
@@ -1136,7 +1143,30 @@ function InterventionInvitation({
   return (
     <section className="space-y-3 border-t border-border pt-5" aria-label={l.invitation}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">{l.invitation}</h2>
+        <div className="flex items-center gap-1">
+          <h2 className="font-semibold">{l.invitation}</h2>
+          {organizer && (
+            <Popover.Root>
+              <Popover.Trigger
+                openOnHover
+                aria-label={l.organizer}
+                className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <InfoIcon className="size-4" aria-hidden="true" />
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Positioner sideOffset={6} className="z-50">
+                  <Popover.Popup className="max-w-[min(20rem,calc(100vw-2rem))] space-y-1 rounded-md border bg-popover p-3 text-sm break-words text-popover-foreground shadow-md">
+                    <Popover.Title className="font-medium">{l.organizer}</Popover.Title>
+                    <p>
+                      {organizer.name} · {organizer.email}
+                    </p>
+                  </Popover.Popup>
+                </Popover.Positioner>
+              </Popover.Portal>
+            </Popover.Root>
+          )}
+        </div>
         {!reviewing && (
           <Button
             disabled={disabled || busy || !invitation}

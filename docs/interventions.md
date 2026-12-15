@@ -119,6 +119,8 @@ from `onSaved`, after the editor clears its navigation guard.
 
 ## Invitations
 
+Pass an optional `organizer` with name and email to display the organizer beside the invitation heading. Delivery status belongs to each participant.
+
 Providing `onInvite(id, expectedRevision)` installs invitation review. **Preview email**
 lists recipients first, followed by the saved visit, notes, optional link and calendar
 attachment. The preview sends nothing. Save or cancel edits before opening it.
