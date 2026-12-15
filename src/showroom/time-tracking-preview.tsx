@@ -11,6 +11,7 @@ import { EmployeeVacation, PublicHolidays } from "@/components/plugins/time-trac
 import { vacationInput } from "@/components/plugins/time-tracking/leave/model";
 import {
   entryVersion,
+  timerStartDetails,
   type EntryDetails,
   type TimerMode,
 } from "@/components/plugins/time-tracking/model";
@@ -301,6 +302,7 @@ function previewTimer(
       return;
     }
     const starting = mode !== "stop" && (projectId !== null || mode === "start");
+    if (starting) timerStartDetails.parse(details);
     const now = Date.now();
     if (old) {
       if (now < old.start) throw new Error("INVALID_TIME");

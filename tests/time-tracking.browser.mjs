@@ -153,12 +153,16 @@ await test("employees switch projects, confirm trimmed time and request manager-
     await page.getByRole("combobox", { name: "Search projects or customers" }).fill(query);
     await page.getByRole("listbox").getByRole("option", { name }).click();
   }
+  const task = bar.getByLabel("Task name");
+  const startTimer = bar.getByRole("button", { name: "Start timer" });
+  assert.equal(await task.evaluate((field) => field.required), true);
+  assert.equal(await startTimer.isDisabled(), true);
   await bar.getByRole("combobox", { name: /^Project:/ }).click();
   const search = page.getByRole("combobox", { name: "Search projects or customers" });
   await search.fill("a missing project");
   await page.getByText("No matching projects").waitFor();
   await search.press("Escape");
-  await bar.getByRole("textbox", { name: "Task name" }).fill("Client workshop");
+  await task.fill("Client workshop");
   const vacations = timeNav.getByRole("link", { name: "Vacations", exact: true });
   await vacations.click();
   await page.getByRole("heading", { name: "Vacations · 2020" }).waitFor();
@@ -170,7 +174,7 @@ await test("employees switch projects, confirm trimmed time and request manager-
   const timerBillable = bar.getByRole("button", { name: "Billable" });
   assert.equal(await timerBillable.getAttribute("aria-pressed"), "true");
   await timerBillable.click();
-  await bar.getByRole("button", { name: "Start timer" }).click();
+  await startTimer.click();
   await bar.getByRole("button", { name: "Stop timer" }).waitFor();
   await timeNav.getByRole("link", { name: "Public holidays" }).click();
   await bar.getByRole("button", { name: "Stop timer" }).waitFor();
@@ -221,7 +225,8 @@ await test("employees switch projects, confirm trimmed time and request manager-
   await bar.locator('input[value="Weekly sync"]').waitFor();
   assert.equal(await timerBillable.getAttribute("aria-pressed"), "true");
   await bar.getByRole("button", { name: "Stop timer" }).click();
-  await bar.getByRole("button", { name: "Start timer" }).and(page.locator(":enabled")).waitFor();
+  await startTimer.waitFor();
+  assert.equal(await startTimer.isDisabled(), true);
   assert.equal(
     await page.evaluate(() =>
       JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries.some(
@@ -490,7 +495,7 @@ await test("team dashboard reports shared hours and confirms switching a persona
           id: "mine",
           employeeId: "user",
           projectId: "website",
-          taskName: "Design",
+          taskName: "",
           start: now - hour,
           end: null,
           billable: false,
@@ -509,6 +514,7 @@ await test("team dashboard reports shared hours and confirms switching a persona
   await report.getByRole("row", { name: /Total 03:00:00 02:00:00/ }).waitFor();
   await report.getByRole("button", { name: "Studio website" }).click();
   await report.getByRole("row", { name: /Review 02:00:00 02:00:00/ }).waitFor();
+  assert.equal(await dashboard.getByRole("button", { name: /Start my timer/ }).count(), 1);
   const play = dashboard.getByRole("button", {
     name: /Start my timer · Review · Studio website · Jordan Lee/,
   });
@@ -561,20 +567,24 @@ await test("Time dashboard reflows within the showroom device preview", async (t
   assert.ok((await days.boundingBox()).y < (await activity.boundingBox()).y);
   const nav = page.getByRole("navigation", { name: "Time", exact: true });
   assert.ok(await nav.evaluate((node) => node.scrollWidth <= node.clientWidth));
-  const months = await page
-    .getByRole("table", { name: "Team activity" })
-    .locator('thead [aria-hidden="true"]')
-    .evaluateAll((labels) => {
-      const range = document.createRange();
-      return labels
-        .filter((label) => label.textContent)
-        .map((label) => {
-          range.selectNodeContents(label);
-          const { left, right } = range.getBoundingClientRect();
-          return { left, right };
-        });
-    });
-  assert.ok(months.slice(1).every((month, index) => month.left >= months[index].right));
+  const heatmap = page.getByRole("table", { name: "Team activity" });
+  assert.deepEqual(await heatmap.locator("thead abbr").allTextContents(), [
+    "M",
+    "T",
+    "W",
+    "T",
+    "F",
+    "S",
+    "S",
+  ]);
+  const weeks = heatmap.locator("tbody tr");
+  assert.equal(await weeks.count(), 12);
+  const months = await weeks.locator('th [aria-hidden="true"]').allTextContents();
+  assert.deepEqual(months.filter(Boolean), ["Sep", "Oct", "Nov", "Dec"]);
+  const currentWeek = weeks.last().getByRole("cell");
+  assert.equal(await currentWeek.count(), 7);
+  assert.match(await currentWeek.first().getAttribute("title"), /Monday.*7.*2026/);
+  assert.equal(await currentWeek.nth(1).getAttribute("title"), null);
   const form = page.getByRole("form", { name: "Time tracking" });
   const project = form.getByRole("combobox", { name: /^Project:/ });
   const billable = form.getByRole("button", { name: "Billable", exact: true });
@@ -616,7 +626,14 @@ await test("Time dashboard reflows within the showroom device preview", async (t
   await project.click();
   await page.getByRole("combobox", { name: "Search projects or customers" }).fill("studio");
   await page.getByRole("listbox").getByRole("option", { name: "Studio website" }).click();
-  await form.getByRole("button", { name: "Start timer", exact: true }).click();
+  const task = form.getByLabel("Task name");
+  const start = form.getByRole("button", { name: "Start timer", exact: true });
+  await task.fill("   ");
+  assert.equal(await start.isDisabled(), true);
+  await task.press("Enter");
+  assert.equal(await start.isDisabled(), true);
+  await task.fill("Planning");
+  await start.click();
   await form.getByRole("button", { name: "Stop timer", exact: true }).waitFor();
   await assertTimerRow("Stop timer");
 });

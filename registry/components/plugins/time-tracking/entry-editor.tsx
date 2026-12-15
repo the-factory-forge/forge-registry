@@ -85,6 +85,7 @@ export function useEntryEditor(
   async function run(action: EntryAction = "update") {
     if (mutation.pending || (action === "update" && (!entry || !dirty))) return;
     const submitted = current.current;
+    if (action === "start" && !submitted.taskName.trim()) return;
     const serialized = JSON.stringify(submitted);
     const startedAt = Date.now();
     setFailed(undefined);
@@ -126,6 +127,7 @@ export function useEntryEditor(
   }, [revision, dirty, snapshot, mutation.pending, failed, recovered]);
   return {
     draft,
+    missingTask: !entry && !draft.taskName.trim(),
     change: (patch: Partial<TimeEntryDraft>) => {
       const next = { ...current.current, ...patch };
       current.current = next;
@@ -180,6 +182,7 @@ export function EntryEditorFields({
       <EntryBar
         labels={labels}
         pending={!!disabled}
+        taskRequired={!editor.value}
         taskName={editor.draft.taskName}
         onTaskChange={(taskName) => editor.change({ taskName })}
         onTaskSubmit={() => void editor.run(editor.value ? "update" : "start")}
@@ -228,7 +231,7 @@ export function EntryEditorFields({
           <Button
             type="button"
             variant="plain"
-            disabled={pending}
+            disabled={pending || editor.missingTask}
             onClick={() => void editor.run(editor.value ? "update" : "start")}
           >
             {labels.save}
@@ -249,7 +252,7 @@ export function EntryEditorFields({
           <Button
             type="button"
             variant="plain"
-            disabled={pending}
+            disabled={pending || editor.missingTask}
             onClick={() => void editor.retry()}
           >
             {labels.retry}

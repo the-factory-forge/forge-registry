@@ -15,6 +15,7 @@ import {
   type EntryDetails,
   type TimerMode,
   timerMode,
+  timerStartDetails,
   entryVersion,
   monday,
   planEntry,
@@ -291,7 +292,11 @@ export function createTimeTrackingService<C>({
     ) {
       const { id } = await actor(context);
       if (mode !== undefined) timerMode.parse(mode);
-      const { categoryIds, ...value } = entryDetails.parse(details ?? {});
+      const starting =
+        mode === "start" || (mode !== "update" && mode !== "stop" && projectId !== null);
+      const { categoryIds, ...value } = (starting ? timerStartDetails : entryDetails).parse(
+        details ?? {},
+      );
       await db.transaction(async (tx) => {
         await lockSharedCategories(tx, "time-tracking");
         await lockPlugin(tx, "time:" + id);
@@ -331,7 +336,6 @@ export function createTimeTrackingService<C>({
           }
         }
         if (running?.projectId === projectId && mode === undefined && projectId !== null) return;
-        const starting = mode !== "stop" && (projectId !== null || mode === "start");
         if (starting) {
           await project(context, projectId, tx);
           value.billable = await resolveBillable(context, projectId, value.billable, tx);

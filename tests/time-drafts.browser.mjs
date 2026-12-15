@@ -58,7 +58,11 @@ await test("drafts survive reload and failures; pause/resume excludes the break 
   await timer.getByRole("button", { name: "Resume timer", exact: true }).waitFor();
   assert.equal(await task.inputValue(), "  Unstarted draft  ");
   assert.equal((await rows(page)).filter((e) => e.end === null).length, 0);
-  await timer.getByRole("button", { name: "Resume timer", exact: true }).click();
+  const resume = timer.getByRole("button", { name: "Resume timer", exact: true });
+  await task.clear();
+  assert.equal(await resume.isDisabled(), true);
+  await task.fill(first.taskName);
+  await resume.click();
   const resumed = (
     await until(
       () => rows(page),

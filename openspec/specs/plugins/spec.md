@@ -3187,8 +3187,13 @@ Employees SHALL record their own time, with or without a project, using a timer 
 
 #### Scenario: Recording a task and its billable status
 
-- **WHEN** an employee starts a timer or saves a manual entry
-- **THEN** they can enter a task name, choose a project from a searchable customer-grouped picker, and turn off the preselected Billable toggle for an eligible project
+- **WHEN** an employee starts, resumes or switches a timer
+- **THEN** the tracker and service require a nonblank task name before starting the new timer, leaving any running timer unchanged on rejection
+- **AND** the dashboard offers quick starts only for named tasks
+- **WHEN** an employee stops a timer or saves a manual entry
+- **THEN** the task name is optional
+- **WHEN** an employee fills out the tracker or manual entry form
+- **THEN** they can choose a project from a searchable customer-grouped picker and turn off the preselected Billable toggle for an eligible project
 - **AND** the plus button in the Time entries header opens the manual entry dialog, and the edit button on a completed entry opens it with the saved values
 - **AND** manual entry uses the timer’s task and project controls and shows an editable `HH:mm:ss - HH:mm:ss` range with accessible names and a calendar for changing dates
 - **AND** internal projects start non-billable
@@ -3421,12 +3426,12 @@ Drive and Projects SHALL remain usable without installing the connector.
 
 ### Requirement: Flexible time entry editing
 
-Employees SHALL be able to start a timer without a project or description, assign multiple shared categories, and edit metadata inline while a timer runs or after it stops. Hosts SHALL enforce employee and project permissions and preserve reviewed revisions.
+Employees SHALL be able to start a named timer without a project, assign multiple shared categories, and edit metadata inline while a timer runs or after it stops. Hosts SHALL enforce employee and project permissions and preserve reviewed revisions.
 
 #### Scenario: Start now and complete later
 
-- **WHEN** an employee starts an empty timer
-- **THEN** it starts without a project, description or categories
+- **WHEN** an employee enters only a task name and starts a timer
+- **THEN** it preserves the name exactly as entered and starts without a project or categories
 - **AND** later metadata edits preserve its identity, start and elapsed time
 - **AND** unassigned time is non-billable and appears in authorized reports
 

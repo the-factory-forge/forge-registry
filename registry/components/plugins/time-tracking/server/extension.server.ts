@@ -7,7 +7,7 @@ import {
   unpackedExtensionId,
 } from "@/components/plugins/time-tracking/browser-extension";
 import {
-  entryDetails,
+  timerStartDetails,
   entryVersion,
   type TimeEntry,
 } from "@/components/plugins/time-tracking/model";
@@ -35,7 +35,7 @@ const command = z.discriminatedUnion("action", [
         .string()
         .max(250)
         .regex(/^[a-z0-9_-]+\/(?!\.{1,2}$)[a-z0-9._-]{1,100}$/i),
-      taskName: entryDetails.shape.taskName.unwrap(),
+      taskName: timerStartDetails.shape.taskName,
     })
     .refine(
       ({ repo, taskName }) =>
@@ -49,7 +49,7 @@ const command = z.discriminatedUnion("action", [
     actorId: identity,
     expected: version.nullable(),
     projectId: identity.nullable(),
-    taskName: entryDetails.shape.taskName.unwrap(),
+    taskName: timerStartDetails.shape.taskName,
   }),
   z.strictObject({ action: z.literal("deleteRunning"), actorId: identity, expected: version }),
   z.strictObject({ action: z.literal("stop"), actorId: identity, expected: version }),

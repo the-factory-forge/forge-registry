@@ -21,7 +21,7 @@ async function rows(page) {
   );
 }
 for (const width of [390, 1280])
-  await test(`start empty, edit inline and retain failed drafts at ${width}px`, async (t) => {
+  await test(`start without a project, edit inline and retain failed drafts at ${width}px`, async (t) => {
     const browser = await chromium.launch();
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width, height: 900 } });
@@ -31,7 +31,13 @@ for (const width of [390, 1280])
     await page.getByRole("button", { name: "Accept all", exact: true }).click();
     const timer = page.getByRole("form", { name: "Time tracking", exact: true });
     const task = timer.getByRole("textbox", { name: "Task name" });
-    await timer.getByRole("button", { name: "Start timer", exact: true }).click();
+    const start = timer.getByRole("button", { name: "Start timer", exact: true });
+    await task.fill("   ");
+    await task.press("Enter");
+    assert.equal(await start.isDisabled(), true);
+    assert.ok(!(await rows(page)).some((e) => e.end === null));
+    await task.fill("Review");
+    await start.click();
     await timer.getByRole("button", { name: "Stop timer", exact: true }).waitFor();
     const first = (
       await until(
@@ -179,12 +185,16 @@ await test("a timer survives immediate reload and a ten-second entry counts as w
   await page.locator('[data-preview-ready="true"]').waitFor();
   const button = (name) => page.getByRole("button", { name, exact: true });
   await button("Accept all").click();
+  const task = page.getByRole("form", { name: "Time tracking" }).getByLabel("Task name");
+  await task.fill("Review");
   await button("Start timer").click();
   assert.ok((await rows(page)).some((e) => e.end === null));
   await page.reload();
   await page.locator('[data-preview-ready="true"]').waitFor();
   await button("Stop timer").waitFor();
   await page.clock.setFixedTime(new Date("2026-12-15T12:00:10.789Z"));
+  await task.clear();
+  assert.equal(await task.evaluate((field) => field.required), false);
   await button("Stop timer").click();
   const entry = (await rows(page)).find((e) => e.start === Date.parse("2026-12-15T12:00:00Z"));
   assert.equal(entry.end - entry.start, 10789);

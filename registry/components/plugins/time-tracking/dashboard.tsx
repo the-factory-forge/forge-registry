@@ -135,25 +135,26 @@ export function TeamTimeDashboard({
                 <span className="text-xs whitespace-nowrap tabular-nums">
                   {formatDuration(entry.duration)}
                 </span>
-                {(entry.projectId === null || trackableProjectIds.includes(entry.projectId)) && (
-                  <IconButton
-                    label={[
-                      l.play,
-                      entry.task || l.untitled,
-                      entry.project ?? l.noProject,
-                      entry.employee,
-                    ].join(" · ")}
-                    disabled={action.pending}
-                    className="rounded-full"
-                    onClick={(event) => {
-                      if (!running) return start(entry, null);
-                      opener.current = event.currentTarget;
-                      setReview({ entry, expected: entryVersion(running) });
-                    }}
-                  >
-                    <PlayIcon aria-hidden="true" />
-                  </IconButton>
-                )}
+                {entry.task.trim() &&
+                  (entry.projectId === null || trackableProjectIds.includes(entry.projectId)) && (
+                    <IconButton
+                      label={[
+                        l.play,
+                        entry.task,
+                        entry.project ?? l.noProject,
+                        entry.employee,
+                      ].join(" · ")}
+                      disabled={action.pending}
+                      className="rounded-full"
+                      onClick={(event) => {
+                        if (!running) return start(entry, null);
+                        opener.current = event.currentTarget;
+                        setReview({ entry, expected: entryVersion(running) });
+                      }}
+                    >
+                      <PlayIcon aria-hidden="true" />
+                    </IconButton>
+                  )}
               </li>
             ))}
           </ul>
@@ -200,36 +201,28 @@ export function TeamTimeDashboard({
           >
             <thead>
               <tr>
-                <th scope="col" className="w-5">
+                <th scope="col" className="w-10">
                   <span className="sr-only">{l.day}</span>
                 </th>
-                {weeks.map(([d], i) => (
-                  <th key={d.date} scope="col" className="text-start font-normal whitespace-nowrap">
-                    <span className="sr-only">{fullDate.format(d.start)}</span>
-                    <span
-                      aria-hidden="true"
-                      className={
-                        i === 0 && monthLabels[0] !== monthLabels[1]
-                          ? "grid justify-end"
-                          : undefined
-                      }
-                    >
-                      {i === 0 || monthLabels[i - 1] !== monthLabels[i] ? monthLabels[i] : ""}
-                    </span>
+                {week.map((day) => (
+                  <th key={day.date} scope="col" className="text-center font-normal">
+                    <abbr className="no-underline" title={weekday.format(day.start)}>
+                      {weekdayInitial.format(day.start)}
+                    </abbr>
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {week.map((day, i) => (
-                <tr key={day.date}>
-                  <th scope="row" className="w-5 text-start font-normal">
-                    <abbr className="no-underline" title={weekday.format(day.start)}>
-                      {weekdayInitial.format(day.start)}
-                    </abbr>
+              {weeks.map((days, i) => (
+                <tr key={days[0].date}>
+                  <th scope="row" className="text-start font-normal wrap-anywhere">
+                    <span className="sr-only">{fullDate.format(days[0].start)}</span>
+                    <span aria-hidden="true">
+                      {monthLabels[i - 1] !== monthLabels[i] ? monthLabels[i] : ""}
+                    </span>
                   </th>
-                  {weeks.map((days) => {
-                    const d = days[i];
+                  {days.map((d) => {
                     const future = d.date > data.today;
                     const label = fullDate.format(d.start) + " · " + formatDuration(d.duration);
                     return (

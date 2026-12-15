@@ -255,6 +255,7 @@ await test("extension writes reuse reviewed timer revisions, project authorizati
   assert.equal((await send({ ...start, actorId: "someone" })).status, 409);
   for (const invalid of [
     { ...start, extra: "x" },
+    { ...start, taskName: "   " },
     { ...start, taskName: "s".repeat(251) },
     { action: "stop", expected: null, actorId: "me" },
   ]) {

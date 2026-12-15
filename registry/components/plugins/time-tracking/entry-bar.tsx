@@ -467,6 +467,7 @@ export function EntryBar({
   taskName,
   onTaskChange,
   taskRef,
+  taskRequired,
   onTaskSubmit,
   children,
   timeRange,
@@ -476,6 +477,7 @@ export function EntryBar({
   taskName: string;
   onTaskChange: (name: string) => void;
   taskRef?: Ref<HTMLInputElement>;
+  taskRequired?: boolean;
   onTaskSubmit?: () => void;
   children: ReactNode;
   timeRange?: ReactNode;
@@ -483,22 +485,30 @@ export function EntryBar({
   return (
     <div className="@container/entry min-w-0 flex-1 rounded-xl border border-input bg-card text-card-foreground focus-within:border-ring">
       <div className="flex flex-wrap items-center gap-x-1 px-2 py-1 @min-[32rem]/entry:ps-4">
-        <input
-          ref={taskRef}
-          aria-label={labels.task}
-          placeholder={labels.prompt}
-          maxLength={250}
-          disabled={pending}
-          value={taskName}
-          onChange={(e) => onTaskChange(e.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing && onTaskSubmit) {
-              event.preventDefault();
-              onTaskSubmit();
-            }
-          }}
-          className="h-10 w-full min-w-0 bg-transparent px-1 text-base outline-none placeholder:text-muted-foreground focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring @min-[32rem]/entry:flex-[1_1_12rem]"
-        />
+        <label className="flex w-full min-w-0 items-center @min-[32rem]/entry:flex-[1_1_12rem]">
+          {taskRequired && (
+            <span aria-hidden="true" className="text-muted-foreground">
+              *
+            </span>
+          )}
+          <input
+            ref={taskRef}
+            required={taskRequired}
+            aria-label={labels.task}
+            placeholder={labels.prompt}
+            maxLength={250}
+            disabled={pending}
+            value={taskName}
+            onChange={(e) => onTaskChange(e.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing && onTaskSubmit) {
+                event.preventDefault();
+                onTaskSubmit();
+              }
+            }}
+            className="h-10 w-full min-w-0 bg-transparent px-1 text-base outline-none placeholder:text-muted-foreground focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        </label>
         <div className="flex max-w-full min-w-0 grow flex-wrap items-center gap-1 @min-[32rem]/entry:flex-initial @min-[32rem]/entry:flex-nowrap">
           {children}
         </div>

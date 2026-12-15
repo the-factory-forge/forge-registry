@@ -53,10 +53,16 @@ await test("employee time and leave survive reads, enforce permissions and seria
       t.mock.method(Date, "now", () => now);
       for (const duration of [0, 1, 59999, 60000, 60001]) {
         for (const destination of [null, "internal", "client"]) {
-          await time.timer("manager", "client", null);
+          await time.timer("manager", "client", null, { taskName: "Review" });
           const running = (await time.sheet("manager", "2026-11-24")).running;
           now += duration;
-          await time.timer("manager", destination, entryVersion(running), undefined, "new-entry");
+          await time.timer(
+            "manager",
+            destination,
+            entryVersion(running),
+            destination ? { taskName: "Planning" } : undefined,
+            "new-entry",
+          );
           const closed = await pool`select * from time_entry where id = ${running.id}`;
           assert.equal(closed.length, duration === 0 ? 0 : 1);
           if (closed.length)
@@ -79,14 +85,14 @@ await test("employee time and leave survive reads, enforce permissions and seria
       await db.insert(user).values([{ id: owner }, { id: peer }]);
       let now = Date.parse("2026-11-24T09:00Z");
       t.mock.method(Date, "now", () => now);
-      await time.timer(owner, "client", null);
+      await time.timer(owner, "client", null, { taskName: "Design" });
       const first = await time.running(owner);
       now += 60000;
-      await time.timer(owner, "internal", entryVersion(first));
+      await time.timer(owner, "internal", entryVersion(first), { taskName: "Meeting" });
       const active = await time.running(owner);
       const reviewed = entryVersion(active);
       const [completed] = await pool`select * from time_entry where id = ${first.id}`;
-      await time.timer(peer, "client", null);
+      await time.timer(peer, "client", null, { taskName: "Review" });
       const other = await time.running(peer);
       now += 120000;
       const restricted = createTimeTrackingService({
@@ -118,9 +124,20 @@ await test("employee time and leave survive reads, enforce permissions and seria
   const date = "2026-11-25",
     start = Date.parse(date + "T09:00Z"),
     hour = 3600000;
-  await time.timer("manager", "client", null, { taskName: "First" });
+  await assert.rejects(time.timer("manager", "client", null), /taskName/);
+  assert.equal(await time.running("manager"), null);
+  await time.timer("manager", "client", null, { taskName: "  First  " });
   const original = (await time.sheet("manager", date)).running;
-  assert.equal((await time.running("manager")).id, original.id);
+  assert.equal(original.taskName, "  First  ");
+  await assert.rejects(
+    time.timer("manager", "internal", entryVersion(original), { taskName: "  " }),
+    /taskName/,
+  );
+  await assert.rejects(
+    time.timer("manager", "client", entryVersion(original), { taskName: "" }, "new-entry"),
+    /taskName/,
+  );
+  assert.deepEqual(await time.running("manager"), original);
   assert.equal(await time.running("a"), null);
   await assert.rejects(time.running("guest"), /FORBIDDEN/);
   await time.timer("manager", "client", entryVersion(original), { taskName: "Next" }, "new-entry");
@@ -260,10 +277,13 @@ await test("employee time and leave survive reads, enforce permissions and seria
   await time.setTarget("admin", "a", date, true, 1920);
   assert.equal((await time.sheet("admin", date, "a")).target, 1920);
   assert.equal((await time.sheet("a", "2026-12-02")).target, 2400);
-  await assert.rejects(time.timer("a", "internal", null, { billable: true }), /FORBIDDEN/);
+  await assert.rejects(
+    time.timer("a", "internal", null, { taskName: "Meeting", billable: true }),
+    /FORBIDDEN/,
+  );
   const starts = await Promise.allSettled([
-    time.timer("a", "internal", null),
-    time.timer("a", "client", null),
+    time.timer("a", "internal", null, { taskName: "Meeting" }),
+    time.timer("a", "client", null, { taskName: "Review" }),
   ]);
   assert.equal(starts.filter((r) => r.status === "fulfilled").length, 1);
   const active = (await time.sheet("a", date)).running,
@@ -299,7 +319,8 @@ await test("employee time and leave survive reads, enforce permissions and seria
     async (t) => {
       let now = Date.parse("2026-12-01T10:00Z");
       t.mock.method(Date, "now", () => now);
-      await time.timer("b", null, null, undefined, "start");
+      await assert.rejects(time.timer("b", null, null, undefined, "start"), /taskName/);
+      await time.timer("b", null, null, { taskName: "Planning" }, "start");
       const blank = await time.running("b");
       assert.equal(blank.projectId, null);
       assert.equal(blank.billable, false);
