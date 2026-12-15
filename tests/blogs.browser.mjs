@@ -4,7 +4,7 @@ import { before, after, test, suite } from "node:test";
 
 import { actionToast } from "./action-toast-helpers.mjs";
 import { chromium } from "./showroom-browser.mjs";
-import { directoryState, switchPreviewLanguage } from "./showroom-helpers.mjs";
+import { directoryState, openPreviewControls, switchPreviewLanguage } from "./showroom-helpers.mjs";
 
 await suite("Blogs browser", async () => {
   async function confirmHistoryPublication(page) {
@@ -438,6 +438,7 @@ await suite("Blogs browser", async () => {
     await badge.locator("xpath=ancestor::header[1]").screenshot({
       path: "/tmp/forge-blog-toggle-editor-mobile-dark.png",
     });
+    await openPreviewControls(page);
     await page.getByLabel("Read-only", { exact: true }).check();
     assert.equal(await badge.count(), 0);
   });

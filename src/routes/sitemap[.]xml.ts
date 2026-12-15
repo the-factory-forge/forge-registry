@@ -11,7 +11,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const paths = [
           "/",
           ...examples
-            .filter(({ href }) => href !== "/en/login")
+            .filter(({ href }) => href !== "/en/login" && href !== "/categories")
             .flatMap(({ href }) =>
               href.startsWith("/en/")
                 ? locales.map((locale) => href.replace(/^\/en\//, `/${locale}/`))
