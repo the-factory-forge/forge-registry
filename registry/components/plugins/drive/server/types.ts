@@ -19,7 +19,12 @@ export interface DriveStorageOptions<Context> {
   maxFileBytes?: number;
   /** Enable trash with a default retention of 30 days. */
   trash?: { retentionDays?: number };
-  resolveScope: (context: Context, scope: DriveScope) => Promise<DriveSpace | null>;
+  /** Use the supplied transaction for lookups made while a space is locked. */
+  resolveScope: (
+    context: Context,
+    scope: DriveScope,
+    tx?: DriveTransaction,
+  ) => Promise<DriveSpace | null>;
   listScopes: (
     context: Context,
     query: { search: string; cursor?: string; limit: number; sort: DriveSort },

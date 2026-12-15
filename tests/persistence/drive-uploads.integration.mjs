@@ -12,6 +12,7 @@ import {
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 
+import { driveSpaces } from "../../registry/components/plugins/drive/server/schema.ts";
 import { createDriveStorage } from "../../registry/components/plugins/drive/server/storage.server.ts";
 import { initializeStorage, sqliteFixture } from "./migrations.mjs";
 
@@ -110,6 +111,7 @@ async function fixture(t) {
     peerStorage,
     storage,
     pool,
+    options,
     s3,
   };
 }
@@ -178,10 +180,10 @@ await test("deleting the winner while another copy runs retains only referenced 
   assert.equal(objects.size, 0);
 });
 
-await test("reusing a request ID after space deletion cannot publish an older copy", async (t) => {
+await test("reusing a request ID during HEAD cannot publish an older upload", async (t) => {
   const { client, writer, paused, upload, peerStorage, input, objects } = await fixture(t);
   await assert.rejects(
-    paused(CopyObjectCommand, async () => {
+    paused(HeadObjectCommand, async () => {
       await writer.cancelUpload(upload);
       await peerStorage.deleteSpace("editor", scope);
       const replacement = await writer.prepareUpload(input);
@@ -273,4 +275,60 @@ await test("a late COPY cannot outlive a DELETE that is still awaiting its respo
     await cancelling;
   }
   assert.equal(objects.size, 0);
+});
+
+await test("maintenance recovers when the first cleanup of a cancelled late copy fails", async (t) => {
+  const { writer, paused, upload, objects, peerStorage, pool, s3 } = await fixture(t);
+  let failed = false;
+  await assert.rejects(
+    paused(CopyObjectCommand, async () => {
+      await writer.cancelUpload(upload);
+      const send = s3.send.bind(s3);
+      s3.send = async (command) => {
+        if (
+          !failed &&
+          command instanceof DeleteObjectCommand &&
+          command.input.Key.includes("/objects/")
+        ) {
+          failed = true;
+          throw new Error("Temporary object store failure");
+        }
+        return send(command);
+      };
+    }),
+  );
+  assert.ok(failed);
+  await assert.rejects(peerStorage.deleteSpace("editor", scope), { code: "CONFLICT" });
+  await pool.client.execute("update drive_upload set expires_at = 0");
+  for (let pass = 0; pass < 2; pass++) {
+    const result = await peerStorage.maintenance({ limit: 20 });
+    assert.equal(result.failures, 0);
+  }
+  assert.equal((await pool.client.execute("select id from drive_entry")).rows.length, 0);
+  assert.equal(objects.size, 0, "The final key must be removed even after a transient error");
+  await peerStorage.deleteSpace("editor", scope);
+});
+
+await test("scope authorization sees uncommitted metadata and can roll back the new space", async (t) => {
+  const { pool, options } = await fixture(t);
+  const created = { type: "project", id: "new" };
+  const client = createDriveStorage({
+    ...options,
+    db: drizzle({ client: pool.client }),
+    resolveScope: async (context, scope, tx) => {
+      if (
+        tx &&
+        (await tx.select().from(driveSpaces)).some((space) => space.entityId === created.id)
+      )
+        return null;
+      return options.resolveScope(context, scope);
+    },
+  }).client("editor");
+  await assert.rejects(client.createFolder({ scope: created, parentId: null, name: "Private" }), {
+    code: "NOT_FOUND",
+  });
+  assert.equal(
+    (await pool.client.execute("select id from drive_space where entity_id='new'")).rows.length,
+    0,
+  );
 });

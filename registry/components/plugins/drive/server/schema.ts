@@ -88,6 +88,8 @@ export const driveUploads = sqliteTable(
         size: number;
         contentType: string;
         relativePath?: string;
+        /** Unsettled COPY calls sharing this key. Zero means a failed compensating DELETE. */
+        pendingCopies?: { count: number; until: number };
       }>()
       .notNull(),
     state: text("state").$type<"active" | "completed" | "cancelled">().notNull(),
