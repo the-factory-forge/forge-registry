@@ -38,6 +38,11 @@ await test("global search supports both shortcuts, matching, keyboard navigation
   const trigger = page.getByRole("button", { name: "Search registry", exact: true });
   await trigger.click();
   const bounds = await dialog.boundingBox();
+  await input.fill("time");
+  assert.equal(await links.first().getAttribute("href"), "/en/time/dashboard");
+  assert.equal(await links.filter({ hasText: /^Categories/ }).count(), 1);
+  await input.fill("products");
+  assert.equal(await links.first().getAttribute("href"), "/en/products");
   await input.fill("  BOOKING   plugin ");
   assert.equal(await links.count(), 1);
   assert.match(await links.first().textContent(), /Reservations/);
