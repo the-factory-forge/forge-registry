@@ -93,6 +93,24 @@ await test("Offers retain issued terms, restrict customer access and make delive
   await db.update(customers).set({ city: "Delivery address" }).where(eq(customers.id, "a"));
   await db.update(user).set({ email: "orders@example.test" }).where(eq(user.id, "a"));
   await assert.rejects(staff.send(a.id, issued.issued.token), /delivery failed/);
+  const attempt = (await staff.get(a.id)).deliveryAttempt;
+  assert.ok(attempt);
+  await assert.rejects(service.client("all").send(a.id, issued.issued.token), /DELIVERY_PENDING/);
+  await assert.rejects(staff.delete(a.id, (await staff.get(a.id)).version), /DELIVERY_PENDING/);
+  await assert.rejects(
+    staff.resolveDelivery(a.id, issued.issued.token, attempt.id, false),
+    /DELIVERY_PENDING/,
+  );
+  await db
+    .update(schema.offers)
+    .set({ deliveryAttempt: { ...attempt, reviewAfter: new Date(0).toISOString() } })
+    .where(eq(schema.offers.id, a.id));
+  await assert.rejects(
+    limited.resolveDelivery(a.id, issued.issued.token, attempt.id, true),
+    /FORBIDDEN/,
+  );
+  await assert.rejects(staff.resolveDelivery(a.id, issued.issued.token, "stale", true), /CONFLICT/);
+  await staff.resolveDelivery(a.id, issued.issued.token, attempt.id, false);
   assert.equal((await staff.get(a.id)).sentAt, null);
   reject = false;
   await Promise.all([staff.send(a.id, issued.issued.token), staff.send(a.id, issued.issued.token)]);

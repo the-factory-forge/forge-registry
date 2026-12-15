@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 
-import type { OfferRecipient } from "@/components/plugins/accounting/offers/model";
 import type {
   AccountingCustomerTable,
   AccountingContactTable,
@@ -34,22 +33,4 @@ export async function accountingRecipient(
   const [recipient] = await query.where(eq(customers.id, customerId));
   if (!recipient) throw new Error("NOT_FOUND");
   return recipient;
-}
-
-export async function generateAccountingPdf<T extends { recipient: OfferRecipient }>(
-  tx: DatabaseTransaction,
-  customers: AccountingCustomerTable & Partial<Pick<AccountingContactTable, "name" | "email">>,
-  users:
-    | (Pick<CustomerUserTable, "id" | "name" | "email"> &
-        import("drizzle-orm/sqlite-core").SQLiteTable)
-    | undefined,
-  row: { customerId: string; issued: T | null },
-  render: (document: T) => Promise<Uint8Array>,
-) {
-  if (!row.issued) throw new Error("NOT_ISSUED");
-  const recipient = await accountingRecipient(tx, customers, users, row.customerId);
-  const document = { ...row.issued, recipient };
-  const bytes = Buffer.from(await render(document));
-  if (!bytes.length) throw new Error("EMPTY_PDF");
-  return { document, bytes };
 }

@@ -19,6 +19,7 @@ import {
   type IssuedInvoice,
 } from "@/components/plugins/accounting/invoices/model";
 import type { OfferRecipient } from "@/components/plugins/accounting/offers/model";
+import { accountingDelivery } from "@/components/plugins/accounting/server/delivery.server";
 import { accountingRecipient } from "@/components/plugins/accounting/server/recipient";
 import type {
   AccountingContactTable,
@@ -112,6 +113,8 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
       const [row] = await select;
       if (!row) throw new Error("NOT_FOUND");
       await permit(action, row.customerId, row.id);
+      if (row.deliveryAttempt && action !== "read" && action !== "send")
+        throw new Error("DELIVERY_PENDING");
       return row;
     }
     async function write<T>(
@@ -199,12 +202,6 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
       return write(id, version, "payment", (tx, row) =>
         persist(tx, changeInvoicePayment(row, key.parse(paymentId), input, op)),
       );
-    }
-    async function document(row: Invoice) {
-      if (!row.issued) throw new Error("NOT_ISSUED");
-      const bytes = Buffer.from(await options.renderPdf(row.issued));
-      if (!bytes.length) throw new Error("EMPTY_PDF");
-      return { bytes };
     }
     return {
       get: (id: string) => read(db, id, "read"),
@@ -334,16 +331,11 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
         write(id, version, "delete", async (tx, row) => {
           await tx.delete(invoices).where(eq(invoices.id, row.id));
         }),
-      document: (id: string) =>
-        db.transaction(async (tx) => {
-          const row = await read(tx, id, "read");
-          const { bytes } = await document(row);
-          return { number: row.number, bytes };
-        }),
       recordSent: (id: string, token: string, acceptedAt: string) =>
         db.transaction(async (tx) => {
           const row = await read(tx, id, "send");
           if (!row.issued || row.issued.token !== key.parse(token)) throw new Error("CONFLICT");
+          if (row.deliveryAttempt) throw new Error("DELIVERY_PENDING");
           const timestamp = z.iso.datetime({ offset: true }).parse(acceptedAt);
           if (Date.parse(timestamp) < Date.parse(row.issued.issuedAt)) throw new Error("INVALID");
           if (row.sentAt) return row;
@@ -354,21 +346,20 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
             .returning();
           return updated;
         }),
-      send: (id: string, token: string) =>
-        db.transaction(async (tx) => {
-          const row = await read(tx, id, "send");
-          if (!row.issued || row.issued.token !== key.parse(token)) throw new Error("CONFLICT");
-          if (row.sentAt) return row;
-          if (!options.sendEmail) throw new Error("MAIL_UNAVAILABLE");
-          const rendered = await document(row);
-          await options.sendEmail(row.issued, rendered.bytes);
-          const [updated] = await tx
-            .update(invoices)
-            .set({ sentAt: new Date().toISOString() })
-            .where(eq(invoices.id, id))
-            .returning();
-          return updated;
-        }),
+      ...accountingDelivery({
+        db,
+        read,
+        prepare: async (_tx, row) => {
+          if (!row.issued) throw new Error("NOT_ISSUED");
+          return row.issued;
+        },
+        render: options.renderPdf,
+        sendEmail: options.sendEmail,
+        save: async (tx, id, patch) => {
+          const [row] = await tx.update(invoices).set(patch).where(eq(invoices.id, id)).returning();
+          return row;
+        },
+      }),
     };
   }
   return { client };

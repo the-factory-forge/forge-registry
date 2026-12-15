@@ -16,10 +16,8 @@ import {
   type OfferRow,
   type OfferSender,
 } from "@/components/plugins/accounting/offers/model";
-import {
-  accountingRecipient,
-  generateAccountingPdf,
-} from "@/components/plugins/accounting/server/recipient";
+import { accountingDelivery } from "@/components/plugins/accounting/server/delivery.server";
+import { accountingRecipient } from "@/components/plugins/accounting/server/recipient";
 import type {
   OffersSchema,
   AccountingCustomerTable,
@@ -98,6 +96,8 @@ export function createOffersService<C>({
       const [row] = await q;
       if (!row) throw new Error("NOT_FOUND");
       await permit(action, row.customerId, row.id);
+      if (row.deliveryAttempt && action !== "read" && action !== "send")
+        throw new Error("DELIVERY_PENDING");
       return row;
     }
     function mutate(
@@ -240,34 +240,23 @@ export function createOffersService<C>({
           if (row.version !== revision.parse(version)) throw new Error("CONFLICT");
           await tx.delete(offers).where(eq(offers.id, id));
         }),
-      document: (id: string) =>
-        db.transaction(async (tx) => {
-          const row = await read(tx, id, "read");
-          const { bytes } = await generateAccountingPdf(tx, customers, users, row, renderPdf);
-          return { number: row.number, bytes };
-        }),
-      send: (id: string, issuedToken: string) =>
-        db.transaction(async (tx) => {
-          const row = await read(tx, id, "send");
-          if (!row.issued || row.issued.token !== key.parse(issuedToken))
-            throw new Error("CONFLICT");
-          if (row.sentAt) return row;
-          if (!sendEmail) throw new Error("MAIL_UNAVAILABLE");
-          const { document, bytes } = await generateAccountingPdf(
-            tx,
-            customers,
-            users,
-            row,
-            renderPdf,
-          );
-          await sendEmail(document, bytes);
-          const [updated] = await tx
-            .update(offers)
-            .set({ sentAt: new Date().toISOString() })
-            .where(eq(offers.id, id))
-            .returning();
-          return updated;
-        }),
+      ...accountingDelivery({
+        db,
+        read,
+        prepare: async (tx, row) => {
+          if (!row.issued) throw new Error("NOT_ISSUED");
+          return {
+            ...row.issued,
+            recipient: await accountingRecipient(tx, customers, users, row.customerId),
+          };
+        },
+        render: renderPdf,
+        sendEmail,
+        save: async (tx, id, patch) => {
+          const [row] = await tx.update(offers).set(patch).where(eq(offers.id, id)).returning();
+          return row;
+        },
+      }),
     };
   }
   return { client };

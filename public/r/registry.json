@@ -1624,6 +1624,11 @@
           "target": "@components/plugins/accounting/server/invoices.server.ts"
         },
         {
+          "path": "registry/components/plugins/accounting/server/delivery.server.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/server/delivery.server.ts"
+        },
+        {
           "path": "registry/components/plugins/accounting/server/recipient.ts",
           "type": "registry:lib",
           "target": "@components/plugins/accounting/server/recipient.ts"
