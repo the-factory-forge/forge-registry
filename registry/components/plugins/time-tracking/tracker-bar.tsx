@@ -63,6 +63,7 @@ export function TrackerBar({
       }}
     >
       <EntryEditorFields
+        showSaved={false}
         editor={editor}
         projects={projects}
         categories={categories}

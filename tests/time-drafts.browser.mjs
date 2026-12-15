@@ -28,6 +28,8 @@ await test("drafts survive reload and failures; pause/resume excludes the break 
   await page.locator('[data-preview-ready="true"]').waitFor();
   const timer = page.getByRole("form", { name: "Time tracking", exact: true });
   const task = timer.getByRole("textbox", { name: "Task name" });
+  await task.waitFor();
+  assert.equal(await timer.getByText("Saved", { exact: true }).count(), 0);
   await task.fill("  Unstarted draft  ");
   await page.reload();
   await page.locator('[data-preview-ready="true"]').waitFor();

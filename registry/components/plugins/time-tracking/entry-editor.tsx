@@ -161,6 +161,7 @@ export function EntryEditorFields({
   categories,
   labels,
   disabled,
+  showSaved = true,
   onCreateProject,
   onCreateCategory,
   children,
@@ -170,6 +171,7 @@ export function EntryEditorFields({
   categories: readonly { id: string; name: string }[];
   labels: TimeLabels;
   disabled?: boolean;
+  showSaved?: boolean;
   children?: React.ReactNode;
 }) {
   const selected = projects.find((p) => p.id === editor.draft.projectId) ?? null;
@@ -259,9 +261,11 @@ export function EntryEditorFields({
           </Button>
         </div>
       ) : (
-        <output className="block text-xs text-muted-foreground">
-          {editor.pending ? labels.saving : editor.dirty ? "" : labels.saved}
-        </output>
+        (editor.pending || (showSaved && !editor.dirty)) && (
+          <output className="block text-xs text-muted-foreground">
+            {editor.pending ? labels.saving : labels.saved}
+          </output>
+        )
       )}
     </div>
   );
