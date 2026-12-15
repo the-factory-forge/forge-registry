@@ -65,8 +65,13 @@ for each transaction attempt or standalone statement. A busy connection can
 retain an unfinished statement. Retry only a busy BEGIN or standalone statement
 for up to five seconds, yielding between attempts. Never replay a transaction
 callback, commit, mail delivery or upload. Each libSQL write transaction takes
-SQLite's writer lock before its first read. Keep remote work out of that critical
-section where possible. Pass the same transaction into every related operation.
+SQLite's writer lock before its first read. Pass the active transaction to dependent queries.
+Follow the [Transaction contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/host-integration/spec.md#requirement-independent-work-during-transactions).
+Before a new or changed integration ships, pause a fake provider and prove
+that a different module can save, including through the host entrypoint.
+Test duplicate requests, a lost reply and a permission change during the wait.
+Use a fresh snapshot before publishing a result. Check the outermost host
+transaction. Moving work outside a nested callback alone leaves the writer held.
 
 Use integer `timestamp_ms` columns for instants, integer booleans, ISO text for
 calendar dates, text UUIDs and JSON text for documents and arrays. The registry

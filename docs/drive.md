@@ -473,6 +473,12 @@ The required prefix is `<SITE_NAME>/drive/`, derived by the host with
 `getS3StorageConfig("drive")`. Missing, site-only and unscoped prefixes are rejected.
 Menus uses Drive-managed media and therefore shares this storage namespace.
 
+Complete uploads with a client that can commit its own transactions. The
+[storage checks](../tests/persistence/drive-uploads.integration.mjs) pause HEAD
+and COPY while a separate writer saves. A host transaction around the whole
+call would keep the writer busy during both waits. Exercise the host entry point
+again when adopting the module. Preserve the conditional PUT and ETag check.
+
 Keep `bucket` and `keyPrefix` stable after the first upload; changing either requires an explicit storage migration.
 
 Use a dedicated **unversioned** bucket with public access blocked, private
