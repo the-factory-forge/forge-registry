@@ -59,6 +59,9 @@ import {
   tableRowClass,
   tableCellClass,
   tableHeaderClass,
+  pluginDetailTitleClass,
+  pluginPageClass,
+  pluginTitleClass,
   tablePanelClass,
 } from "@/components/utils/table-styles";
 
@@ -71,7 +74,7 @@ export {
 } from "@/components/plugins/interventions/model";
 export type { Intervention, InterventionDraft } from "@/components/plugins/interventions/model";
 
-const pageClass = `${tablePanelClass} space-y-6`;
+const pageClass = `${pluginPageClass} ${tablePanelClass} space-y-6`;
 const inputClass =
   "min-h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base font-medium text-primary outline-none focus:ring-2 focus:ring-ring disabled:opacity-60 aria-invalid:border-destructive md:text-sm";
 const labelClass = "text-sm text-muted-foreground";
@@ -142,7 +145,7 @@ export function InterventionsList({
   return (
     <section className={pageClass} aria-label={l.title}>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-semibold">{l.title}</h1>
+        <h1 className={pluginTitleClass}>{l.title}</h1>
         <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">
           {onSearchChange && (
             <TableSearch
@@ -625,7 +628,7 @@ function InterventionForm({
             </Button>
           }
         >
-          <h1 aria-label={pageTitle} className="min-w-0">
+          <h1 aria-label={pageTitle} className={pluginDetailTitleClass}>
             {editing ? (
               <input
                 ref={editTarget === "title" ? focus : undefined}
@@ -637,7 +640,7 @@ function InterventionForm({
                 required
                 maxLength={200}
                 disabled={busy}
-                className={cn(inputClass, "font-bold")}
+                className={cn(inputClass, "text-xl font-semibold sm:text-2xl md:text-2xl")}
                 value={draft.title}
                 placeholder={l.newTitle}
                 onChange={(e) => change({ title: e.target.value })}

@@ -30,6 +30,7 @@ import { ErrorBadge } from "@/components/status";
 import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
+import { pluginPageClass } from "@/components/utils/table-styles";
 import { useMutationAction, useOptimisticAction } from "@/components/utils/use-optimistic-action";
 
 export interface EmployeeEditPageProps {
@@ -93,10 +94,7 @@ function EmployeeEditor({
   const notify = useActionToast();
   useLoadingActivity(loading);
   return (
-    <section
-      aria-label={labels.editTitle}
-      className={cn("mx-auto grid w-full max-w-7xl min-w-0 gap-6", className)}
-    >
+    <section aria-label={labels.editTitle} className={cn(pluginPageClass, "grid gap-6", className)}>
       <EmployeeProfileSummary
         employee={error ? null : employee}
         labels={labels}

@@ -4,10 +4,10 @@ import test from "node:test";
 
 import { chromium } from "./showroom-browser.mjs";
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:4617";
-await test("the host controls the width of the list, detail, edit and creation views", async (t) => {
+await test("the host and shared page limit control the width of the list, detail, edit and creation views", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  for (const width of [1440, 390]) {
+  for (const width of [1920, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 960 } });
     const button = (name) => page.getByRole("button", { name, exact: true });
     const checkEdges = async () => {
@@ -16,9 +16,10 @@ await test("the host controls the width of the list, detail, edit and creation v
         .evaluate((panel) => {
           const host = panel.parentElement.getBoundingClientRect();
           const box = panel.getBoundingClientRect();
-          return [box.left - host.left, host.right - box.right];
+          return [box.width, host.width, box.left - host.left, host.right - box.right];
         });
-      assert.deepEqual(edges, [0, 0]);
+      assert.equal(edges[0], Math.min(edges[1], 1280));
+      assert.ok(Math.abs(edges[2] - edges[3]) < 1);
     };
     await page.goto(base + "/interventions");
     await button("Create").waitFor();

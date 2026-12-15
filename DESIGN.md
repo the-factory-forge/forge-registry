@@ -335,12 +335,20 @@ A decorative plus can accompany **Create**. Include the object when it distingui
 choices, such as **New folder** beside **Upload files**. Name the destination beside
 a gear or standalone return arrow. On plugin subpages, link the parent’s name as
 plain text before the current heading, with a muted, decorative slash between them.
-Use the parent link’s text size for the current title and distinguish it with bold
-weight. Drive folder breadcrumbs use the same scale and weight for the current
+Use the parent link’s text size for compact breadcrumbs. When the current item
+is the page heading, follow the Employees profile hierarchy. Drive folder breadcrumbs use the same scale and weight for the current
 folder, including its rename button. Allow long titles to wrap and keep the
 destination keyboard-accessible. Keep form headings and destructive confirmations
 specific.
 Include the visible label in the control’s translated accessible name.
+
+## Intranet directories and editors
+
+Follow Employees for aligned list, create and edit views. Reuse `pluginPageClass`
+and the list and detail title styles in `components/utils/table-styles`. Let the
+host own the outer gutters once. Check the visible panel edges and rendered
+heading styles in the host on desktop and mobile. Keep public catalog styling
+independent.
 
 ## Do's and Don'ts
 
