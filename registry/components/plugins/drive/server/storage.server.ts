@@ -265,13 +265,19 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
     spaceId: string,
     storageId: string,
     storageName: string | null,
-    entryId: string,
+    entryId?: string,
   ) {
     // Copies share immutable bytes; only the last reference may remove them.
     const [reference] = await tx
       .select({ id: entries.id })
       .from(entries)
-      .where(and(inSpace(spaceId), eq(entries.storageId, storageId), ne(entries.id, entryId)))
+      .where(
+        and(
+          inSpace(spaceId),
+          eq(entries.storageId, storageId),
+          entryId ? ne(entries.id, entryId) : undefined,
+        ),
+      )
       .limit(1);
     if (reference) return;
     await verifyBucket();
@@ -337,6 +343,35 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
       .from(uploads)
       .where(and(eq(uploads.spaceId, spaceId ?? missingSpace), eq(uploads.id, id)));
     if (!upload) throw new DriveError("NOT_FOUND");
+    return upload;
+  }
+
+  async function checkCompletion(
+    tx: QueryDb,
+    spaceId: string | undefined,
+    id: string,
+    expected?: typeof uploads.$inferSelect,
+  ) {
+    const upload = await reservation(tx, spaceId, id);
+    if (
+      expected &&
+      (upload.spaceId !== expected.spaceId ||
+        upload.entryId !== expected.entryId ||
+        upload.storageId !== expected.storageId ||
+        upload.storageName !== expected.storageName)
+    )
+      throw new DriveError("CONFLICT");
+    if (upload.state === "completed") return upload;
+    if (upload.state !== "active" || upload.expiresAt.getTime() <= Date.now())
+      throw new DriveError("EXPIRED");
+    const row = await entry(tx, spaceId, upload.entryId);
+    if (
+      row.state !== "uploading" ||
+      row.storageId !== upload.storageId ||
+      row.storageName !== upload.storageName
+    )
+      throw new DriveError("CONFLICT");
+    await parents(tx, spaceId, row.parentId);
     return upload;
   }
 
@@ -661,49 +696,75 @@ export function createDriveStorage<Context>(options: DriveStorageOptions<Context
         const { scope, uploadId } = parseDriveInput(driveInputs.uploadId, input);
         await access(context, scope, "upload");
         await verifyBucket();
-        const completed = await authorized(context, scope, false, "upload", async (tx, spaceId) => {
-          const upload = await reservation(tx, spaceId, uploadId);
-          if (upload.state === "completed") return upload;
-          if (upload.state !== "active" || new Date(upload.expiresAt).getTime() <= Date.now())
-            throw new DriveError("EXPIRED");
-          const row = await entry(tx, spaceId, upload.entryId);
-          if (row.state !== "uploading") throw new DriveError("CONFLICT");
-          await parents(tx, spaceId, row.parentId);
-          const stagingKey = key(spaceId!, upload.storageId, upload.storageName, true);
-          const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: stagingKey }));
-          if (
-            head.ContentLength !== upload.input.size ||
-            head.ContentLength > maxFileBytes ||
-            head.ContentType !== upload.input.contentType ||
-            !head.ETag
-          )
-            throw new DriveError("INVALID");
-          await s3.send(
-            new CopyObjectCommand({
-              Bucket: bucket,
-              Key: key(spaceId!, upload.storageId, upload.storageName),
-              CopySource: `${encodeURIComponent(bucket)}/${stagingKey.split("/").map(encodeURIComponent).join("/")}`,
-              CopySourceIfMatch: head.ETag,
-              MetadataDirective: "REPLACE",
-              ContentType: upload.input.contentType,
-            }),
+        const inspect = (expected?: typeof uploads.$inferSelect) =>
+          authorized(context, scope, false, "upload", (tx, spaceId) =>
+            checkCompletion(tx, spaceId, uploadId, expected),
           );
-          const uploadedAt = new Date();
-          await tx
-            .update(entries)
-            .set({ state: "ready", uploadedAt, updatedAt: uploadedAt })
-            .where(eq(entries.id, row.id));
-          await tx.update(uploads).set({ state: "completed" }).where(eq(uploads.id, upload.id));
-          return upload;
-        });
+        const upload = await inspect();
+        const stagingKey = key(upload.spaceId, upload.storageId, upload.storageName, true);
+        if (upload.state !== "completed") {
+          let checkForOrphan = false;
+          try {
+            const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: stagingKey }));
+            if (
+              head.ContentLength !== upload.input.size ||
+              head.ContentLength > maxFileBytes ||
+              head.ContentType !== upload.input.contentType ||
+              !head.ETag
+            )
+              throw new DriveError("INVALID");
+            // Only cleanup frees the conditional PUT key. If HEAD saw a replay after
+            // cleanup, the reservation is no longer active. Later changes fail IfMatch.
+            if ((await inspect(upload)).state !== "completed") {
+              checkForOrphan = true;
+              await s3.send(
+                new CopyObjectCommand({
+                  Bucket: bucket,
+                  Key: key(upload.spaceId, upload.storageId, upload.storageName),
+                  CopySource: `${encodeURIComponent(bucket)}/${stagingKey.split("/").map(encodeURIComponent).join("/")}`,
+                  CopySourceIfMatch: head.ETag,
+                  MetadataDirective: "REPLACE",
+                  ContentType: upload.input.contentType,
+                }),
+              );
+              const published = await authorized(
+                context,
+                scope,
+                false,
+                "upload",
+                async (tx, spaceId) => {
+                  const current = await checkCompletion(tx, spaceId, uploadId, upload);
+                  if (current.state === "completed") return false;
+                  const uploadedAt = new Date();
+                  await tx
+                    .update(entries)
+                    .set({ state: "ready", uploadedAt, updatedAt: uploadedAt })
+                    .where(eq(entries.id, current.entryId));
+                  await tx
+                    .update(uploads)
+                    .set({ state: "completed" })
+                    .where(eq(uploads.id, uploadId));
+                  return true;
+                },
+              );
+              checkForOrphan = !published;
+            }
+          } catch (error) {
+            // Another completion may have committed and removed staging during HEAD or COPY.
+            if (error instanceof DriveError || (await inspect(upload)).state !== "completed")
+              storageError(error);
+          } finally {
+            // Deletion can finish before COPY. A storage UUID cannot acquire a new
+            // reference once its last entry (including pending or trashed copies) is gone.
+            if (checkForOrphan)
+              await removeObjects(db, upload.spaceId, upload.storageId, upload.storageName).catch(
+                storageError,
+              );
+          }
+        }
         // Completion is committed before staging cleanup; lifecycle handles late URL replays.
         await s3
-          .send(
-            new DeleteObjectCommand({
-              Bucket: bucket,
-              Key: key(completed.spaceId, completed.storageId, completed.storageName, true),
-            }),
-          )
+          .send(new DeleteObjectCommand({ Bucket: bucket, Key: stagingKey }))
           .catch(() => undefined);
       },
       async cancelUpload(input) {
