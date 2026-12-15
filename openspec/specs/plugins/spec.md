@@ -3141,7 +3141,7 @@ The separately installable Swiss QR capability SHALL append a Swiss payment sect
 
 ### Requirement: Employee time tracking
 
-Employees SHALL record their own project time using a timer or manually entered start and end times. Customer and internal projects use the existing project identity. The host SHALL authorize staff membership and project access. Admins alone maintain time targets and holiday settings. Time tracking SHALL work independently of Accounting.
+Employees SHALL record their own time, with or without a project, using a timer or manually entered start and end times. Customer and internal projects use the existing project identity. The host SHALL authorize staff membership and project access. Admins alone maintain time targets and holiday settings. Time tracking SHALL work independently of Accounting.
 
 #### Scenario: Opening the team time dashboard
 
@@ -3211,16 +3211,13 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **THEN** only the overlapping portions of their existing entries are replaced, with both sides preserved if split
 - **AND** a conflict changed since review requires a fresh review
 
-#### Scenario: Ignoring time under one minute
+#### Scenario: Preserving short time entries
 
 - **WHEN** an employee stops or switches a timer before one minute has elapsed
-- **THEN** the previous entry is discarded and any requested new timer starts normally
-- **WHEN** an employee saves a valid manual interval shorter than one minute
-- **THEN** the save succeeds silently without changing existing entries or requesting overlap confirmation
-- **AND** an edit under one minute leaves its original entry unchanged
-- **WHEN** a confirmed manual save trims existing entries
-- **THEN** completed fragments shorter than one minute are discarded, while running tails and fragments of at least one minute remain
-- **AND** completed entries of exactly one minute are saved
+- **THEN** the exact elapsed interval and metadata are retained
+- **WHEN** an employee saves a valid positive manual interval or confirms overlap trimming
+- **THEN** short entries and surviving fragments are preserved without a minimum-minute threshold
+- **AND** deleting unwanted time remains explicit
 
 #### Scenario: Overtime and vacation
 
@@ -3238,7 +3235,7 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **AND** previous tracker and holiday bookmarks preserve their context on redirect, and Time Categories bookmarks open the shared category manager in the current language
 - **WHEN** a staff member manages shared categories
 - **THEN** category management is separate from Time navigation and the shared category editor supports translated names and a two-level hierarchy
-- **AND** staff may assign an optional category to each time entry and deleting an assigned category requires a replacement
+- **AND** staff may assign multiple optional shared categories to each time entry and deleting an assigned category requires a replacement
 
 ## Requirement: Interventions plugin
 
@@ -3421,3 +3418,54 @@ Drive and Projects SHALL remain usable without installing the connector.
 - **THEN** supported audio formats receive an expiring inline media link with private no-store headers
 - **AND** active document formats such as HTML remain rejected for preview
 - **AND** the transcript editor offers separate media-link recovery and responsive audio/text columns
+
+### Requirement: Flexible time entry editing
+
+Employees SHALL be able to start a timer without a project or description, assign multiple shared categories, and edit metadata inline while a timer runs or after it stops. Hosts SHALL enforce employee and project permissions and preserve reviewed revisions.
+
+#### Scenario: Start now and complete later
+
+- **WHEN** an employee starts an empty timer
+- **THEN** it starts without a project, description or categories
+- **AND** later metadata edits preserve its identity, start and elapsed time
+- **AND** unassigned time is non-billable and appears in authorized reports
+
+#### Scenario: Optimistic edits and recovery
+
+- **WHEN** an employee edits text, project or categories inline
+- **THEN** the change is visible while it saves and persists after confirmation and reload
+- **AND** a rejected write retains the draft with retry feedback without overwriting newer server data
+- **AND** start and stop capture all current fields without requiring Enter first
+
+#### Scenario: Create classification from a picker
+
+- **WHEN** an authorized employee creates a project or category from its picker
+- **THEN** the host creates the record and the picker selects the saved identity
+- **AND** failed creation retains the entered name and creates no phantom assignment
+
+#### Scenario: Preserve multiple category assignments
+
+- **WHEN** time is edited, split, or a shared category is replaced
+- **THEN** all surviving categories and recorded intervals are preserved, without duplicate assignments
+- **AND** migration preserves every existing single-category assignment
+
+#### Scenario: Durable scoped draft recovery
+
+- **WHEN** an employee reloads after typing or a failed write
+- **THEN** their local metadata and incomplete manual-entry drafts are restored for explicit review
+- **AND** another employee scope does not load those drafts and storage denial is visible
+- **AND** recovery never automatically starts, stops or replays a timer command
+
+#### Scenario: Pausing and resuming work
+
+- **WHEN** an employee pauses an active timer
+- **THEN** its exact elapsed interval and metadata are saved and the fields remain available after reload
+- **WHEN** the employee resumes
+- **THEN** a new interval starts with those fields and categories while the break is excluded
+
+#### Scenario: Filtered weekly report and safe export
+
+- **WHEN** an employee filters their authorized week by project, category or billability
+- **THEN** the filters survive reload through host URL state and matching entries count once
+- **AND** displayed filtered totals and CSV share the same clipped intervals and running cutoff
+- **AND** CSV preserves exact durations and text while quoting and neutralizing spreadsheet formulas

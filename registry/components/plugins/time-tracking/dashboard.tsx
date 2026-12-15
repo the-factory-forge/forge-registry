@@ -6,7 +6,12 @@ import { Fragment, useRef, useState } from "react";
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import type { TeamTimeDashboardData } from "@/components/plugins/time-tracking/dashboard-model";
-import { headingStyle, panelStyle } from "@/components/plugins/time-tracking/fields";
+import {
+  formatDuration,
+  headingStyle,
+  panelStyle,
+  workspaceStyle,
+} from "@/components/plugins/time-tracking/fields";
 import { entryVersion, type TimeEntry } from "@/components/plugins/time-tracking/model";
 import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
@@ -27,6 +32,7 @@ const defaultLabels = {
   billableHours: "Billable hours",
   total: "Total",
   untitled: "Untitled task",
+  noProject: "No project",
   emptyRecent: "No entries yet.",
   emptyWeek: "No time recorded this week.",
   play: "Start my timer",
@@ -56,7 +62,11 @@ export function TeamTimeDashboard({
   locale?: string;
   running: TimeEntry | null;
   trackableProjectIds: readonly string[];
-  onStart: (projectId: string, taskName: string, expectedRunning: string | null) => Promise<void>;
+  onStart: (
+    projectId: string | null,
+    taskName: string,
+    expectedRunning: string | null,
+  ) => Promise<void>;
   labels?: Partial<DashboardLabels>;
 }) {
   const l = { ...defaultLabels, ...labels };
@@ -64,13 +74,6 @@ export function TeamTimeDashboard({
   const opener = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const action = useMutationAction();
-  const hours = new Intl.NumberFormat(locale, {
-    style: "unit",
-    unit: "hour",
-    unitDisplay: "short",
-    maximumFractionDigits: 2,
-  });
-  const format = (duration: number) => hours.format(duration / 3600000);
   const date = (options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(locale, { ...options, timeZone: zone });
   const weekday = date({ weekday: "short" });
@@ -100,7 +103,7 @@ export function TeamTimeDashboard({
     (sum, p) => ({ duration: sum.duration + p.duration, billable: sum.billable + p.billable }),
     { duration: 0, billable: 0 },
   );
-  const [expanded, setExpanded] = useState<string[]>([]);
+  const [expanded, setExpanded] = useState<(string | null)[]>([]);
   const error = <ErrorBadge>{l.error}</ErrorBadge>;
   function start(entry: RecentEntry, expected: string | null) {
     void action.run(
@@ -109,10 +112,7 @@ export function TeamTimeDashboard({
     );
   }
   return (
-    <section
-      aria-label={l.dashboard}
-      className="@container/time-dashboard min-w-0 space-y-4 sm:space-y-6"
-    >
+    <section aria-label={l.dashboard} className={cn(workspaceStyle, "@container/time-dashboard")}>
       <h1 className="sr-only">{l.dashboard}</h1>
       <div className="grid grid-cols-1 gap-4 @min-[38rem]/time-dashboard:grid-cols-2 @min-[62rem]/time-dashboard:grid-cols-3">
         <section className={dashboardPanelClass}>
@@ -129,17 +129,20 @@ export function TeamTimeDashboard({
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-medium wrap-anywhere">{entry.task || l.untitled}</p>
                   <p className="wrap-anywhere text-muted-foreground">
-                    {entry.employee} · {entry.project}
+                    {entry.employee} · {entry.project ?? l.noProject}
                   </p>
                 </div>
                 <span className="text-xs whitespace-nowrap tabular-nums">
-                  {format(entry.duration)}
+                  {formatDuration(entry.duration)}
                 </span>
-                {trackableProjectIds.includes(entry.projectId) && (
+                {(entry.projectId === null || trackableProjectIds.includes(entry.projectId)) && (
                   <IconButton
-                    label={[l.play, entry.task || l.untitled, entry.project, entry.employee].join(
-                      " · ",
-                    )}
+                    label={[
+                      l.play,
+                      entry.task || l.untitled,
+                      entry.project ?? l.noProject,
+                      entry.employee,
+                    ].join(" · ")}
                     disabled={action.pending}
                     className="rounded-full"
                     onClick={(event) => {
@@ -175,7 +178,7 @@ export function TeamTimeDashboard({
                       }}
                     />
                   </span>
-                  <span className="text-end tabular-nums">{format(d.duration)}</span>
+                  <span className="text-end tabular-nums">{formatDuration(d.duration)}</span>
                 </dd>
               </div>
             ))}
@@ -228,7 +231,7 @@ export function TeamTimeDashboard({
                   {weeks.map((days) => {
                     const d = days[i];
                     const future = d.date > data.today;
-                    const label = fullDate.format(d.start) + " · " + format(d.duration);
+                    const label = fullDate.format(d.start) + " · " + formatDuration(d.duration);
                     return (
                       <td
                         key={d.date}
@@ -257,7 +260,7 @@ export function TeamTimeDashboard({
               className="flex min-w-0 flex-col items-center gap-2 text-center text-xs"
             >
               <span className="tabular-nums">
-                {d.date <= data.today ? format(d.duration) : "—"}
+                {d.date <= data.today ? formatDuration(d.duration) : "—"}
               </span>
               <div
                 aria-hidden="true"
@@ -306,11 +309,11 @@ export function TeamTimeDashboard({
                       }
                     >
                       {expanded.includes(p.id) ? <ChevronDownIcon /> : <ChevronRightIcon />}
-                      <span className="wrap-anywhere">{p.name}</span>
+                      <span className="wrap-anywhere">{p.name ?? l.noProject}</span>
                     </Button>
                   </th>
-                  <td className="text-end tabular-nums">{format(p.duration)}</td>
-                  <td className="text-end tabular-nums">{format(p.billable)}</td>
+                  <td className="text-end tabular-nums">{formatDuration(p.duration)}</td>
+                  <td className="text-end tabular-nums">{formatDuration(p.billable)}</td>
                 </tr>
                 {expanded.includes(p.id) &&
                   p.tasks.map((t) => (
@@ -318,8 +321,8 @@ export function TeamTimeDashboard({
                       <th scope="row" className="py-2 ps-6 text-start font-normal wrap-anywhere">
                         {t.name || l.untitled}
                       </th>
-                      <td className="text-end tabular-nums">{format(t.duration)}</td>
-                      <td className="text-end tabular-nums">{format(t.billable)}</td>
+                      <td className="text-end tabular-nums">{formatDuration(t.duration)}</td>
+                      <td className="text-end tabular-nums">{formatDuration(t.billable)}</td>
                     </tr>
                   ))}
               </Fragment>
@@ -337,8 +340,8 @@ export function TeamTimeDashboard({
               <th scope="row" className="pt-3 text-start">
                 {l.total}
               </th>
-              <td className="pt-3 text-end tabular-nums">{format(totals.duration)}</td>
-              <td className="pt-3 text-end tabular-nums">{format(totals.billable)}</td>
+              <td className="pt-3 text-end tabular-nums">{formatDuration(totals.duration)}</td>
+              <td className="pt-3 text-end tabular-nums">{formatDuration(totals.billable)}</td>
             </tr>
           </tfoot>
         </table>

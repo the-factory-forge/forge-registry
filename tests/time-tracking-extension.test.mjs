@@ -190,7 +190,7 @@ await test("extension state returns only the employee's project choices and curr
     running: {
       projectId: "p",
       taskName: "Fix",
-      version: JSON.stringify(["entry", "p", 12, null, "Fix", true]),
+      version: JSON.stringify(["entry", "p", 12, null, "Fix", true, []]),
     },
   });
   assert.equal((await (await fixture()({ action: "state" })).json()).running, null);
@@ -337,4 +337,41 @@ await test("deleting the reviewed running entry requires host support and the cu
     assert.equal((await send(command)).status, status);
   }
   assert.equal(timer.mock.callCount(), 0);
+});
+
+await test("legacy extension clients can stop unassigned timers with many categories", async (t) => {
+  const entry = {
+    id: "unassigned",
+    projectId: null,
+    taskName: "x".repeat(250),
+    start: 1,
+    end: null,
+    categoryIds: Array.from(
+      { length: 100 },
+      (_, i) => `8358328c-e894-4c88-8ab2-${String(i).padStart(12, "0")}`,
+    ),
+  };
+  const timer = t.mock.fn(async () => {});
+  const send = fixture({ running: async () => entry, timer });
+  const state = await (await send({ action: "state" })).json();
+  assert.equal(typeof state.running.projectId, "string");
+  assert.ok(state.running.projectId.length > 0);
+  assert.equal(
+    state.projects.some((p) => p.id === state.running.projectId),
+    false,
+  );
+  assert.ok(state.running.version.length < 4000);
+  assert.equal(
+    (await send({ action: "stop", actorId: actor.id, expected: state.running.version })).status,
+    200,
+  );
+  assert.equal(
+    timer.mock.calls[0].arguments[2],
+    JSON.stringify([entry.id, null, 1, null, entry.taskName, false, entry.categoryIds]),
+  );
+  entry.taskName = "Changed elsewhere";
+  assert.equal(
+    (await send({ action: "stop", actorId: actor.id, expected: state.running.version })).status,
+    409,
+  );
 });

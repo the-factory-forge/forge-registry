@@ -9,6 +9,7 @@ import {
 import type { TimeEntriesProps } from "@/components/plugins/time-tracking/time-entries";
 import { CategoryError, categoryName } from "@/components/utils/named-category";
 import { usePluginsPreview } from "@/showroom/plugins-preview";
+import { savePreviewCategory } from "@/showroom/shared-categories";
 import { timeFr } from "@/showroom/time-tracking-labels";
 
 import { changeTimeData, usePreviewData, readPreviewData } from "./preview-category-data";
@@ -42,8 +43,30 @@ export function useTimeEntriesPreview(id: string, viewerId: string, locale: stri
     };
   });
   const entryList = {
+    draftScope: id === viewerId ? "showroom:" + id : undefined,
     entries: entries.filter((e) => e.start < end && (e.end === null || e.end > from)),
-    projects: options,
+    projects: [...options, ...data.trackingProjects],
+    onCreateProject:
+      id === viewerId
+        ? async (name: string) => {
+            const project = { id: crypto.randomUUID(), name, allowBillable: false };
+            changeTimeData((d) => {
+              d.trackingProjects.push(project);
+            });
+            return project;
+          }
+        : undefined,
+    onCreateCategory:
+      id === viewerId
+        ? async (name: string) => {
+            const category = await savePreviewCategory({
+              name,
+              nameLocale: locale,
+              parentId: null,
+            });
+            return { id: category.id, name: categoryName(category, locale) };
+          }
+        : undefined,
     categories: optionsByCategory,
     zone,
     week,
@@ -64,7 +87,7 @@ export function useTimeEntriesPreview(id: string, viewerId: string, locale: stri
       id === viewerId
         ? async (input, token) => {
             const current = readPreviewData();
-            if (input.categoryId && !current.categories.some((c) => c.id === input.categoryId))
+            if (input.categoryIds?.some((id) => !current.categories.some((c) => c.id === id)))
               throw new CategoryError("INVALID");
             const result = planEntry(
               current.entries.filter((e) => e.employeeId === id),

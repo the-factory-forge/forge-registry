@@ -9,15 +9,14 @@ import {
   SearchIcon,
   TagIcon,
 } from "lucide-react";
-import { useMemo, type ReactNode, type Ref } from "react";
+import { useMemo, useState, type ReactNode, type Ref } from "react";
 
-import { buttonStyles, IconButton } from "@/components/buttons";
+import { Button, buttonStyles, IconButton } from "@/components/buttons";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
+  DropdownMenuCheckboxItem,
 } from "@/components/dropdown-menu";
 import { TimeField, fieldStyle } from "@/components/plugins/time-tracking/fields";
 import type { TimeLabels } from "@/components/plugins/time-tracking/labels";
@@ -38,9 +37,78 @@ export function isEntryBillable(
   original?: TimeEntry | null,
 ) {
   return (
+    !!project &&
     requested &&
-    (project?.allowBillable !== false ||
+    (project.allowBillable !== false ||
       (original?.projectId === project.id && original.billable === true))
+  );
+}
+
+export interface TimeCreationProps {
+  onCreateProject?: (name: string) => Promise<TimeProject>;
+  onCreateCategory?: (name: string) => Promise<{ id: string; name: string }>;
+}
+
+function CreateOption({
+  label,
+  onCreate,
+  labels,
+  disabled,
+}: {
+  label: string;
+  onCreate: (name: string) => Promise<void>;
+  labels: TimeLabels;
+  disabled: boolean;
+}) {
+  const [name, setName] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+  async function create() {
+    if (!name.trim() || pending || disabled) return;
+    setPending(true);
+    setError(false);
+    try {
+      await onCreate(name.trim());
+      setName("");
+    } catch {
+      setError(true);
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <div className="space-y-2 border-t border-border p-2">
+      <label className="block text-xs font-medium">
+        {label}
+        <input
+          value={name}
+          maxLength={250}
+          disabled={pending || disabled}
+          placeholder={labels.newName}
+          className={fieldStyle + " mt-1 w-full"}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void create();
+            }
+          }}
+        />
+      </label>
+      <Button
+        type="button"
+        disabled={pending || disabled || !name.trim()}
+        onClick={() => void create()}
+      >
+        {labels.create}
+      </Button>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {labels.error}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -48,18 +116,22 @@ export function EntryCategoryPicker({
   categories,
   value,
   onChange,
+  onCreate,
   disabled,
   labels,
 }: {
   categories: readonly { id: string; name: string }[];
-  value: string | null;
-  onChange: (id: string | null) => void;
+  value: readonly string[];
+  onChange: (ids: string[]) => void;
+  onCreate?: TimeCreationProps["onCreateCategory"];
   disabled: boolean;
   labels: TimeLabels;
 }) {
-  if (!categories.length) return null;
-  const label =
-    labels.category + ": " + (categories.find((c) => c.id === value)?.name ?? labels.uncategorized);
+  const [created, setCreated] = useState<{ id: string; name: string }[]>([]);
+  const options = [...categories, ...created.filter((c) => !categories.some((p) => p.id === c.id))];
+  if (!options.length && !onCreate) return null;
+  const names = options.filter((c) => value.includes(c.id)).map((c) => c.name);
+  const label = labels.category + ": " + (names.join(", ") || labels.uncategorized);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -68,27 +140,41 @@ export function EntryCategoryPicker({
         title={label}
         className={cn(
           buttonStyles("plain"),
-          "grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-primary aria-expanded:text-primary-foreground md:size-9",
-          value && "bg-primary/10 text-primary",
+          "flex h-10 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-primary aria-expanded:text-primary-foreground md:h-9",
+          value.length > 0 && "bg-primary/10 text-primary",
         )}
       >
         <TagIcon className="size-4" aria-hidden="true" />
+        {value.length > 0 && <span className="text-xs">{value.length}</span>}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-72 max-w-[calc(100vw-2rem)] overflow-auto">
-        <DropdownMenuRadioGroup
-          value={value ?? ""}
-          onValueChange={(id) => onChange(id || null)}
-          aria-label={labels.category}
-        >
-          <DropdownMenuRadioItem closeOnClick value="">
-            {labels.uncategorized}
-          </DropdownMenuRadioItem>
-          {categories.map((category) => (
-            <DropdownMenuRadioItem closeOnClick value={category.id} key={category.id}>
-              {category.name}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+      <DropdownMenuContent
+        align="end"
+        className="max-h-96 w-72 max-w-[calc(100vw-2rem)] overflow-auto"
+      >
+        {options.map((category) => (
+          <DropdownMenuCheckboxItem
+            key={category.id}
+            checked={value.includes(category.id)}
+            disabled={disabled}
+            onCheckedChange={(checked) =>
+              onChange(checked ? [...value, category.id] : value.filter((id) => id !== category.id))
+            }
+          >
+            {category.name}
+          </DropdownMenuCheckboxItem>
+        ))}
+        {onCreate && (
+          <CreateOption
+            label={labels.createCategory}
+            labels={labels}
+            disabled={disabled}
+            onCreate={async (name) => {
+              const category = await onCreate(name);
+              setCreated((rows) => [...rows, category]);
+              onChange([...value, category.id]);
+            }}
+          />
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -130,6 +216,7 @@ export function ProjectPicker({
   open,
   onOpen,
   onSelect,
+  onCreate,
   disabled,
   labels,
   className,
@@ -138,20 +225,30 @@ export function ProjectPicker({
   selected: TimeProject | null;
   open?: boolean;
   onOpen?: (open: boolean) => void;
-  onSelect: (project: TimeProject) => void;
+  onSelect: (project: TimeProject | null) => void;
+  onCreate?: TimeCreationProps["onCreateProject"];
   disabled: boolean;
   labels: TimeLabels;
   className?: string;
 }) {
+  const [created, setCreated] = useState<TimeProject[]>([]);
+  const [localOpen, setLocalOpen] = useState(false);
+  const setOpen = (value: boolean) => {
+    setLocalOpen(value);
+    onOpen?.(value);
+  };
   const groups = useMemo(() => {
     const customers = new Map<string, TimeProject[]>();
-    for (const project of projects) {
+    for (const project of [
+      ...projects,
+      ...created.filter((p) => !projects.some((row) => row.id === p.id)),
+    ]) {
       const label = project.customer ?? "";
       if (!customers.has(label)) customers.set(label, []);
       customers.get(label)!.push(project);
     }
     return Array.from(customers, ([label, items]) => ({ label, items }));
-  }, [projects]);
+  }, [projects, created]);
   return (
     <Combobox.Root<TimeProject>
       items={groups}
@@ -161,13 +258,13 @@ export function ProjectPicker({
       }}
       itemToStringLabel={(p) => [p.name, p.customer].filter(Boolean).join(" ")}
       isItemEqualToValue={(a, b) => a.id === b.id}
-      open={open}
-      onOpenChange={onOpen}
+      open={open ?? localOpen}
+      onOpenChange={setOpen}
       disabled={disabled}
       autoHighlight
     >
       <Combobox.Trigger
-        aria-label={labels.project + ": " + (selected?.name ?? labels.choose)}
+        aria-label={labels.project + ": " + (selected?.name ?? labels.noProject)}
         className={cn(
           buttonStyles("plain"),
           statusBadgeClass,
@@ -182,7 +279,7 @@ export function ProjectPicker({
             selected && "bg-primary",
           )}
         />
-        <span className="truncate">{selected?.name ?? labels.project}</span>
+        <span className="truncate">{selected?.name ?? labels.noProject}</span>
         <ChevronDownIcon aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
       </Combobox.Trigger>
       <Combobox.Portal>
@@ -196,6 +293,17 @@ export function ProjectPicker({
                 className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
               />
             </div>
+            <Button
+              type="button"
+              variant="plain"
+              className="m-1"
+              onClick={() => {
+                onSelect(null);
+                setOpen(false);
+              }}
+            >
+              {labels.noProject}
+            </Button>
             <Combobox.Empty className="px-3 py-2 text-sm text-muted-foreground empty:hidden">
               {labels.noProjects}
             </Combobox.Empty>
@@ -228,6 +336,19 @@ export function ProjectPicker({
                 </Combobox.Group>
               )}
             </Combobox.List>
+            {onCreate && (
+              <CreateOption
+                label={labels.createProject}
+                labels={labels}
+                disabled={disabled}
+                onCreate={async (name) => {
+                  const project = await onCreate(name);
+                  setCreated((rows) => [...rows, project]);
+                  onSelect(project);
+                  setOpen(false);
+                }}
+              />
+            )}
           </Combobox.Popup>
         </Combobox.Positioner>
       </Combobox.Portal>
@@ -346,6 +467,7 @@ export function EntryBar({
   taskName,
   onTaskChange,
   taskRef,
+  onTaskSubmit,
   children,
   timeRange,
 }: {
@@ -354,6 +476,7 @@ export function EntryBar({
   taskName: string;
   onTaskChange: (name: string) => void;
   taskRef?: Ref<HTMLInputElement>;
+  onTaskSubmit?: () => void;
   children: ReactNode;
   timeRange?: ReactNode;
 }) {
@@ -368,6 +491,12 @@ export function EntryBar({
           disabled={pending}
           value={taskName}
           onChange={(e) => onTaskChange(e.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && onTaskSubmit) {
+              event.preventDefault();
+              onTaskSubmit();
+            }
+          }}
           className="h-10 w-full min-w-0 bg-transparent px-1 text-base outline-none placeholder:text-muted-foreground focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring @min-[32rem]/entry:flex-[1_1_12rem]"
         />
         <div className="flex max-w-full min-w-0 grow flex-wrap items-center gap-1 @min-[32rem]/entry:flex-initial @min-[32rem]/entry:flex-nowrap">

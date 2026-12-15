@@ -8,13 +8,16 @@ import {
   TimeSummary,
   fieldStyle,
   panelStyle,
+  formatDuration,
   headingStyle,
+  workspaceStyle,
 } from "@/components/plugins/time-tracking/fields";
 import { timeLabels } from "@/components/plugins/time-tracking/labels";
 import {
   weekBounds,
   workedHours,
   type EntryDetails,
+  type TimerMode,
   type TimeSheet,
 } from "@/components/plugins/time-tracking/model";
 import {
@@ -41,10 +44,14 @@ export interface TimeTrackingProps extends Omit<TimeEntriesProps, "entries" | "d
     projectId: string | null,
     expected: string | null,
     details?: EntryDetails,
+    mode?: TimerMode,
   ) => Promise<void>;
   onTarget?: (singleWeek: boolean, minutes: number) => Promise<void>;
 }
 export function TimeTracking({
+  draftScope,
+  filters,
+  onFiltersChange,
   week,
   zone,
   locale,
@@ -55,6 +62,8 @@ export function TimeTracking({
   onTimer,
   onSave,
   onDelete,
+  onCreateProject,
+  onCreateCategory,
   onTarget,
   labels,
 }: TimeTrackingProps) {
@@ -69,10 +78,9 @@ export function TimeTracking({
     Math.round(Number(targetDraft.hours) * 60) !== sheet.normalTarget;
   const bounds = weekBounds(week, zone);
   const hours = workedHours(sheet.entries, bounds[0], bounds[1], now);
-  const display = (n: number) =>
-    new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n) + " " + l.hours;
+  const display = (hours: number) => formatDuration(Math.round(hours * 3600000));
   return (
-    <section className="min-w-0 space-y-4 sm:space-y-6">
+    <section className={workspaceStyle}>
       <div className={panelStyle}>
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h1 className={headingStyle + " flex items-center gap-2"}>
@@ -95,16 +103,16 @@ export function TimeTracking({
         </header>
         {onTimer && (
           <TrackerBar
-            key={sheet.running?.id ?? "idle"}
+            draftScope={draftScope}
             running={sheet.running}
             categories={categories}
             projects={projects}
             now={now}
             pending={action.pending}
             labels={l}
-            onTimer={async (...args) => {
-              await action.run(() => onTimer(...args));
-            }}
+            onTimer={onTimer}
+            onCreateProject={onCreateProject}
+            onCreateCategory={onCreateCategory}
           />
         )}
         <TimeSummary
@@ -116,6 +124,9 @@ export function TimeTracking({
         />
       </div>
       <TimeEntries
+        filters={filters}
+        onFiltersChange={onFiltersChange}
+        draftScope={draftScope}
         key={week}
         week={week}
         zone={zone}
@@ -123,6 +134,8 @@ export function TimeTracking({
         entries={sheet.entries}
         projects={projects}
         categories={categories}
+        onCreateProject={onCreateProject}
+        onCreateCategory={onCreateCategory}
         onSave={onSave}
         onDelete={onDelete}
         labels={labels}

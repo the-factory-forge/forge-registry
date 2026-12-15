@@ -94,6 +94,10 @@ components:
 
 # Design System: Forge Registry
 
+## Editing and save feedback
+
+For new and changed interfaces, use inline editing and optimistic UI by default. Keep the field where the user sees the value and show the draft immediately while saving. Reuse `optimistic-action`, prevent duplicate writes, and retain failed drafts with an explicit retry. Wait for server confirmation before using new identities, announcing success, or applying permission and financial effects. Use dialogs for destructive confirmation or edits that need a dedicated review. A persisted draft is separate from a confirmed server save; see [optimistic actions](docs/optimistic-actions.md).
+
 ## Overview
 
 **Creative North Star: "Component workbench"**

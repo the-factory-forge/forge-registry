@@ -1,5 +1,6 @@
 import "../drive-storage/register.mjs";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 
 import { eq, inArray } from "drizzle-orm";
@@ -8,6 +9,7 @@ import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { createProjectTimeDeletion } from "../../registry/components/connectors/projects-time-tracking/server.ts";
 import { createTimeTrackingSchema } from "../../registry/components/plugins/time-tracking/server/schema.ts";
+import { sharedCategories } from "../../registry/components/utils/category-schema.ts";
 import { initializeStorage, sqliteFixture } from "./migrations.mjs";
 
 await test("project deletion resolves time atomically with consent and authorization", async (t) => {
@@ -16,7 +18,7 @@ await test("project deletion resolves time atomically with consent and authoriza
 
   const staff = sqliteTable("staff", { id: text().primaryKey() });
   const projects = sqliteTable("project", { id: text().primaryKey() });
-  const { timeEntries } = createTimeTrackingSchema(staff, projects);
+  const { timeEntries, timeEntryCategories } = createTimeTrackingSchema(staff, projects);
   await initializeStorage(pool, "time.fixture");
   await db.insert(staff).values([{ id: "employee" }, { id: "other" }]);
   await db
@@ -40,6 +42,13 @@ await test("project deletion resolves time atomically with consent and authoriza
     start: 100,
     end: 200,
   });
+
+  const categoryId = randomUUID();
+  await db.insert(sharedCategories).values({ id: categoryId, name: "Work" });
+  await db.insert(timeEntryCategories).values([
+    { entryId: "running", categoryId },
+    { entryId: "completed", categoryId },
+  ]);
 
   let allowBlockedDeletion = false;
   const service = createProjectTimeDeletion({
@@ -89,6 +98,7 @@ await test("project deletion resolves time atomically with consent and authoriza
   assert.deepEqual(await db.select().from(timeEntries).where(eq(timeEntries.id, "running")), [
     { ...entry, projectId: "target" },
   ]);
+  assert.equal((await db.select().from(timeEntryCategories)).length, 2);
   assert.equal(await admin.details("source"), null);
   assert.equal(await employee.remove("empty"), "deleted");
 
@@ -98,4 +108,7 @@ await test("project deletion resolves time atomically with consent and authoriza
   allowBlockedDeletion = true;
   assert.equal(await employee.remove("blocked", discard), "deleted");
   assert.deepEqual(await db.select().from(timeEntries).where(eq(timeEntries.id, "completed")), []);
+  assert.deepEqual(await db.select().from(timeEntryCategories), [
+    { entryId: "running", categoryId },
+  ]);
 });

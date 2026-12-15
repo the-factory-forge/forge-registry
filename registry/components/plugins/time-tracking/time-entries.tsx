@@ -1,11 +1,19 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { CalendarDaysIcon, DollarSignIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { CalendarDaysIcon, DollarSignIcon, DownloadIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
+import { NativeSelect } from "@/components/native-select";
+import {
+  readTimeDraft,
+  writeTimeDraft,
+  timeDraftKey,
+  manualTimeDraftSchema,
+  useTimeDraftReady,
+} from "@/components/plugins/time-tracking/draft-storage";
 import {
   BillableButton,
   isEntryBillable,
@@ -15,8 +23,14 @@ import {
   EntryCategoryPicker,
   ProjectPicker,
   type TimeProject,
+  type TimeCreationProps,
 } from "@/components/plugins/time-tracking/entry-bar";
-import { headingStyle } from "@/components/plugins/time-tracking/fields";
+import { EntryEditorFields, useEntryEditor } from "@/components/plugins/time-tracking/entry-editor";
+import {
+  fieldStyle,
+  formatDuration,
+  headingStyle,
+} from "@/components/plugins/time-tracking/fields";
 import { timeLabels, type TimeLabels } from "@/components/plugins/time-tracking/labels";
 import {
   dailyEntries,
@@ -27,6 +41,12 @@ import {
   type EntryInput,
   type SaveResult,
 } from "@/components/plugins/time-tracking/model";
+import {
+  filterTimeEntries,
+  timeReportCsv,
+  timeReportRows,
+  type TimeReportFilters,
+} from "@/components/plugins/time-tracking/report";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { ErrorBadge } from "@/components/status";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
@@ -35,7 +55,7 @@ type ClosedEntry = TimeEntry & { end: number };
 const emptyDraft = {
   id: "",
   taskName: "",
-  categoryId: null,
+  categoryIds: [] as string[],
   billable: true,
   from: "",
   until: "",
@@ -53,7 +73,10 @@ export function useRunningClock(entries: readonly TimeEntry[], running: boolean)
   }, [entries, running]);
   return now;
 }
-export interface TimeEntriesProps {
+export interface TimeEntriesProps extends TimeCreationProps {
+  draftScope?: string;
+  filters?: TimeReportFilters;
+  onFiltersChange?: (filters: TimeReportFilters) => void;
   week: string;
   zone: string;
   locale?: string;
@@ -75,8 +98,13 @@ export function TimeEntries({
   categories = [],
   onSave,
   onDelete,
+  onCreateProject,
+  onCreateCategory,
   disabled,
   labels,
+  draftScope,
+  filters = {},
+  onFiltersChange,
 }: TimeEntriesProps) {
   const l = { ...timeLabels, ...labels };
   const now = useRunningClock(
@@ -92,13 +120,27 @@ export function TimeEntries({
     id: string;
     taskName: string;
     billable: boolean;
-    categoryId: string | null;
+    categoryIds: string[];
     from: string;
     until: string;
     startDate: string;
     endDate: string;
     original?: ClosedEntry;
   }>(emptyDraft);
+  const manualKey = timeDraftKey(draftScope, "manual:" + week);
+  const [manualStorageError, setManualStorageError] = useState(false);
+  const [manualRecovered, setManualRecovered] = useState(false);
+  const ready = useTimeDraftReady();
+  const [restoredManualKey, setRestoredManualKey] = useState<string>();
+  if (ready && manualKey && restoredManualKey !== manualKey) {
+    setRestoredManualKey(manualKey);
+    const stored = readTimeDraft(manualKey, manualTimeDraftSchema);
+    if (stored && onSave) {
+      setDraft(stored);
+      setEntryDialogOpen(true);
+      setManualRecovered(true);
+    }
+  }
   const selectedProject = projects.find((p) => p.id === draft.id) ?? null;
   const billable = isEntryBillable(selectedProject, draft.billable, draft.original);
   const [conflict, setConflict] = useState<Extract<SaveResult, { saved: false }> | null>(null);
@@ -111,10 +153,10 @@ export function TimeEntries({
   const original = draft.original;
   const pristine =
     !!original &&
-    draft.id === original.projectId &&
+    (draft.id || null) === original.projectId &&
     draft.taskName === (original.taskName ?? "") &&
     billable === !!original.billable &&
-    draft.categoryId === (original.categoryId ?? null) &&
+    JSON.stringify(draft.categoryIds) === JSON.stringify(original.categoryIds ?? []) &&
     `${startDate}T${normalizeClock(draft.from)}` === localTime(original.start, zone) &&
     `${endDate}T${normalizeClock(draft.until)}` === localTime(original.end, zone);
   const stamp = (n: number) =>
@@ -125,7 +167,8 @@ export function TimeEntries({
       hour: "2-digit",
       minute: "2-digit",
     }).format(n);
-  const name = (id: string) => projects.find((p) => p.id === id)?.name ?? id;
+  const name = (id: string | null) =>
+    id === null ? l.noProject : (projects.find((p) => p.id === id)?.name ?? id);
   const deletion = useRecordDeletion({
     items: entries,
     getName: (row) =>
@@ -158,7 +201,36 @@ export function TimeEntries({
     disabled: disabled || entryAction.pending,
     returnFocus: listRef,
   });
-  const days = dailyEntries(deletion.items, week, zone, now);
+  const filtered = filterTimeEntries(deletion.items, filters);
+  const days = dailyEntries(filtered, week, zone, now);
+  const report = timeReportRows(filtered, bounds[0], bounds[1], now);
+  const total = report.reduce((sum, row) => sum + row.end - row.start, 0);
+  const billableTotal = report.reduce(
+    (sum, row) => sum + (row.billable ? row.end - row.start : 0),
+    0,
+  );
+  function exportCsv() {
+    const csv = timeReportCsv(report, {
+      headers: [
+        l.from + " (UTC)",
+        l.until + " (UTC)",
+        l.project,
+        l.task,
+        l.category,
+        l.billable,
+        l.durationSeconds,
+      ],
+      projectName: name,
+      categoryName: (id) => categories.find((c) => c.id === id)?.name ?? id,
+      billableName: (value) => (value ? l.billable : l.nonBillable),
+    });
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "time-" + week + ".csv";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   const dayLabel = new Intl.DateTimeFormat(locale, {
     timeZone: zone,
     weekday: "long",
@@ -169,26 +241,19 @@ export function TimeEntries({
     timeZone: zone,
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
   });
-  const minuteLabel = new Intl.NumberFormat(locale, {
-    style: "unit",
-    unit: "minute",
-    unitDisplay: "short",
-  });
-  function duration(ms: number) {
-    const minutes = Math.floor(ms / 60000);
-    return (
-      (minutes >= 60 ? Math.floor(minutes / 60) + " " + l.hours + " " : "") +
-      minuteLabel.format(minutes % 60)
-    );
-  }
   function changeDraft(value: Partial<typeof draft>) {
     setConflict(null);
     setInvalid(false);
-    setDraft({ ...draft, ...value });
+    const next = { ...draft, ...value };
+    setManualStorageError(!writeTimeDraft(manualKey, next));
+    setDraft(next);
   }
   function closeEntryDialog() {
     setEntryDialogOpen(false);
+    writeTimeDraft(manualKey, undefined);
+    setManualRecovered(false);
     setDraft(emptyDraft);
     setConflict(null);
     setInvalid(false);
@@ -217,10 +282,10 @@ export function TimeEntries({
       () =>
         onSave(
           {
-            projectId: draft.id,
+            projectId: draft.id || null,
             taskName: draft.taskName,
             billable,
-            categoryId: draft.categoryId,
+            categoryIds: draft.categoryIds,
             start,
             end,
             original: draft.original,
@@ -268,6 +333,75 @@ export function TimeEntries({
         {!days.length && (
           <p className="px-4 py-6 text-sm text-muted-foreground sm:px-6">{l.empty}</p>
         )}
+        <div className="flex flex-wrap items-end gap-3 border-b border-border px-4 py-3 sm:px-6">
+          {onFiltersChange && (
+            <>
+              <label className="min-w-0 flex-1 basis-40 text-xs text-muted-foreground">
+                {l.filterProject}
+                <NativeSelect
+                  className={fieldStyle}
+                  value={filters.timeProject ?? ""}
+                  onChange={(e) =>
+                    onFiltersChange({ ...filters, timeProject: e.target.value || undefined })
+                  }
+                >
+                  <option value="">{l.allProjects}</option>
+                  <option value="__unassigned__">{l.noProject}</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+              <label className="min-w-0 flex-1 basis-40 text-xs text-muted-foreground">
+                {l.filterCategory}
+                <NativeSelect
+                  className={fieldStyle}
+                  value={filters.timeCategory ?? ""}
+                  onChange={(e) =>
+                    onFiltersChange({ ...filters, timeCategory: e.target.value || undefined })
+                  }
+                >
+                  <option value="">{l.allCategories}</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+              <label className="min-w-0 flex-1 basis-40 text-xs text-muted-foreground">
+                {l.filterBillable}
+                <NativeSelect
+                  className={fieldStyle}
+                  value={filters.timeBillable ?? ""}
+                  onChange={(e) =>
+                    onFiltersChange({
+                      ...filters,
+                      timeBillable:
+                        e.target.value === "yes" || e.target.value === "no"
+                          ? e.target.value
+                          : undefined,
+                    })
+                  }
+                >
+                  <option value="">{l.allTime}</option>
+                  <option value="yes">{l.billable}</option>
+                  <option value="no">{l.nonBillable}</option>
+                </NativeSelect>
+              </label>
+            </>
+          )}
+          <Button type="button" variant="outline" disabled={!report.length} onClick={exportCsv}>
+            <DownloadIcon className="size-4" aria-hidden="true" />
+            {l.exportCsv}
+          </Button>
+          <output className="w-full text-sm tabular-nums">
+            {l.filteredTotal}: {formatDuration(total)} · {l.billable}:{" "}
+            {formatDuration(billableTotal)}
+          </output>
+        </div>
         {days.map((day) => (
           <div key={day.date}>
             <div className="flex items-center justify-between gap-3 bg-muted/50 px-4 py-2 text-sm sm:px-6">
@@ -275,30 +409,43 @@ export function TimeEntries({
                 <CalendarDaysIcon aria-hidden="true" className="size-4 text-muted-foreground" />
                 <time dateTime={day.date}>{dayLabel.format(day.from)}</time>
               </h3>
-              <span className="font-medium tabular-nums">{duration(day.duration)}</span>
+              <span className="font-medium tabular-nums">{formatDuration(day.duration)}</span>
             </div>
             <ul className="divide-y divide-border">
               {day.rows.map(({ row, start, end, running }) => (
                 <li
                   key={row.id}
+                  data-entry-id={row.id}
                   className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 sm:px-6"
                 >
-                  <div className="min-w-0 basis-full text-sm sm:flex-1">
-                    {row.taskName && (
-                      <strong className="me-3 font-medium break-words">{row.taskName}</strong>
-                    )}
-                    <span className="inline-flex max-w-full items-center gap-1.5 text-muted-foreground">
-                      <span
-                        aria-hidden="true"
-                        className="size-2 shrink-0 rounded-full bg-primary"
-                      />
-                      <span className="truncate">{name(row.projectId)}</span>
-                    </span>
-                  </div>
-                  {row.categoryId && (
-                    <span className="text-xs text-muted-foreground">
-                      {categories.find((c) => c.id === row.categoryId)?.name}
-                    </span>
+                  {onSave && row.end !== null ? (
+                    <InlineEntry
+                      draftScope={draftScope}
+                      key={row.id}
+                      entry={{ ...row, end: row.end }}
+                      onSave={onSave}
+                      projects={projects}
+                      categories={categories}
+                      labels={l}
+                      disabled={disabled || deletion.pending || entryAction.pending}
+                      onCreateProject={onCreateProject}
+                      onCreateCategory={onCreateCategory}
+                    />
+                  ) : (
+                    <div className="min-w-0 basis-full text-sm sm:flex-1">
+                      {row.taskName && (
+                        <strong className="me-3 font-medium break-words">{row.taskName}</strong>
+                      )}
+                      <span className="text-muted-foreground">{name(row.projectId)}</span>
+                      {!!row.categoryIds?.length && (
+                        <span className="ms-2 text-xs text-muted-foreground">
+                          {categories
+                            .filter((c) => row.categoryIds?.includes(c.id))
+                            .map((c) => c.name)
+                            .join(", ")}
+                        </span>
+                      )}
+                    </div>
                   )}
                   <span
                     title={row.billable ? l.billable : l.nonBillable}
@@ -311,7 +458,7 @@ export function TimeEntries({
                     {timeLabel.format(start)} – {running ? l.running : timeLabel.format(end)}
                   </span>
                   <span className="ms-auto text-sm font-medium tabular-nums sm:ms-0">
-                    {duration(end - start)}
+                    {formatDuration(end - start)}
                   </span>
                   {(onSave || onDelete) && (
                     <div className="ms-auto flex shrink-0 items-center gap-2 sm:ms-0">
@@ -326,10 +473,10 @@ export function TimeEntries({
                               const start = localTime(row.start, zone);
                               const end = localTime(row.end, zone);
                               changeDraft({
-                                id: row.projectId,
+                                id: row.projectId ?? "",
                                 taskName: row.taskName ?? "",
                                 billable: !!row.billable,
-                                categoryId: row.categoryId ?? null,
+                                categoryIds: row.categoryIds ?? [],
                                 startDate: start.slice(0, 10),
                                 endDate: end.slice(0, 10),
                                 from: start.slice(11),
@@ -388,6 +535,16 @@ export function TimeEntries({
               }}
             >
               <div className="min-h-0 space-y-3 overflow-y-auto px-4 py-4 sm:px-6">
+                {manualStorageError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {l.draftStorageError}
+                  </p>
+                )}
+                {manualRecovered && (
+                  <output className="block text-sm text-muted-foreground">
+                    {l.recoveredDraft}
+                  </output>
+                )}
                 <EntryBar
                   labels={l}
                   pending={entryAction.pending}
@@ -411,19 +568,30 @@ export function TimeEntries({
                     selected={selectedProject}
                     labels={l}
                     disabled={entryAction.pending}
-                    onSelect={(project) => changeDraft({ id: project.id })}
+                    onCreate={onCreateProject}
+                    onSelect={(project) =>
+                      changeDraft({
+                        id: project?.id ?? "",
+                        billable: !!project && project.allowBillable !== false,
+                      })
+                    }
                   />
                   <EntryCategoryPicker
                     categories={categories}
                     labels={l}
                     disabled={entryAction.pending}
-                    value={draft.categoryId}
-                    onChange={(categoryId) => changeDraft({ categoryId })}
+                    value={draft.categoryIds}
+                    onCreate={onCreateCategory}
+                    onChange={(categoryIds) => changeDraft({ categoryIds })}
                   />
                   <BillableButton
                     labels={l}
                     value={billable}
-                    disabled={entryAction.pending || selectedProject?.allowBillable === false}
+                    disabled={
+                      entryAction.pending ||
+                      !selectedProject ||
+                      selectedProject.allowBillable === false
+                    }
                     onChange={(billable) => changeDraft({ billable })}
                   />
                 </EntryBar>
@@ -461,11 +629,7 @@ export function TimeEntries({
                 >
                   {l.cancel}
                 </Dialog.Close>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={entryAction.pending || !draft.id || pristine}
-                >
+                <Button type="submit" variant="primary" disabled={entryAction.pending || pristine}>
                   {conflict ? l.confirm : l.save}
                 </Button>
               </footer>
@@ -474,5 +638,46 @@ export function TimeEntries({
         </Dialog.Portal>
       )}
     </Dialog.Root>
+  );
+}
+
+function InlineEntry({
+  entry,
+  onSave,
+  draftScope,
+  ...props
+}: TimeCreationProps & {
+  draftScope?: string;
+  entry: ClosedEntry;
+  onSave: NonNullable<TimeEntriesProps["onSave"]>;
+  projects: TimeEntriesProps["projects"];
+  categories: NonNullable<TimeEntriesProps["categories"]>;
+  labels: TimeLabels;
+  disabled?: boolean;
+}) {
+  const editor = useEntryEditor(
+    entry,
+    async (draft) => {
+      const result = await onSave({
+        ...draft,
+        start: entry.start,
+        end: entry.end,
+        original: entry,
+      });
+      if (!result.saved) throw new Error("STALE_ENTRY");
+    },
+    timeDraftKey(draftScope, "entry:" + entry.id),
+  );
+  return (
+    <form
+      className="min-w-0 basis-full sm:flex-1"
+      aria-label={props.labels.edit}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void editor.run();
+      }}
+    >
+      <EntryEditorFields editor={editor} {...props} />
+    </form>
   );
 }

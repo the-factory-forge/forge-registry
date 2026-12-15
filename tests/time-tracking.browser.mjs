@@ -10,7 +10,7 @@ await test("time entry deletion confirms, recovers from stale data and removes t
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const now = Date.parse("2026-12-03T12:00:00Z");
-  await page.clock.install({ time: now });
+  await page.clock.setFixedTime(now);
   await page.addInitScript((now) => {
     if (localStorage.getItem("forge-demo-time-v1")) return;
     localStorage.setItem(
@@ -45,6 +45,7 @@ await test("time entry deletion confirms, recovers from stale data and removes t
       }),
     );
   }, now);
+  page.setDefaultTimeout(10000);
   const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
   await page.goto(base + "/en/time/tracking?week=2026-11-30");
   await page.locator('[data-preview-ready="true"]').waitFor();
@@ -59,7 +60,9 @@ await test("time entry deletion confirms, recovers from stale data and removes t
     "https://chromewebstore.google.com/detail/cendminghofpnifmgijgjjighmidoiao",
   );
   const entries = page.locator('section[aria-label="Time entries"]');
-  const overnight = entries.getByRole("listitem").filter({ hasText: "Overnight work" });
+  const overnight = entries
+    .getByRole("listitem")
+    .filter({ has: page.locator('input[value="Overnight work"]') });
   assert.equal(await overnight.count(), 2);
   const editBounds = await overnight
     .first()
@@ -78,7 +81,7 @@ await test("time entry deletion confirms, recovers from stale data and removes t
       .isDisabled(),
     true,
   );
-  await page.locator("dl").first().getByText("4 h", { exact: true }).waitFor();
+  await page.locator("dl").first().getByText("04:00:00", { exact: true }).waitFor();
   const remove = overnight.first().getByRole("button", { name: "Delete entry" });
   await remove.click();
   const dialog = page.getByRole("dialog", { name: "Delete entry", exact: true });
@@ -98,7 +101,7 @@ await test("time entry deletion confirms, recovers from stale data and removes t
   await dialog.getByRole("alert").waitFor();
   const updated = entries
     .getByRole("listitem", { includeHidden: true })
-    .filter({ hasText: "Updated overnight work" });
+    .filter({ has: page.locator('input[value="Updated overnight work"]') });
   assert.equal(await updated.count(), 2);
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
@@ -107,8 +110,8 @@ await test("time entry deletion confirms, recovers from stale data and removes t
   await dialog.waitFor({ state: "hidden" });
   await entries.and(page.locator(":focus")).waitFor();
   assert.equal(await updated.count(), 0);
-  await page.locator("dl").first().getByText("1 h", { exact: true }).waitFor();
-  await page.locator("dl").first().getByText("-39 h", { exact: true }).waitFor();
+  await page.locator("dl").first().getByText("01:00:00", { exact: true }).waitFor();
+  await page.locator("dl").first().getByText("-39:00:00", { exact: true }).waitFor();
   const stored = await page.evaluate(
     () => JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries,
   );
@@ -117,6 +120,7 @@ await test("time entry deletion confirms, recovers from stale data and removes t
     ["running", "other"],
   );
   await page.reload();
+  await page.locator('[data-preview-ready="true"]').waitFor();
   await entries.getByText("Active work", { exact: true }).waitFor();
   assert.equal(await updated.count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -129,6 +133,7 @@ await test("employees switch projects, confirm trimmed time and request manager-
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(10000);
   const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
   await page.goto(base + "/time?week=2020-05-18");
   await page.waitForURL("**/en/time/dashboard?week=2020-05-18");
@@ -146,9 +151,9 @@ await test("employees switch projects, confirm trimmed time and request manager-
   async function chooseProject(container, query, name) {
     await container.getByRole("combobox", { name: /^Project:/ }).click();
     await page.getByRole("combobox", { name: "Search projects or customers" }).fill(query);
-    await page.getByRole("option", { name }).click();
+    await page.getByRole("listbox").getByRole("option", { name }).click();
   }
-  await bar.getByRole("button", { name: "Start timer" }).click();
+  await bar.getByRole("combobox", { name: /^Project:/ }).click();
   const search = page.getByRole("combobox", { name: "Search projects or customers" });
   await search.fill("a missing project");
   await page.getByText("No matching projects").waitFor();
@@ -170,26 +175,53 @@ await test("employees switch projects, confirm trimmed time and request manager-
   await timeNav.getByRole("link", { name: "Public holidays" }).click();
   await bar.getByRole("button", { name: "Stop timer" }).waitFor();
   await timeNav.getByRole("link", { name: "Tracking", exact: true }).click();
+  await bar.getByRole("button", { name: "Stop timer" }).and(page.locator(":enabled")).waitFor();
   await page.reload();
+  await page.locator('[data-preview-ready="true"]').waitFor();
   await bar.getByRole("button", { name: "Stop timer" }).waitFor();
-  assert.equal(await bar.getByLabel("Task name").inputValue(), "Client workshop");
+  await bar.locator('input[value="Client workshop"]').waitFor();
   assert.equal(await timerBillable.getAttribute("aria-pressed"), "false");
   await chooseProject(bar, "Our company", "Team meetings");
   assert.equal(await timerBillable.isDisabled(), true);
   assert.equal(await timerBillable.getAttribute("aria-pressed"), "false");
   await bar.getByLabel("Task name").fill("Weekly sync");
-  await bar.getByRole("button", { name: "Switch project" }).click();
+  await bar.getByLabel("Task name").press("Enter");
+  await page.waitForFunction(
+    (billable) =>
+      JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries.some(
+        (entry) =>
+          entry.employeeId === "user" &&
+          entry.end === null &&
+          entry.taskName === "Weekly sync" &&
+          entry.billable === billable,
+      ),
+    false,
+  );
   await bar.getByRole("button", { name: "Stop timer" }).waitFor();
   await page.reload();
-  assert.equal(await bar.getByLabel("Task name").inputValue(), "Weekly sync");
+  await page.locator('[data-preview-ready="true"]').waitFor();
+  await bar.locator('input[value="Weekly sync"]').waitFor();
   await chooseProject(bar, "studio", "Studio website");
   assert.equal(await timerBillable.getAttribute("aria-pressed"), "true");
-  await bar.getByRole("button", { name: "Switch project" }).click();
+  await bar.getByLabel("Task name").press("Enter");
+  await page.waitForFunction(
+    (billable) =>
+      JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries.some(
+        (entry) =>
+          entry.employeeId === "user" &&
+          entry.end === null &&
+          entry.taskName === "Weekly sync" &&
+          entry.billable === billable,
+      ),
+    true,
+  );
   await bar.getByRole("button", { name: "Stop timer" }).waitFor();
   await page.reload();
+  await page.locator('[data-preview-ready="true"]').waitFor();
+  await bar.locator('input[value="Weekly sync"]').waitFor();
   assert.equal(await timerBillable.getAttribute("aria-pressed"), "true");
   await bar.getByRole("button", { name: "Stop timer" }).click();
-  await bar.getByRole("button", { name: "Start timer" }).waitFor();
+  await bar.getByRole("button", { name: "Start timer" }).and(page.locator(":enabled")).waitFor();
   assert.equal(
     await page.evaluate(() =>
       JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries.some(
@@ -198,7 +230,7 @@ await test("employees switch projects, confirm trimmed time and request manager-
           ["Client workshop", "Weekly sync"].includes(entry.taskName),
       ),
     ),
-    false,
+    true,
   );
   const manual = page.getByRole("dialog", { name: "Manual entry", exact: true });
   const addEntry = page.getByRole("button", { name: "Add time entry" });
@@ -226,17 +258,18 @@ await test("employees switch projects, confirm trimmed time and request manager-
     .getByText(/end after the start/)
     .waitFor();
   await manual.getByLabel("End").fill("09:00:59");
-  await manual.getByLabel("Task name").fill("Ignore short entry");
+  await manual.getByLabel("Task name").fill("Keep short entry");
   await manual.getByRole("button", { name: "Save", exact: true }).click();
   await manual.waitFor({ state: "hidden" });
   await page.reload();
+  await page.locator('[data-preview-ready="true"]').waitFor();
   assert.equal(
     await page.evaluate(() =>
       JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries.some(
-        (entry) => entry.taskName === "Ignore short entry",
+        (entry) => entry.taskName === "Keep short entry",
       ),
     ),
-    false,
+    true,
   );
   await addEntry.click();
   await fill("website", "09:00", "12:00");
@@ -244,11 +277,13 @@ await test("employees switch projects, confirm trimmed time and request manager-
   const manualBillable = manual.getByRole("button", { name: "Billable" });
   assert.equal(await manualBillable.getAttribute("aria-pressed"), "true");
   await manual.getByRole("button", { name: "Save", exact: true }).click();
+  if (await manual.getByRole("button", { name: "Save and trim overlaps" }).isVisible())
+    await manual.getByRole("button", { name: "Save and trim overlaps" }).click();
   const entries = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Time entries", exact: true }) })
     .last();
-  await entries.getByText("Studio website", { exact: false }).waitFor();
+  await entries.getByRole("combobox", { name: "Project: Studio website", exact: true }).waitFor();
   await manual.waitFor({ state: "hidden" });
   await addEntry.click();
   await fill("team-meetings", "10:00", "10:30");
@@ -259,9 +294,9 @@ await test("employees switch projects, confirm trimmed time and request manager-
   await page.waitForFunction(
     () => document.querySelectorAll('button[aria-label="Edit entry"]').length === 3,
   );
-  assert.equal(await page.locator("dl").first().getByText("3 h", { exact: true }).count(), 1);
-  assert.equal(await entries.getByText("Design review", { exact: true }).count(), 2);
-  assert.equal(await entries.getByText("Billable", { exact: true }).count(), 2);
+  assert.equal(await page.locator("dl").first().getByText("03:00:00", { exact: true }).count(), 1);
+  assert.equal(await entries.locator('input[value="Design review"]').count(), 2);
+  assert.equal(await entries.locator("li").getByText("Billable", { exact: true }).count(), 2);
   await entries.getByRole("button", { name: "Edit entry" }).first().click();
   const edit = page.getByRole("dialog", { name: "Edit entry", exact: true });
   assert.equal(await edit.getByLabel("Task name").inputValue(), "Design review");
@@ -273,15 +308,16 @@ await test("employees switch projects, confirm trimmed time and request manager-
   await end.press("Control+Enter");
   await edit.waitFor({ state: "hidden" });
   await page.reload();
-  await entries.getByText("Revised review", { exact: true }).waitFor();
+  await page.locator('[data-preview-ready="true"]').waitFor();
+  await entries.locator('input[value="Revised review"]').waitFor();
   await entries
     .getByRole("listitem")
-    .filter({ hasText: "Revised review" })
-    .getByText("45 min", { exact: true })
+    .filter({ has: page.locator('input[value="Revised review"]') })
+    .getByText("45:00", { exact: true })
     .waitFor();
-  assert.equal(await entries.getByText("Billable", { exact: true }).count(), 1);
+  assert.equal(await entries.locator("li").getByText("Billable", { exact: true }).count(), 1);
   await addEntry.click();
-  assert.equal(await manualBillable.getAttribute("aria-pressed"), "true");
+  assert.equal(await manualBillable.getAttribute("aria-pressed"), "false");
   await manual.getByRole("button", { name: "Cancel" }).click();
   assert.equal(await page.getByRole("button", { name: "Request vacation" }).count(), 0);
   await vacations.click();
@@ -302,6 +338,7 @@ await test("employees switch projects, confirm trimmed time and request manager-
   await request.getByText("Approved", { exact: true }).waitFor();
   await page.getByText("18.5", { exact: true }).waitFor();
   await page.reload();
+  await page.locator('[data-preview-ready="true"]').waitFor();
   await page.getByText("18.5", { exact: true }).waitFor();
   await page.getByRole("link", { name: "Tracking", exact: true }).click();
   await page.getByLabel("Week of").fill("2020-05-28");
@@ -318,6 +355,7 @@ await test("public holidays have a shareable route with admin-only calendar cont
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
+  page.setDefaultTimeout(10000);
   const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
   await page.goto(base + "/en/time-tracking?week=2020-05-18&role=admin");
   await page.locator('[data-preview-ready="true"]').waitFor();
@@ -347,6 +385,7 @@ await test("public holidays have a shareable route with admin-only calendar cont
   assert.equal(await page.getByLabel("Vacation days").inputValue(), "2");
   await page.goForward();
   await page.reload();
+  await page.locator('[data-preview-ready="true"]').waitFor();
   await calendar.getByText("Ascension", { exact: false }).waitFor();
   await openPreviewControls(page);
   await page.getByLabel("Preview role").selectOption("employee");
@@ -375,6 +414,7 @@ await test("Time entries accept categories and old category links open the share
   t.after(() => browser.close());
   const page = await browser.newPage();
   page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(10000);
   const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
   await page.goto(base + "/time/categories?role=admin&week=2020-05-18");
   await page.waitForURL(base + "/categories/new");
@@ -388,9 +428,10 @@ await test("Time entries accept categories and old category links open the share
   const form = page.getByRole("dialog", { name: "Manual entry", exact: true });
   await page.getByRole("button", { name: "Add time entry" }).click();
   await form.getByRole("combobox", { name: /^Project:/ }).click();
-  await page.getByRole("option", { name: "Studio website" }).click();
-  await form.getByRole("button", { name: /^Category:/ }).click();
-  await page.getByRole("menuitemradio", { name: "Client work / Planning" }).click();
+  await page.getByRole("listbox").getByRole("option", { name: "Studio website" }).click();
+  await form.getByRole("button", { name: /^Categories:/ }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Client work / Planning" }).click();
+  await page.keyboard.press("Escape");
   await form.getByRole("button", { name: "Billable" }).click();
   await form.getByRole("button", { name: /^Entry dates:/ }).click();
   const dates = page.getByRole("dialog", { name: "Entry dates" });
@@ -402,10 +443,13 @@ await test("Time entries accept categories and old category links open the share
   await form.getByLabel("End").fill("01:20:25");
   assert.equal(await form.getByLabel("Start").inputValue(), "23:05:10");
   await form.getByRole("button", { name: "Save", exact: true }).click();
-  const saved = page.getByRole("listitem").filter({ hasText: "Client work / Planning" });
+  const saved = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("button", { name: "Categories: Client work / Planning" }) });
   await saved.first().getByText("Non-billable", { exact: true }).waitFor();
   assert.equal(await saved.count(), 2);
   await page.reload();
+  await page.locator('[data-preview-ready="true"]').waitFor();
   const editEntry = saved.first().getByRole("button", { name: "Edit entry" });
   await editEntry.click();
   const edited = page.getByRole("dialog", { name: "Edit entry", exact: true });
@@ -428,7 +472,7 @@ await test("team dashboard reports shared hours and confirms switching a persona
   const page = await browser.newPage();
   const now = Date.parse("2026-12-03T12:00:00Z"),
     hour = 3600000;
-  await page.clock.install({ time: now });
+  await page.clock.setFixedTime(now);
   await page.addInitScript(
     ({ now, hour }) => {
       if (localStorage.getItem("forge-demo-time-v1")) return;
@@ -462,9 +506,9 @@ await test("team dashboard reports shared hours and confirms switching a persona
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
   const dashboard = page.getByRole("region", { name: "Dashboard", exact: true });
   const report = dashboard.getByRole("table", { name: "This week · Project / task" });
-  await report.getByRole("row", { name: /Total 3 hr 2 hr/ }).waitFor();
+  await report.getByRole("row", { name: /Total 03:00:00 02:00:00/ }).waitFor();
   await report.getByRole("button", { name: "Studio website" }).click();
-  await report.getByRole("row", { name: /Review 2 hr 2 hr/ }).waitFor();
+  await report.getByRole("row", { name: /Review 02:00:00 02:00:00/ }).waitFor();
   const play = dashboard.getByRole("button", {
     name: /Start my timer · Review · Studio website · Jordan Lee/,
   });
@@ -491,6 +535,7 @@ await test("team dashboard reports shared hours and confirms switching a persona
   await page.goBack();
   await dashboard.waitFor();
   await page.reload();
+  await page.locator('[data-preview-ready="true"]').waitFor();
   await dashboard.getByRole("button", { name: /Review · Studio website · Sam Rivera/ }).waitFor();
 });
 
@@ -499,6 +544,7 @@ await test("Time dashboard reflows within the showroom device preview", async (t
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.clock.install({ time: new Date("2026-12-07T12:00:00Z") });
+  page.setDefaultTimeout(10000);
   const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
   await page.goto(base + "/en/time/dashboard");
   await page.locator('[data-preview-ready="true"]').waitFor();
@@ -537,7 +583,7 @@ await test("Time dashboard reflows within the showroom device preview", async (t
     const bounds = await form.boundingBox();
     const controls = [
       project,
-      form.getByRole("button", { name: /^Category:/ }),
+      form.getByRole("button", { name: /^Categories:/ }),
       billable,
       form.getByRole("button", { name: action, exact: true }),
       timer,
@@ -566,14 +612,10 @@ await test("Time dashboard reflows within the showroom device preview", async (t
   await page.setViewportSize({ width: 320, height: 900 });
   await settings.click();
   await assertTimerRow("Start timer");
-  assert.ok(
-    await project
-      .locator("span.truncate")
-      .evaluate((label) => label.scrollWidth <= label.clientWidth),
-  );
+  assert.equal(await project.getAttribute("aria-label"), "Project: No project");
   await project.click();
   await page.getByRole("combobox", { name: "Search projects or customers" }).fill("studio");
-  await page.getByRole("option", { name: "Studio website" }).click();
+  await page.getByRole("listbox").getByRole("option", { name: "Studio website" }).click();
   await form.getByRole("button", { name: "Start timer", exact: true }).click();
   await form.getByRole("button", { name: "Stop timer", exact: true }).waitFor();
   await assertTimerRow("Stop timer");

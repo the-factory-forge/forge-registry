@@ -3781,7 +3781,8 @@
         "@forge/optimistic-action",
         "@forge/icon-tooltip",
         "@forge/record-deletion",
-        "@forge/status"
+        "@forge/status",
+        "@forge/native-select"
       ],
       "files": [
         {
@@ -3808,6 +3809,21 @@
           "path": "registry/components/plugins/time-tracking/fields.tsx",
           "type": "registry:component",
           "target": "@components/plugins/time-tracking/fields.tsx"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/draft-storage.ts",
+          "type": "registry:component",
+          "target": "@components/plugins/time-tracking/draft-storage.ts"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/entry-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/time-tracking/entry-editor.tsx"
+        },
+        {
+          "path": "registry/components/plugins/time-tracking/report.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/time-tracking/report.ts"
         }
       ]
     },

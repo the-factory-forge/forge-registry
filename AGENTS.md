@@ -101,6 +101,10 @@ buttons. Reuse `destructiveActionClass` from `@forge/destructive-action` for
 buttons, or the destructive menu variant. Verify the color at rest, on hover
 and on keyboard focus. Keep disabled table actions neutral.
 
+## Editing defaults
+
+Use inline editing with optimistic UI for new or changed editable interfaces. Follow [DESIGN.md](DESIGN.md#editing-and-save-feedback) and [optimistic actions](docs/optimistic-actions.md): preserve drafts and stale-write checks, expose save/retry feedback, and keep authoritative or destructive effects server-confirmed. This default does not require unrelated interface rewrites.
+
 ## Progressive loading
 
 For every asynchronous screen, follow [progressive loading](docs/loading-indicator.md#progressive-loading): render known structure and labels immediately, keep permitted navigation usable, and use a gray loading status with placeholders only for unknown data. Preserve authorization and loaded content during refreshes.

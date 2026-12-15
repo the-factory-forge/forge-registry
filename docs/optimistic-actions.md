@@ -1,5 +1,7 @@
 # Optimistic plugin actions
 
+New and changed editable interfaces default to inline editing with optimistic UI. Preserve current field values while saving and after failure; distinguish local recovery from confirmed persistence. Use dialogs when the user needs explicit destructive or domain review.
+
 The seven data plugins install `@forge/optimistic-action`, which declares
 `@tanstack/react-query`. It uses TanStack Query's
 [UI-based optimistic mutation pattern](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates#via-the-ui).

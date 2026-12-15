@@ -71,11 +71,11 @@ await test("the shared manager replaces used categories across Blogs, Products a
   await page.reload();
   await category("Design-1").waitFor();
   assert.equal(await category("Ideas & practice-1").count(), 0);
-  assert.equal(
+  assert.deepEqual(
     await page.evaluate(
-      () => JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries[0].categoryId,
+      () => JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries[0].categoryIds,
     ),
-    studio,
+    [studio],
   );
 
   await page.goto(base + "/en/blogs?category=ideas-practice&search=work");

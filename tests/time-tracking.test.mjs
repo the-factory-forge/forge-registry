@@ -7,6 +7,8 @@ import {
   vacationInput,
 } from "../registry/components/plugins/time-tracking/leave/model.ts";
 import {
+  entryDetails,
+  entryVersion,
   planEntry,
   dailyEntries,
   weekBounds,
@@ -35,7 +37,7 @@ await test("an overlap must be reviewed; a split retains both sides and a change
   assert.deepEqual(planEntry([entry], input, 80 * minute, review.token).replacements, [
     { ...entry, end: 20 * minute },
     { ...entry, id: undefined, start: 30 * minute },
-    { ...input, id: undefined },
+    { ...input, categoryIds: [], id: undefined },
   ]);
   assert.equal(
     planEntry([{ ...entry, start: 11 * minute }], input, 80 * minute, review.token).saved,
@@ -125,6 +127,7 @@ await test("metadata edits invalidate stale versions and historical entries keep
     planEntry([legacy], { ...legacy, original: legacy }, 80 * minute).replacements[0],
     {
       ...legacy,
+      categoryIds: [],
       taskName: "",
       billable: false,
     },
@@ -196,19 +199,17 @@ await test("team days, week and project/task totals agree across a week boundary
   assert.equal(report.recent[0].employee, "Sam");
 });
 
-await test("manual entries under one minute are ignored without changing existing time", () => {
+await test("manual entries preserve every positive interval and still validate revisions", () => {
   for (const duration of [1, 59999]) {
     const short = { ...input, end: input.start + duration };
-    assert.deepEqual(planEntry([entry], short, entry.end), {
-      saved: true,
-      remove: [],
-      replacements: [],
-    });
-    assert.deepEqual(planEntry([entry], { ...short, original: entry }, entry.end), {
-      saved: true,
-      remove: [],
-      replacements: [],
-    });
+    const review = planEntry([entry], short, entry.end);
+    assert.equal(review.saved, false);
+    const saved = planEntry([entry], short, entry.end, review.token);
+    assert.ok(saved.replacements.some((row) => row.start === short.start && row.end === short.end));
+    assert.equal(
+      planEntry([entry], { ...short, original: entry }, entry.end).replacements[0].end,
+      short.end,
+    );
   }
   for (const duration of [60000, 60001]) {
     const valid = { ...input, end: input.start + duration };
@@ -219,7 +220,7 @@ await test("manual entries under one minute are ignored without changing existin
   assert.throws(() => planEntry([], short, input.start), /INVALID_TIME/);
 });
 
-await test("overlap trimming drops sub-minute fragments but keeps full minutes and running tails", () => {
+await test("overlap trimming preserves short fragments and running tails", () => {
   for (const duration of [59999, 60000]) {
     const row = { ...entry, start: input.start - duration, end: input.end + duration };
     const review = planEntry([row], input, row.end);
@@ -228,13 +229,11 @@ await test("overlap trimming drops sub-minute fragments but keeps full minutes a
     assert.deepEqual(result.remove, [row.id]);
     assert.deepEqual(
       result.replacements.map((r) => [r.start, r.end]),
-      duration < minute
-        ? [[input.start, input.end]]
-        : [
-            [row.start, input.start],
-            [input.end, row.end],
-            [input.start, input.end],
-          ],
+      [
+        [row.start, input.start],
+        [input.end, row.end],
+        [input.start, input.end],
+      ],
     );
   }
   const running = { ...entry, start: input.start - 1, end: null };
@@ -242,8 +241,43 @@ await test("overlap trimming drops sub-minute fragments but keeps full minutes a
   assert.deepEqual(
     planEntry([running], input, input.end, review.token).replacements.map((r) => [r.start, r.end]),
     [
+      [running.start, input.start],
       [input.end, null],
       [input.start, input.end],
     ],
   );
+});
+
+await test("unassigned work preserves exact text and multiple categories through edits and splits", () => {
+  const ids = ["8358328c-e894-4c88-8ab2-304ce8dfdd81", "a4ecf4a1-aca3-4b10-9dd9-223016d23777"];
+  const details = entryDetails.parse({
+    taskName: "  Research & planning  ",
+    categoryIds: [ids[1], ids[0], ids[1]],
+  });
+  assert.equal(details.taskName, "  Research & planning  ");
+  assert.deepEqual(details.categoryIds, ids);
+  const free = { ...entry, projectId: null, billable: false, ...details };
+  assert.equal(entryVersion(free), entryVersion({ ...free, categoryIds: [...ids].reverse() }));
+  assert.notEqual(entryVersion(free), entryVersion({ ...free, categoryIds: [ids[0]] }));
+  const review = planEntry([free], input, entry.end);
+  const split = planEntry([free], input, entry.end, review.token).replacements;
+  assert.deepEqual(
+    split.slice(0, 2).map((e) => [e.projectId, e.categoryIds, e.taskName]),
+    [
+      [null, ids, details.taskName],
+      [null, ids, details.taskName],
+    ],
+  );
+  const saved = planEntry([], { projectId: null, start: 0, end: minute }, minute).replacements[0];
+  assert.equal(saved.billable, false);
+  const report = summarizeTeamTime(
+    [{ ...free, employeeId: "me" }],
+    [{ ...free, employeeId: "me" }],
+    { employees: [{ id: "me", name: "Me" }], projects: [] },
+    "UTC",
+    entry.end,
+  );
+  assert.equal(report.recent[0].projectId, null);
+  assert.equal(report.projects[0].id, null);
+  assert.equal(report.projects[0].duration, entry.end - entry.start);
 });

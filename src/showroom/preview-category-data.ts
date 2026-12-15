@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 import { productCategorySelection } from "@/components/plugins/products/model";
+import type { TimeProject } from "@/components/plugins/time-tracking/entry-bar";
 import type { VacationRequest } from "@/components/plugins/time-tracking/leave/model";
 import type { TimeEntry } from "@/components/plugins/time-tracking/model";
 import {
@@ -32,6 +33,7 @@ interface Demo {
   /** IDs used by the in-memory samples when a new browser document is opened. */
   sampleCategoryIds?: Record<string, string | null>;
   categories: NamedCategory[];
+  trackingProjects: TimeProject[];
   entries: (TimeEntry & { employeeId: string })[];
   targets: { employeeId: string; week: string; single: boolean; minutes: number }[];
   requests: VacationRequest[];
@@ -42,6 +44,7 @@ const key = "forge-demo-time-v1",
   event = "forge-time-change";
 const empty: Demo = {
   categories: timeCategories,
+  trackingProjects: [],
   entries: [],
   targets: [],
   requests: [],
@@ -95,6 +98,10 @@ const blogCategories: NamedCategory[] = sampleBlogCategories.map(
 );
 function parse(raw: string): Demo {
   const data: Demo = { ...structuredClone(empty), ...(raw && JSON.parse(raw)) };
+  data.entries = data.entries.map((entry) => {
+    const { categoryId, ...value } = entry as typeof entry & { categoryId?: string };
+    return { ...value, categoryIds: entry.categoryIds ?? (categoryId ? [categoryId] : []) };
+  });
   if (!data.sampleCategoryIds) {
     const products = planCategoryImport(data.categories, productCategories, new Map());
     data.categories.push(...products.inserted);

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { z } from "zod";
 
 import {
@@ -13,8 +15,16 @@ import type { createTimeTrackingService } from "@/components/plugins/time-tracki
 
 const storeOrigin = `chrome-extension://${storeExtensionId}`;
 const unpackedOrigin = `chrome-extension://${unpackedExtensionId}`;
+// Older extension builds require a nonempty project ID and revisions under 4 KB.
+function extensionVersion(entry: TimeEntry) {
+  const version = entryVersion(entry);
+  return version.length <= 4000
+    ? version
+    : "sha256:" + createHash("sha256").update(version).digest("hex");
+}
+
 const identity = z.string().min(1).max(250);
-const version = z.string().min(1).max(4000);
+const version = z.string().min(1).max(8192);
 const command = z.discriminatedUnion("action", [
   z
     .strictObject({
@@ -38,7 +48,7 @@ const command = z.discriminatedUnion("action", [
     action: z.literal("start"),
     actorId: identity,
     expected: version.nullable(),
-    projectId: identity,
+    projectId: identity.nullable(),
     taskName: entryDetails.shape.taskName.unwrap(),
   }),
   z.strictObject({ action: z.literal("deleteRunning"), actorId: identity, expected: version }),
@@ -136,13 +146,15 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
             ...(canCreate && { canCreateProject: true }),
             ...(deleteRunning &&
               entry &&
-              choices.some(({ id }) => id === entry.projectId) && { canDeleteRunning: true }),
+              (entry.projectId === null || choices.some(({ id }) => id === entry.projectId)) && {
+                canDeleteRunning: true,
+              }),
             projects: choices.map(({ id, name }) => ({ id, name })),
             running: entry
               ? {
-                  projectId: entry.projectId,
+                  projectId: entry.projectId ?? "__unassigned__",
                   taskName: entry.taskName ?? "",
-                  version: entryVersion(entry),
+                  version: extensionVersion(entry),
                 }
               : null,
           },
@@ -150,19 +162,32 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
         );
       }
       if (data.actorId !== actor.id) return fail(409, "STALE_ENTRY");
+      let expected = data.expected;
+      if (expected?.startsWith("sha256:")) {
+        const entry = await running(actor);
+        if (!entry || extensionVersion(entry) !== expected) return fail(409, "STALE_ENTRY");
+        expected = entryVersion(entry);
+      }
       if (data.action === "createAndStart") {
         if (!projectCreation || !(await projectCreation.canCreate(actor)))
           return fail(403, "FORBIDDEN");
         const entry = await running(actor);
-        if ((entry ? entryVersion(entry) : null) !== data.expected) return fail(409, "STALE_ENTRY");
-        await projectCreation.createAndStart(actor, data.repo, data.taskName, data.expected);
+        if ((entry ? entryVersion(entry) : null) !== expected) return fail(409, "STALE_ENTRY");
+        await projectCreation.createAndStart(actor, data.repo, data.taskName, expected);
       } else if (data.action === "deleteRunning") {
         if (!deleteRunning) return fail(403, "FORBIDDEN");
-        await deleteRunning(actor, data.expected);
+        if (expected === null) return fail(400, "INVALID_REQUEST");
+        await deleteRunning(actor, expected);
       } else if (data.action === "start") {
-        await timer(actor, data.projectId, data.expected, { taskName: data.taskName }, "new-entry");
+        await timer(
+          actor,
+          data.projectId,
+          expected,
+          { taskName: data.taskName },
+          data.projectId === null ? "start" : "new-entry",
+        );
       } else {
-        await timer(actor, null, data.expected);
+        await timer(actor, null, expected);
       }
       return Response.json({ ok: true }, { headers });
     } catch (error) {
