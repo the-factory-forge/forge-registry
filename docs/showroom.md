@@ -128,8 +128,10 @@ Run `pnpm exec portless proxy stop` when you want to stop the shared proxy.
 
 Deploy the complete `.output/` directory and run `node .output/server/index.mjs`.
 The hosting environment can set `PORT` and `HOST`. The previous `.next/` artifact
-and `next start` command no longer apply. Nitro's version is pinned to the Cove
-foundation; review deployment behavior when upgrading it.
+and `next start` command no longer apply. The showroom pins Nitro 3.0.261211-rc
+in `package.json` and uses the `node-server` preset in `vite.config.ts`. When
+upgrading Nitro, run `pnpm test:deployment` against both the standalone server
+and the Docker image.
 
 The [VPS deployment guide](./deployment.md) covers the standalone Docker image
 and Dokploy configuration. It follows the template's deployment conventions
