@@ -15,6 +15,8 @@
 
 ### Behavior
 
+- **Showroom** keeps Categories under Administration in the intranet sidebar and removes
+  the duplicate link from the Time tracking preview.
 - **Time tracking** requires a task name to start, switch or resume a timer and
   keeps intervals shorter than a minute. Users can edit entries inline, pause and
   resume timers, recover drafts with an employee-specific `draftScope` and export

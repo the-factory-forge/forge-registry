@@ -426,10 +426,7 @@ await test("Time entries accept categories and old category links open the share
   await page.goto(base + "/en/time/tracking?role=admin&week=2020-05-18");
   await page.locator('[data-preview-ready="true"]').waitFor();
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
-  assert.equal(
-    await page.getByRole("link", { name: "Categories", exact: true }).getAttribute("href"),
-    "/categories",
-  );
+  assert.equal(await page.getByRole("link", { name: "Categories", exact: true }).count(), 0);
   const form = page.getByRole("dialog", { name: "Manual entry", exact: true });
   await page.getByRole("button", { name: "Add time entry" }).click();
   await form.getByRole("combobox", { name: /^Project:/ }).click();
