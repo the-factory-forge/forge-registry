@@ -3796,7 +3796,7 @@
       "title": "Time tracking",
       "description": "Employee timesheets and project timers. Clock in on a project, log billable hours and review weekly targets and overtime on the team dashboard.",
       "docs": "Add @forge/time-tracking-storage for SQLite. Mount its optional extension endpoint to let staff choose Connect browser extension on the tracker and confirm their site in the extension. Add @forge/time-tracking-leave for vacation requests as needed. Wire staff sessions, authorized projects, the business time zone and timer and timesheet actions.\nhttps://github.com/the-factory-forge/forge-registry/blob/d4fa943163c438887eb996edca4ac75e9af63dc8/docs/time-tracking.md",
-      "dependencies": ["lucide-react@1.91.0"],
+      "dependencies": ["lucide-react@1.91.0", "zod@4.6.7"],
       "registryDependencies": [
         "@forge/time-entries",
         "@forge/category-editor",

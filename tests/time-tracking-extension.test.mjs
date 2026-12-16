@@ -45,10 +45,34 @@ function fixture(overrides = {}) {
   };
 }
 
-const { requestExtensionConnection, storeExtensionId, unpackedExtensionId } =
+const { isExtensionConnected, requestExtensionConnection, storeExtensionId, unpackedExtensionId } =
   await import("../registry/components/plugins/time-tracking/browser-extension.ts");
 const storeOrigin = `chrome-extension://${storeExtensionId}`;
 const nonce = "2dcfcd65-46db-477d-9a6d-fc881ba21d21";
+
+await test("a read-only connection check accepts confirmation from either extension build", async (t) => {
+  const sendMessage = t.mock.fn(async () => ({ connected: true }));
+  const message = { type: "forge-time-tracking:connection-status" };
+  assert.equal(await isExtensionConnected({ sendMessage }), true);
+  assert.deepEqual(
+    sendMessage.mock.calls.map((call) => call.arguments),
+    [[storeExtensionId, message]],
+  );
+  sendMessage.mock.mockImplementationOnce(async () => ({ connected: false }));
+  assert.equal(await isExtensionConnected({ sendMessage }), true);
+  assert.deepEqual(sendMessage.mock.calls.at(-1).arguments, [unpackedExtensionId, message]);
+});
+
+await test("missing, older and malformed extension replies leave pairing available", async () => {
+  assert.equal(await isExtensionConnected(), false);
+  for (const reply of [undefined, null, { nonce }, { connected: "true" }, { connected: false }]) {
+    const sendMessage = async (id) => {
+      if (id === storeExtensionId) throw new Error("No receiver");
+      return reply;
+    };
+    assert.equal(await isExtensionConnected({ sendMessage }), false);
+  }
+});
 
 await test("pairing opens a confirmation only for a known build and a valid nonce", async (t) => {
   const sendMessage = t.mock.fn(async () => ({ nonce, url: "https://example.test/untrusted" }));

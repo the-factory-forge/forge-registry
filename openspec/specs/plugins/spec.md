@@ -3155,6 +3155,10 @@ Employees SHALL record their own time, with or without a project, using a timer 
 
 #### Scenario: Connecting the browser extension from the tracker
 
+- **WHEN** the tracker opens, returns from pairing or regains focus
+- **THEN** it SHALL check the current site's connection without starting a pairing request
+- **AND** it SHALL hide the connection button only when a supported extension confirms this site's connection
+- **AND** the button SHALL remain available after cancellation, disconnection, revoked site access or an unsupported status check
 - **WHEN** a signed-in user chooses **Connect browser extension** on the tracker
 - **THEN** the page requests a one-time confirmation from an installed official build and opens that build’s confirmation page in the same tab
 - **AND** the user confirms the initiating site in the extension without entering an endpoint or token

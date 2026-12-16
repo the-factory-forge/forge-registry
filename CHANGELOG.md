@@ -27,7 +27,8 @@
   filtered weekly reports as CSV. See [draft recovery](docs/time-tracking.md#draft-recovery-and-pause)
   and [weekly reports](docs/time-tracking.md#weekly-reports-and-csv).
   Team activity shows one week per row. The timer hides the saved label and the
-  extension button has an icon.
+  extension button has an icon. The button hides when the extension confirms this
+  site's connection and returns after disconnecting. Older builds keep it visible.
 - **Intranet** uses consistent directory and editor layouts for Employees, Products
   and Interventions. The demo adds Time tracking, Interventions and Categories
   in the [sidebar](docs/intranet-sidebar.md#plugin-placement).

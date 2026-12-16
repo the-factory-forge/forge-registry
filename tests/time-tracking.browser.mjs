@@ -5,6 +5,48 @@ import { chromium } from "playwright";
 
 import { openPreviewControls } from "./showroom-helpers.mjs";
 
+await test("the tracker hides pairing on return and restores it after toolbar disconnect", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
+  for (const [width, colorScheme] of [
+    [390, "dark"],
+    [1440, "light"],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height: 850 }, colorScheme });
+    page.setDefaultTimeout(10000);
+    await page.addInitScript(() => {
+      window.chrome ??= {};
+      Object.defineProperty(window.chrome, "runtime", {
+        value: {
+          sendMessage: async (_, { type }) => {
+            if (type === "forge-time-tracking:connection-status")
+              return { connected: window.paired === true };
+          },
+        },
+      });
+    });
+    await page.goto(base + "/en/time/dashboard");
+    await page.locator('[data-preview-ready="true"]').waitFor();
+    await page.getByRole("button", { name: "Accept all", exact: true }).click();
+    const button = page.getByRole("button", { name: "Connect browser extension" });
+    await button.waitFor();
+    await page.evaluate(() => {
+      window.paired = true;
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    await button.waitFor({ state: "detached" });
+    await page.getByRole("timer").waitFor();
+    await page.evaluate(() => {
+      window.paired = false;
+      window.dispatchEvent(new Event("focus"));
+    });
+    await button.press("Enter");
+    await page.getByRole("link", { name: "Open Chrome Web Store" }).waitFor();
+    await page.close();
+  }
+});
+
 await test("time entry deletion confirms, recovers from stale data and removes the whole interval", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());

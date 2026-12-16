@@ -40,6 +40,8 @@ const leave = createLeaveService({
 
 ## Browser extension
 
+The tracker hides **Connect browser extension** when either supported build confirms this site's connection. It checks on load, on return from pairing and when the tracker regains focus after using the toolbar. The extension checks its saved endpoint and Chrome site access locally. Disconnecting or revoking access brings the button back. Builds without the `forge-time-tracking:connection-status` message keep the button visible.
+
 Staff can start or switch their project timer from a GitHub issue. From any tab, the extension toolbar lets them choose a project, enter a task and start tracking, or stop the running timer. Sign in to the customer’s site in Chrome, choose **Connect browser extension** next to the timer, confirm the displayed site in the extension and grant site access when Chrome asks. The extension uses the existing login session. If the extension is missing or outdated, the tracker links to its Chrome Web Store listing. See the [extension setup](https://github.com/the-factory-forge/forge-browser-extensions#install-and-connect).
 
 The `@forge/time-tracking-storage` item ships the HTTP handler. A host adopting this feature mounts `POST` and `OPTIONS` at `/api/extensions/time-tracking` with its own session, project and timer callbacks. The handler trusts the Chrome Web Store build by default. Hosts already configured with the project’s unpacked build (`chrome-extension://hlhbbgmbfabhkeijojpahcfnkehdjagl`) continue to support it alongside the store build. Any other explicit `extensionOrigin` remains exclusive to that origin.
