@@ -1,0 +1,47 @@
+# Changelog
+
+## Unreleased
+
+### Host migrations
+
+- **Time tracking** now accepts entries without a project and supports multiple
+  categories. [Migrate SQLite and the writers together](docs/time-tracking.md#migrating-existing-time-entries).
+  Make `project_id` nullable, preserve existing category links in `time_entry_category`
+  and use `categoryIds`. Forward the [`onTimer` mode](docs/time-tracking.md#employee-workspace)
+  because a null project without a mode still stops the timer.
+- **Interventions** separates the [on-site contact](docs/interventions.md#on-site-contact)
+  from invitation recipients and can display the organizer. Hosts using the storage
+  companion must add a nullable `site_contact` text column for JSON. No backfill is needed.
+
+### Behavior
+
+- **Time tracking** requires a task name to start, switch or resume a timer and
+  keeps intervals shorter than a minute. Users can edit entries inline, pause and
+  resume timers, recover drafts with an employee-specific `draftScope` and export
+  filtered weekly reports as CSV. See [draft recovery](docs/time-tracking.md#draft-recovery-and-pause)
+  and [weekly reports](docs/time-tracking.md#weekly-reports-and-csv).
+  Team activity shows one week per row. The timer hides the saved label and the
+  extension button has an icon.
+- **Intranet** uses consistent directory and editor layouts for Employees, Products
+  and Interventions. The demo adds Time tracking, Interventions and Categories
+  in the [sidebar](docs/intranet-sidebar.md#plugin-placement).
+- **Auth** places the Home breadcrumb above the centered 403 message. The account
+  preview no longer repeats the workspace header.
+- **Showroom search** ranks title matches first.
+
+### Contributor workflows
+
+- **Editing** defaults to [optimistic inline edits](DESIGN.md#editing-and-save-feedback)
+  for new or changed editors. Destructive actions still require server confirmation.
+- The **Agents** guide explains how to [check MCP input schemas](docs/agents.md#input-schema-compatibility)
+  when a client rejects the tool catalog.
+- **CI** now builds the showroom and runs Interventions tests in Chromium.
+- **Dependencies** received transitive updates to address security alerts.
+- **Contributors** now [read and update this changelog](AGENTS.md#changelog)
+  as part of each meaningful change.
+
+## Releases
+
+- [v0.0.6 — Newsletter signup, booking focus and page rendering](docs/releases/v0.0.6.md)
+
+[All release notes](docs/releases/)

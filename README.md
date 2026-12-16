@@ -8,6 +8,8 @@ The UI uses Base UI primitives, props-driven content, and framework shims. The r
 
 ## Source releases and maintenance
 
+See the [changelog](CHANGELOG.md) for unreleased changes and links to release notes.
+
 Follow the [shared release procedure](https://github.com/the-factory-forge/home/blob/main/specs/concepts/workflows/release-source.md)
 for version choice, required checks, publication and recovery.
 
