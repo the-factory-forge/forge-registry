@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { posix } from "node:path";
 
 import { parseSync } from "vite";
@@ -10,7 +10,6 @@ export const componentDirectories = [
   "layouts",
   "pages",
   "plugins",
-  "reports",
   "utils",
 ];
 
@@ -56,6 +55,12 @@ export async function assertRegistryDistribution(root) {
   const registry = await json("registry/registry.json");
   const items = new Map(registry.items.map((item) => [item.name, item]));
   assert.equal(items.size, registry.items.length, "registry item names must be unique");
+  const publishedFiles = await readdir(new URL("public/r/", root));
+  assert.deepEqual(
+    new Set(publishedFiles.filter((file) => file.endsWith(".json"))),
+    new Set(["registry.json", ...registry.items.map((item) => `${item.name}.json`)]),
+    "only catalogued registry items should remain installable",
+  );
   const sources = new Map();
   const requests = new Map();
   for (const item of items.values()) {

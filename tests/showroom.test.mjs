@@ -63,7 +63,7 @@ await test("locale middleware leaves static registry delivery and existing route
   for (const path of [
     "/",
     "/newsletter",
-    "/reports",
+    "/workflow-steps",
     "/cookie-banner",
     "/sitemap.xml",
     "/robots.txt",

@@ -98,20 +98,8 @@ export const examples = (
       href: "/workflow-steps",
       category: "Component",
       title: "Workflow Steps",
-      description:
-        "Reopen steps in a simple form or use Reports to draft, version and approve a report.",
-      keywords: [
-        "workflow",
-        "steps",
-        "progress",
-        "accordion",
-        "form",
-        "reports",
-        "draft",
-        "version history",
-        "approval",
-        "review",
-      ],
+      description: "Move through a form and reopen earlier steps without losing your work.",
+      keywords: ["workflow", "steps", "progress", "accordion", "form", "review"],
     },
     {
       href: "/tabs",

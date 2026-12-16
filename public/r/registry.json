@@ -652,43 +652,6 @@
       ]
     },
     {
-      "name": "reports",
-      "type": "registry:component",
-      "title": "Reports",
-      "description": "Write report drafts, review saved versions and approve the current version while retaining earlier approvals.",
-      "docs": "Mount one report per authorized workspace. Supply the saved report and callbacks that check edit or approval permission and the expected revision before each write. Reports integration: https://github.com/the-factory-forge/forge-registry/blob/main/docs/reports.md",
-      "dependencies": ["lucide-react", "zod@4.6.7"],
-      "registryDependencies": [
-        "@forge/workflow-steps",
-        "@forge/buttons",
-        "@forge/status",
-        "@forge/loading-indicator",
-        "@forge/optimistic-action"
-      ],
-      "files": [
-        {
-          "path": "registry/components/reports/index.ts",
-          "type": "registry:lib",
-          "target": "@components/reports/index.ts"
-        },
-        {
-          "path": "registry/components/reports/model.ts",
-          "type": "registry:lib",
-          "target": "@components/reports/model.ts"
-        },
-        {
-          "path": "registry/components/reports/report-stages.tsx",
-          "type": "registry:component",
-          "target": "@components/reports/report-stages.tsx"
-        },
-        {
-          "path": "registry/components/reports/report-workflow.tsx",
-          "type": "registry:component",
-          "target": "@components/reports/report-workflow.tsx"
-        }
-      ]
-    },
-    {
       "name": "animations",
       "type": "registry:ui",
       "title": "Animations",

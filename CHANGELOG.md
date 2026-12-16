@@ -4,6 +4,10 @@
 
 ### Host migrations
 
+- **Reports** has been removed, including `pluginIcons.reports`. Use
+  [Workflow Steps](docs/workflow-steps.md) for navigation. Keep the editor,
+  version history, approval rules and any report icon in the host.
+
 - **Time tracking** now accepts entries without a project and supports multiple
   categories. [Migrate SQLite and the writers together](docs/time-tracking.md#migrating-existing-time-entries).
   Make `project_id` nullable, preserve existing category links in `time_entry_category`
