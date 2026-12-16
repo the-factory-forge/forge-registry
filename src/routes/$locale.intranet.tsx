@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { FileTextIcon, HomeIcon } from "lucide-react";
+import { FileTextIcon, HomeIcon, TagsIcon } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
 import type { IntranetNavGroup } from "@/components/intranet-sidebar";
@@ -39,6 +39,12 @@ function intranetGroups(locale: string): IntranetNavGroup[] {
             </span>
           ),
         },
+        {
+          id: "time-tracking",
+          label: "Time tracking",
+          href: `/${locale}/time/dashboard`,
+          icon: <pluginIcons.timeTracking />,
+        },
       ],
     },
     {
@@ -56,6 +62,12 @@ function intranetGroups(locale: string): IntranetNavGroup[] {
           label: "Projects",
           href: `/${locale}/projects`,
           icon: <pluginIcons.projects />,
+        },
+        {
+          id: "interventions",
+          label: "Interventions",
+          href: "/interventions",
+          icon: <pluginIcons.interventions />,
         },
         {
           id: "accounting",
@@ -110,6 +122,7 @@ function intranetGroups(locale: string): IntranetNavGroup[] {
           icon: <pluginIcons.employees />,
         },
         { id: "auth", label: "Auth", href: `/${locale}/account`, icon: <pluginIcons.auth /> },
+        { id: "categories", label: "Categories", href: "/categories", icon: <TagsIcon /> },
         { id: "mailing", label: "Mailing", href: "/mailing", icon: <pluginIcons.mailing /> },
       ],
     },

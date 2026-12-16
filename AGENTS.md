@@ -101,6 +101,10 @@ buttons. Reuse `destructiveActionClass` from `@forge/destructive-action` for
 buttons, or the destructive menu variant. Verify the color at rest, on hover
 and on keyboard focus. Keep disabled table actions neutral.
 
+Follow [plugin placement](docs/intranet-sidebar.md#plugin-placement) when wiring
+intranet navigation. When adding a plugin destination, update that table, the
+[intranet demo](src/routes/$locale.intranet.tsx) and its [browser test](tests/showroom.browser.mjs) together.
+
 ## Editing defaults
 
 Use inline editing with optimistic UI for new or changed editable interfaces. Follow [DESIGN.md](DESIGN.md#editing-and-save-feedback) and [optimistic actions](docs/optimistic-actions.md): preserve drafts and stale-write checks, expose save/retry feedback, and keep authoritative or destructive effects server-confirmed. This default does not require unrelated interface rewrites.
