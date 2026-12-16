@@ -99,11 +99,24 @@ rendering needs no remote font download or host font files. Keep the shipped
 
 Staff can save another draft under the same number after issuance. The directory, PDF, email and decision refer to the issued copy until reissue. Reissue replaces the document and sets the offer to Pending with a fresh delivery token. Only pending offers can be accepted or declined.
 
-Standalone sends and PDF downloads need a database that opens **independent** transactions. Never wrap these operations in the host transaction described below for project links. Apply the nullable `delivery_attempt` and `sent_to` text columns on each table before upgrading. PDF rendering runs outside SQLite. Sending rechecks access, version, token and recipient before reserving the attempt. The provider runs after commit. A second client cannot send or change this document until acceptance is recorded.
+## Standalone delivery
 
-After a timeout or crash, refresh the document. If `deliveryAttempt` remains, wait until `reviewAfter` (five minutes), verify the actual outcome with the provider and call `resolveDelivery(id, token, attempt.id, accepted)` with send permission. A positive result records confirmation time and the actual recipient in `sentTo`. A negative result releases the reservation without sending and advances the document version to invalidate older renders. Reload the document before editing. Leave an unknown outcome pending. See the [transaction contract](./persistence.md).
+Add nullable TEXT columns `delivery_attempt` and `sent_to` to both `forge_offer`
+and `forge_invoice`. Keep existing rows. Give standalone PDF and send handlers
+a fresh transaction per database step. An outer transaction would keep the
+writer busy during rendering and email.
 
-The handler marks the revision sent after the provider accepts the request. Repeating a completed send returns the existing receipt. If the provider response is lost, reconcile the delivery before retrying unless the provider still guarantees deduplication with the same token and identical message. A changed recipient, attachment or sender can invalidate that guarantee. A Sent indicator records provider acceptance.
+Before sending, verify the actor, document version, issue token and recipient
+again. Reserve the attempt, commit and call the provider. Record acceptance
+and the actual recipient in `sentTo`. Repeated sends return the existing receipt.
+
+If transport throws or the receipt cannot be saved, refresh the document. An
+unresolved `deliveryAttempt` prevents a second send. After `reviewAfter` (five
+minutes), staff with send permission can verify the result with the provider
+and call `resolveDelivery(id, token, attempt.id, accepted)`. Confirming acceptance
+records a receipt. Confirming rejection invalidates stale renders and allows
+a new send. Neither action sends mail. Leave unknown results pending and
+resolve them before rolling back to an older sender.
 
 Run the Offers and Invoices model/PDF, browser and SQLite tests for pricing, document isolation, access and delivery.
 

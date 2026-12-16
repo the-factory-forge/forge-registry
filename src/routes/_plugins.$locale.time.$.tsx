@@ -47,6 +47,10 @@ function Page() {
   return (
     <TimePreview
       locale={locale}
+      filters={search}
+      onFiltersChange={(filters) =>
+        void navigate({ search: (p) => ({ ...p, ...filters }), resetScroll: false, hash: true })
+      }
       section={timeSection(_splat)}
       date={search.week}
       role={search.role ?? "employee"}

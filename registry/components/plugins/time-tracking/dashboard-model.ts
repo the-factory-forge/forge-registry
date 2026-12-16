@@ -36,8 +36,9 @@ export function summarizeTeamTime(
   });
   const employees = new Map(scope.employees.map((e) => [e.id, e.name]));
   const projects = new Map(scope.projects.map((p) => [p.id, p.name]));
-  const visible = (e: TeamEntry) => employees.has(e.employeeId) && projects.has(e.projectId);
-  const groups = new Map<string, Totals & { tasks: Map<string, Totals> }>();
+  const visible = (e: TeamEntry) =>
+    employees.has(e.employeeId) && (e.projectId === null || projects.has(e.projectId));
+  const groups = new Map<string | null, Totals & { tasks: Map<string, Totals> }>();
   const weekStart = week.toZonedDateTime(zone).epochMilliseconds;
   for (const entry of entries) {
     if (!visible(entry)) continue;
@@ -77,19 +78,19 @@ export function summarizeTeamTime(
         id: e.id,
         employee: employees.get(e.employeeId)!,
         projectId: e.projectId,
-        project: projects.get(e.projectId)!,
+        project: e.projectId === null ? null : projects.get(e.projectId)!,
         task: e.taskName ?? "",
         duration: Math.max(0, Math.min(e.end ?? now, now) - e.start),
       })),
     projects: Array.from(groups, ([id, group]) => ({
       id,
-      name: projects.get(id)!,
+      name: id === null ? null : projects.get(id)!,
       duration: group.duration,
       billable: group.billable,
       tasks: Array.from(group.tasks, ([name, totals]) => ({ name, ...totals })).sort(
         (a, b) => b.duration - a.duration || a.name.localeCompare(b.name),
       ),
-    })).sort((a, b) => b.duration - a.duration || a.name.localeCompare(b.name)),
+    })).sort((a, b) => b.duration - a.duration || (a.name ?? "").localeCompare(b.name ?? "")),
   };
 }
 export type TeamTimeDashboardData = ReturnType<typeof summarizeTeamTime>;

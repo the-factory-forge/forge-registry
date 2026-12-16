@@ -11,16 +11,16 @@ import { EmployeeVacation, PublicHolidays } from "@/components/plugins/time-trac
 import { vacationInput } from "@/components/plugins/time-tracking/leave/model";
 import {
   entryVersion,
-  minimumEntryDuration,
+  timerStartDetails,
   type EntryDetails,
+  type TimerMode,
 } from "@/components/plugins/time-tracking/model";
+import type { TimeReportFilters } from "@/components/plugins/time-tracking/report";
 import { useRunningClock } from "@/components/plugins/time-tracking/time-entries";
 import { TrackerBar } from "@/components/plugins/time-tracking/tracker-bar";
-import { ErrorBadge } from "@/components/status";
 import { Tabs } from "@/components/tabs";
 import { CategoryError } from "@/components/utils/named-category";
-import { useMutationAction } from "@/components/utils/use-optimistic-action";
-import { categoryHref, ShowroomLink } from "@/showroom/routing";
+import { usePluginsPreview } from "@/showroom/plugins-preview";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { timeSections, type PreviewRole, type TimeSection } from "@/showroom/time-routing";
 import { useTimeEntriesPreview, changeTimeData as change } from "@/showroom/time-tracking-data";
@@ -52,7 +52,11 @@ export function TimePreview({
   section,
   onWeek,
   onRole,
+  filters,
+  onFiltersChange,
 }: {
+  filters?: TimeReportFilters;
+  onFiltersChange?: (filters: TimeReportFilters) => void;
   date?: string;
   role: PreviewRole;
   employeeId?: string;
@@ -61,6 +65,7 @@ export function TimePreview({
   onWeek: (v: string) => void;
   onRole: (v: PreviewRole) => void;
 }) {
+  const { failActions, setFailActions } = usePluginsPreview();
   const viewerId = role === "employee" ? "user" : role;
   const id = role === "admin" && section !== "dashboard" ? (employeeId ?? viewerId) : viewerId;
   const canLog = id === viewerId;
@@ -92,25 +97,30 @@ export function TimePreview({
   const allowanceKey = id + "/" + year;
   return (
     <ShowroomPreview
-      navigation={
-        <ShowroomLink href={categoryHref(locale)}>
-          {isFrench ? "Catégories" : "Categories"}
-        </ShowroomLink>
-      }
       controls={
-        <label htmlFor="factory-time-preview-role" className="block text-sm font-medium">
-          Preview role
-          <NativeSelect
-            id="factory-time-preview-role"
-            className={fieldStyle}
-            value={role}
-            onChange={(e) => onRole(e.target.value as PreviewRole)}
-          >
-            <option value="employee">Employee</option>
-            <option value="manager">Manager</option>
-            <option value="admin">Admin</option>
-          </NativeSelect>
-        </label>
+        <>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={failActions}
+              onChange={(e) => setFailActions(e.target.checked)}
+            />
+            Simulate action failures
+          </label>
+          <label htmlFor="factory-time-preview-role" className="block text-sm font-medium">
+            Preview role
+            <NativeSelect
+              id="factory-time-preview-role"
+              className={fieldStyle}
+              value={role}
+              onChange={(e) => onRole(e.target.value as PreviewRole)}
+            >
+              <option value="employee">Employee</option>
+              <option value="manager">Manager</option>
+              <option value="admin">Admin</option>
+            </NativeSelect>
+          </label>
+        </>
       }
     >
       {canLog && <PreviewTimer key={id} employeeId={id} running={running} entryList={entryList} />}
@@ -136,6 +146,8 @@ export function TimePreview({
       )}
       <Activity mode={section === "tracking" ? "visible" : "hidden"}>
         <TimeTracking
+          filters={filters}
+          onFiltersChange={onFiltersChange}
           key={id + role + week}
           {...entryOptions}
           week={week}
@@ -241,24 +253,27 @@ function PreviewTimer({
 }: Pick<ReturnType<typeof useTimeEntriesPreview>, "running" | "entryList"> & {
   employeeId: string;
 }) {
-  const action = useMutationAction(employeeId);
+  const { beforeAction, failActions } = usePluginsPreview();
   const now = useRunningClock(entryList.entries, !!running);
   const labels = { ...timeLabels, ...entryList.labels };
   return (
     <div className="mb-4 min-w-0 space-y-2 sm:mb-6 @max-[25rem]/showroom:clear-both">
       <TrackerBar
-        key={running?.id ?? "idle"}
+        draftScope={"showroom:" + employeeId}
         running={running}
         projects={entryList.projects}
         categories={entryList.categories}
         now={now}
         labels={labels}
-        pending={action.pending}
-        onTimer={async (projectId, expected, details) => {
-          await action.run(async () => previewTimer(employeeId, projectId, expected, details));
+        pending={false}
+        onCreateProject={entryList.onCreateProject}
+        onCreateCategory={entryList.onCreateCategory}
+        onTimer={async (projectId, expected, details, mode) => {
+          // Persist the clock before navigation can interrupt a simulated network delay.
+          if (failActions || mode === "update") await beforeAction();
+          previewTimer(employeeId, projectId, expected, details, mode);
         }}
       />
-      {!!action.error && <ErrorBadge>{labels.error}</ErrorBadge>}
     </div>
   );
 }
@@ -268,23 +283,30 @@ function previewTimer(
   projectId: string | null,
   expected: string | null,
   details?: EntryDetails,
+  mode?: TimerMode,
 ) {
   return change((d) => {
-    if (details?.categoryId && !d.categories.some((c) => c.id === details.categoryId))
+    if (details?.categoryIds?.some((id) => !d.categories.some((c) => c.id === id)))
       throw new CategoryError("INVALID");
     const old = d.entries.find((e) => e.employeeId === employeeId && e.end === null);
     if ((old ? entryVersion(old) : null) !== expected) throw new Error("STALE_ENTRY");
+    if (mode === "update") {
+      if (!old) throw new Error("STALE_ENTRY");
+      Object.assign(old, details, { projectId });
+      return;
+    }
+    const starting = mode !== "stop" && (projectId !== null || mode === "start");
+    if (starting) timerStartDetails.parse(details);
     const now = Date.now();
     if (old) {
       if (now < old.start) throw new Error("INVALID_TIME");
-      if (now - old.start < minimumEntryDuration)
-        d.entries = d.entries.filter((e) => e.id !== old.id);
+      if (now === old.start) d.entries = d.entries.filter((e) => e.id !== old.id);
       else {
         old.end = now;
-        if (!projectId) Object.assign(old, details);
+        if (!starting) Object.assign(old, details, mode === "stop" ? { projectId } : {});
       }
     }
-    if (projectId)
+    if (starting)
       d.entries.push({
         id: crypto.randomUUID(),
         employeeId,
@@ -321,8 +343,14 @@ function PreviewDashboard({
       trackableProjectIds={projects.map((p) => p.id)}
       onStart={async (projectId, taskName, expected) => {
         const project = projects.find((p) => p.id === projectId);
-        if (!project) throw new Error("FORBIDDEN");
-        previewTimer(viewerId, projectId, expected, { taskName, billable: project.allowBillable });
+        if (projectId !== null && !project) throw new Error("FORBIDDEN");
+        previewTimer(
+          viewerId,
+          projectId,
+          expected,
+          { taskName, billable: !!project?.allowBillable },
+          "start",
+        );
       }}
     />
   );

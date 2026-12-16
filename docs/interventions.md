@@ -1,9 +1,13 @@
 # Interventions
 
 `@forge/interventions` supplies a directory and editor for scheduled field visits:
-location, dates, participants, notes and invitation review.
+location, optional on-site contact, dates, participants, notes and invitation review.
 Use it for a technician visit, inspection or on-site appointment. Reservations remains
 the choice for bookable resources, availability and approval policies.
+
+The directory and the inline form share one panel width. Set any narrower
+layout on the host wrapper around both views. The title and right-hand
+chevron open the same visit.
 
 ## Install and integrate
 
@@ -56,6 +60,23 @@ Here `project.siteAddress` is a host field. The standalone Projects record has
 an owner ID and no site-address field. A formatted string is enough for this
 prefill. There is no background sync or Projects dependency.
 
+## On-site contact
+
+Use **Add on-site contact** under **Location** for the person meeting the team at
+the address. Enter a name and phone number. Email is optional. Select the name
+to edit the contact or the number to call. Removing a contact only changes the
+visit after saving.
+
+The host can pass `initialSiteContact={{ name, phone, email }}` on creation.
+Like `initialLocation`, this is a snapshot. Changes never update the project.
+Only supply details the current viewer may read. The contact creates no account
+or participant, does not enable sending, and is omitted from invitation emails
+and calendar files. To invite that person, add them separately to Participants.
+
+When adopting the storage companion, include the nullable `site_contact` SQLite text (JSON)
+column in the host migration. Existing visits need no backfill. Send `null` to
+clear a contact. Omitting the field on update preserves the saved value.
+
 ## Employees and guests
 
 Use the person-plus menu beside **Participants**. **Employee** lists available
@@ -97,6 +118,8 @@ unload is guarded too. Resolve `onSave` after persistence/cache updates and navi
 from `onSaved`, after the editor clears its navigation guard.
 
 ## Invitations
+
+Pass an optional `organizer` with name and email to display the organizer beside the invitation heading. Delivery status belongs to each participant.
 
 Providing `onInvite(id, expectedRevision)` installs invitation review. **Preview email**
 lists recipients first, followed by the saved visit, notes, optional link and calendar

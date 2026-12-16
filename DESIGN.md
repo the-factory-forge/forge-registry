@@ -94,6 +94,10 @@ components:
 
 # Design System: Forge Registry
 
+## Editing and save feedback
+
+For new and changed interfaces, use inline editing and optimistic UI by default. Keep the field where the user sees the value and show the draft immediately while saving. Reuse `optimistic-action`, prevent duplicate writes, and retain failed drafts with an explicit retry. Wait for server confirmation before using new identities, announcing success, or applying permission and financial effects. Use dialogs for destructive confirmation or edits that need a dedicated review. A persisted draft is separate from a confirmed server save; see [optimistic actions](docs/optimistic-actions.md).
+
 ## Overview
 
 **Creative North Star: "Component workbench"**
@@ -154,6 +158,17 @@ preview’s first row, allowing content to flow beside it. The directory uses on
 Reusable page sections use the existing container and section-spacing helpers.
 Their host requirements are separate from showroom geometry. Adjacent action
 buttons retain at least 4px spacing; toolbars and form actions normally use 8px.
+
+### Intranet directories and editing
+
+Use [DataTable](registry/components/data-table.tsx) for directories. Follow
+[Interventions](registry/components/plugins/interventions/index.tsx) for row
+navigation and [inline editing](docs/plugins.md#inline-editing) for creation and edits.
+Check alignment across views on desktop and mobile using the
+[browser tests](tests/interventions.browser.mjs) as a reference.
+
+Template supplies the default layout. Each site controls its container, visual
+identity and workflows while preserving keyboard access and draft recovery.
 
 ### Layout stability
 
@@ -324,12 +339,20 @@ A decorative plus can accompany **Create**. Include the object when it distingui
 choices, such as **New folder** beside **Upload files**. Name the destination beside
 a gear or standalone return arrow. On plugin subpages, link the parent’s name as
 plain text before the current heading, with a muted, decorative slash between them.
-Use the parent link’s text size for the current title and distinguish it with bold
-weight. Drive folder breadcrumbs use the same scale and weight for the current
+Use the parent link’s text size for compact breadcrumbs. When the current item
+is the page heading, follow the Employees profile hierarchy. Drive folder breadcrumbs use the same scale and weight for the current
 folder, including its rename button. Allow long titles to wrap and keep the
 destination keyboard-accessible. Keep form headings and destructive confirmations
 specific.
 Include the visible label in the control’s translated accessible name.
+
+## Intranet directories and editors
+
+Follow Employees for aligned list, create and edit views. Reuse `pluginPageClass`
+and the list and detail title styles in `components/utils/table-styles`. Let the
+host own the outer gutters once. Check the visible panel edges and rendered
+heading styles in the host on desktop and mobile. Keep public catalog styling
+independent.
 
 ## Do's and Don'ts
 

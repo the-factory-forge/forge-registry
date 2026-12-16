@@ -8,6 +8,7 @@ import {
   fieldStyle,
   panelStyle,
   headingStyle,
+  workspaceStyle,
 } from "@/components/plugins/time-tracking/fields";
 import {
   vacationBalance,
@@ -156,7 +157,7 @@ export function EmployeeVacation({
     allowanceDraft.days !== "" &&
     Number(allowanceDraft.days) !== data.allowance;
   return (
-    <section className="min-w-0 space-y-4 sm:space-y-6">
+    <section className={workspaceStyle}>
       {children}
       <div className={panelStyle}>
         <Heading className={headingStyle}>

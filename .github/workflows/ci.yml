@@ -23,3 +23,12 @@ jobs:
       - run: pnpm test
       - run: pnpm test:persistence
       - run: pnpm check
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm build
+      - name: Check Interventions in Chromium
+        run: |
+          HOST=127.0.0.1 PORT=4617 node .output/server/index.mjs &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:4617/interventions -o /dev/null
+          node --test tests/interventions.browser.mjs

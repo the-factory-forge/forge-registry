@@ -148,7 +148,7 @@ Browser exports: `DrivePage`, `DriveBrowser`, their props, `DriveClient`,
 `DriveScope`, `DriveSpace`, `DriveEntry`, `DriveTrashEntry`, `DriveTrashResult`, `DriveSort`, capabilities, pagination, upload and
 label types, `DriveError`, and the default XHR `transferDriveUpload`.
 Server exports live **only** at `@/components/plugins/drive/server`:
-`createDriveStorage`, `driveSpaces`, `driveEntries`, `driveUploads`, `driveCopyWatches`, and
+`createDriveStorage`, `driveSpaces`, `driveEntries`, `driveUploads`, and
 configuration/database/transaction types. Never import the server entrypoint
 into a client component or bundle credentials with the browser.
 
@@ -441,8 +441,8 @@ export const storage = createDriveStorage({
   bucket: process.env.DRIVE_BUCKET!,
   keyPrefix: "my-website/drive/", // derive from validated SITE_NAME
   maxFileBytes: 100_000_000,
-  resolveScope: async (context: Session, scope, tx) => {
-    const entity = await findAccessibleEntity(context, scope, tx ?? db);
+  resolveScope: async (context: Session, scope) => {
+    const entity = await findAccessibleEntity(context, scope);
     if (!entity) return null; // Deny absent or inaccessible records alike.
     return {
       scope,
@@ -464,8 +464,7 @@ await storage.verifyBucket();
 ```
 
 The host must supply both callbacks. The service re-resolves access for every
-operation and again after acquiring a space lock. Use the optional third argument
-to `resolveScope` for database reads under the lock. Listing accessible entities
+operation and again after acquiring a space lock. Listing accessible entities
 must return paginated results and omit inaccessible records. All entry IDs and
 parents are checked against the authorized space. Capabilities shown in the UI
 are descriptive; they never authorize a server operation.
@@ -473,12 +472,6 @@ are descriptive; they never authorize a server operation.
 The required prefix is `<SITE_NAME>/drive/`, derived by the host with
 `getS3StorageConfig("drive")`. Missing, site-only and unscoped prefixes are rejected.
 Menus uses Drive-managed media and therefore shares this storage namespace.
-
-Complete uploads with a client that can commit its own transactions. The
-[storage checks](../tests/persistence/drive-uploads.integration.mjs) pause HEAD
-and COPY while a separate writer saves. A host transaction around the whole
-call would keep the writer busy during both waits. Exercise the host entry point
-again when adopting the module. Preserve the conditional PUT and ETag check.
 
 Keep `bucket` and `keyPrefix` stable after the first upload; changing either requires an explicit storage migration.
 
@@ -649,45 +642,6 @@ service, the host must first revoke writes with a durable entity-deleting state,
 then delete contents/space and remove the entity. Ensure `resolveScope` rejects
 that state. Never reuse a deleted entity ID for an unrelated record.
 
-Drive records each pending COPY in its SQLite reservation before contacting
-storage. If cancellation wins and DELETE fails, maintenance retries at reservation
-expiry, even after a restart. It keeps bytes referenced by a live entry or a
-duplicate in trash. If COPY never acknowledges completion, the first cleanup
-after the 24-hour grace period transfers the physical key to `drive_copy_watch`
-and clears the reservation marker in one commit. Until that succeeds, a pending
-copy can block `assertSpaceEmpty` and `deleteSpace` with `CONFLICT`. The watch
-survives space deletion. Recreating a space assigns a new UUID.
-
-### Upgrading copy recovery
-
-Export `driveCopyWatches` from your host schema. Generate the new table and
-its due-date index. Append the [backfill](./drive-copy-watch.sql) to that migration
-before deploying. Hosts with custom key layouts must also preserve their
-original path components when recording and reconstructing keys.
-Every existing cancelled ticket with a known space is included because an
-earlier cleanup could erase the pending flag. This includes cancellations which
-never reached storage. Active reservations with pending copies continue through
-normal expiry. Completed historical tickets with no pending flag and keys whose
-ticket or space was already removed cannot be identified as uncertain. Reconcile
-those separately against a trusted inventory and backup before deleting anything.
-Never infer an orphan from age alone.
-
-### Maintenance cost
-
-Keep the same dedicated unversioned bucket and prefix. No listing permission
-or new S3 lifecycle rule is required. Retain the staging expiration rule.
-Each unresolved key costs one indexed row indefinitely. A due check reschedules
-itself in SQLite before contacting storage. A crash, failed DELETE or absent
-object never ends the watch. Each check skips every referenced key, including
-trash, and otherwise issues one idempotent DELETE outside the writer. The same
-key becomes eligible again after 24 hours. No maximum arrival delay is assumed.
-
-Each run allocates at most `max(1, floor(limit / 4))` slots to the oldest due
-keys, within the normal operation budget. With a limit of 100, up to 25 keys
-are checked per run. Use a limit of at least two when other cleanup is pending.
-A backlog, outage or paused scheduler delays cleanup. Monitor failures and the
-oldest due time. A successful pass cannot guarantee a remote copy has finished.
-
 Run bounded maintenance from a trusted host job, for example once per minute:
 
 ```ts
@@ -695,7 +649,7 @@ const result = await storage.maintenance({ limit: 100 });
 if (result.failures) logger.warn("Drive maintenance needs retry", result);
 ```
 
-Each call attempts at most `limit` watched keys, expired reservations, trash groups marked for purge,
+Each call attempts at most `limit` expired reservations, trash groups marked for purge,
 or deleting entries (1–1000). Marking a trash group scales with its subtree; object
 cleanup remains bounded and runs from leaves upward.
 Repeated runs drain larger backlogs. Monitor failures and schedule another pass;

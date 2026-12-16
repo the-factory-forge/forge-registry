@@ -39,6 +39,7 @@ import {
   useEditorValidation,
 } from "@/components/utils/editor-form";
 import type { PublicRecordPath } from "@/components/utils/public-identifier";
+import { pluginPageClass, pluginDetailTitleClass } from "@/components/utils/table-styles";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
 export interface ProductFormProps {
@@ -345,7 +346,7 @@ function Editor({
     </div>
   );
   return (
-    <section className={cn("mx-auto max-w-2xl space-y-4", className)}>
+    <section className={cn(pluginPageClass, "space-y-4", className)}>
       <PageBreadcrumb
         backLink={
           <BreadcrumbLink href={backHref} linkComponent={linkComponent}>
@@ -353,7 +354,7 @@ function Editor({
           </BreadcrumbLink>
         }
       >
-        <h1 className="text-sm font-semibold">
+        <h1 className={pluginDetailTitleClass}>
           {base || loading ? labels.editProduct : labels.add}
         </h1>
       </PageBreadcrumb>

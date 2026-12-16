@@ -319,6 +319,16 @@ aligned with exported contracts, the manifest and each integration guide when
 adding or changing a plugin. [Plugin maintenance](registry/components/plugins/AGENTS.md)
 and each plugin's colocated `AGENTS.md` explain code flow and relevant checks.
 
+## Migrations and compatibility
+
+When retiring stored values, document the one-time [host migration](docs/persistence.md#generate-review-migrate)
+in the plugin guide. Update readers, writers and validators together. Test the
+upgrade on a populated disposable database and verify that unrelated data survives.
+
+During review, ask which supported consumer or published contract still requires
+the old behavior. Keep compatibility code only for that dependency and document
+when it can be removed. Otherwise, use the current behavior alone.
+
 ## Runtime validation
 
 Always use Zod to validate external inputs at trust boundaries, including plugin

@@ -24,7 +24,10 @@ export {
 
 export const staff = sqliteTable("staff", { id: text().primaryKey() });
 export const project = sqliteTable("project", { id: text().primaryKey() });
-export const { timeEntries, weeklyTargets } = createTimeTrackingSchema(staff, project);
+export const { timeEntries, timeEntryCategories, weeklyTargets } = createTimeTrackingSchema(
+  staff,
+  project,
+);
 export const { vacationRequests, vacationAllowances, publicHolidays } = createLeaveSchema(staff);
 export const references = sqliteTable("category_reference_fixture", {
   id: text()

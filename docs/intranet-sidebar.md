@@ -124,7 +124,7 @@ export function AdminLayout({
             id: "workspace",
             label: "Workspace",
             items: [
-              { id: "projects", label: "Projects", href: "/projects" },
+              { id: "overview", label: "Overview", href: "/intranet" },
               {
                 id: "reports",
                 label: "Reports",
@@ -266,16 +266,27 @@ the router or redirects. The sidebar prevents duplicate submissions, announces
 pending state, and displays a retryable error. It does not grant access based on
 navigation visibility; existing server authorization remains authoritative.
 
+## Plugin placement
+
+Use the [intranet demo](../src/routes/$locale.intranet.tsx) as the default order for host navigation.
+Include only installed destinations the user can access. Omit empty groups.
+Link to [Categories](./categories.md) once, even when several plugins share the editor.
+
+| Section                                  | Destinations in order                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------- |
+| Workspace                                | Overview, Documents, Drive, Time tracking                                       |
+| Business                                 | Customers, Projects, Interventions, Accounting (Offers, Invoices), Reservations |
+| Website                                  | Blogs, Menus, Products                                                          |
+| Administration                           | Employees, Auth, Categories, Mailing                                            |
+| Footer above the profile (`footerItems`) | Agents, Support                                                                 |
+
 ## Preview and verification
 
 Run `pnpm dev` and open `/en/intranet-sidebar` at the printed URL. The showroom uses mock
 profile data and hash navigation. It demonstrates a configurable customer name,
 both toggle placements, nested links, and simulated sign-out success/failure.
 The `/en/intranet` demo also includes linked parent navigation, a custom topbar,
-and all registry plugins organized by use. Workspace contains Overview, Documents, and Drive.
-Business contains Customers, Projects, Offers, and Reservations. Website contains Blogs,
-Menus, and Products. Administration contains Employees, Auth, and Mailing.
-Agents and Support stay pinned above the profile. Drive shows 3 sample unreviewed
+and all registry plugins grouped as shown above. Drive shows 3 sample unreviewed
 changes in a pending status badge.
 Badge content, counts and translations belong to the host. Use its semantic status
 tokens and include an accessible description when only a number is visible.

@@ -4,6 +4,41 @@ import test from "node:test";
 
 import { chromium } from "./showroom-browser.mjs";
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:4617";
+await test("the host and shared page limit control the width of the list, detail, edit and creation views", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  for (const width of [1920, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 960 } });
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    const checkEdges = async () => {
+      const edges = await page
+        .locator(".showroom-transient-content > section")
+        .evaluate((panel) => {
+          const host = panel.parentElement.getBoundingClientRect();
+          const box = panel.getBoundingClientRect();
+          return [box.width, host.width, box.left - host.left, host.right - box.right];
+        });
+      assert.equal(edges[0], Math.min(edges[1], 1280));
+      assert.ok(Math.abs(edges[2] - edges[3]) < 1);
+    };
+    await page.goto(base + "/interventions");
+    await button("Create").waitFor();
+    await checkEdges();
+    await page.getByRole("button", { name: /^Technical visit/ }).click();
+    await button("Edit").waitFor();
+    await checkEdges();
+    await button("Edit").click();
+    await button("Save").waitFor();
+    await checkEdges();
+    await button("Cancel").click();
+    await button("Interventions").click();
+    await button("Create").click();
+    await page.getByLabel("Title", { exact: true }).waitFor();
+    await checkEdges();
+    await page.close();
+  }
+});
+
 await test("interventions use a table, keep planning edits and send only after explicit review", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -96,7 +131,16 @@ await test("interventions use a table, keep planning edits and send only after e
   assert.equal(await page.getByText("Invitation simulated · no email sent").count(), 0);
   await page.getByRole("button", { name: "Preview email" }).click();
   const invitation = page.getByRole("region", { name: "Calendar invitation" });
+  const info = invitation.getByRole("button", { name: "Organizer" });
+  await info.focus();
+  await info.press("Enter");
+  const popup = page.getByRole("dialog");
+  await popup.waitFor();
+  assert.match(await popup.innerText(), /taylor@example.test/);
+  await page.keyboard.press("Escape");
+  await popup.waitFor({ state: "hidden" });
   assert.match(await invitation.textContent(), /alex@example.test/);
+  assert.doesNotMatch(await invitation.textContent(), /Robin Lee|555 01 02|robin@example/);
   assert.match(await invitation.textContent(), /Measurements checked/);
   assert.doesNotMatch(await invitation.textContent(), /\d:\d{2}\s[AP]M/);
   assert.equal(
@@ -535,4 +579,48 @@ await test("creation can open the saved invitation for review without sending", 
   await button("Preview email").waitFor();
   assert.equal(await email.count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+});
+
+await test("on-site contacts stay with the location and never count as participants", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const contact = page.getByRole("region", { name: "On-site contact" });
+  const name = contact.getByRole("textbox", { name: "Name", exact: true });
+  const phone = contact.getByRole("textbox", { name: /^Phone/ });
+  await page.goto(base + "/interventions?intervention=new");
+  await page.getByLabel("Title", { exact: true }).fill("Meet at reception");
+  await button("Add on-site contact").click();
+  assert.ok(await name.evaluate((node) => node === document.activeElement));
+  await name.fill("Casey");
+  await phone.fill("bad number");
+  await button("Create").click();
+  await contact.getByRole("alert").waitFor();
+  assert.ok(await phone.evaluate((node) => node === document.activeElement));
+  await phone.fill("+41 21 555 01 03");
+  await button("Create").click();
+  await button("On-site contact").waitFor();
+  assert.equal(await contact.getByRole("link").getAttribute("href"), "tel:+41215550103");
+  assert.ok(await button("Preview email").isDisabled());
+  await page.getByRole("heading", { name: "Participants (0)" }).waitFor();
+  await button("On-site contact").press("Enter");
+  assert.equal(await name.inputValue(), "Casey");
+  await button("Remove on-site contact").click();
+  await button("Save").click();
+  await button("Edit").waitFor();
+  await button("Add on-site contact").click();
+  assert.equal(await name.inputValue(), "");
+  await name.fill("Robin");
+  await phone.fill("+41 21 555 01 04");
+  await contact.getByRole("textbox", { name: /Email/ }).fill("robin@example.test");
+  await button("Save").click();
+  await contact.getByText("robin@example.test").waitFor();
+  await page.setViewportSize({ width: 320, height: 844 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByLabel("Read-only").check();
+  await button("On-site contact").waitFor({ state: "hidden" });
+  assert.match(await contact.innerText(), /Robin/);
+  assert.equal(await contact.getByRole("button").count(), 0);
 });

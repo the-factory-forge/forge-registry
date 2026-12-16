@@ -45,6 +45,7 @@ const initial: Intervention[] = [
     revision: 1,
     title: "Technical visit · Riverside residence",
     location: project.address,
+    siteContact: { name: "Robin Lee", phone: "+41 21 555 01 02", email: "robin@example.test" },
     startsAt: "2026-12-14T08:00:00.000Z",
     endsAt: "2026-12-14T10:00:00.000Z",
     participants: people.slice(0, 2),
@@ -201,10 +202,7 @@ export function InterventionsPreview() {
         </>
       }
     >
-      <div
-        className={`showroom-transient-content ${selected ? "px-4 py-6 sm:px-6" : "showroom-page"}`}
-        lang="en"
-      >
+      <div className="showroom-transient-content showroom-page" lang="en">
         {selected ? (
           selected === "new" && !readOnly ? (
             <InterventionEditor
@@ -241,6 +239,7 @@ export function InterventionsPreview() {
                 sendInvitation: "Simulate sending",
                 invitationSent: "Invitation simulated · no email sent",
               }}
+              organizer={{ name: "Taylor Smith", email: "taylor@example.test" }}
               onInvite={
                 !invitations || readOnly
                   ? undefined

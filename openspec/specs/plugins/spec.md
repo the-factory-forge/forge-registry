@@ -1326,8 +1326,26 @@ Offer references SHALL display as `#of-N`, where `N` is the assigned number. The
 - **WHEN** staff add a product, save the offer and later change the catalog price
 - **THEN** the offer keeps the copied terms and its per-line discounted net and rounded tax
 - **AND** authorized delivery generates an attachment from the issued terms and current customer profile and sends it to that customer’s current email and records success only after transport acceptance
-- **AND** failed delivery remains retryable for that issuance
+- **AND** confirmed rejection permits a retry for that issuance
 - **AND** the offer detail shows a Sent badge beside Send in the PDF section only after delivery is recorded
+
+### Requirement: Standalone Accounting delivery
+
+Standalone offer and invoice handlers SHALL release the write transaction
+during PDF rendering and transport. Before sending they SHALL recheck access,
+the issued document and the recipient, then reserve the attempt durably.
+
+#### Scenario: Another employee saves a customer
+
+- **WHEN** rendering or transport pauses
+- **THEN** a second connection can commit an unrelated customer edit
+
+#### Scenario: The provider outcome is unknown
+
+- **WHEN** a send has a pending attempt
+- **THEN** another send stays blocked until authorized staff verify the outcome
+- **AND** confirming acceptance records the recipient without sending again
+- **AND** confirming rejection allows a new attempt
 
 ### Requirement: Projects plugin
 
@@ -3141,7 +3159,7 @@ The separately installable Swiss QR capability SHALL append a Swiss payment sect
 
 ### Requirement: Employee time tracking
 
-Employees SHALL record their own project time using a timer or manually entered start and end times. Customer and internal projects use the existing project identity. The host SHALL authorize staff membership and project access. Admins alone maintain time targets and holiday settings. Time tracking SHALL work independently of Accounting.
+Employees SHALL record their own time, with or without a project, using a timer or manually entered start and end times. Customer and internal projects use the existing project identity. The host SHALL authorize staff membership and project access. Admins alone maintain time targets and holiday settings. Time tracking SHALL work independently of Accounting.
 
 #### Scenario: Opening the team time dashboard
 
@@ -3155,6 +3173,10 @@ Employees SHALL record their own project time using a timer or manually entered 
 
 #### Scenario: Connecting the browser extension from the tracker
 
+- **WHEN** the tracker opens, returns from pairing or regains focus
+- **THEN** it SHALL check the current site's connection without starting a pairing request
+- **AND** it SHALL hide the connection button only when a supported extension confirms this site's connection
+- **AND** the button SHALL remain available after cancellation, disconnection, revoked site access or an unsupported status check
 - **WHEN** a signed-in user chooses **Connect browser extension** on the tracker
 - **THEN** the page requests a one-time confirmation from an installed official build and opens that build’s confirmation page in the same tab
 - **AND** the user confirms the initiating site in the extension without entering an endpoint or token
@@ -3187,8 +3209,13 @@ Employees SHALL record their own project time using a timer or manually entered 
 
 #### Scenario: Recording a task and its billable status
 
-- **WHEN** an employee starts a timer or saves a manual entry
-- **THEN** they can enter a task name, choose a project from a searchable customer-grouped picker, and turn off the preselected Billable toggle for an eligible project
+- **WHEN** an employee starts, resumes or switches a timer
+- **THEN** the tracker and service require a nonblank task name before starting the new timer, leaving any running timer unchanged on rejection
+- **AND** the dashboard offers quick starts only for named tasks
+- **WHEN** an employee stops a timer or saves a manual entry
+- **THEN** the task name is optional
+- **WHEN** an employee fills out the tracker or manual entry form
+- **THEN** they can choose a project from a searchable customer-grouped picker and turn off the preselected Billable toggle for an eligible project
 - **AND** the plus button in the Time entries header opens the manual entry dialog, and the edit button on a completed entry opens it with the saved values
 - **AND** manual entry uses the timer’s task and project controls and shows an editable `HH:mm:ss - HH:mm:ss` range with accessible names and a calendar for changing dates
 - **AND** internal projects start non-billable
@@ -3211,16 +3238,13 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **THEN** only the overlapping portions of their existing entries are replaced, with both sides preserved if split
 - **AND** a conflict changed since review requires a fresh review
 
-#### Scenario: Ignoring time under one minute
+#### Scenario: Preserving short time entries
 
 - **WHEN** an employee stops or switches a timer before one minute has elapsed
-- **THEN** the previous entry is discarded and any requested new timer starts normally
-- **WHEN** an employee saves a valid manual interval shorter than one minute
-- **THEN** the save succeeds silently without changing existing entries or requesting overlap confirmation
-- **AND** an edit under one minute leaves its original entry unchanged
-- **WHEN** a confirmed manual save trims existing entries
-- **THEN** completed fragments shorter than one minute are discarded, while running tails and fragments of at least one minute remain
-- **AND** completed entries of exactly one minute are saved
+- **THEN** the exact elapsed interval and metadata are retained
+- **WHEN** an employee saves a valid positive manual interval or confirms overlap trimming
+- **THEN** short entries and surviving fragments are preserved without a minimum-minute threshold
+- **AND** deleting unwanted time remains explicit
 
 #### Scenario: Overtime and vacation
 
@@ -3238,13 +3262,20 @@ Employees SHALL record their own project time using a timer or manually entered 
 - **AND** previous tracker and holiday bookmarks preserve their context on redirect, and Time Categories bookmarks open the shared category manager in the current language
 - **WHEN** a staff member manages shared categories
 - **THEN** category management is separate from Time navigation and the shared category editor supports translated names and a two-level hierarchy
-- **AND** staff may assign an optional category to each time entry and deleting an assigned category requires a replacement
+- **AND** staff may assign multiple optional shared categories to each time entry and deleting an assigned category requires a replacement
 
 ## Requirement: Interventions plugin
 
 Interventions SHALL provide independently installable planning, participants,
 notes and invitation-review UI. Hosts SHALL own authorization, persistence,
 calendar transport and relationships to other plugins.
+
+### Scenario: Organizer and participant delivery
+
+- GIVEN a host provides an organizer for an invitation
+- WHEN the user opens the information button beside the invitation heading
+- THEN the popover identifies the organizer by name and email
+- AND delivery status remains on individual participants.
 
 ### Scenario: Planning without recording performed work
 
@@ -3265,6 +3296,14 @@ calendar transport and relationships to other plugins.
 - WHEN staff create an intervention
 - THEN its location starts with that value and remains editable
 - AND the default cannot overwrite a draft or an existing intervention, including a cleared location.
+
+### Scenario: Record a contact for access to the site
+
+- WHEN staff add an optional on-site contact under Location
+- THEN the visit stores a name and phone number with an optional email
+- AND a host prefill applies only to new visits
+- AND saving or clearing a contact leaves participants unchanged
+- AND the contact is excluded from invitation recipients, email content and calendar files.
 
 ### Scenario: Choosing a participant
 
@@ -3406,3 +3445,54 @@ Drive and Projects SHALL remain usable without installing the connector.
 - **THEN** supported audio formats receive an expiring inline media link with private no-store headers
 - **AND** active document formats such as HTML remain rejected for preview
 - **AND** the transcript editor offers separate media-link recovery and responsive audio/text columns
+
+### Requirement: Flexible time entry editing
+
+Employees SHALL be able to start a named timer without a project, assign multiple shared categories, and edit metadata inline while a timer runs or after it stops. Hosts SHALL enforce employee and project permissions and preserve reviewed revisions.
+
+#### Scenario: Start now and complete later
+
+- **WHEN** an employee enters only a task name and starts a timer
+- **THEN** it preserves the name exactly as entered and starts without a project or categories
+- **AND** later metadata edits preserve its identity, start and elapsed time
+- **AND** unassigned time is non-billable and appears in authorized reports
+
+#### Scenario: Optimistic edits and recovery
+
+- **WHEN** an employee edits text, project or categories inline
+- **THEN** the change is visible while it saves and persists after confirmation and reload
+- **AND** a rejected write retains the draft with retry feedback without overwriting newer server data
+- **AND** start and stop capture all current fields without requiring Enter first
+
+#### Scenario: Create classification from a picker
+
+- **WHEN** an authorized employee creates a project or category from its picker
+- **THEN** the host creates the record and the picker selects the saved identity
+- **AND** failed creation retains the entered name and creates no phantom assignment
+
+#### Scenario: Preserve multiple category assignments
+
+- **WHEN** time is edited, split, or a shared category is replaced
+- **THEN** all surviving categories and recorded intervals are preserved, without duplicate assignments
+- **AND** migration preserves every existing single-category assignment
+
+#### Scenario: Durable scoped draft recovery
+
+- **WHEN** an employee reloads after typing or a failed write
+- **THEN** their local metadata and incomplete manual-entry drafts are restored for explicit review
+- **AND** another employee scope does not load those drafts and storage denial is visible
+- **AND** recovery never automatically starts, stops or replays a timer command
+
+#### Scenario: Pausing and resuming work
+
+- **WHEN** an employee pauses an active timer
+- **THEN** its exact elapsed interval and metadata are saved and the fields remain available after reload
+- **WHEN** the employee resumes
+- **THEN** a new interval starts with those fields and categories while the break is excluded
+
+#### Scenario: Filtered weekly report and safe export
+
+- **WHEN** an employee filters their authorized week by project, category or billability
+- **THEN** the filters survive reload through host URL state and matching entries count once
+- **AND** displayed filtered totals and CSV share the same clipped intervals and running cutoff
+- **AND** CSV preserves exact durations and text while quoting and neutralizing spreadsheet formulas

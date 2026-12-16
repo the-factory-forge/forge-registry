@@ -1,18 +1,25 @@
 import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
-export const minimumEntryDuration = 60_000;
-
 export const entryDetails = z.object({
-  categoryId: z.uuid().nullish(),
-  taskName: z.string().trim().max(250).optional(),
+  categoryIds: z
+    .array(z.uuid())
+    .max(100)
+    .transform((ids) => [...new Set(ids)].sort())
+    .optional(),
+  taskName: z.string().max(250).optional(),
   billable: z.boolean().optional(),
 });
+export const timerStartDetails = entryDetails.extend({
+  taskName: entryDetails.shape.taskName.unwrap().regex(/\S/),
+});
 export type EntryDetails = z.infer<typeof entryDetails>;
+export const timerMode = z.enum(["start", "update", "stop", "new-entry"]);
+export type TimerMode = z.infer<typeof timerMode>;
 
 export interface TimeEntry extends EntryDetails {
   id: string;
-  projectId: string;
+  projectId: string | null;
   start: number;
   end: number | null;
 }
@@ -27,11 +34,11 @@ export interface TimeSheet {
 export const instant = z.number().int().min(0).max(253402300799999);
 export const entryInput = entryDetails
   .extend({
-    projectId: z.string().min(1).max(250),
+    projectId: z.string().min(1).max(250).nullable(),
     start: instant,
     end: instant,
     original: entryDetails
-      .extend({ id: z.string(), projectId: z.string(), start: instant, end: instant })
+      .extend({ id: z.string(), projectId: z.string().nullable(), start: instant, end: instant })
       .optional(),
   })
   .refine((v) => v.end > v.start);
@@ -56,12 +63,15 @@ export function fromLocal(value: string, zone: string) {
     .epochMilliseconds;
 }
 export function entryVersion(row: TimeEntry) {
-  const identity = [row.id, row.projectId, row.start, row.end];
-  const details =
-    row.taskName || row.billable || row.categoryId
-      ? [...identity, row.taskName ?? "", !!row.billable]
-      : identity;
-  return JSON.stringify(row.categoryId ? [...details, row.categoryId] : details);
+  return JSON.stringify([
+    row.id,
+    row.projectId,
+    row.start,
+    row.end,
+    row.taskName ?? "",
+    !!row.billable,
+    [...(row.categoryIds ?? [])].sort(),
+  ]);
 }
 
 export function planEntry(
@@ -76,16 +86,14 @@ export function planEntry(
   const previous = original && rows.find((row) => row.id === original.id);
   if (original && (!previous || entryVersion(previous) !== entryVersion(original)))
     throw new Error("STALE_ENTRY");
-  if (end - start < minimumEntryDuration)
-    return { saved: true as const, remove: [], replacements: [] };
   const conflicts = rows
     .filter(
       (row) => row.id !== original?.id && row.start < end && (row.end === null || row.end > start),
     )
     .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id));
   const taskName = value.taskName ?? previous?.taskName ?? "";
-  const billable = value.billable ?? (previous ? !!previous.billable : true);
-  const categoryId = value.categoryId === undefined ? previous?.categoryId : value.categoryId;
+  const billable = value.billable ?? (previous ? !!previous.billable : projectId !== null);
+  const categoryIds = value.categoryIds ?? previous?.categoryIds ?? [];
   const token = JSON.stringify([
     start,
     end,
@@ -94,7 +102,7 @@ export function planEntry(
     billable,
     original?.id,
     conflicts.map(entryVersion),
-    ...(categoryId ? [categoryId] : []),
+    categoryIds,
   ]);
   if (conflicts.length && token !== confirmation)
     return { saved: false as const, conflicts, token };
@@ -111,14 +119,12 @@ export function planEntry(
     projectId,
     taskName,
     billable,
-    ...(categoryId != null && { categoryId }),
+    categoryIds,
   });
   return {
     saved: true as const,
     remove: [...conflicts.map((row) => row.id), ...(original ? [original.id] : [])],
-    replacements: replacements.filter(
-      (row) => row.end === null || row.end - row.start >= minimumEntryDuration,
-    ),
+    replacements,
   };
 }
 

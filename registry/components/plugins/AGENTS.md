@@ -26,7 +26,7 @@ companion. Follow imports across plugin boundaries and into
 entries for the UI and any server companions; keep browser imports free of server
 dependencies. The integration guide identifies host-owned authorization and setup.
 
-For transactions, migrations, jobs or provider callbacks, read [persistence](../../../docs/persistence.md)
+For persistence, locks or migrations, read [persistence](../../../docs/persistence.md)
 and [ADR-0013](../../../concepts/adr/0013-plugin-persistence-and-identities.md).
 For mutation lifetime, confirmation or retry changes, read
 [optimistic actions](../../../docs/optimistic-actions.md) and

@@ -1,5 +1,6 @@
 import "../drive-storage/register.mjs";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 
 import { drizzle } from "drizzle-orm/libsql";
@@ -46,46 +47,24 @@ await test("employee time and leave survive reads, enforce permissions and seria
   });
   const leave = createLeaveService({ ...options, schema: leaveSchema });
   await t.test(
-    "a sheet reads the last committed week while another writer holds SQLite",
-    async () => {
-      const week = "2026-11-02";
-      const empty = { entries: [], running: null, normalTarget: null, target: null };
-      assert.deepEqual(await time.sheet("b", week), empty);
-      await time.setTarget("admin", "b", week, true, 0);
-      assert.deepEqual(await time.sheet("b", week), { ...empty, target: 0 });
-      await time.setTarget("admin", "b", "2026-10-12", false, 2200);
-      await time.setTarget("admin", "b", "2026-10-26", false, 2400);
-      await db.transaction(async (tx) => {
-        await tx
-          .insert(schema.weeklyTargets)
-          .values({ employeeId: "b", week, singleWeek: false, minutes: 1800 });
-        assert.deepEqual(await time.sheet("admin", week, "b"), {
-          ...empty,
-          normalTarget: 2400,
-          target: 0,
-        });
-      });
-      assert.deepEqual(await time.sheet("b", week), { ...empty, normalTarget: 1800, target: 0 });
-      assert.deepEqual(await time.sheet("b", "2026-11-09"), {
-        ...empty,
-        normalTarget: 1800,
-        target: 1800,
-      });
-    },
-  );
-  await t.test(
-    "timer stops and switches discard less than a minute and retain the exact boundary",
+    "timer stops and switches retain every elapsed millisecond and exact boundary",
     async (t) => {
       let now = Date.parse("2026-11-24T12:00Z");
       t.mock.method(Date, "now", () => now);
       for (const duration of [0, 1, 59999, 60000, 60001]) {
         for (const destination of [null, "internal", "client"]) {
-          await time.timer("manager", "client", null);
+          await time.timer("manager", "client", null, { taskName: "Review" });
           const running = (await time.sheet("manager", "2026-11-24")).running;
           now += duration;
-          await time.timer("manager", destination, entryVersion(running), undefined, "new-entry");
+          await time.timer(
+            "manager",
+            destination,
+            entryVersion(running),
+            destination ? { taskName: "Planning" } : undefined,
+            "new-entry",
+          );
           const closed = await pool`select * from time_entry where id = ${running.id}`;
-          assert.equal(closed.length, duration < 60000 ? 0 : 1);
+          assert.equal(closed.length, duration === 0 ? 0 : 1);
           if (closed.length)
             assert.equal(Number(closed[0].ended_at_ms) - Number(closed[0].started_at_ms), duration);
           const next = (await time.sheet("manager", "2026-11-24")).running;
@@ -106,14 +85,14 @@ await test("employee time and leave survive reads, enforce permissions and seria
       await db.insert(user).values([{ id: owner }, { id: peer }]);
       let now = Date.parse("2026-11-24T09:00Z");
       t.mock.method(Date, "now", () => now);
-      await time.timer(owner, "client", null);
+      await time.timer(owner, "client", null, { taskName: "Design" });
       const first = await time.running(owner);
       now += 60000;
-      await time.timer(owner, "internal", entryVersion(first));
+      await time.timer(owner, "internal", entryVersion(first), { taskName: "Meeting" });
       const active = await time.running(owner);
       const reviewed = entryVersion(active);
       const [completed] = await pool`select * from time_entry where id = ${first.id}`;
-      await time.timer(peer, "client", null);
+      await time.timer(peer, "client", null, { taskName: "Review" });
       const other = await time.running(peer);
       now += 120000;
       const restricted = createTimeTrackingService({
@@ -145,9 +124,20 @@ await test("employee time and leave survive reads, enforce permissions and seria
   const date = "2026-11-25",
     start = Date.parse(date + "T09:00Z"),
     hour = 3600000;
-  await time.timer("manager", "client", null, { taskName: "First" });
+  await assert.rejects(time.timer("manager", "client", null), /taskName/);
+  assert.equal(await time.running("manager"), null);
+  await time.timer("manager", "client", null, { taskName: "  First  " });
   const original = (await time.sheet("manager", date)).running;
-  assert.equal((await time.running("manager")).id, original.id);
+  assert.equal(original.taskName, "  First  ");
+  await assert.rejects(
+    time.timer("manager", "internal", entryVersion(original), { taskName: "  " }),
+    /taskName/,
+  );
+  await assert.rejects(
+    time.timer("manager", "client", entryVersion(original), { taskName: "" }, "new-entry"),
+    /taskName/,
+  );
+  assert.deepEqual(await time.running("manager"), original);
   assert.equal(await time.running("a"), null);
   await assert.rejects(time.running("guest"), /FORBIDDEN/);
   await time.timer("manager", "client", entryVersion(original), { taskName: "Next" }, "new-entry");
@@ -184,7 +174,7 @@ await test("employee time and leave survive reads, enforce permissions and seria
   await assert.rejects(time.deleteCategory("admin", spare.id, spare.version), /CONFLICT/);
   await time.deleteCategory("admin", renamed.id, renamed.version);
   const input = {
-    categoryId: child.id,
+    categoryIds: [child.id],
     projectId: "client",
     taskName: "Workshop",
     start,
@@ -195,13 +185,18 @@ await test("employee time and leave survive reads, enforce permissions and seria
   await time.save("a", input);
   await time.save("b", { ...input, billable: false });
   await time.save("admin", input);
-  const beforeShortSave = (await time.sheet("a", date)).entries;
-  const short = { ...input, start: start + hour, end: start + hour + 59999 };
+  const short = {
+    projectId: null,
+    start: start - 120000,
+    end: start - 119999,
+    taskName: "One millisecond",
+  };
   assert.deepEqual(await time.save("a", short), { saved: true });
-  assert.deepEqual(await time.save("a", { ...short, original: beforeShortSave[0] }), {
-    saved: true,
-  });
-  assert.deepEqual((await time.sheet("a", date)).entries, beforeShortSave);
+  const savedShort = (await time.sheet("a", date)).entries.find(
+    (e) => e.taskName === short.taskName,
+  );
+  assert.equal(savedShort.end - savedShort.start, 1);
+  await time.deleteEntry("a", savedShort.id, entryVersion(savedShort));
   const exactMinute = { projectId: "client", start: start - 60000, end: start };
   assert.deepEqual(await time.save("manager", exactMinute), { saved: true });
   assert.equal(
@@ -229,25 +224,25 @@ await test("employee time and leave survive reads, enforce permissions and seria
     ],
   );
   assert.deepEqual(
-    (await time.sheet("a", date)).entries.map((e) => e.categoryId),
-    [child.id, null, child.id],
+    (await time.sheet("a", date)).entries.map((e) => e.categoryIds),
+    [[child.id], [], [child.id]],
   );
   await assert.rejects(time.deleteCategory("admin", child.id, child.version), /CATEGORY_IN_USE/);
   const moved = await time.saveCategory("admin", { name: "Review", parentId: null }, child);
   assert.equal(moved.id, child.id);
   assert.equal(moved.parentId, null);
   const [assigned] = (await time.sheet("b", date)).entries;
-  assert.equal(assigned.categoryId, moved.id);
+  assert.deepEqual(assigned.categoryIds, [moved.id]);
   assert.equal(assigned.billable, false);
   await time.save("b", {
     projectId: assigned.projectId,
     start: assigned.start,
     end: assigned.end,
-    categoryId: null,
+    categoryIds: [],
     original: assigned,
   });
   assert.equal((await time.sheet("b", date)).entries[0].billable, false);
-  assert.equal((await time.sheet("b", date)).entries[0].categoryId, null);
+  assert.deepEqual((await time.sheet("b", date)).entries[0].categoryIds, []);
   const toDelete = (await time.sheet("b", date)).entries[0];
   await assert.rejects(time.deleteEntry("guest", toDelete.id, entryVersion(toDelete)), /FORBIDDEN/);
   await assert.rejects(time.deleteEntry("a", toDelete.id, entryVersion(toDelete)), /STALE_ENTRY/);
@@ -282,10 +277,13 @@ await test("employee time and leave survive reads, enforce permissions and seria
   await time.setTarget("admin", "a", date, true, 1920);
   assert.equal((await time.sheet("admin", date, "a")).target, 1920);
   assert.equal((await time.sheet("a", "2026-12-02")).target, 2400);
-  await assert.rejects(time.timer("a", "internal", null, { billable: true }), /FORBIDDEN/);
+  await assert.rejects(
+    time.timer("a", "internal", null, { taskName: "Meeting", billable: true }),
+    /FORBIDDEN/,
+  );
   const starts = await Promise.allSettled([
-    time.timer("a", "internal", null),
-    time.timer("a", "client", null),
+    time.timer("a", "internal", null, { taskName: "Meeting" }),
+    time.timer("a", "client", null, { taskName: "Review" }),
   ]);
   assert.equal(starts.filter((r) => r.status === "fulfilled").length, 1);
   const active = (await time.sheet("a", date)).running,
@@ -294,13 +292,13 @@ await test("employee time and leave survive reads, enforce permissions and seria
   await assert.rejects(time.deleteEntry("a", active.id, entryVersion(active)), /STALE_ENTRY/);
   assert.equal((await time.sheet("a", date)).running.id, active.id);
   await time.timer("a", other, entryVersion(active), {
-    categoryId: child.id,
+    categoryIds: [child.id],
     taskName: "Follow-up",
   });
   const next = (await time.sheet("a", date)).running;
   assert.equal(next.projectId, other);
   assert.equal(next.taskName, "Follow-up");
-  assert.equal(next.categoryId, child.id);
+  assert.deepEqual(next.categoryIds, [child.id]);
   assert.equal(next.billable, other === "client");
   await assert.rejects(time.timer("a", null, entryVersion(active)), /STALE_ENTRY/);
   if (other === "internal")
@@ -316,6 +314,124 @@ await test("employee time and leave survive reads, enforce permissions and seria
   clock.mock.restore();
   const [closed] = await pool`select task_name, billable from time_entry where id = ${next.id}`;
   assert.deepEqual({ ...closed }, { task_name: "Finished follow-up", billable: 0 });
+  await t.test(
+    "unassigned timers accept later metadata without losing elapsed time or categories",
+    async (t) => {
+      let now = Date.parse("2026-12-01T10:00Z");
+      t.mock.method(Date, "now", () => now);
+      await assert.rejects(time.timer("b", null, null, undefined, "start"), /taskName/);
+      await time.timer("b", null, null, { taskName: "Planning" }, "start");
+      const blank = await time.running("b");
+      assert.equal(blank.projectId, null);
+      assert.equal(blank.billable, false);
+      const ids = [root.id, child.id].sort((a, b) => a.localeCompare(b));
+      now += 120000;
+      await time.timer(
+        "b",
+        "client",
+        entryVersion(blank),
+        { taskName: "  Exact text  ", categoryIds: [...ids, ids[0]] },
+        "update",
+      );
+      const assigned = await time.running("b");
+      assert.equal(assigned.id, blank.id);
+      assert.equal(assigned.start, blank.start);
+      assert.equal(assigned.taskName, "  Exact text  ");
+      assert.deepEqual(assigned.categoryIds, ids);
+      assert.equal(assigned.billable, true);
+      await assert.rejects(time.timer("b", null, entryVersion(blank), {}, "update"), /STALE_ENTRY/);
+      await assert.rejects(
+        time.timer("b", "secret", entryVersion(assigned), {}, "update"),
+        /FORBIDDEN/,
+      );
+      await assert.rejects(
+        time.timer(
+          "b",
+          "client",
+          entryVersion(assigned),
+          { categoryIds: [randomUUID()] },
+          "update",
+        ),
+        /INVALID/,
+      );
+      await assert.rejects(time.timer("guest", null, null, {}, "start"), /FORBIDDEN/);
+      await assert.rejects(
+        time.timer("b", null, entryVersion(assigned), { billable: true }, "update"),
+        /FORBIDDEN/,
+      );
+      await time.timer("b", null, entryVersion(assigned), { billable: false }, "update");
+      const unassigned = await time.running("b");
+      assert.equal(unassigned.id, blank.id);
+      assert.deepEqual(unassigned.categoryIds, ids);
+      assert.equal(
+        (await time.dashboard("b")).recent.some((e) => e.id === blank.id && e.projectId === null),
+        true,
+      );
+      const replacement = await time.saveCategory("admin", { name: "Combined", parentId: null });
+      await time.timer(
+        "b",
+        null,
+        entryVersion(unassigned),
+        { categoryIds: [...ids, replacement.id] },
+        "update",
+      );
+      await assert.rejects(
+        time.deleteCategory("admin", child.id, child.version, replacement.id),
+        /CONFLICT/,
+      );
+      await time.deleteCategory("admin", moved.id, moved.version, replacement.id);
+      const replaced = await time.running("b");
+      assert.deepEqual(
+        replaced.categoryIds,
+        [root.id, replacement.id].sort((a, b) => a.localeCompare(b)),
+      );
+      await assert.rejects(time.timer("b", null, entryVersion(unassigned)), /STALE_ENTRY/);
+      await assert.rejects(
+        time.timer("b", "secret", entryVersion(replaced), {}, "stop"),
+        /FORBIDDEN/,
+      );
+      await time.timer(
+        "b",
+        "internal",
+        entryVersion(replaced),
+        { taskName: "  Last fields  ", categoryIds: [root.id], billable: false },
+        "stop",
+      );
+      assert.equal(await time.running("b"), null);
+      const stopped = (await time.sheet("b", "2026-12-01")).entries.find((e) => e.id === blank.id);
+      assert.equal(stopped.projectId, "internal");
+      assert.equal(stopped.start, blank.start);
+      assert.equal(stopped.taskName, "  Last fields  ");
+      assert.deepEqual(stopped.categoryIds, [root.id]);
+      const completed = (await time.sheet("b", "2026-12-01")).entries.find(
+        (e) => e.id === blank.id,
+      );
+      assert.equal(completed.end - completed.start, 120000);
+      assert.equal(completed.taskName, "  Last fields  ");
+      await time.save("b", { ...completed, categoryIds: [], original: completed });
+      const cleared = (await time.sheet("b", "2026-12-01")).entries.find((e) => e.id === blank.id);
+      assert.deepEqual(cleared.categoryIds, []);
+      await time.deleteEntry("b", cleared.id, entryVersion(cleared));
+    },
+  );
+  await t.test("a busy week loads category links across SQLite batches", async () => {
+    await db.insert(user).values({ id: "busy" });
+    await pool`WITH RECURSIVE ticks(n) AS (
+        SELECT 0 UNION ALL SELECT n+1 FROM ticks WHERE n<500
+      )
+      INSERT INTO time_entry (id, employee_id, started_at_ms, ended_at_ms)
+      SELECT 'tick-' || n, 'busy', ${start} + n, ${start} + n + 1 FROM ticks`;
+    await db.insert(schema.timeEntryCategories).values([
+      { entryId: "tick-0", categoryId: root.id },
+      { entryId: "tick-500", categoryId: root.id },
+    ]);
+    const { entries } = await time.sheet("busy", date);
+    assert.equal(entries.length, 501);
+    assert.deepEqual(
+      entries.filter((entry) => entry.categoryIds.includes(root.id)).map((entry) => entry.id),
+      ["tick-0", "tick-500"],
+    );
+  });
   const inputLeave = { from: date, through: date, days: 0.5 };
   await leave.request("a", inputLeave);
   await assert.rejects(leave.pending("a"), /FORBIDDEN/);

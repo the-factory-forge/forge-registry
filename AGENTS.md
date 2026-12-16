@@ -6,6 +6,21 @@ Read [README.md](README.md) for setup and distribution and [GLOSSARY.md](GLOSSAR
 for domain terms. `registry/registry.json` owns shipped items and dependencies;
 `package.json`, `vite.config.ts` and `tsconfig.json` own tooling and aliases.
 
+## Changelog
+
+Read [Unreleased](CHANGELOG.md#unreleased) before starting work. Follow the linked
+release notes for earlier changes relevant to the task.
+
+In the same diff, add or revise a short Unreleased bullet for each meaningful
+change to behavior, public APIs, host setup or contributor workflows. Name the
+affected area, describe the change and flag any required migration. Skip formatting
+and test-only changes. Preserve entries from other tasks.
+
+When preparing a stable release, verify the entries against the diff since the
+previous stable tag. Summarize included changes in `docs/releases/v<version>.md`,
+link those notes under Releases and remove only the included entries. Keep the
+Unreleased heading for the next change.
+
 ## Git worktree workflow
 
 Before changing any file, including documentation, follow the
@@ -68,6 +83,9 @@ Keep one owning change root.
 
 ## Task guides
 
+When changing stored values or reviewing a compatibility layer, follow
+[migrations and compatibility](CONTRIBUTING.md#migrations-and-compatibility).
+
 Keep each plugin’s usage rules and interaction defaults in its own `AGENTS.md`.
 When adding or changing a content sidebar, follow the [layout guidance](registry/components/layouts/content-sidebar-layout/AGENTS.md).
 
@@ -100,6 +118,14 @@ destructive action, including icon-only triggers, menu items and confirmation
 buttons. Reuse `destructiveActionClass` from `@forge/destructive-action` for
 buttons, or the destructive menu variant. Verify the color at rest, on hover
 and on keyboard focus. Keep disabled table actions neutral.
+
+Follow [plugin placement](docs/intranet-sidebar.md#plugin-placement) when wiring
+intranet navigation. When adding a plugin destination, update that table, the
+[intranet demo](src/routes/$locale.intranet.tsx) and its [browser test](tests/showroom.browser.mjs) together.
+
+## Editing defaults
+
+Use inline editing with optimistic UI for new or changed editable interfaces. Follow [DESIGN.md](DESIGN.md#editing-and-save-feedback) and [optimistic actions](docs/optimistic-actions.md): preserve drafts and stale-write checks, expose save/retry feedback, and keep authoritative or destructive effects server-confirmed. This default does not require unrelated interface rewrites.
 
 ## Progressive loading
 

@@ -1,3 +1,10 @@
+/** The host owns outer gutters. Keep list and editor edges aligned. */
+export const pluginPageClass =
+  "mx-auto w-full min-w-0 max-w-7xl font-sans [&_h1]:font-sans [&_h2]:font-sans [&_h3]:font-sans";
+// Match ChildHeader even inside a compact PageBreadcrumb.
+export const pluginDetailTitleClass = "min-w-0 text-xl! font-semibold! sm:text-2xl!";
+export const pluginTitleClass = "font-sans text-base font-semibold";
+
 /** Shared layout for plugin data tables, based on the employee directory. */
 export const tablePanelClass =
   "min-w-0 rounded-xl border border-border bg-card p-6 text-card-foreground";

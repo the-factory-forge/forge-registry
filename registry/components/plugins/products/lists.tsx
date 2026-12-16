@@ -58,8 +58,9 @@ import {
   tableActionCellClass,
   tableActionsClass,
   tableActionHeaderClass,
+  pluginPageClass,
+  pluginTitleClass,
   tablePanelClass,
-  tablePageClass,
 } from "@/components/utils/table-styles";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
 import { viewPreferenceKey } from "@/components/utils/view-preference";
@@ -524,10 +525,10 @@ function ProductDirectoryContent({
     returnFocus: root,
   });
   return (
-    <section ref={root} tabIndex={-1} className={cn(tablePageClass, className)}>
+    <section ref={root} tabIndex={-1} className={cn(pluginPageClass, "space-y-6", className)}>
       <div className={cn(tablePanelClass, "space-y-5")}>
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-sans text-base font-semibold">{labels.products}</h1>
+          <h1 className={pluginTitleClass}>{labels.products}</h1>
           <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
             {onSearchChange && (
               <TableSearch

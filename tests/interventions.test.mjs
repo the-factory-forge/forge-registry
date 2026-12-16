@@ -34,6 +34,25 @@ await test("interventions validate planning without recording performed work", (
   ])
     assert.equal(interventionDraftSchema.safeParse(invalid).success, false);
 });
+await test("an on-site contact is saved separately and never enters the invitation", () => {
+  const siteContact = { name: "Robin Lee", phone: "+41 21 555 01 02", email: "robin@example.test" };
+  const revised = reviseIntervention(record, { ...draft, siteContact }, 1);
+  assert.deepEqual(revised.siteContact, siteContact);
+  assert.deepEqual(
+    interventionInvitation(revised),
+    interventionInvitation({ ...record, revision: 2 }),
+  );
+  assert.throws(() => interventionInvitation({ ...revised, participants: [] }), /missing/);
+  for (const invalid of [{ name: " " }, { phone: " " }, { email: "invalid" }, { id: "employee" }]) {
+    assert.equal(
+      interventionDraftSchema.safeParse({ ...draft, siteContact: { ...siteContact, ...invalid } })
+        .success,
+      false,
+    );
+  }
+  assert.equal(reviseIntervention(revised, { ...draft, siteContact: null }, 2).siteContact, null);
+});
+
 await test("revision checks prevent overwriting a concurrent change and keep record identity", () => {
   assert.throws(() => reviseIntervention(record, draft, 0), /conflict/);
   const revised = reviseIntervention(record, { ...draft, notes: "Updated" }, 1);

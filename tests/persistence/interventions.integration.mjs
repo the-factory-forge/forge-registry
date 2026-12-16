@@ -30,6 +30,12 @@ await test("intervention storage authorizes actors, resolves participants and re
   assert.equal(saved.participants[0].name, person.name);
   assert.equal(saved.participants[0].email, person.email);
   assert.equal(saved.revision, 1);
+  const siteContact = { name: "Robin Lee", phone: "+41 21 555 01 02" };
+  const visit = await service.create("admin", { ...draft, siteContact });
+  assert.deepEqual((await service.get("admin", visit.id)).siteContact, siteContact);
+  assert.deepEqual((await service.save("admin", visit.id, 1, draft)).siteContact, siteContact);
+  await service.save("admin", visit.id, 2, { ...draft, siteContact: null });
+  assert.equal((await service.get("admin", visit.id)).siteContact, null);
   const guest = { id: randomUUID(), external: true, name: "Jo", email: "jo@example.test" };
   const mixed = { ...draft, participants: [...draft.participants, guest] };
   await assert.rejects(() => service.create("admin", mixed), /FORBIDDEN/);

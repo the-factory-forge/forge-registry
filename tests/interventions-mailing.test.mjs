@@ -84,6 +84,7 @@ await test("the saved invitation projection maps to Mailing without truncating n
       })),
       notes,
       instructions: "Unrelated confidential instructions",
+      siteContact: { name: "Robin Lee", phone: "+41 21 555 01 02", email: "robin@example.test" },
     },
     event.url,
   );
@@ -94,7 +95,7 @@ await test("the saved invitation projection maps to Mailing without truncating n
     stamp,
   ).replace(/\r\n /g, "");
   assert.ok(calendar.includes(`DESCRIPTION:${notes.replace(/\n/g, "\\n")}\\n${event.url}\r\n`));
-  assert.doesNotMatch(calendar, /confidential instructions/);
+  assert.doesNotMatch(calendar, /confidential instructions|Robin Lee|555 01 02|robin@example/);
   assert.match(calendar, /RSVP=TRUE:mailto:camille@example.test/);
 });
 await test("mailing uses the frozen calendar and organizer reply address without sending", async (t) => {

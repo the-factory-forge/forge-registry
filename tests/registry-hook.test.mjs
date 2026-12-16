@@ -40,7 +40,6 @@ await test("pre-commit requires staged registry source and current generated fil
     JSON.stringify({
       private: true,
       scripts: {
-        "test:persistence": "exit 0",
         "registry:sync":
           "node -e \"require('node:fs').copyFileSync('registry/item.txt', 'public/r/item.json')\"",
       },
@@ -78,13 +77,6 @@ await test("pre-commit requires staged registry source and current generated fil
   blocked(/public\/r\/item.json/);
   runGit("add", "public/r");
   passes();
-
-  write(
-    "package.json",
-    JSON.stringify({ scripts: { "registry:sync": "exit 0", "test:persistence": "exit 1" } }),
-  );
-  runGit("add", "package.json");
-  blocked(/SQLite persistence checks failed/);
 
   write("package.json", JSON.stringify({ scripts: { "registry:sync": "exit 1" } }));
   runGit("add", "package.json");

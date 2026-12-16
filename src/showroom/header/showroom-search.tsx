@@ -23,19 +23,31 @@ export function ShowroomSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLUListElement>(null);
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const phrase = words.join(" ");
+
+  function titleRank(title: string) {
+    const name = title.toLowerCase();
+    if (name === phrase) return 0;
+    if (name.startsWith(phrase)) return 1;
+    if (words.every((word) => name.includes(word))) return 2;
+    return 3;
+  }
+
   const results = words.length
-    ? examples.filter((example) => {
-        const text = [
-          example.title,
-          example.category,
-          example.description,
-          ...(example.tags ?? []),
-          ...example.keywords,
-        ]
-          .join(" ")
-          .toLowerCase();
-        return words.every((word) => text.includes(word));
-      })
+    ? examples
+        .filter((example) => {
+          const text = [
+            example.title,
+            example.category,
+            example.description,
+            ...(example.tags ?? []),
+            ...example.keywords,
+          ]
+            .join(" ")
+            .toLowerCase();
+          return words.every((word) => text.includes(word));
+        })
+        .sort((a, b) => titleRank(a.title) - titleRank(b.title))
     : [];
 
   function changeOpen(nextOpen: boolean) {

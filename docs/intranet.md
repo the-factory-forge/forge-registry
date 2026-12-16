@@ -26,7 +26,8 @@ semantic tokens. The host supplies its branding and any site-specific styling.
 ## Usage
 
 The host provides the current pathname, allowed navigation items, user data,
-and a sign-out callback. In an RSC application, use a client component for this
+and a sign-out callback. Follow the [plugin placement guide](./intranet-sidebar.md#plugin-placement)
+for group order and pinned links. In an RSC application, use a client component for this
 integration:
 
 ```tsx
@@ -55,10 +56,12 @@ export function IntranetLayout({
         {
           id: "workspace",
           label: "Workspace",
-          items: [
-            { id: "overview", label: "Overview", href: "/intranet", exact: true },
-            { id: "projects", label: "Projects", href: "/intranet/projects" },
-          ],
+          items: [{ id: "overview", label: "Overview", href: "/intranet", exact: true }],
+        },
+        {
+          id: "business",
+          label: "Business",
+          items: [{ id: "projects", label: "Projects", href: "/intranet/projects" }],
         },
       ]}
       topbar={<span>Workspace</span>}

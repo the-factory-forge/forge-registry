@@ -88,8 +88,6 @@ export const driveUploads = sqliteTable(
         size: number;
         contentType: string;
         relativePath?: string;
-        /** Unsettled COPY calls sharing this key. Zero means a failed compensating DELETE. */
-        pendingCopies?: { count: number; until: number };
       }>()
       .notNull(),
     state: text("state").$type<"active" | "completed" | "cancelled">().notNull(),
@@ -99,19 +97,6 @@ export const driveUploads = sqliteTable(
     check("drive_upload_state", sql`${t.state} in ('active', 'completed', 'cancelled')`),
     index("drive_upload_cleanup").on(t.state, t.expiresAt),
   ],
-);
-
-// No space foreign key. A remote COPY can finish after the entire space is gone.
-export const driveCopyWatches = sqliteTable(
-  "drive_copy_watch",
-  {
-    storageId: text("storage_id").primaryKey(),
-    spaceId: text("space_id").notNull(),
-    storageName: text("storage_name"),
-
-    nextCheck: integer("next_check", { mode: "timestamp_ms" }).notNull(),
-  },
-  (t) => [index("drive_copy_watch_due").on(t.nextCheck, t.storageId)],
 );
 
 export type DriveSpaceRecord = typeof driveSpaces.$inferSelect;
