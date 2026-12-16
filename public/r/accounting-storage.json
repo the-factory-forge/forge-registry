@@ -50,6 +50,6 @@
       "target": "@components/plugins/accounting/server/service.server.ts"
     }
   ],
-  "docs": "Compose the schema with your customer table, apply the migration and connect authorized staff handlers. Supply issuer details, currency and a PDF renderer such as @forge/accounting-pdf.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md#installation",
+  "docs": "Compose the schema with your customer table, add delivery_attempt and sent_to to offers and invoices, and connect authorized staff handlers. Use independent transactions for standalone PDF and email. Supply issuer details, currency and a PDF renderer such as @forge/accounting-pdf.\nhttps://github.com/the-factory-forge/forge-registry/blob/0ddabc0337d47dc9ce60bffecc29ed441c218ac5/docs/accounting.md#standalone-delivery",
   "type": "registry:block"
 }
