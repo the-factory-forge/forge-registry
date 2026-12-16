@@ -33,6 +33,8 @@
 
 ### Contributor workflows
 
+- **Plugin upgrades** now [favor one-time host migrations](CONTRIBUTING.md#migrations-and-compatibility)
+  and require a supported consumer or contract to justify compatibility code.
 - **Editing** defaults to [optimistic inline edits](DESIGN.md#editing-and-save-feedback)
   for new or changed editors. Destructive actions still require server confirmation.
 - The **Agents** guide explains how to [check MCP input schemas](docs/agents.md#input-schema-compatibility)

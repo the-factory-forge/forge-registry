@@ -83,6 +83,9 @@ Keep one owning change root.
 
 ## Task guides
 
+When changing stored values or reviewing a compatibility layer, follow
+[migrations and compatibility](CONTRIBUTING.md#migrations-and-compatibility).
+
 Keep each plugin’s usage rules and interaction defaults in its own `AGENTS.md`.
 When adding or changing a content sidebar, follow the [layout guidance](registry/components/layouts/content-sidebar-layout/AGENTS.md).
 
