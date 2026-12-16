@@ -197,8 +197,8 @@ await test("employees switch projects, confirm trimmed time and request manager-
   }
   const task = bar.getByLabel("Task name");
   const startTimer = bar.getByRole("button", { name: "Start timer" });
-  assert.equal(await task.evaluate((field) => field.required), true);
-  assert.equal(await startTimer.isDisabled(), true);
+  assert.equal(await task.evaluate((field) => field.required), false);
+  assert.equal(await startTimer.isDisabled(), false);
   await bar.getByRole("combobox", { name: /^Project:/ }).click();
   const search = page.getByRole("combobox", { name: "Search projects or customers" });
   await search.fill("a missing project");
@@ -268,7 +268,7 @@ await test("employees switch projects, confirm trimmed time and request manager-
   assert.equal(await timerBillable.getAttribute("aria-pressed"), "true");
   await bar.getByRole("button", { name: "Stop timer" }).click();
   await startTimer.waitFor();
-  assert.equal(await startTimer.isDisabled(), true);
+  assert.equal(await startTimer.isDisabled(), false);
   assert.equal(
     await page.evaluate(() =>
       JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries.some(
@@ -668,11 +668,8 @@ await test("Time dashboard reflows within the showroom device preview", async (t
   const task = form.getByLabel("Task name");
   const start = form.getByRole("button", { name: "Start timer", exact: true });
   await task.fill("   ");
-  assert.equal(await start.isDisabled(), true);
+  assert.equal(await start.isDisabled(), false);
   await task.press("Enter");
-  assert.equal(await start.isDisabled(), true);
-  await task.fill("Planning");
-  await start.click();
   await form.getByRole("button", { name: "Stop timer", exact: true }).waitFor();
   await assertTimerRow("Stop timer");
 });

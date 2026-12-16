@@ -279,7 +279,6 @@ await test("extension writes reuse reviewed timer revisions, project authorizati
   assert.equal((await send({ ...start, actorId: "someone" })).status, 409);
   for (const invalid of [
     { ...start, extra: "x" },
-    { ...start, taskName: "   " },
     { ...start, taskName: "s".repeat(251) },
     { action: "stop", expected: null, actorId: "me" },
   ]) {
@@ -399,4 +398,122 @@ await test("legacy extension clients can stop unassigned timers with many catego
     (await send({ action: "stop", actorId: actor.id, expected: state.running.version })).status,
     409,
   );
+});
+
+await test("v2 starts empty, edits metadata in place and stops with current fields", async (t) => {
+  const timer = t.mock.fn(async () => {});
+  const send = fixture({ timer });
+  assert.equal(
+    (await send({ action: "start", actorId: actor.id, expected: null, projectId: null })).status,
+    200,
+  );
+  assert.deepEqual(timer.mock.calls.at(-1).arguments, [
+    actor,
+    null,
+    null,
+    { taskName: "" },
+    "start",
+  ]);
+  const ids = ["8358328c-e894-4c88-8ab2-304ce8dfdd81", "a4ecf4a1-aca3-4b10-9dd9-223016d23777"];
+  const fields = { projectId: null, taskName: "  Exact text  ", categoryIds: ids, billable: false };
+  assert.equal(
+    (await send({ action: "update", actorId: actor.id, expected: "v1", ...fields })).status,
+    200,
+  );
+  assert.deepEqual(timer.mock.calls.at(-1).arguments, [
+    actor,
+    null,
+    "v1",
+    { taskName: fields.taskName, categoryIds: ids, billable: false },
+    "update",
+  ]);
+  assert.equal(
+    (await send({ action: "stop", actorId: actor.id, expected: "v2", ...fields })).status,
+    200,
+  );
+  assert.equal(timer.mock.calls.at(-1).arguments[4], "stop");
+});
+await test("v2 state provides safe metadata and permitted inline creation while legacy state is unchanged", async () => {
+  const entry = {
+    id: "entry",
+    projectId: null,
+    taskName: "",
+    start: 123,
+    end: null,
+    categoryIds: [],
+    billable: false,
+  };
+  const send = fixture({
+    running: async () => entry,
+    deleteRunning: async () => {},
+    categories: {
+      list: async () => [
+        { id: "8358328c-e894-4c88-8ab2-304ce8dfdd81", name: "Work", private: "no" },
+      ],
+      create: async (_, name) => ({ id: "8358328c-e894-4c88-8ab2-304ce8dfdd81", name }),
+    },
+    projectCreation: {
+      canCreate: async () => true,
+      create: async (_, name) => ({ id: "new", name, allowBillable: false }),
+      createAndStart: async () => {},
+    },
+  });
+  const legacy = await (await send({ action: "state" })).json();
+  assert.equal(legacy.apiVersion, undefined);
+  assert.equal(legacy.running.projectId, "__unassigned__");
+  const state = await (await send({ action: "state", apiVersion: 2 })).json();
+  assert.equal(state.apiVersion, 2);
+  assert.equal(state.running.projectId, null);
+  assert.equal(state.running.start, 123);
+  assert.equal(state.canCreateProject, true);
+  assert.equal(state.canCreateCategory, true);
+  assert.equal(state.canDeleteRunning, true);
+  assert.deepEqual(Object.keys(state.categories[0]).sort(), ["id", "name"]);
+  assert.equal(
+    (await send({ action: "createProject", actorId: actor.id, name: "Internal" })).status,
+    200,
+  );
+  assert.equal(
+    (await send({ action: "createCategory", actorId: actor.id, name: "General" })).status,
+    200,
+  );
+  assert.equal(
+    (await send({ action: "createProject", actorId: "other", name: "Internal" })).status,
+    409,
+  );
+  const denied = fixture();
+  assert.equal(
+    (await denied({ action: "createProject", actorId: actor.id, name: "Internal" })).status,
+    403,
+  );
+  assert.equal(
+    (await denied({ action: "createCategory", actorId: actor.id, name: "General" })).status,
+    403,
+  );
+  assert.equal(
+    (
+      await send({
+        action: "update",
+        actorId: actor.id,
+        projectId: null,
+        expected: "v1",
+        categoryIds: ["bad"],
+      })
+    ).status,
+    400,
+  );
+});
+
+await test("workspace links stay relative behind proxies and reject cross-origin paths", async () => {
+  const send = fixture({ workspacePath: "/internal/time-tracker?tab=tracking" });
+  const state = await (await send({ action: "state", apiVersion: 2 })).json();
+  assert.equal(state.workspaceUrl, "/internal/time-tracker?tab=tracking");
+  for (const workspacePath of [
+    "//external.test",
+    "/\\external.test",
+    "https://external.test",
+    "/safe\\evil",
+  ]) {
+    assert.throws(() => fixture({ workspacePath }));
+  }
 });

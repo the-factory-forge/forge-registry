@@ -124,17 +124,26 @@ await test("employee time and leave survive reads, enforce permissions and seria
   const date = "2026-11-25",
     start = Date.parse(date + "T09:00Z"),
     hour = 3600000;
-  await assert.rejects(time.timer("manager", "client", null), /taskName/);
+  await time.timer("manager", null, null, undefined, "start");
+  const unnamed = await time.running("manager");
+  assert.equal(unnamed.taskName, "");
+  await time.timer("manager", null, entryVersion(unnamed));
   assert.equal(await time.running("manager"), null);
   await time.timer("manager", "client", null, { taskName: "  First  " });
   const original = (await time.sheet("manager", date)).running;
   assert.equal(original.taskName, "  First  ");
   await assert.rejects(
-    time.timer("manager", "internal", entryVersion(original), { taskName: "  " }),
+    time.timer("manager", "internal", entryVersion(original), { taskName: "s".repeat(251) }),
     /taskName/,
   );
   await assert.rejects(
-    time.timer("manager", "client", entryVersion(original), { taskName: "" }, "new-entry"),
+    time.timer(
+      "manager",
+      "client",
+      entryVersion(original),
+      { taskName: "s".repeat(251) },
+      "new-entry",
+    ),
     /taskName/,
   );
   assert.deepEqual(await time.running("manager"), original);
@@ -319,9 +328,9 @@ await test("employee time and leave survive reads, enforce permissions and seria
     async (t) => {
       let now = Date.parse("2026-12-01T10:00Z");
       t.mock.method(Date, "now", () => now);
-      await assert.rejects(time.timer("b", null, null, undefined, "start"), /taskName/);
-      await time.timer("b", null, null, { taskName: "Planning" }, "start");
+      await time.timer("b", null, null, undefined, "start");
       const blank = await time.running("b");
+      assert.equal(blank.taskName, "");
       assert.equal(blank.projectId, null);
       assert.equal(blank.billable, false);
       const ids = [root.id, child.id].sort((a, b) => a.localeCompare(b));

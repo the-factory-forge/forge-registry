@@ -101,7 +101,7 @@ export function TrackerBar({
           type="button"
           variant="primary"
           label={editor.value ? labels.stop : editor.paused !== null ? labels.resume : labels.start}
-          disabled={pending || editor.pending || editor.missingTask}
+          disabled={pending || editor.pending}
           onClick={() => void editor.run(running ? "stop" : "start")}
           className="ms-auto size-11 min-h-11 shrink-0 rounded-full p-0 md:size-11 md:min-h-11 [&_svg]:size-4"
         >

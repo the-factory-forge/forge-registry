@@ -3192,7 +3192,7 @@ Employees SHALL record their own time, with or without a project, using a timer 
 #### Scenario: Recording a task and its billable status
 
 - **WHEN** an employee starts, resumes or switches a timer
-- **THEN** the tracker and service require a nonblank task name before starting the new timer, leaving any running timer unchanged on rejection
+- **THEN** the tracker and service allow an empty task name and no project, so details can be completed later
 - **AND** the dashboard offers quick starts only for named tasks
 - **WHEN** an employee stops a timer or saves a manual entry
 - **THEN** the task name is optional
@@ -3246,7 +3246,7 @@ Employees SHALL record their own time, with or without a project, using a timer 
 - **THEN** category management is separate from Time navigation and the shared category editor supports translated names and a two-level hierarchy
 - **AND** staff may assign multiple optional shared categories to each time entry and deleting an assigned category requires a replacement
 
-## Requirement: Interventions plugin
+### Requirement: Interventions plugin
 
 Interventions SHALL provide independently installable planning, participants,
 notes and invitation-review UI. Hosts SHALL own authorization, persistence,
@@ -3353,7 +3353,7 @@ calendar transport and relationships to other plugins.
 - AND missing tracking is not presented as delivery or attendee acceptance
 - AND showroom delivery statuses remain explicitly simulated.
 
-## Requirement: Interventions–Mailing connector
+### Requirement: Interventions–Mailing connector
 
 The optional connector SHALL encode a validated saved visit as an ICS REQUEST or
 CANCEL and render its transactional email through Mailing. It SHALL include the
@@ -3478,3 +3478,25 @@ Employees SHALL be able to start a named timer without a project, assign multipl
 - **THEN** the filters survive reload through host URL state and matching entries count once
 - **AND** displayed filtered totals and CSV share the same clipped intervals and running cutoff
 - **AND** CSV preserves exact durations and text while quoting and neutralizing spreadsheet formulas
+
+### Requirement: Inline browser extension tracking
+
+The extension transport SHALL preserve legacy clients while exposing authenticated inline timer operations and permitted classification creation through an opt-in v2 response.
+
+#### Scenario: Empty start and metadata editing
+
+- **WHEN** an employee starts with empty optional fields
+- **THEN** a timer starts without a project, text or categories
+- **AND** later inline metadata edits retain its identity/start and exact text with reviewed revisions
+
+#### Scenario: Popup recovery and pause
+
+- **WHEN** a popup closes during typing or a failed write
+- **THEN** a per-site/employee draft is restored for review without automatically replaying commands
+- **AND** pausing saves work while resuming excludes the break and retains metadata
+
+#### Scenario: Compatible host and permission boundary
+
+- **WHEN** a new or legacy client reads state or mutates a timer
+- **THEN** its existing origin, active session, reviewed actor/revision and host permissions remain enforced
+- **AND** GitHub scripts cannot retrieve popup recovery drafts or create arbitrary classification

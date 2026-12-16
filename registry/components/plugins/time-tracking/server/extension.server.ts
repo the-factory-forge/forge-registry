@@ -8,6 +8,7 @@ import {
 } from "@/components/plugins/time-tracking/browser-extension";
 import {
   timerStartDetails,
+  entryDetails,
   entryVersion,
   type TimeEntry,
 } from "@/components/plugins/time-tracking/model";
@@ -43,20 +44,45 @@ const command = z.discriminatedUnion("action", [
         /^#[1-9]\d* \S/.test(taskName.slice(repo.length)),
     ),
   z.strictObject({ action: z.literal("status") }),
-  z.strictObject({ action: z.literal("state") }),
+  z.strictObject({ action: z.literal("state"), apiVersion: z.literal(2).optional() }),
   z.strictObject({
     action: z.literal("start"),
     actorId: identity,
     expected: version.nullable(),
     projectId: identity.nullable(),
-    taskName: timerStartDetails.shape.taskName,
+    ...entryDetails.shape,
+    taskName: entryDetails.shape.taskName.unwrap().default(""),
+  }),
+  z.strictObject({
+    action: z.literal("update"),
+    actorId: identity,
+    expected: version,
+    projectId: identity.nullable(),
+    ...entryDetails.shape,
+  }),
+  z.strictObject({
+    action: z.literal("createProject"),
+    actorId: identity,
+    name: z.string().trim().min(1).max(250),
+  }),
+  z.strictObject({
+    action: z.literal("createCategory"),
+    actorId: identity,
+    name: z.string().trim().min(1).max(250),
   }),
   z.strictObject({ action: z.literal("deleteRunning"), actorId: identity, expected: version }),
-  z.strictObject({ action: z.literal("stop"), actorId: identity, expected: version }),
+  z.strictObject({
+    action: z.literal("stop"),
+    actorId: identity,
+    expected: version,
+    projectId: identity.nullable().optional(),
+    ...entryDetails.shape,
+  }),
 ]);
 
 interface Options<TEmployee extends { id: string }> {
   extensionOrigin?: string;
+  workspacePath?: string;
   /** Resolve a fresh, non-impersonated staff session and forward any renewed or cleared cookies. */
   authenticateSession(
     this: void,
@@ -65,11 +91,23 @@ interface Options<TEmployee extends { id: string }> {
   ): Promise<TEmployee | null>;
   /** Opt in to background status by checking eligibility without renewing the session. */
   authenticateStatusSession?: Options<TEmployee>["authenticateSession"];
-  projectOptions(this: void, actor: TEmployee): Promise<readonly { id: string; name: string }[]>;
+  projectOptions(
+    this: void,
+    actor: TEmployee,
+  ): Promise<readonly { id: string; name: string; allowBillable?: boolean }[]>;
   running(this: void, actor: TEmployee): Promise<TimeEntry | null>;
   timer: ReturnType<typeof createTimeTrackingService<TEmployee>>["timer"];
   deleteRunning?: ReturnType<typeof createTimeTrackingService<TEmployee>>["deleteRunning"];
+  categories?: {
+    list(this: void, actor: TEmployee): Promise<readonly { id: string; name: string }[]>;
+    create?: (this: void, actor: TEmployee, name: string) => Promise<{ id: string; name: string }>;
+  };
   projectCreation?: {
+    create?: (
+      this: void,
+      actor: TEmployee,
+      name: string,
+    ) => Promise<{ id: string; name: string; allowBillable?: boolean }>;
     canCreate(this: void, actor: TEmployee): boolean | Promise<boolean>;
     /** Recheck permission, repository match and timer revision in the project-and-timer transaction. */
     createAndStart(
@@ -84,6 +122,7 @@ interface Options<TEmployee extends { id: string }> {
 
 export function createTimeTrackingExtensionHandler<TEmployee extends { id: string }>({
   extensionOrigin = storeOrigin,
+  workspacePath,
   authenticateSession,
   authenticateStatusSession,
   projectOptions,
@@ -91,10 +130,15 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
   timer,
   deleteRunning,
   projectCreation,
+  categories,
 }: Options<TEmployee>) {
   z.string()
     .regex(/^(?:chrome-extension|moz-extension):\/\/[a-z0-9-]+$/)
     .parse(extensionOrigin);
+  if (workspacePath)
+    z.string()
+      .regex(/^\/(?![/\\])[^\\]*$/)
+      .parse(workspacePath);
   const origins = new Set([extensionOrigin]);
   if (extensionOrigin === unpackedOrigin) origins.add(storeOrigin);
   return async function handleTimeTrackingExtension(request: Request) {
@@ -140,6 +184,41 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
           running(actor),
           projectCreation?.canCreate(actor),
         ]);
+        if (data.apiVersion === 2) {
+          const categoryOptions = (await categories?.list(actor)) ?? [];
+          return Response.json(
+            {
+              apiVersion: 2,
+              actorId: actor.id,
+              ...(workspacePath && { workspaceUrl: workspacePath }),
+              canCreateProject: !!canCreate && !!projectCreation?.create,
+              canCreateIssueProject: !!canCreate,
+              canCreateCategory: !!categories?.create,
+              canDeleteRunning:
+                !!deleteRunning &&
+                !!entry &&
+                (entry.projectId === null || choices.some((p) => p.id === entry.projectId)),
+              projects: choices.map(({ id, name, allowBillable }) => ({
+                id,
+                name,
+                ...(allowBillable !== undefined && { allowBillable }),
+              })),
+              categories: categoryOptions.map(({ id, name }) => ({ id, name })),
+              running: entry
+                ? {
+                    id: entry.id,
+                    projectId: entry.projectId,
+                    start: entry.start,
+                    taskName: entry.taskName ?? "",
+                    categoryIds: entry.categoryIds ?? [],
+                    billable: !!entry.billable,
+                    version: extensionVersion(entry),
+                  }
+                : null,
+            },
+            { headers },
+          );
+        }
         return Response.json(
           {
             actorId: actor.id,
@@ -162,6 +241,23 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
         );
       }
       if (data.actorId !== actor.id) return fail(409, "STALE_ENTRY");
+      if (data.action === "createProject") {
+        if (!projectCreation?.create || !(await projectCreation.canCreate(actor)))
+          return fail(403, "FORBIDDEN");
+        const { id, name, allowBillable } = await projectCreation.create(actor, data.name);
+        return Response.json(
+          {
+            ok: true,
+            project: { id, name, ...(allowBillable !== undefined && { allowBillable }) },
+          },
+          { headers },
+        );
+      }
+      if (data.action === "createCategory") {
+        if (!categories?.create) return fail(403, "FORBIDDEN");
+        const { id, name } = await categories.create(actor, data.name);
+        return Response.json({ ok: true, category: { id, name } }, { headers });
+      }
       let expected = data.expected;
       if (expected?.startsWith("sha256:")) {
         const entry = await running(actor);
@@ -183,8 +279,28 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
           actor,
           data.projectId,
           expected,
-          { taskName: data.taskName },
+          {
+            taskName: data.taskName,
+            ...(data.categoryIds !== undefined && { categoryIds: data.categoryIds }),
+            ...(data.billable !== undefined && { billable: data.billable }),
+          },
           data.projectId === null ? "start" : "new-entry",
+        );
+      } else if (
+        data.action === "update" ||
+        (data.action === "stop" && data.projectId !== undefined)
+      ) {
+        const { taskName, categoryIds, billable } = data;
+        await timer(
+          actor,
+          data.projectId ?? null,
+          expected,
+          {
+            ...(taskName !== undefined && { taskName }),
+            ...(categoryIds !== undefined && { categoryIds }),
+            ...(billable !== undefined && { billable }),
+          },
+          data.action,
         );
       } else {
         await timer(actor, null, expected);

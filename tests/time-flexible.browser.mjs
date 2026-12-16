@@ -32,12 +32,9 @@ for (const width of [390, 1280])
     const timer = page.getByRole("form", { name: "Time tracking", exact: true });
     const task = timer.getByRole("textbox", { name: "Task name" });
     const start = timer.getByRole("button", { name: "Start timer", exact: true });
-    await task.fill("   ");
+    assert.equal(await start.isDisabled(), false);
+    assert.equal(await task.inputValue(), "");
     await task.press("Enter");
-    assert.equal(await start.isDisabled(), true);
-    assert.ok(!(await rows(page)).some((e) => e.end === null));
-    await task.fill("Review");
-    await start.click();
     await timer.getByRole("button", { name: "Stop timer", exact: true }).waitFor();
     const first = (
       await until(

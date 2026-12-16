@@ -11,7 +11,7 @@ export const entryDetails = z.object({
   billable: z.boolean().optional(),
 });
 export const timerStartDetails = entryDetails.extend({
-  taskName: entryDetails.shape.taskName.unwrap().regex(/\S/),
+  taskName: entryDetails.shape.taskName.unwrap().default(""),
 });
 export type EntryDetails = z.infer<typeof entryDetails>;
 export const timerMode = z.enum(["start", "update", "stop", "new-entry"]);
