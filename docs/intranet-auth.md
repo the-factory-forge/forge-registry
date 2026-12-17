@@ -53,6 +53,26 @@ Omit it when Google is not configured. The host performs OAuth and supplies a
 trusted callback URL. Credentials stay in the form and callback,
 not browser storage. `forgotPasswordHref` links to the host's recovery flow.
 
+## Mandatory two-factor authentication and passkeys
+
+Install the updated `@forge/auth` with `qrcode.react`. Pass `onPasskeySignIn` to
+`LoginForm`. Replace the login form with `FactorForm` while enrollment or
+verification is pending. Provide `onSetup` only for enrollment, with
+`requirePassword` for credential accounts. Return the authenticator URI and
+single-use backup codes. The QR renders locally. Keep these values in the
+mounted form and out of logs, URLs, caches and browser storage.
+
+Use `onVerify(code, recovery)` to verify a TOTP or consume one recovery code.
+Clear the pending challenge on cancel. In `AccountSecurity.passkeys`, render
+`PasskeySettings` with the user's key IDs, names and registration/removal
+callbacks. Translate both panels with `FactorLabels`.
+
+Forge hosts require enrollment before intranet access, challenge password and
+Google logins and require device user verification on passkey sign-in. Enforce
+this on server sessions, including native provider endpoints. Reject disabling
+and trusted-device skips. Apply the host schema migration before serving traffic.
+The showroom uses sample values and never registers a credential.
+
 ## Returning from email verification
 
 `LoginForm` accepts `defaultEmail` and `verificationStatus` (`"success"` or

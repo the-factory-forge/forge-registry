@@ -3,6 +3,7 @@ import { Toast } from "@base-ui/react/toast";
 import {
   ArrowBigUpDashIcon,
   ArrowRightIcon,
+  FingerprintIcon,
   EyeIcon,
   EyeOffIcon,
   LoaderCircleIcon,
@@ -24,6 +25,12 @@ export {
   useAuthAction,
   type AuthControlProps,
 } from "@/components/plugins/auth/auth-controls";
+export {
+  FactorForm,
+  PasskeySettings,
+  type FactorLabels,
+  type FactorSetup,
+} from "@/components/plugins/auth/factors";
 export type { LoginLabels } from "@/components/plugins/auth/labels";
 export {
   AuthLayout,
@@ -82,6 +89,7 @@ export interface LoginFormProps {
   enabled?: boolean;
   /** Recovery page that accepts the current email as an optional query parameter. */
   forgotPasswordHref?: string;
+  onPasskeySignIn?: () => Promise<void>;
   onGoogleSignIn?: () => Promise<void>;
   labels?: Partial<LoginLabels>;
   className?: string;
@@ -117,6 +125,7 @@ function LoginFormContent({
   verificationStatus,
   enabled = true,
   forgotPasswordHref,
+  onPasskeySignIn,
   onGoogleSignIn,
   labels: overrides,
   className,
@@ -138,7 +147,7 @@ function LoginFormContent({
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const action = useAuthAction();
-  const [method, setMethod] = useState<"password" | "google">("password");
+  const [method, setMethod] = useState<"password" | "google" | "passkey">("password");
   const { pending, failed } = action;
   const googlePending = pending && method === "google";
   const passwordFailed = failed && method === "password";
@@ -310,35 +319,60 @@ function LoginFormContent({
           className="h-12 w-full rounded-lg"
           disabled={action.disabled || !enabled}
         >
-          {pending && !googlePending ? <LoaderCircleIcon className="animate-spin" /> : null}
-          {pending && !googlePending ? labels.signingIn : labels.signIn}
+          {pending && method === "password" ? <LoaderCircleIcon className="animate-spin" /> : null}
+          {pending && method === "password" ? labels.signingIn : labels.signIn}
           {!pending && <ArrowRightIcon className="size-4" />}
         </Button>
       </form>
 
-      {onGoogleSignIn && (
+      {(onGoogleSignIn || onPasskeySignIn) && (
         <>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <span className="h-px flex-1 bg-border" />
             {labels.orDivider}
             <span className="h-px flex-1 bg-border" />
           </div>
-          <GoogleSignInButton
-            className="w-full"
-            label={labels.continueGoogle}
-            pendingLabel={labels.connectingGoogle}
-            pending={googlePending}
-            disabled={action.disabled || !enabled}
-            onClick={() =>
-              void action.run(
-                async () => {
-                  setMethod("google");
-                  await onGoogleSignIn();
-                },
-                () => notifyFailure(labels.googleError),
-              )
-            }
-          />
+          {onPasskeySignIn && (
+            <Button
+              type="button"
+              className="h-12 w-full rounded-lg"
+              disabled={action.disabled || !enabled}
+              onClick={() =>
+                void action.run(
+                  async () => {
+                    setMethod("passkey");
+                    await onPasskeySignIn();
+                  },
+                  () => notifyFailure(labels.passkeyError),
+                )
+              }
+            >
+              {pending && method === "passkey" ? (
+                <LoaderCircleIcon className="animate-spin" />
+              ) : (
+                <FingerprintIcon />
+              )}
+              {labels.continuePasskey}
+            </Button>
+          )}
+          {onGoogleSignIn && (
+            <GoogleSignInButton
+              className="w-full"
+              label={labels.continueGoogle}
+              pendingLabel={labels.connectingGoogle}
+              pending={googlePending}
+              disabled={action.disabled || !enabled}
+              onClick={() =>
+                void action.run(
+                  async () => {
+                    setMethod("google");
+                    await onGoogleSignIn();
+                  },
+                  () => notifyFailure(labels.googleError),
+                )
+              }
+            />
+          )}
         </>
       )}
       <p className="border-t border-border pt-6 text-sm leading-relaxed text-muted-foreground!">

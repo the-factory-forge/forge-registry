@@ -681,6 +681,13 @@ profile/security components (`AccountPage`, `AccountSecurity`, `AgentKeys`).
   The host SHALL own sessions, OAuth, password policy, reset-token validation,
   email delivery, rate limiting and navigation. Auth SHALL NOT install a provider.
 
+#### Scenario: Mandatory verification and passkeys
+
+- **WHEN** the host requests enrollment or verification
+- **THEN** Auth SHALL render a local QR, manual key and backup codes for enrollment or accept an authenticator or recovery code for verification
+- **AND** Auth SHALL offer passkey sign-in and named registration and removal via host callbacks without exposing a two-factor disable control
+- **AND** the host SHALL own session enforcement, verification and credential storage
+
 #### Scenario: Showing the remembered session duration
 
 - **WHEN** Remember me is checked and the host supplies a localized session duration

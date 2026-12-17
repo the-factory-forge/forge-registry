@@ -30,6 +30,7 @@ export interface AccountSecurityProps {
   onRetry: () => void;
   onRequestPasswordReset?: () => Promise<void>;
   onRevokeSession: (id: string) => Promise<void>;
+  passkeys?: ReactNode;
   agentKeys?: ReactNode;
   /** The host's ChangePasswordForm adapter, shown only for a credential account. */
   passwordForm?: ReactNode;
@@ -46,6 +47,7 @@ export function AccountSecurity({
   onRetry,
   onRequestPasswordReset,
   onRevokeSession,
+  passkeys,
   agentKeys,
   passwordForm,
   labels: overrides,
@@ -71,6 +73,7 @@ export function AccountSecurity({
           : provider;
   return (
     <div className={cn("grid min-w-0 gap-6", className)}>
+      {passkeys}
       {agentKeys}
       <section className={accountCardClass}>
         <h2 className="font-semibold">{labels.signInMethods}</h2>

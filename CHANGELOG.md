@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Auth** adds passkey sign-in and management, authenticator setup and recovery
+  codes. Reinstall `@forge/auth` for `qrcode.react` and wire the host verification
+  callbacks and session checks described in [Auth](docs/intranet-auth.md).
+
 - **Support** adds a + beside its sidebar link to open a ticket on the current
   page. Update `sidebar-navigation` and `supports`, then wire the
   [sidebar action](docs/supports.md#host-routes-and-navigation) in the host shell.

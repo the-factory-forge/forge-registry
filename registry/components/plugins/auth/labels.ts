@@ -16,6 +16,8 @@ export const loginLabels = {
   signingIn: "Signing in...",
   unavailable: "Team sign-in is not available yet. Please contact your administrator for access.",
   loginError: "Unable to sign in. Check your email and password, or contact your administrator.",
+  continuePasskey: "Sign in with a passkey",
+  passkeyError: "Could not use this passkey. Try again or sign in with a password.",
   continueGoogle: "Continue with Google",
   connectingGoogle: "Connecting to Google...",
   googleError: "Could not sign in with Google. Please try again.",

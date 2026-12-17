@@ -2374,9 +2374,14 @@
       "name": "auth",
       "type": "registry:block",
       "title": "Auth",
-      "description": "Login form, Google sign-in, forgot password and reset password forms, sign-out and access-denied pages. Account settings cover profiles, sessions, sign-in methods and agent keys.",
+      "description": "Login form, passkeys, authenticator setup, recovery codes, Google sign-in, forgot password and reset password forms, sign-out and access-denied pages. Account settings cover profiles, sessions, sign-in methods and agent keys.",
       "docs": "Connect the login and account callbacks to your authentication provider, protect routes with server sessions, and handle recovery tokens and email delivery. Add @forge/mailing for branded verification and password reset emails.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#host-integration",
       "files": [
+        {
+          "path": "registry/components/plugins/auth/factors.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/auth/factors.tsx"
+        },
         {
           "path": "registry/components/plugins/auth/index.tsx",
           "type": "registry:component",
@@ -2469,7 +2474,7 @@
         "@forge/tabs",
         "@forge/native-select"
       ],
-      "dependencies": ["lucide-react", "@base-ui/react"]
+      "dependencies": ["lucide-react", "@base-ui/react", "qrcode.react@4.2.0"]
     },
     {
       "name": "employees",

@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
   AccessDeniedPage,
   AuthLayout,
+  FactorForm,
   ForgotPasswordForm,
   LoginForm,
   ResetPasswordForm,
@@ -35,6 +36,7 @@ export function AuthPreview({
 function Preview({ view, defaultEmail }: { view: View; defaultEmail?: string }) {
   const { locale } = useShowroomParams();
   const { add } = Toast.useToastManager();
+  const [step, setStep] = useState("login");
   const [fail, setFail] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const [validLink, setValidLink] = useState(true);
@@ -113,6 +115,14 @@ function Preview({ view, defaultEmail }: { view: View; defaultEmail?: string }) 
             {view === "login" && (
               <div id="factory-auth-controls" className="grid gap-2">
                 <label className="grid gap-2 text-sm">
+                  Authentication step
+                  <select value={step} onChange={(event) => setStep(event.target.value)}>
+                    <option value="login">Sign in</option>
+                    <option value="setup">Set up an authenticator</option>
+                    <option value="challenge">Verify a code</option>
+                  </select>
+                </label>
+                <label className="grid gap-2 text-sm">
                   Email verification result
                   <select
                     value={verificationStatus ?? ""}
@@ -167,7 +177,29 @@ function Preview({ view, defaultEmail }: { view: View; defaultEmail?: string }) 
           homeHref="/"
           labels={{ workspaceTitle: "Your team workspace." }}
         >
-          {view === "login" && (
+          {view === "login" && step !== "login" && (
+            <FactorForm
+              key={step}
+              onSetup={
+                step === "setup"
+                  ? async () => {
+                      await perform();
+                      return {
+                        totpURI:
+                          "otpauth://totp/Example:demo?secret=JBSWY3DPEHPK3PXP&issuer=Example",
+                        backupCodes: ["demo1-code1", "demo2-code2"],
+                      };
+                    }
+                  : undefined
+              }
+              onVerify={async () => {
+                await perform();
+                setStep("login");
+              }}
+              onCancel={async () => setStep("login")}
+            />
+          )}
+          {view === "login" && step === "login" && (
             <LoginForm
               key={verificationStatus ?? "login"}
               defaultEmail={verificationStatus ? "member+verified@example.test" : undefined}
@@ -179,6 +211,10 @@ function Preview({ view, defaultEmail }: { view: View; defaultEmail?: string }) 
               onSignIn={async () => {
                 await perform();
                 setNotice("Sign-in callback received. No session was created.");
+              }}
+              onPasskeySignIn={async () => {
+                await perform();
+                setNotice("Passkey callback received. No session was created.");
               }}
               onGoogleSignIn={async () => {
                 await perform();

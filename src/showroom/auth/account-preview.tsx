@@ -9,6 +9,7 @@ import {
   AccountPage,
   AccountSecurity,
   AgentKeys,
+  PasskeySettings,
   ChangePasswordForm,
   type AgentKey,
 } from "@/components/plugins/auth";
@@ -50,6 +51,7 @@ export function AccountPreview() {
   const search = useSearch({ from: "/$locale/account" });
   const navigate = useNavigate({ from: "/$locale/account" });
   const activeTab = search.tab ?? "about";
+  const [passkeys, setPasskeys] = useState([{ id: "demo", name: "Laptop" }]);
   const [emailChange, setEmailChange] = useState(false);
   const [requestedEmail, setRequestedEmail] = useState("");
 
@@ -257,6 +259,19 @@ export function AccountPreview() {
                   await perform();
                   setSessions((values) => values.filter((value) => value.id !== id));
                 }}
+                passkeys={
+                  <PasskeySettings
+                    passkeys={passkeys}
+                    onAdd={async (name) => {
+                      await perform();
+                      setPasskeys((keys) => [...keys, { id: crypto.randomUUID(), name }]);
+                    }}
+                    onRemove={async (id) => {
+                      await perform();
+                      setPasskeys((keys) => keys.filter((key) => key.id !== id));
+                    }}
+                  />
+                }
                 passwordForm={<ChangePasswordForm onChangePassword={perform} />}
                 agentKeys={
                   <AgentKeys
