@@ -110,11 +110,15 @@ Before sending, verify the actor, document version, issue token and recipient
 again. Reserve the attempt, commit and call the provider. Record acceptance
 and the actual recipient in `sentTo`. Repeated sends return the existing receipt.
 
-If transport throws or the receipt cannot be saved, refresh the document. An
-unresolved `deliveryAttempt` prevents a second send. After `reviewAfter` (five
-minutes), staff with send permission can verify the result with the provider
-and call `resolveDelivery(id, token, attempt.id, accepted)`. Confirming acceptance
-records a receipt. Confirming rejection invalidates stale renders and allows
+The host may retry the identical request under a provider's idempotency
+guarantee within the same reservation. Throw `DeliveryRejected` from
+`delivery.server.ts` only when the provider definitely refused the first
+request. A later refusal cannot disprove an earlier acceptance.
+
+Other errors leave the attempt pending. Keep transport time below the
+30-second review window. After `reviewAfter`, verify the provider result before
+calling `resolveDelivery(id, token, attempt.id, accepted)` with send permission.
+Acceptance records the receipt. Rejection invalidates stale renders and allows
 a new send. Neither action sends mail. Leave unknown results pending and
 resolve them before rolling back to an older sender.
 

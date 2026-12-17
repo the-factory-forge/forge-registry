@@ -6,6 +6,9 @@ import { z } from "zod";
 import type { DeliveryAttempt } from "@/components/plugins/accounting/server/schema";
 import type { DatabaseTransaction, PluginDatabase } from "@/components/utils/database";
 
+/** Only signal rejection when this attempt definitely did not send. */
+export class DeliveryRejected extends Error {}
+
 type Snapshot = {
   number: number;
   version: number;
@@ -98,13 +101,21 @@ export function accountingDelivery<
           id: randomUUID(),
           recipient,
           startedAt: new Date().toISOString(),
-          reviewAfter: new Date(Date.now() + 300_000).toISOString(),
+          // Allow two ten-second requests plus time to persist the receipt.
+          reviewAfter: new Date(Date.now() + 30_000).toISOString(),
         },
       });
     });
     if (!reserved.deliveryAttempt) return reserved;
     // A timeout or a crash after acceptance leaves the reservation for manual verification.
-    await sendEmail(snapshot.doc, bytes);
+    try {
+      await sendEmail(snapshot.doc, bytes);
+    } catch (error) {
+      if (error instanceof DeliveryRejected) {
+        await finish(id, token, reserved.deliveryAttempt.id, false, false);
+      }
+      throw error;
+    }
     return finish(id, token, reserved.deliveryAttempt.id, true, false);
   }
   // Collapse double clicks on one client. Other clients are serialized by the persisted reservation.

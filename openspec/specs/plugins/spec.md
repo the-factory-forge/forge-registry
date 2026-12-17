@@ -1343,7 +1343,9 @@ the issued document and the recipient, then reserve the attempt durably.
 #### Scenario: The provider outcome is unknown
 
 - **WHEN** a send has a pending attempt
-- **THEN** another send stays blocked until authorized staff verify the outcome
+- **THEN** a new attempt stays blocked while the host completes the reserved request
+- **AND** the host may retry that identical request only under guaranteed provider deduplication
+- **AND** an unresolved outcome requires authorized verification before a new attempt
 - **AND** confirming acceptance records the recipient without sending again
 - **AND** confirming rejection allows a new attempt
 

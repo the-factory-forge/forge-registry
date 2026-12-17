@@ -5,6 +5,7 @@ import test from "node:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 
+import { DeliveryRejected } from "../../registry/components/plugins/accounting/server/delivery.server.ts";
 import { createCustomersSchema } from "../../registry/components/plugins/customers/server/schema.ts";
 import { user } from "./auth.schema.fixture.ts";
 import { initializeStorage, sqliteFixture } from "./migrations.mjs";
@@ -27,6 +28,7 @@ await test("Offers retain issued terms, restrict customer access and make delive
   const sent = [];
   let renders = 0;
   let reject = true;
+  let refused = true;
   const service = createOffersService({
     db,
     schema,
@@ -42,6 +44,7 @@ await test("Offers retain issued terms, restrict customer access and make delive
       return Buffer.from(i.recipient.city + " " + i.content.title);
     },
     sendEmail: async (i, pdf) => {
+      if (refused) throw new DeliveryRejected("refused");
       if (reject) throw Error("delivery failed");
       sent.push([i.token, i.recipient.email, pdf.toString()]);
     },
@@ -92,6 +95,9 @@ await test("Offers retain issued terms, restrict customer access and make delive
   assert.equal((await staff.document(a.id)).bytes.toString(), "New address Draft");
   await db.update(customers).set({ city: "Delivery address" }).where(eq(customers.id, "a"));
   await db.update(user).set({ email: "orders@example.test" }).where(eq(user.id, "a"));
+  await assert.rejects(staff.send(a.id, issued.issued.token), /refused/);
+  assert.equal((await staff.get(a.id)).deliveryAttempt, null);
+  refused = false;
   await assert.rejects(staff.send(a.id, issued.issued.token), /delivery failed/);
   const attempt = (await staff.get(a.id)).deliveryAttempt;
   assert.ok(attempt);
@@ -115,7 +121,7 @@ await test("Offers retain issued terms, restrict customer access and make delive
   reject = false;
   await Promise.all([staff.send(a.id, issued.issued.token), staff.send(a.id, issued.issued.token)]);
   assert.deepEqual(sent, [[issued.issued.token, "orders@example.test", "Delivery address Draft"]]);
-  assert.equal(renders, 3);
+  assert.equal(renders, 4);
   assert.ok((await staff.get(a.id)).sentAt);
   assert.equal((await staff.get(a.id)).sentTo, "orders@example.test");
   await assert.rejects(staff.issue(a.id, edited.version), /CONFLICT/);
@@ -125,7 +131,7 @@ await test("Offers retain issued terms, restrict customer access and make delive
   assert.equal(renewed.status, "pending");
   assert.equal(renewed.sentAt, null);
   assert.equal(renewed.issued.recipient.city, "Delivery address");
-  assert.equal(renders, 3);
+  assert.equal(renders, 4);
   assert.equal((await staff.document(a.id)).bytes.toString(), "Delivery address Revised");
   await assert.rejects(staff.send(a.id, issued.issued.token), /CONFLICT/);
 });
