@@ -49,7 +49,15 @@ list after cancellation. After creation,
 `ticket`, `activity`, `client`, `backHref` and `onChanged`. Both expose `labels`,
 `className`, `linkComponent` and `formatDate`; English is the default.
 
-Pass `onRefresh` to show a localized refresh button beside the queue search. The host decides which displayed tickets to recheck.
+Pass `onRefresh` to show the refresh button beside Search. Each time the queue
+mounts, it calls the same callback once when tickets are available and the list
+has finished loading without an error. Sorting, filtering and loading the refreshed
+data do not repeat that call. Staff can still refresh manually.
+
+Keep the initial list query in the host. Remove any separate entry effect that
+already calls the same refresh action. For [GitHub delivery](supports-github.md),
+check the visible tickets through the authorized host endpoint, then reload the
+list. Keep existing rows visible and pass `loading` while the check runs.
 
 The discussion keeps Close ticket (or Reopen ticket) and Post reply in a sticky
 bottom bar. Closing uses danger styling and requires confirmation; canceling

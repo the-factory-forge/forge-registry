@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Support** now calls `onRefresh` once when tickets load on each queue visit.
+  Remove duplicate refresh effects from host routes when updating.
+
 - **Buttons and attachments** now offer a `FloatingToolbar` for grouped actions.
   Attachment previews place upload, change and remove controls in the top-right corner.
 

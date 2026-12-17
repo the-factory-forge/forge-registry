@@ -215,3 +215,24 @@ void test("employee loading preserves permitted navigation, tab selection and dr
     }
   }
 });
+
+void test("Support refreshes once per visit after loading and still accepts manual refresh", async (t) => {
+  const page = await fixture(t, {}, "supports-refresh");
+  const finish = page.getByRole("button", { name: "Finish loading" });
+  const refresh = page.getByRole("button", { name: "Refresh tickets" });
+  const count = page.getByText(/^Refreshes: /);
+  assert.equal(await count.textContent(), "Refreshes: 0");
+  await finish.click();
+  await page.getByText("Refreshes: 1").waitFor();
+  await finish.click();
+  await page.getByRole("columnheader", { name: "Title" }).getByRole("button").click();
+  assert.equal(await count.textContent(), "Refreshes: 1");
+  await refresh.click();
+  await page.getByText("Refreshes: 2").waitFor();
+  await finish.click();
+  await page.getByRole("button", { name: "Reopen queue" }).click();
+  await page.getByText("Refreshes: 3").waitFor();
+  await finish.click();
+  assert.equal(await refresh.isEnabled(), true);
+  assert.equal(await count.textContent(), "Refreshes: 3");
+});

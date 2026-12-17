@@ -1,0 +1,46 @@
+import { StrictMode, useState } from "react";
+import { createRoot } from "react-dom/client";
+
+import { SupportsPage, type SupportSort } from "@/components/plugins/supports";
+import { createSupportsMock } from "@/showroom/supports/supports-mock";
+
+const { client } = createSupportsMock();
+const { items, total } = await client.list({});
+
+function Fixture() {
+  const [loading, setLoading] = useState(true);
+  const [visit, setVisit] = useState(1);
+  const [sort, setSort] = useState<SupportSort>();
+  const [count, setCount] = useState(0);
+  return (
+    <>
+      <button onClick={() => setLoading(false)}>Finish loading</button>
+      <button onClick={() => setVisit(visit + 1)}>Reopen queue</button>
+      <output>Refreshes: {count}</output>
+      <SupportsPage
+        key={visit}
+        client={client}
+        tickets={items}
+        total={total}
+        sort={sort}
+        onSortChange={setSort}
+        search=""
+        page={1}
+        loading={loading}
+        onSearchChange={() => {}}
+        onPageChange={() => {}}
+        getTicketHref={(ticket) => "#" + ticket.id}
+        onRefresh={() => {
+          setCount((value) => value + 1);
+          setLoading(true);
+        }}
+      />
+    </>
+  );
+}
+
+createRoot(document.getElementById("factory-test-root")!).render(
+  <StrictMode>
+    <Fixture />
+  </StrictMode>,
+);

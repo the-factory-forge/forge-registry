@@ -10,7 +10,9 @@ before changing behavior.
 
 - `index.tsx` composes the table, create dialog and discussion page. `composer.tsx`
   retains drafts and upload request IDs across retries. The host owns routing,
-  query state and refresh; `types.ts` is the transport contract.
+  query state and refresh logic. The queue calls the host's `onRefresh` once
+  when tickets are ready on entry and again on manual refresh. `types.ts` is
+  the transport contract.
 - `ui.tsx` renders Markdown without raw HTML or remote images. Attachment URLs
   are obtained through authorized reads; signed URLs never become saved content.
 - `server/storage.server.ts` checks fresh staff membership before host permission

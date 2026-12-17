@@ -2,7 +2,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
 import { EyeIcon, PlusIcon, RefreshCwIcon, XIcon } from "lucide-react";
-import { useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
@@ -207,6 +207,12 @@ function SupportsContent({
     [client, search, status, page, field, direction],
   );
   const cancellation = useOptimisticAction(tickets, scope);
+  const refreshedOnEntry = useRef(false);
+  useEffect(() => {
+    if (refreshedOnEntry.current || loading || error || !onRefresh || !tickets.length) return;
+    refreshedOnEntry.current = true;
+    onRefresh();
+  }, [loading, error, onRefresh, tickets.length]);
   useLoadingActivity(Boolean(loading));
   return (
     <section className={cn("min-w-0 text-foreground", className)}>

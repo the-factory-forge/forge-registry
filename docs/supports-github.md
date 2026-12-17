@@ -86,7 +86,10 @@ labels, assignees, milestones and other automation remain host-owned. See GitHub
 For every browser request, reconstruct `github.client(context)` from the fresh
 session. Expose only `get(ticketId)`, `exportTicket(ticketId)` and `retry(ticketId)`
 through the host's authenticated transport and CSRF protection. To check GitHub
-on an explicit refresh, expose a staff-read endpoint that calls `github.refresh(context, ticketId)`.
+on [queue entry or manual refresh](supports.md#host-routes-and-navigation), wire
+`SupportsPage.onRefresh` to a staff-authorized endpoint that calls
+`github.refresh(context, ticketId)` for each visible ticket. Reload the queue
+after the checks finish.
 It verifies provider receipts and imports new remote activity. These operations
 check Supports staff membership and host permissions. Historical export requires
 read and comment permission; safe retry requires comment permission. Customers

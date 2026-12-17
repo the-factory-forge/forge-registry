@@ -280,6 +280,13 @@ fresh membership checks, not inferred from the shared `user`/`admin` roles.
 - **AND** the queue shows Priority immediately after Status
 - **AND** existing tickets without a priority and legacy P4 tickets display No priority
 
+#### Scenario: Refreshing tickets on queue entry
+
+- **WHEN** staff open or return to a queue with a host refresh callback
+- **THEN** the queue SHALL call it once after tickets are available and loading succeeds
+- **AND** refreshed data, rerenders and changes to list controls SHALL NOT trigger another automatic refresh during that visit
+- **AND** staff can still refresh manually
+
 #### Scenario: Viewing and canceling from the queue
 
 - **WHEN** staff view the request table
