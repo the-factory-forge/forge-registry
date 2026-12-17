@@ -61,13 +61,38 @@ export function ExpandingButtonLabel({
   );
 }
 
+export function FloatingToolbar({ className, ...props }: ComponentPropsWithRef<"fieldset">) {
+  return (
+    <fieldset
+      data-floating-toolbar=""
+      className={cn(
+        "absolute top-1 right-1 flex w-fit items-center gap-1 rounded-xl bg-card/80 p-1 ring-1 ring-foreground/10 backdrop-blur-md",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 export function IconButton({
+  variant = "outline",
+  className,
   label,
   ...props
 }: Omit<ButtonProps, "size" | "aria-label"> & { label: string }) {
   return (
     <IconTooltip label={label}>
-      <Button {...props} size="icon" aria-label={label} />
+      <Button
+        {...props}
+        size="icon"
+        variant={variant}
+        aria-label={label}
+        className={cn(
+          variant === "outline" &&
+            "in-data-[floating-toolbar]:border-transparent in-data-[floating-toolbar]:bg-transparent in-data-[floating-toolbar]:enabled:hover:border-white",
+          className,
+        )}
+      />
     </IconTooltip>
   );
 }

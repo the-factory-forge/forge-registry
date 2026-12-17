@@ -101,9 +101,20 @@ await test("Secondary hover, conversation selection and FAQ navigation work in b
     assert.notEqual(restText, primaryBackground);
     await secondary.hover();
     assert.deepEqual(await colors(secondary), [restBackground, primaryBackground]);
-    const conversations = main.getByRole("region", { name: "Sidebar row actions" });
-    const projects = conversations.getByRole("button", { name: "Project updates", exact: true });
-    const employees = conversations.getByRole("button", { name: "Team directory", exact: true });
+    const layouts = main.getByRole("region", { name: "Button layouts" });
+    const toolbar = layouts.getByRole("group", { name: "Photo navigation" });
+    const next = toolbar.getByRole("button", { name: "Next photo" });
+    await next.hover();
+    assert.equal(
+      await next.evaluate((button) => getComputedStyle(button).borderColor),
+      "rgb(255, 255, 255)",
+    );
+    await next.click();
+    await layouts.getByRole("img", { name: "Open linen notebook" }).waitFor();
+    await toolbar.getByRole("button", { name: "Previous photo" }).click();
+    await layouts.getByRole("img", { name: "Closed linen notebook" }).waitFor();
+    const projects = layouts.getByRole("button", { name: "Project updates", exact: true });
+    const employees = layouts.getByRole("button", { name: "Team directory", exact: true });
     const rowColors = (button) =>
       button.evaluate((element) => {
         const style = getComputedStyle(element.parentElement);
@@ -128,7 +139,7 @@ await test("Secondary hover, conversation selection and FAQ navigation work in b
     assert.deepEqual(await rowColors(employees), [restBackground, selectedBorder]);
     assert.deepEqual(await rowColors(projects), [restBackground, restBackground]);
     assert.equal(
-      await conversations
+      await layouts
         .getByRole("button", { name: "Delete conversation: Team directory" })
         .isEnabled(),
       true,

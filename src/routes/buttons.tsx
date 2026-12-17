@@ -1,11 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { FileTextIcon, PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  FileTextIcon,
+  PencilIcon,
+  PlusIcon,
+  RefreshCwIcon,
+} from "lucide-react";
 import { useState } from "react";
 import inventory from "virtual:showroom-button-inventory";
 
-import { Button, IconButton, type ButtonVariant } from "@/components/buttons";
+import { Button, FloatingToolbar, IconButton, type ButtonVariant } from "@/components/buttons";
 import { CtaLink } from "@/components/cta-button";
 import { DropdownMenuItem } from "@/components/dropdown-menu";
+import { Image } from "@/components/image";
 import { ContentSidebarToggle } from "@/components/layouts/content-sidebar-layout";
 import { AgentConversationRow, agentsLabels } from "@/components/plugins/agents";
 import { ShareButton } from "@/components/share-button";
@@ -39,6 +47,32 @@ const controls = [
   ["Bexio sync", "/connectors/customers-bexio"],
   ["GitHub delivery", "/connectors/supports-github"],
 ] as const;
+
+const photos = [
+  { src: "/showroom/products/linen-notebook.jpg", alt: "Closed linen notebook" },
+  { src: "/showroom/products/linen-notebook-open.jpg", alt: "Open linen notebook" },
+  { src: "/showroom/products/maple-ruler.jpg", alt: "Maple ruler" },
+];
+
+function FloatingActionsExample() {
+  const [index, setIndex] = useState(0);
+  return (
+    <div className="relative h-32 w-full max-w-60 overflow-hidden rounded-lg">
+      <Image src={photos[index].src} alt={photos[index].alt} fill className="object-cover" />
+      <FloatingToolbar aria-label="Photo navigation">
+        <IconButton
+          label="Previous photo"
+          onClick={() => setIndex((index + photos.length - 1) % photos.length)}
+        >
+          <ChevronLeftIcon aria-hidden="true" />
+        </IconButton>
+        <IconButton label="Next photo" onClick={() => setIndex((index + 1) % photos.length)}>
+          <ChevronRightIcon aria-hidden="true" />
+        </IconButton>
+      </FloatingToolbar>
+    </div>
+  );
+}
 
 function ButtonsExample() {
   const [publishStatus, setPublishStatus] = useState("");
@@ -129,27 +163,36 @@ function ButtonsExample() {
                 />
               </div>
             </section>
-            <section aria-labelledby="factory-conversation-buttons" className="space-y-3">
-              <h2 id="factory-conversation-buttons" className="text-lg font-semibold">
-                Sidebar row actions
+            <section aria-labelledby="factory-button-layouts" className="space-y-3">
+              <h2 id="factory-button-layouts" className="text-lg font-semibold">
+                Button layouts
               </h2>
-              <ul className="w-full max-w-60 space-y-1">
-                {[
-                  ["projects", "Project updates", "Projects"],
-                  ["employees", "Team directory", "Employees"],
-                ].map(([id, title, operationLabel]) => (
-                  <li key={id}>
-                    <AgentConversationRow
-                      title={title}
-                      operationId={id}
-                      operationLabel={operationLabel}
-                      current={conversation === id}
-                      deleteLabel={agentsLabels.deleteConversation}
-                      onSelect={() => setConversation(id)}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <div className="flex flex-wrap gap-6">
+                <div className="w-full max-w-60 space-y-2">
+                  <h3 className="text-sm font-medium">Sidebar actions</h3>
+                  <ul className="w-full max-w-60 space-y-1">
+                    {[
+                      ["projects", "Project updates", "Projects"],
+                      ["employees", "Team directory", "Employees"],
+                    ].map(([id, title, operationLabel]) => (
+                      <li key={id}>
+                        <AgentConversationRow
+                          title={title}
+                          operationId={id}
+                          operationLabel={operationLabel}
+                          current={conversation === id}
+                          deleteLabel={agentsLabels.deleteConversation}
+                          onSelect={() => setConversation(id)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="w-full max-w-60 space-y-2">
+                  <h3 className="text-sm font-medium">Floating actions</h3>
+                  <FloatingActionsExample />
+                </div>
+              </div>
             </section>
           </div>
         </ShowroomItemPreview>

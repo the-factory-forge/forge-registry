@@ -241,6 +241,11 @@ retain their disabled semantics. Destructive controls use red text on a subtle
 tinted surface, including confirmation dialogs. The implemented registry components
 are the visual reference for controls, status indicators, layout, and navigation.
 
+Always place actions that float over an element in its top-right corner, including
+empty states. Keep controls 8px from both edges. For grouped actions, use
+`FloatingToolbar` inside a relatively positioned container. Its 4px inset and
+4px padding align the buttons with a single floating action.
+
 ### Loading feedback
 
 Render the destination’s known containers, headings, field labels and navigation

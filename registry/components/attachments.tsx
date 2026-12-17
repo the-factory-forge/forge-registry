@@ -31,7 +31,7 @@ import {
   type LightboxCollectionImage,
   type LightboxProps,
 } from "@/components/attachments/lightbox";
-import { Button, IconButton } from "@/components/buttons";
+import { Button, FloatingToolbar, IconButton } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { Image, type ImageProps } from "@/components/image";
 import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
@@ -168,22 +168,21 @@ export function Attachment({
           >
             {media ?? emptyPreview}
           </div>
-          {removeAction && (
-            <div className="absolute top-2 right-2 z-10 flex rounded-md bg-card">
-              {removeAction}
-            </div>
-          )}
-          {actions && (
-            <div
-              data-slot="attachment-actions"
-              className={cn(
-                "absolute flex gap-1",
-                stretchActions ? "inset-0 items-end justify-end p-2" : "right-2 bottom-2",
-              )}
-            >
-              {actions}
-            </div>
-          )}
+          {(actions || removeAction) &&
+            (stretchActions ? (
+              <div
+                data-slot="attachment-actions"
+                className="absolute inset-0 flex items-start justify-end gap-1 p-2"
+              >
+                {actions}
+                {removeAction}
+              </div>
+            ) : (
+              <FloatingToolbar data-slot="attachment-actions">
+                {actions}
+                {removeAction}
+              </FloatingToolbar>
+            ))}
         </div>
       )}
       <div
@@ -277,7 +276,6 @@ export function Attachments({
   inputLabel,
 }: AttachmentsProps) {
   const labels = { ...attachmentLabels, ...overrides };
-  const pickerLabel = image ? labels.change : labels.photo;
   const stretchPicker = !image && !disabled && state !== "uploading" && !actions && !onRemove;
   const legend = useRef<HTMLLegendElement>(null);
   const fieldDrop = useFileDrop(readOnly || disabled ? undefined : onFile);
@@ -388,17 +386,23 @@ export function Attachments({
                 {actions}
                 <AttachmentLibraryPicker
                   trigger={
-                    <Button
-                      className={cn(
-                        "focus-visible:border-muted-foreground enabled:hover:border-muted-foreground",
-                        stretchPicker &&
-                          "after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:after:ring-1 hover:after:ring-border hover:after:ring-inset focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
-                      )}
-                      aria-label={pickerLabel + " — " + label}
-                    >
-                      <UploadIcon aria-hidden="true" />
-                      {pickerLabel}
-                    </Button>
+                    image ? (
+                      <IconButton label={labels.change + " — " + label}>
+                        <PencilIcon aria-hidden="true" />
+                      </IconButton>
+                    ) : (
+                      <Button
+                        className={cn(
+                          "focus-visible:border-muted-foreground enabled:hover:border-muted-foreground",
+                          stretchPicker &&
+                            "after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:after:ring-1 hover:after:ring-border hover:after:ring-inset focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
+                        )}
+                        aria-label={labels.photo + " — " + label}
+                      >
+                        <UploadIcon aria-hidden="true" />
+                        {labels.photo}
+                      </Button>
+                    )
                   }
                   library={library}
                   labels={labels}
@@ -629,6 +633,7 @@ function AttachmentDownload({
       <IconButton
         label={label}
         disabled={disabled || action.pending}
+
         aria-busy={action.pending}
         onClick={() => void download()}
       >

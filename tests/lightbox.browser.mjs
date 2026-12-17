@@ -275,7 +275,12 @@ void test("attachment cards keep their height when selecting or removing an imag
     await page.goto(`${baseURL}/attachments`);
     const [filledHeight, emptyHeight] = await heights();
     assert.equal(emptyHeight, filledHeight, `initial card height at ${width}px`);
-    await empty.getByRole("button", { name: /^Photo/ }).click();
+    const photo = empty.getByRole("button", { name: /^Photo/ });
+    const emptyPreview = await empty.locator('[data-slot="attachment-media"]').boundingBox();
+    const upload = await photo.boundingBox();
+    assert.equal(upload.y - emptyPreview.y, 8);
+    assert.equal(emptyPreview.x + emptyPreview.width - upload.x - upload.width, 8);
+    await photo.click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: /maple-ruler.jpg/ })
@@ -285,10 +290,15 @@ void test("attachment cards keep their height when selecting or removing an imag
     const remove = editable.getByRole("button", { name: /^Remove image/ });
     const preview = await editable.locator('[data-slot="attachment-media"]').boundingBox();
     const button = await remove.boundingBox();
-    assert.ok(button.y + button.height <= preview.y, `remove button above preview at ${width}px`);
+    const change = editable.getByRole("button", { name: /^Change/ });
+    assert.equal(await change.textContent(), "");
+    const pencil = await change.boundingBox();
+    assert.equal(pencil.y, button.y);
+    assert.ok(pencil.x + pencil.width <= button.x);
+    assert.equal(button.y - preview.y, 8);
     assert.equal(
       preview.x + preview.width - button.x - button.width,
-      4,
+      8,
       `remove button right inset at ${width}px`,
     );
     await remove.click();

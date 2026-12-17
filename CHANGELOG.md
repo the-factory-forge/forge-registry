@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Buttons and attachments** now offer a `FloatingToolbar` for grouped actions.
+  Attachment previews place upload, change and remove controls in the top-right corner.
+
 ## Releases
 
 - [v0.0.7 — Intervention planning, company settings and time tracking](docs/releases/v0.0.7.md)
