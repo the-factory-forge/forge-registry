@@ -99,7 +99,28 @@ rendering needs no remote font download or host font files. Keep the shipped
 
 Staff can save another draft under the same number after issuance. The directory, PDF, email and decision refer to the issued copy until reissue. Reissue replaces the document and sets the offer to Pending with a fresh delivery token. Only pending offers can be accepted or declined.
 
-The send handler takes the issued token the staff member reviewed. It locks the record, resolves the recipient (current for offers, frozen for invoices), renders the attachment, and sends to that recipient’s email. It marks the revision sent after the provider accepts the request. Repeating a completed send returns the existing receipt. After an ambiguous provider failure, retry with the same token, sender configuration and message copy within the transport’s idempotency window. Reconcile with the provider before retrying outside that window. A Sent indicator records provider acceptance.
+## Standalone delivery
+
+Add nullable TEXT columns `delivery_attempt` and `sent_to` to both `forge_offer`
+and `forge_invoice`. Keep existing rows. Give standalone PDF and send handlers
+a fresh transaction per database step. An outer transaction would keep the
+writer busy during rendering and email.
+
+Before sending, verify the actor, document version, issue token and recipient
+again. Reserve the attempt, commit and call the provider. Record acceptance
+and the actual recipient in `sentTo`. Repeated sends return the existing receipt.
+
+The host may retry the identical request under a provider's idempotency
+guarantee within the same reservation. Throw `DeliveryRejected` from
+`delivery.server.ts` only when the provider definitely refused the first
+request. A later refusal cannot disprove an earlier acceptance.
+
+Other errors leave the attempt pending. Keep transport time below the
+30-second review window. After `reviewAfter`, verify the provider result before
+calling `resolveDelivery(id, token, attempt.id, accepted)` with send permission.
+Acceptance records the receipt. Rejection invalidates stale renders and allows
+a new send. Neither action sends mail. Leave unknown results pending and
+resolve them before rolling back to an older sender.
 
 Run the Offers and Invoices model/PDF, browser and SQLite tests for pricing, document isolation, access and delivery.
 

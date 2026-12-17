@@ -4,6 +4,10 @@
 
 ### Host migrations
 
+- **Accounting** adds nullable `delivery_attempt` and `sent_to` columns to
+  offers and invoices. Use [independent transactions](docs/accounting.md#standalone-delivery)
+  for PDF and email. Verify pending sends before retrying or rolling back.
+
 - **Reports** has been removed, including `pluginIcons.reports`. Use
   [Workflow Steps](docs/workflow-steps.md) for navigation. Keep the editor,
   version history, approval rules and any report icon in the host.

@@ -1572,7 +1572,7 @@
       "type": "registry:block",
       "title": "Accounting storage",
       "description": "Invoice database for quotes, offers, issued invoices and customer payments in SQLite.",
-      "docs": "Compose the schema with your customer table, apply the migration and connect authorized staff handlers. Supply issuer details, currency and a PDF renderer such as @forge/accounting-pdf.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md#installation",
+      "docs": "Compose the schema with your customer table, add delivery_attempt and sent_to to offers and invoices, and connect authorized staff handlers. Use independent transactions for standalone PDF and email. Supply issuer details, currency and a PDF renderer such as @forge/accounting-pdf.\nhttps://github.com/the-factory-forge/forge-registry/blob/9c1143aa19848a4fb55f90afab86864dc29cdd51/docs/accounting.md#standalone-delivery",
       "dependencies": ["drizzle-orm@1.0.0-rc.6", "zod@4.6.7"],
       "registryDependencies": ["@forge/accounting", "@forge/customers-storage", "@forge/database"],
       "files": [
@@ -1585,6 +1585,11 @@
           "path": "registry/components/plugins/accounting/server/invoices.server.ts",
           "type": "registry:lib",
           "target": "@components/plugins/accounting/server/invoices.server.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/server/delivery.server.ts",
+          "type": "registry:lib",
+          "target": "@components/plugins/accounting/server/delivery.server.ts"
         },
         {
           "path": "registry/components/plugins/accounting/server/recipient.ts",

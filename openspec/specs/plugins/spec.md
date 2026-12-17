@@ -1326,8 +1326,28 @@ Offer references SHALL display as `#of-N`, where `N` is the assigned number. The
 - **WHEN** staff add a product, save the offer and later change the catalog price
 - **THEN** the offer keeps the copied terms and its per-line discounted net and rounded tax
 - **AND** authorized delivery generates an attachment from the issued terms and current customer profile and sends it to that customer’s current email and records success only after transport acceptance
-- **AND** failed delivery remains retryable for that issuance
+- **AND** confirmed rejection permits a retry for that issuance
 - **AND** the offer detail shows a Sent badge beside Send in the PDF section only after delivery is recorded
+
+### Requirement: Standalone Accounting delivery
+
+Standalone offer and invoice handlers SHALL release the write transaction
+during PDF rendering and transport. Before sending they SHALL recheck access,
+the issued document and the recipient, then reserve the attempt durably.
+
+#### Scenario: Another employee saves a customer
+
+- **WHEN** rendering or transport pauses
+- **THEN** a second connection can commit an unrelated customer edit
+
+#### Scenario: The provider outcome is unknown
+
+- **WHEN** a send has a pending attempt
+- **THEN** a new attempt stays blocked while the host completes the reserved request
+- **AND** the host may retry that identical request only under guaranteed provider deduplication
+- **AND** an unresolved outcome requires authorized verification before a new attempt
+- **AND** confirming acceptance records the recipient without sending again
+- **AND** confirming rejection allows a new attempt
 
 ### Requirement: Projects plugin
 

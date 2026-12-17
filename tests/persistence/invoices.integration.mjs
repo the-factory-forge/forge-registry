@@ -104,6 +104,33 @@ await test("Invoice conversion, corrections, settlement, delivery and deletion a
   await db.update(customers).set({ city: "Delivery address" }).where(eq(customers.id, "a"));
   await db.update(user).set({ email: "billing@example.test" }).where(eq(user.id, "a"));
   await assert.rejects(staff.send(invoice.id, invoice.issued.token), /delivery failed/);
+  const attempt = (await staff.get(invoice.id)).deliveryAttempt;
+  assert.ok(attempt);
+  await assert.rejects(
+    invoices.client("staff").send(invoice.id, invoice.issued.token),
+    /DELIVERY_PENDING/,
+  );
+  await assert.rejects(
+    staff.delete(invoice.id, (await staff.get(invoice.id)).version),
+    /DELIVERY_PENDING/,
+  );
+  await assert.rejects(
+    staff.resolveDelivery(invoice.id, invoice.issued.token, attempt.id, false),
+    /DELIVERY_PENDING/,
+  );
+  await db
+    .update(schema.invoices)
+    .set({ deliveryAttempt: { ...attempt, reviewAfter: new Date(0).toISOString() } })
+    .where(eq(schema.invoices.id, invoice.id));
+  await assert.rejects(
+    other.resolveDelivery(invoice.id, invoice.issued.token, attempt.id, true),
+    /FORBIDDEN/,
+  );
+  await assert.rejects(
+    staff.resolveDelivery(invoice.id, invoice.issued.token, "stale", true),
+    /CONFLICT/,
+  );
+  await staff.resolveDelivery(invoice.id, invoice.issued.token, attempt.id, false);
   rejectSend = false;
   await Promise.all([
     staff.send(invoice.id, invoice.issued.token),
@@ -113,6 +140,8 @@ await test("Invoice conversion, corrections, settlement, delivery and deletion a
   assert.equal(sent[0][2], "a@example.test");
   assert.match(sent[0][1], /Original address$/);
   assert.equal(renders, 4);
+  invoice = await staff.get(invoice.id);
+  assert.equal(invoice.sentTo, "a@example.test");
   const pay = { amountMinor: 20000, date: "2026-12-15" };
   await assert.rejects(other.addPayment(invoice.id, invoice.version, pay), /FORBIDDEN/);
   const paid = await Promise.allSettled([

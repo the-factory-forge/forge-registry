@@ -18,6 +18,12 @@ import type {
   IssuedOffer,
   OfferStatus,
 } from "@/components/plugins/accounting/offers/model";
+export type DeliveryAttempt = {
+  id: string;
+  recipient: string;
+  startedAt: string;
+  reviewAfter: string;
+};
 export type AccountingCustomerTable = SQLiteTable & {
   id: AnySQLiteColumn<{ data: string; notNull: true }>;
   companyName: AnySQLiteColumn<{ data: string }>;
@@ -45,6 +51,8 @@ export function createOffersSchema(customers: AccountingCustomerTable) {
       issued: text("issued", { mode: "json" }).$type<IssuedOffer>(),
       issuedCustomer: text("issued_customer"),
       sentAt: text("sent_at"),
+      sentTo: text("sent_to"),
+      deliveryAttempt: text("delivery_attempt", { mode: "json" }).$type<DeliveryAttempt>(),
       title: text("title").notNull(),
       date: text("date").notNull(),
       validUntil: text("valid_until").notNull(),
@@ -82,6 +90,8 @@ export function createAccountingSchema(customers: AccountingCustomerTable) {
       issued: text("issued", { mode: "json" }).$type<IssuedInvoice>(),
       payments: text("payments", { mode: "json" }).$type<InvoicePayment[]>().notNull().default([]),
       sentAt: text("sent_at"),
+      sentTo: text("sent_to"),
+      deliveryAttempt: text("delivery_attempt", { mode: "json" }).$type<DeliveryAttempt>(),
       title: text("title").notNull(),
       date: text("date").notNull(),
       dueDate: text("due_date").notNull(),
