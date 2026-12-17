@@ -1572,7 +1572,7 @@
       "type": "registry:block",
       "title": "Accounting storage",
       "description": "Invoice database for quotes, offers, issued invoices and customer payments in SQLite.",
-      "docs": "Compose the schema with your customer table, add delivery_attempt and sent_to to offers and invoices, and connect authorized staff handlers. Use independent transactions for standalone PDF and email. Supply issuer details, currency and a PDF renderer such as @forge/accounting-pdf.\nhttps://github.com/the-factory-forge/forge-registry/blob/0ddabc0337d47dc9ce60bffecc29ed441c218ac5/docs/accounting.md#standalone-delivery",
+      "docs": "Compose the schema with your customer table, add delivery_attempt and sent_to to offers and invoices, and connect authorized staff handlers. Use independent transactions for standalone PDF and email. Supply issuer details, currency and a PDF renderer such as @forge/accounting-pdf.\nhttps://github.com/the-factory-forge/forge-registry/blob/9c1143aa19848a4fb55f90afab86864dc29cdd51/docs/accounting.md#standalone-delivery",
       "dependencies": ["drizzle-orm@1.0.0-rc.6", "zod@4.6.7"],
       "registryDependencies": ["@forge/accounting", "@forge/customers-storage", "@forge/database"],
       "files": [
