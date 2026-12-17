@@ -79,6 +79,8 @@ await test("global search supports both shortcuts, matching, keyboard navigation
   assert.equal(await isFocused(input), true);
   await input.fill("lightbox");
   assert.equal(await links.first().getAttribute("href"), "/attachments");
+  await input.fill("attachment-crop");
+  assert.equal(await links.first().getAttribute("href"), "/attachments");
   await input.fill("media");
   assert.equal(await links.first().getAttribute("href"), "/attachments");
   await input.press("Enter");
