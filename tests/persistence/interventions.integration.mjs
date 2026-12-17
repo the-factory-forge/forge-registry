@@ -23,19 +23,22 @@ await test("intervention storage authorizes actors, resolves participants and re
     startsAt: "2026-12-14T08:00:00Z",
     endsAt: "2026-12-14T10:00:00Z",
     notes: "Private",
-    participants: [{ ...person, name: "Forged name", email: "wrong@example.test" }],
+    participants: [{ ...person, lead: true, name: "Forged name", email: "wrong@example.test" }],
   };
   await assert.rejects(() => service.create("employee", draft), /FORBIDDEN/);
   const saved = await service.create("admin", draft);
   assert.equal(saved.participants[0].name, person.name);
   assert.equal(saved.participants[0].email, person.email);
   assert.equal(saved.revision, 1);
-  const siteContact = { name: "Robin Lee", phone: "+41 21 555 01 02" };
+  assert.equal((await service.get("admin", saved.id)).participants[0].lead, true);
+  const siteContact = { name: "Robin Lee", email: "robin@example.test" };
   const visit = await service.create("admin", { ...draft, siteContact });
   assert.deepEqual((await service.get("admin", visit.id)).siteContact, siteContact);
   assert.deepEqual((await service.save("admin", visit.id, 1, draft)).siteContact, siteContact);
   await service.save("admin", visit.id, 2, { ...draft, siteContact: null });
   assert.equal((await service.get("admin", visit.id)).siteContact, null);
+  await service.save("admin", visit.id, 3, { ...draft, participants: [person] });
+  assert.equal((await service.get("admin", visit.id)).participants[0].lead, undefined);
   const guest = { id: randomUUID(), external: true, name: "Jo", email: "jo@example.test" };
   const mixed = { ...draft, participants: [...draft.participants, guest] };
   await assert.rejects(() => service.create("admin", mixed), /FORBIDDEN/);
@@ -50,7 +53,10 @@ await test("intervention storage authorizes actors, resolves participants and re
     },
   });
   const withGuest = await guestsAllowed.create("admin", mixed);
-  assert.deepEqual((await guestsAllowed.get("admin", withGuest.id)).participants, [person, guest]);
+  assert.deepEqual((await guestsAllowed.get("admin", withGuest.id)).participants, [
+    { ...person, lead: true },
+    guest,
+  ]);
   await assert.rejects(
     () =>
       guestsAllowed.save("admin", withGuest.id, 1, {

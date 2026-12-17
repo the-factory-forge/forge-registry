@@ -1,4 +1,5 @@
 import {
+  SettingsIcon,
   ClipboardCheckIcon,
   BotMessageSquareIcon,
   CircleHelpIcon,
@@ -18,6 +19,7 @@ import {
 
 /** Shared plugin identities for titles and host-owned navigation. */
 export const pluginIcons = {
+  settings: SettingsIcon,
   interventions: ClipboardCheckIcon,
   agents: BotMessageSquareIcon,
   auth: ShieldCheckIcon,

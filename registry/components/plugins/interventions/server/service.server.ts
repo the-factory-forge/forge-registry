@@ -54,7 +54,14 @@ export function createInterventionsService<Actor>(options: {
       people.some((p) => requested.get(p.id) !== !!p.external)
     )
       throw new Error("FORBIDDEN");
-    const resolved = interventionDraftSchema.parse({ ...draft, participants: people });
+    const leadId = draft.participants.find((p) => p.lead)?.id;
+    const resolved = interventionDraftSchema.parse({
+      ...draft,
+      participants: people.map((person) => ({
+        ...person,
+        lead: person.id === leadId ? true : undefined,
+      })),
+    });
     return {
       ...resolved,
       startsAt: new Date(resolved.startsAt),

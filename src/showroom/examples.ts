@@ -22,6 +22,22 @@ export type Category = keyof typeof categoryIcons;
 export const examples = (
   [
     {
+      href: "/settings",
+      category: "Plugin",
+      title: "Settings",
+      icon: pluginIcons.settings,
+      description: "Manage shared company details.",
+      tags: ["Company", "Contact"],
+      keywords: ["settings", "address"],
+    },
+    {
+      href: "/connectors/accounting-settings",
+      category: "Connector",
+      title: "Accounting–Settings",
+      description: "Confirm the invoice issuer, IBAN and payment terms.",
+      keywords: ["billing", "company"],
+    },
+    {
       href: "/interventions",
       category: "Plugin",
       title: "Interventions",

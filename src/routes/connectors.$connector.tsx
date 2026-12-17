@@ -22,10 +22,15 @@ import {
 import { PluginPreviewFrame, PluginsPreviewProvider } from "@/showroom/plugins-preview";
 import { ShowroomLink } from "@/showroom/routing";
 import { showroomHead } from "@/showroom/seo";
+import { SettingsPreview } from "@/showroom/settings-preview";
 import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { SupportsGithubPreview } from "@/showroom/supports/supports-github-preview";
-
 const connectors = {
+  "accounting-settings": {
+    title: "Accounting–Settings",
+    description: "Verify the issuer and payment details.",
+    adapters: [],
+  },
   "drive-transcription": {
     title: "Drive–Transcription",
     description: "Listen to Drive audio, transcribe on demand and correct its saved text.",
@@ -97,6 +102,7 @@ export const Route = createFileRoute("/connectors/$connector")({
 });
 function ConnectorRoute() {
   const { connector } = Route.useParams();
+  if (connector === "accounting-settings") return <SettingsPreview billing />;
   if (connector === "accounting-products" || connector === "accounting-mailing")
     return (
       <PluginsPreviewProvider>

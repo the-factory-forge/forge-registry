@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { ActionToastProvider } from "@/components/action-toast";
 import { NativeSelect } from "@/components/native-select";
 import {
   InterventionDetail,
@@ -12,6 +13,8 @@ import {
   type InterventionDraft,
   type InterventionDelivery,
 } from "@/components/plugins/interventions";
+import { OrganizerMenu } from "@/components/plugins/interventions/organizer-menu";
+import { useRecordDeletion } from "@/components/record-deletion";
 import { TablePagination } from "@/components/table-pagination";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
@@ -39,6 +42,7 @@ const people = [
     email: `member${i + 4}@example.test`,
   })),
 ];
+const organizers = [{ name: "Taylor Smith", email: "taylor@example.test" }, ...people.slice(0, 3)];
 const initial: Intervention[] = [
   {
     id: "20000000-0000-4000-8000-000000000001",
@@ -48,7 +52,7 @@ const initial: Intervention[] = [
     siteContact: { name: "Robin Lee", phone: "+41 21 555 01 02", email: "robin@example.test" },
     startsAt: "2026-12-14T08:00:00.000Z",
     endsAt: "2026-12-14T10:00:00.000Z",
-    participants: people.slice(0, 2),
+    participants: [{ ...people[0], lead: true }, people[1]],
     notes: "Check access and take measurements on site.",
   },
   {
@@ -64,10 +68,19 @@ const initial: Intervention[] = [
 ];
 const fields = ["title", "startsAt", "location"] as const;
 export function InterventionsPreview() {
+  return (
+    <ActionToastProvider>
+      <PreviewContent />
+    </ActionToastProvider>
+  );
+}
+
+function PreviewContent() {
   const guard = useShowroomEditorGuard(
     (a, b) => a.intervention !== b.intervention || a.edit !== b.edit,
   );
   const [records, setRecords] = useState(initial);
+  const [organizerEmails, setOrganizerEmails] = useState<Record<string, string>>({});
   const [deliveries, setDeliveries] = useState<Record<string, InterventionDelivery[]>>({});
   const current = useRef(records);
   useLayoutEffect(() => {
@@ -85,6 +98,8 @@ export function InterventionsPreview() {
   const { search, setSearch, page, setPage } = useShowroomTablePage("interventions");
   const order = useShowroomTableSort("interventions", fields);
   const record = records.find((item) => item.id === selected);
+  const organizer =
+    organizers.find((p) => p.email === organizerEmails[record?.id ?? ""]) ?? organizers[0];
   const back = () => update({ intervention: undefined, edit: undefined });
   const open = (id: string, review = false) => {
     setReviewId(review ? id : undefined);
@@ -94,6 +109,28 @@ export function InterventionsPreview() {
     await new Promise((resolve) => setTimeout(resolve, 300));
     if (fail) throw new Error("example_failure");
   };
+  const deletion = useRecordDeletion({
+    items: record ? [record] : [],
+    scope: record?.id,
+    getName: (item) => item.title,
+    label: "Delete intervention",
+    labels: {
+      deleteDescription: (name) => `Delete ${name}? This action cannot be undone.`,
+      cancel: "Cancel",
+      close: "Close",
+      confirmDelete: "Delete",
+      pending: "Deleting…",
+      deleted: "Intervention deleted.",
+      actionError: "Could not delete. Please try again.",
+    },
+    onDelete: readOnly
+      ? undefined
+      : async (id) => {
+          await beforeAction();
+          setRecords((items) => items.filter((item) => item.id !== id));
+          back();
+        },
+  });
   const save = async (draft: InterventionDraft, revision?: number) => {
     await beforeAction();
     const existing = current.current.find((item) => item.id === selected);
@@ -203,6 +240,7 @@ export function InterventionsPreview() {
       }
     >
       <div className="showroom-transient-content showroom-page" lang="en">
+        {deletion.dialog}
         {selected ? (
           selected === "new" && !readOnly ? (
             <InterventionEditor
@@ -229,6 +267,9 @@ export function InterventionsPreview() {
                   ? undefined
                   : new URL(`/interventions?intervention=${saved.id}`, window.location.origin).href
               }
+              onRequestDelete={
+                readOnly ? undefined : (saved, trigger) => deletion.open(saved.id, trigger)
+              }
               onSave={readOnly ? undefined : save}
               deliveries={
                 invitations
@@ -239,7 +280,37 @@ export function InterventionsPreview() {
                 sendInvitation: "Simulate sending",
                 invitationSent: "Invitation simulated · no email sent",
               }}
-              organizer={{ name: "Taylor Smith", email: "taylor@example.test" }}
+              organizer={organizer}
+              organizerActions={
+                !readOnly && (
+                  <OrganizerMenu
+                    label="Change organizer"
+                    organizer={organizer}
+                    people={organizers}
+                    confirmation={
+                      deliveries[record.id]?.some((d) => d.status !== "not-sent")
+                        ? {
+                            description:
+                              "Simulate cancelling the old event and inviting everyone to a new one. No email will be sent.",
+                            cancel: "Cancel",
+                            confirm: "Cancel & re-invite",
+                            error: "Could not change organizer. Try again.",
+                          }
+                        : undefined
+                    }
+                    onSelect={async ({ email }) => {
+                      if (deliveries[record.id]?.some((d) => d.status !== "not-sent")) {
+                        await beforeAction();
+                        setDeliveries((prev) => ({
+                          ...prev,
+                          [record.id]: sampleDelivery(record, "sent"),
+                        }));
+                      }
+                      setOrganizerEmails((prev) => ({ ...prev, [record.id]: email }));
+                    }}
+                  />
+                )
+              }
               onInvite={
                 !invitations || readOnly
                   ? undefined

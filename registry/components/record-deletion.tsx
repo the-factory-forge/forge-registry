@@ -1,6 +1,6 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { Trash2Icon } from "lucide-react";
+import { EllipsisIcon, Trash2Icon } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -13,6 +13,12 @@ import {
 import { useActionToast } from "@/components/action-toast";
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/dropdown-menu";
 import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { useOptimisticAction } from "@/components/utils/use-optimistic-action";
@@ -215,5 +221,43 @@ export function RecordDeleteButton({
     >
       <Trash2Icon className="size-4 shrink-0" aria-hidden="true" />
     </IconButton>
+  );
+}
+
+export function RecordActionsMenu({
+  label,
+  deleteLabel,
+  disabled,
+  onDelete,
+}: {
+  label: string;
+  deleteLabel: string;
+  disabled: boolean;
+  onDelete: (trigger: HTMLButtonElement) => void;
+}) {
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        ref={menuTrigger}
+        type="button"
+        aria-label={label}
+        className="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-border p-0 hover:bg-muted md:size-8"
+        disabled={disabled}
+      >
+        <EllipsisIcon className="size-4" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-max max-w-[calc(100vw-2rem)]">
+        <DropdownMenuItem
+          variant="destructive"
+          onClick={() => {
+            if (menuTrigger.current) onDelete(menuTrigger.current);
+          }}
+        >
+          <Trash2Icon className="size-4" aria-hidden="true" />
+          {deleteLabel}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

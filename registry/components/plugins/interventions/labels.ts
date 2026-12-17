@@ -1,4 +1,6 @@
 export const interventionsLabels = {
+  actions: "Intervention actions",
+  deleteIntervention: "Delete intervention",
   discard: "Discard changes",
   discardPrompt: "Leave without saving these changes?",
   title: "Interventions",
@@ -14,7 +16,7 @@ export const interventionsLabels = {
   removeSiteContact: "Remove on-site contact",
   siteContactHelp: "Excluded from invitations.",
   contactName: "Name",
-  contactPhone: "Phone",
+  contactPhone: "Phone (optional)",
   contactEmail: "Email (optional)",
   contactNameError: "Enter a name.",
   contactPhoneError: "Enter a phone number.",
@@ -25,6 +27,7 @@ export const interventionsLabels = {
   participant: "Participant",
   selectPerson: "Choose an employee",
   employee: "Employee",
+  responsible: "Lead",
   externalGuest: "External guest",
   guestName: "Guest name",
   guestEmail: "Guest email",

@@ -1,0 +1,140 @@
+"use client";
+import { Dialog } from "@base-ui/react/dialog";
+import { PencilIcon } from "lucide-react";
+import { useState, useRef } from "react";
+
+import { Button, buttonStyles } from "@/components/buttons";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuItem,
+} from "@/components/dropdown-menu";
+
+type Person = { name: string; email: string };
+
+export function OrganizerMenu<T extends Person>({
+  organizer,
+  people,
+  label,
+  disabled,
+  custom,
+  confirmation,
+  onSelect,
+}: {
+  organizer: Person;
+  people: readonly T[];
+  label: string;
+  disabled?: boolean;
+  custom?: { label: string; onClick: () => void };
+  confirmation?: { description: string; cancel: string; confirm: string; error: string };
+  onSelect: (person: T) => Promise<void> | void;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [choice, setChoice] = useState<T>();
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const close = () => {
+    setChoice(undefined);
+    setFailed(false);
+  };
+  async function confirm() {
+    if (!choice || pending || disabled) return;
+    setPending(true);
+    try {
+      await onSelect(choice);
+      close();
+    } catch {
+      setFailed(true);
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          ref={trigger}
+          type="button"
+          className={buttonStyles()}
+          disabled={disabled || pending}
+        >
+          <PencilIcon aria-hidden="true" />
+          {label}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="max-h-[min(22rem,var(--available-height))] w-max max-w-[calc(100vw-2rem)] overflow-y-auto"
+        >
+          <DropdownMenuRadioGroup
+            aria-label={label}
+            value={organizer.email.toLowerCase()}
+            onValueChange={(email) => {
+              const person = people.find((p) => p.email.toLowerCase() === email);
+              if (!person || email === organizer.email.toLowerCase()) return;
+              if (confirmation) setChoice(person);
+              else void onSelect(person);
+            }}
+          >
+            {people.map((person) => (
+              <DropdownMenuRadioItem
+                key={person.email}
+                value={person.email.toLowerCase()}
+                closeOnClick
+              >
+                <span className="min-w-0 break-all whitespace-normal">
+                  {person.name}
+                  <span className="block text-xs text-muted-foreground">{person.email}</span>
+                </span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          {custom && <DropdownMenuItem onClick={custom.onClick}>{custom.label}</DropdownMenuItem>}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {confirmation && (
+        <Dialog.Root
+          open={Boolean(choice)}
+          onOpenChange={(open) => {
+            if (!open && !pending) close();
+          }}
+        >
+          <Dialog.Portal>
+            <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30" />
+            <Dialog.Popup
+              finalFocus={trigger}
+              className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-xl border border-border bg-card p-5 text-sm text-card-foreground shadow-xl"
+            >
+              <Dialog.Title className="text-base font-semibold">{label}</Dialog.Title>
+              <Dialog.Description className="break-words">
+                {organizer.email} → {choice?.email}
+                <br />
+                {confirmation.description}
+              </Dialog.Description>
+              {failed && (
+                <p role="alert" className="text-destructive">
+                  {confirmation.error}
+                </p>
+              )}
+              <div className="flex flex-wrap justify-end gap-2">
+                <Dialog.Close disabled={pending} className={buttonStyles()}>
+                  {confirmation.cancel}
+                </Dialog.Close>
+                <Button
+                  disabled={disabled || pending}
+                  aria-busy={pending}
+                  variant="primary"
+                  onClick={() => void confirm()}
+                >
+                  {confirmation.confirm}
+                </Button>
+              </div>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
+    </>
+  );
+}

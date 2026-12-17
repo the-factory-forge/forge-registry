@@ -6,8 +6,13 @@ export const interventionParticipantSchema = z
     name: z.string().trim().min(1).max(160),
     email: z.union([z.email().max(254), z.literal("")]),
     external: z.literal(true).optional(),
+    lead: z.literal(true).optional(),
   })
   .strict()
+  .refine((p) => !p.external || !p.lead, {
+    path: ["lead"],
+    error: "Guests cannot lead an intervention.",
+  })
   .refine((p) => !p.external || !!p.email, {
     path: ["email"],
     message: "A guest needs an email address.",
@@ -24,8 +29,8 @@ export const interventionDraftSchema = z
           .string()
           .trim()
           .max(40)
-          .regex(/^\+?[\d ().-]+$/)
-          .regex(/\d/),
+          .refine((value) => !value || (/^\+?[\d ().-]+$/.test(value) && /\d/.test(value)))
+          .optional(),
         email: z.union([z.email().max(254), z.literal("")]).optional(),
       })
       .nullish(),
@@ -38,6 +43,12 @@ export const interventionDraftSchema = z
   .superRefine((value, ctx) => {
     if (Date.parse(value.endsAt) <= Date.parse(value.startsAt))
       ctx.addIssue({ code: "custom", path: ["endsAt"], message: "The end must follow the start." });
+    if (value.participants.filter((p) => p.lead).length > 1)
+      ctx.addIssue({
+        code: "custom",
+        path: ["participants"],
+        message: "Only one employee can lead an intervention.",
+      });
     const addresses = new Set(
       value.participants.filter((p) => !p.external && p.email).map((p) => p.email.toLowerCase()),
     );

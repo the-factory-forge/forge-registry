@@ -32,6 +32,7 @@ import { Route as NewsletterRouteImport } from './routes/newsletter'
 import { Route as PageHeroRouteImport } from './routes/page-hero'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SectionAnchorRouteImport } from './routes/section-anchor'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as SubpageSidebarRouteImport } from './routes/subpage-sidebar'
@@ -182,6 +183,11 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
 const SectionAnchorRoute = SectionAnchorRouteImport.update({
   id: '/section-anchor',
   path: '/section-anchor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -427,6 +433,7 @@ export interface FileRoutesByFullPath {
   '/page-hero': typeof PageHeroRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
+  '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
   '/subpage-sidebar': typeof SubpageSidebarRoute
@@ -488,6 +495,7 @@ export interface FileRoutesByTo {
   '/page-hero': typeof PageHeroRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
+  '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
   '/subpage-sidebar': typeof SubpageSidebarRoute
@@ -556,6 +564,7 @@ export interface FileRoutesById {
   '/page-hero': typeof PageHeroRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
+  '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
   '/subpage-sidebar': typeof SubpageSidebarRoute
@@ -619,6 +628,7 @@ export interface FileRouteTypes {
     | '/page-hero'
     | '/robots.txt'
     | '/section-anchor'
+    | '/settings'
     | '/sitemap.xml'
     | '/status'
     | '/subpage-sidebar'
@@ -680,6 +690,7 @@ export interface FileRouteTypes {
     | '/page-hero'
     | '/robots.txt'
     | '/section-anchor'
+    | '/settings'
     | '/sitemap.xml'
     | '/status'
     | '/subpage-sidebar'
@@ -747,6 +758,7 @@ export interface FileRouteTypes {
     | '/page-hero'
     | '/robots.txt'
     | '/section-anchor'
+    | '/settings'
     | '/sitemap.xml'
     | '/status'
     | '/subpage-sidebar'
@@ -815,6 +827,7 @@ export interface RootRouteChildren {
   PageHeroRoute: typeof PageHeroRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SectionAnchorRoute: typeof SectionAnchorRoute
+  SettingsRoute: typeof SettingsRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StatusRoute: typeof StatusRoute
   SubpageSidebarRoute: typeof SubpageSidebarRoute
@@ -1001,6 +1014,13 @@ declare module '@tanstack/react-router' {
       path: '/section-anchor'
       fullPath: '/section-anchor'
       preLoaderRoute: typeof SectionAnchorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -1431,6 +1451,7 @@ const rootRouteChildren: RootRouteChildren = {
   PageHeroRoute: PageHeroRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SectionAnchorRoute: SectionAnchorRoute,
+  SettingsRoute: SettingsRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StatusRoute: StatusRoute,
   SubpageSidebarRoute: SubpageSidebarRoute,

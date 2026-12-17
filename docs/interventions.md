@@ -5,7 +5,7 @@ location, optional on-site contact, dates, participants, notes and invitation re
 Use it for a technician visit, inspection or on-site appointment. Reservations remains
 the choice for bookable resources, availability and approval policies.
 
-The directory and the inline form share one panel width. Set any narrower
+The directory and the inline form share one panel width. The return link, page title and actions sit above the form panel in both create and edit views. Set any narrower
 layout on the host wrapper around both views. The title and right-hand
 chevron open the same visit.
 
@@ -60,10 +60,18 @@ Here `project.siteAddress` is a host field. The standalone Projects record has
 an owner ID and no site-address field. A formatted string is enough for this
 prefill. There is no background sync or Projects dependency.
 
+## Participant roles
+
+Choose Lead or Employee from an employee badge, then save. A new lead
+replaces the previous one. Guests and read-only views have static badges.
+The optional `lead: true` flag lives in the existing participants JSON. The
+storage companion applies it after directory resolution. It grants no permissions
+and is omitted from invitations. Hosts own any further assignment rules.
+
 ## On-site contact
 
 Use **Add on-site contact** under **Location** for the person meeting the team at
-the address. Enter a name and phone number. Email is optional. Select the name
+the address. Enter a name. Phone and email are optional. Select the name
 to edit the contact or the number to call. Removing a contact only changes the
 visit after saving.
 
@@ -124,7 +132,7 @@ Pass an optional `organizer` with name and email to display the organizer beside
 Providing `onInvite(id, expectedRevision)` installs invitation review. **Preview email**
 lists recipients first, followed by the saved visit, notes, optional link and calendar
 attachment. The preview sends nothing. Save or cancel edits before opening it.
-Without that callback, the invitation controls are absent. Review uses saved data and requires a
+When delivery is unavailable, pass a localized `sendDisabledReason` without `onInvite` to keep review available and explain the disabled send button. Omitting both hides invitation controls. Review uses saved data and requires a
 unique email for every participant. The saved Notes are shown in the review and shared
 in the email and calendar description; use them for information participants should receive.
 Unrelated confidential host fields and recorded minutes are excluded.
@@ -159,7 +167,7 @@ recipient's mail server accepted the message; neither means the attendee accepte
 The UI adds no webhook or inbound calendar processing. Use an authoritative status
 after an uncertain send; a timeout alone does not establish failure.
 
-The showroom's email-status control and sending callback are simulations. No real
+The showroom changes organizers per visit in memory and simulates cancellation and re-invitation after confirmation for sent visits. The showroom's email-status control and sending callback are simulations. No real
 messages are sent, and simulated records reset on reload.
 
 ## Project, billing and documents
@@ -180,3 +188,9 @@ Media uses Drive scopes and optional host composition; this item adds no S3 stor
 content and URL validation. `tests/interventions.browser.mjs` covers editing, failure recovery, invitation
 review and narrow screens. `/interventions` is an in-memory example; it does not
 establish persistence, authorization or delivery in a consuming site.
+
+## Organizer controls
+
+Supply `onRequestDelete(saved, trigger)` only when deletion is authorized. The detail menu passes the saved intervention and focus target to the host. Confirm before deleting, check the revision and permissions on the server, and handle any calendar cancellations. See `InterventionsPreview` for an in-memory example.
+
+The invitation review shows the organizer separately from recipients and the employee lead. Hosts can render authorized calendar actions via `organizerActions`. Use `OrganizerMenu` with authorized people and a confirmation for sent invitations. Hosts must cancel the old event for all previous invitees before issuing a new UID and invitations. Retry incomplete deliveries without duplicating accepted ones.

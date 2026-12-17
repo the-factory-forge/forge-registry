@@ -54,6 +54,26 @@ also apply to Blogs.
 
 ## Requirements
 
+### Requirement: Company settings
+
+Settings SHALL support editing a company without Accounting. The optional accounting-settings connector SHALL require confirmation of payment details for the current issuer.
+
+#### Scenario: Saving company or payment details inline
+
+- **WHEN** the user saves an inline edit
+- **THEN** keep the draft visible while pending and available for retry on failure
+- **AND** only acknowledge a successful payment confirmation after the host accepts it
+
+#### Scenario: Publishing company details
+
+- **WHEN** a host projects the company to the public site
+- **THEN** payment details and verification records remain private
+
+#### Scenario: Changing issuer address
+
+- **WHEN** the address differs from the confirmed issuer
+- **THEN** the connector requires confirmation before using that payment configuration
+
 ### Requirement: Record table sorting
 
 Record list tables SHALL expose column sort arrows for their comparable data.
@@ -3236,6 +3256,13 @@ Employees SHALL record their own time, with or without a project, using a timer 
 - **THEN** a manager can approve it from the shared pending queue and the employee can see the approved balance on the Vacations page and shared dates on the dedicated Public holidays page
 - **AND** approval does not change the weekly target automatically
 
+#### Scenario: Review without email delivery
+
+- GIVEN a host supplies a delivery restriction and a saved intervention with valid recipients
+- WHEN the user opens the invitation preview
+- THEN the saved content remains visible and Send is disabled with the supplied reason
+- AND no delivery is requested
+
 #### Scenario: Navigating Time and managing categories
 
 - **WHEN** a staff member visits Time
@@ -3252,12 +3279,26 @@ Interventions SHALL provide independently installable planning, participants,
 notes and invitation-review UI. Hosts SHALL own authorization, persistence,
 calendar transport and relationships to other plugins.
 
+### Scenario: Change the intervention lead
+
+- WHEN an editor assigns a lead from a participant badge
+- THEN at most one participating employee is marked as lead after save
+- AND guests cannot lead, cancelling preserves the saved assignment and no recipient is added.
+
 ### Scenario: Organizer and participant delivery
 
 - GIVEN a host provides an organizer for an invitation
-- WHEN the user opens the information button beside the invitation heading
-- THEN the popover identifies the organizer by name and email
+- WHEN the user reviews the invitation
+- THEN the organizer is identified by name and email independently of the participant lead
 - AND delivery status remains on individual participants.
+
+### Scenario: Change the organizer of a sent invitation
+
+- GIVEN the host permits organizer changes
+- WHEN a user chooses a different organizer after sending
+- THEN confirmation precedes any cancellation
+- AND the host cancels the prior event for its original recipients before sending a new UID to current recipients
+- AND retrying an interrupted change skips accepted deliveries.
 
 ### Scenario: Planning without recording performed work
 
@@ -3282,7 +3323,7 @@ calendar transport and relationships to other plugins.
 ### Scenario: Record a contact for access to the site
 
 - WHEN staff add an optional on-site contact under Location
-- THEN the visit stores a name and phone number with an optional email
+- THEN the visit stores a name with optional phone and email
 - AND a host prefill applies only to new visits
 - AND saving or clearing a contact leaves participants unchanged
 - AND the contact is excluded from invitation recipients, email content and calendar files.

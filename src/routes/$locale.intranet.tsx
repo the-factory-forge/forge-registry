@@ -183,6 +183,7 @@ function IntranetExample() {
         user={{ name: "Alex Morgan", email: "alex@example.com" }}
         groups={intranetGroups(locale)}
         footerItems={[
+          { id: "settings", label: "Settings", href: "/settings", icon: <pluginIcons.settings /> },
           {
             id: "agents",
             label: "Agents",

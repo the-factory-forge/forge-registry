@@ -38,7 +38,11 @@ import {
   getProjectStatusOptions,
 } from "@/components/plugins/projects/ui";
 import { projectFormValues } from "@/components/plugins/projects/utils";
-import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
+import {
+  RecordActionsMenu,
+  RecordDeleteButton,
+  useRecordDeletion,
+} from "@/components/record-deletion";
 import { ErrorBadge } from "@/components/status";
 import { TableSearch } from "@/components/table-search";
 import {
@@ -438,12 +442,21 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
     linkComponent: ProjectLink = Link,
   } = props;
   const ready = props.project === null ? undefined : props;
-  const onDelete = ready?.onDelete;
+  const onDelete = ready?.deleteControl || section !== "details" ? undefined : ready?.onDelete;
   const labels = { ...projectLabels, ...overrides };
   const optimistic = useOptimisticAction(suppliedProject, suppliedProject?.id);
   const project = optimistic.value;
   const [statusUpdate, setStatusUpdate] = useState<{ status: ProjectStatus }>();
   const title = project?.name ?? labels.detailsTitle;
+  const deletion = useRecordDeletion({
+    items: project ? [project] : [],
+    scope: project?.id,
+    getName: (item) => item.name,
+    onDelete,
+    label: labels.deleteProject,
+    labels,
+    disabled: optimistic.pending,
+  });
 
   return (
     <>
@@ -467,13 +480,13 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
           )
         }
         metadata={
-          <div className="flex min-h-11 max-w-full items-center md:min-h-8">
+          <div className="flex min-h-11 max-w-full items-center gap-2 md:min-h-8">
             {ready && project ? (
               <ProjectStatusBadge
                 status={project.status}
                 name={project.name}
                 labels={labels}
-                disabled={optimistic.pending}
+                disabled={optimistic.pending || deletion.pending}
                 onChange={async (status) => {
                   await optimistic.run(
                     (row) => row && { ...row, status },
@@ -488,9 +501,18 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
             ) : (
               <LoadingBadge label={labels.loading} />
             )}
+            {project && onDelete && (
+              <RecordActionsMenu
+                label={labels.actions}
+                deleteLabel={labels.deleteProject}
+                disabled={optimistic.pending || deletion.pending}
+                onDelete={(trigger) => deletion.open(project.id, trigger)}
+              />
+            )}
           </div>
         }
       />
+      {deletion.dialog}
       <Tabs
         label={labels.sections}
         value={section}
@@ -514,17 +536,8 @@ function ProjectDetailPageContent(props: ProjectDetailPageProps | ProjectDetailP
                 () => ready.onSave(values),
               )
             }
-            disabled={optimistic.pending}
+            disabled={optimistic.pending || deletion.pending}
             deleteControl={ready.deleteControl}
-            onDelete={
-              onDelete
-                ? (id) =>
-                    optimistic.run(
-                      (row) => row,
-                      () => onDelete(id),
-                    )
-                : undefined
-            }
           />
         ) : (
           <ProjectForm project={null} labels={labels} />

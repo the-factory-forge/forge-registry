@@ -274,7 +274,8 @@ await suite("Projects browser", async () => {
     await dialog.getByRole("button", { name: "Delete", exact: true }).click();
     await row.waitFor({ state: "hidden" });
     await page.getByRole("link", { name: "Customer portal", exact: true }).click();
-    await page.getByRole("button", { name: "Delete project", exact: true }).click();
+    await page.getByRole("button", { name: "Actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Delete project", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("dialog").getByRole("alert").waitFor();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -296,7 +297,8 @@ await suite("Projects browser", async () => {
         .waitFor();
     }
     await page.getByRole("link", { name: "Details", exact: true }).click();
-    await page.getByRole("button", { name: "Delete project", exact: true }).click();
+    await page.getByRole("button", { name: "Actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Delete project", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("dialog").getByRole("alert").waitFor();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -318,7 +320,8 @@ await suite("Projects browser", async () => {
       await page.locator('[aria-busy="false"] table').waitFor();
     }
     await page.getByRole("link", { name: "Details", exact: true }).click();
-    await page.getByRole("button", { name: "Delete project", exact: true }).click();
+    await page.getByRole("button", { name: "Actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Delete project", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("row").filter({ hasText: "Team meetings" }).waitFor();
     assert.equal(await page.getByRole("row").count(), 2);

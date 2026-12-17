@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Projects and Interventions** group deletion in the detail header menu. Interventions hosts can opt in with `onRequestDelete` and provide their own confirmation.
+
+- **Interventions** supports preview without delivery via `sendDisabledReason` and shares an organizer menu with confirmation before cancelling and re-inviting guests in the showroom.
+
+- **Settings** adds inline editing with optimistic save feedback and retry for shared company contact fields and an optional Accounting connector for confirmed invoice payment details.
+
+- **Interventions** places the title and actions above the panel, shows the organizer during review, accepts host calendar actions and limits the end picker to times after the selected start.
+
+- **Interventions** keeps on-site contacts without a phone number. Hosts must accept an omitted or empty phone.
+
+- **Interventions** distinguishes roles with colored badges and groups the invitation content in a preview card. Choose one employee as lead from their badge. Preserve the optional `lead` flag in participant JSON when syncing hosts. The return action sits above the detail panel.
+
 ### Host migrations
 
 - **Reports** has been removed, including `pluginIcons.reports`. Use

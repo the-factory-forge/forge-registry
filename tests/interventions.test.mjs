@@ -43,7 +43,20 @@ await test("an on-site contact is saved separately and never enters the invitati
     interventionInvitation({ ...record, revision: 2 }),
   );
   assert.throws(() => interventionInvitation({ ...revised, participants: [] }), /missing/);
-  for (const invalid of [{ name: " " }, { phone: " " }, { email: "invalid" }, { id: "employee" }]) {
+  for (const phone of [undefined, "", "  "]) {
+    const contact = { name: siteContact.name, email: siteContact.email, phone };
+    const visit = reviseIntervention(record, { ...draft, siteContact: contact }, 1);
+    assert.equal(visit.siteContact.email, siteContact.email);
+    assert.ok(!visit.siteContact.phone);
+    assert.deepEqual(interventionInvitation(visit), interventionInvitation(revised));
+  }
+  for (const invalid of [
+    { name: " " },
+    { phone: "abc" },
+    { phone: "()" },
+    { email: "invalid" },
+    { id: "employee" },
+  ]) {
     assert.equal(
       interventionDraftSchema.safeParse({ ...draft, siteContact: { ...siteContact, ...invalid } })
         .success,
@@ -167,5 +180,27 @@ await test("guests need a unique valid address and only their contact details re
   );
   assert.throws(() =>
     interventionInvitation({ ...record, participants: [{ ...guest, name: "  " }] }),
+  );
+});
+
+await test("only one employee can be the lead and that role stays private", () => {
+  const lead = { ...draft.participants[0], lead: true };
+  const next = { ...draft, participants: [lead] };
+  assert.ok(interventionDraftSchema.safeParse(next).success);
+  assert.equal(
+    interventionDraftSchema.safeParse({ ...draft, participants: [{ ...lead, external: true }] })
+      .success,
+    false,
+  );
+  assert.equal(
+    interventionDraftSchema.safeParse({
+      ...draft,
+      participants: [lead, { ...lead, id: "other", email: "other@example.test" }],
+    }).success,
+    false,
+  );
+  assert.equal(
+    "lead" in interventionInvitation({ ...next, id: "visit", revision: 1 }).recipients[0],
+    false,
   );
 });

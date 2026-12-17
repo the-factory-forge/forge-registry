@@ -536,6 +536,7 @@
       ],
       "dependencies": ["@base-ui/react", "lucide-react"],
       "registryDependencies": [
+        "@forge/dropdown-menu",
         "@forge/cn",
         "@forge/action-toast",
         "@forge/icon-tooltip",
@@ -3966,12 +3967,65 @@
       ]
     },
     {
+      "name": "settings",
+      "type": "registry:component",
+      "title": "Settings",
+      "description": "Edit a shared company identity and publish contact details without installing Accounting.",
+      "dependencies": ["zod"],
+      "registryDependencies": ["@forge/buttons", "@forge/optimistic-action"],
+      "files": [
+        {
+          "path": "registry/components/plugins/settings/model.ts",
+          "type": "registry:component",
+          "target": "@components/plugins/settings/model.ts"
+        },
+        {
+          "path": "registry/components/plugins/settings/labels.ts",
+          "type": "registry:component",
+          "target": "@components/plugins/settings/labels.ts"
+        },
+        {
+          "path": "registry/components/plugins/settings/index.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/settings/index.tsx"
+        }
+      ],
+      "docs": "Provide authorized company read and revision-checked save callbacks. Publish only publicContact fields. Install @forge/accounting-settings for optional billing.\nhttps://github.com/the-factory-forge/forge-registry/blob/14697be92606750926a7dcebb3930e6116bf3a5f/docs/plugins.md"
+    },
+    {
+      "name": "accounting-settings",
+      "type": "registry:component",
+      "title": "Accounting–Settings",
+      "description": "Review the company issuer and confirm payment details before issuing invoices.",
+      "dependencies": ["zod", "lucide-react"],
+      "registryDependencies": ["@forge/settings", "@forge/buttons"],
+      "files": [
+        {
+          "path": "registry/components/connectors/accounting-settings/model.ts",
+          "type": "registry:component",
+          "target": "@components/connectors/accounting-settings/model.ts"
+        },
+        {
+          "path": "registry/components/connectors/accounting-settings/labels.ts",
+          "type": "registry:component",
+          "target": "@components/connectors/accounting-settings/labels.ts"
+        },
+        {
+          "path": "registry/components/connectors/accounting-settings/index.tsx",
+          "type": "registry:component",
+          "target": "@components/connectors/accounting-settings/index.tsx"
+        }
+      ],
+      "docs": "Mount the billing section in @forge/settings. Validate the current company and payment revision on the server. Pass a verified issuer snapshot to Accounting.\nhttps://github.com/the-factory-forge/forge-registry/blob/14697be92606750926a7dcebb3930e6116bf3a5f/docs/accounting.md"
+    },
+    {
       "name": "interventions",
       "type": "registry:component",
       "title": "Interventions",
       "description": "Plan field visits with an optional on-site contact and review invitations for employees and external guests.",
       "dependencies": ["@base-ui/react", "zod", "lucide-react"],
       "registryDependencies": [
+        "@forge/record-deletion",
         "@forge/back-link",
         "@forge/cn",
         "@forge/buttons",
@@ -3991,6 +4045,11 @@
           "path": "registry/components/plugins/interventions/index.tsx",
           "type": "registry:component",
           "target": "@components/plugins/interventions/index.tsx"
+        },
+        {
+          "path": "registry/components/plugins/interventions/organizer-menu.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/interventions/organizer-menu.tsx"
         },
         {
           "path": "registry/components/plugins/interventions/model.ts",

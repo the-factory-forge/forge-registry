@@ -18,13 +18,15 @@ import {
 import { useCallback, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { breadcrumbLinkClass, PageBreadcrumb } from "@/components/back-link";
+import { BackArrow, breadcrumbLinkClass } from "@/components/back-link";
 import { Button, buttonStyles, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -42,6 +44,7 @@ import {
   type Intervention,
   type InterventionDraft,
 } from "@/components/plugins/interventions/model";
+import { RecordActionsMenu } from "@/components/record-deletion";
 import { SplitButton } from "@/components/split-button";
 import { StatusBadge } from "@/components/status";
 import { TableSearch } from "@/components/table-search";
@@ -311,8 +314,13 @@ type InterventionDetailProps = Omit<
   onSave?: InterventionEditorProps["onSave"];
   /** Hosts without inline persistence may still navigate to their own editor. */
   onEdit?: () => void;
+  /** The host opens confirmation and owns deletion and calendar cancellation. */
+  onRequestDelete?: (saved: Intervention, trigger: HTMLButtonElement) => void;
   organizer?: { name: string; email: string };
+  organizerActions?: ReactNode;
   initialInvitationReview?: boolean;
+  /** Keep the saved preview available while delivery is blocked. */
+  sendDisabledReason?: string;
   onInvite?: (id: string, revision: number) => Promise<void>;
   getInterventionUrl?: (saved: Intervention) => string | undefined;
   deliveries?: InterventionDelivery[];
@@ -352,6 +360,70 @@ function EmployeeChoices({
   ));
 }
 
+function ParticipantRole({
+  name,
+  external,
+  lead,
+  busy,
+  onChange,
+  l,
+}: {
+  name: string;
+  external?: boolean;
+  lead: boolean;
+  busy: boolean;
+  onChange?: (lead: boolean) => void;
+  l: InterventionsLabels;
+}) {
+  const role = external ? l.externalGuest : lead ? l.responsible : l.employee;
+  const editable = !external && !!onChange;
+  const badge = (
+    <StatusBadge
+      withDot
+      tone="info"
+      className={
+        external
+          ? "bg-[light-dark(#fef3c7,#451a03)] text-[color:light-dark(#92400e,#fcd34d)]"
+          : lead
+            ? undefined
+            : "bg-[light-dark(#cffafe,#083344)] text-[color:light-dark(#155e75,#67e8f9)]"
+      }
+    >
+      {role}
+      {editable && <ChevronDownIcon className="size-3" aria-hidden="true" />}
+    </StatusBadge>
+  );
+  if (!editable) return badge;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        type="button"
+        disabled={busy}
+        aria-label={`${name} · ${role}`}
+        className="inline-flex min-h-11 w-fit max-w-full items-center rounded-full hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"
+      >
+        {badge}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-max">
+        <DropdownMenuRadioGroup
+          aria-label={name}
+          value={lead ? "lead" : "employee"}
+          onValueChange={(v) => {
+            if ((v === "lead") !== lead) onChange(v === "lead");
+          }}
+        >
+          <DropdownMenuRadioItem closeOnClick value="employee" className="min-h-11 md:min-h-8">
+            {l.employee}
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem closeOnClick value="lead" className="min-h-11 md:min-h-8">
+            {l.responsible}
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function InterventionForm({
   intervention,
   people = [],
@@ -361,7 +433,10 @@ function InterventionForm({
   initialInvitationReview = false,
   onBack,
   onEdit,
+  onRequestDelete,
   organizer,
+  organizerActions,
+  sendDisabledReason,
   onInvite,
   getInterventionUrl,
   deliveries,
@@ -437,7 +512,9 @@ function InterventionForm({
         onClick={() => edit(name)}
         className={cn(
           "block min-h-10 min-w-0 rounded-md py-1 text-start text-primary hover:bg-primary/5 focus-visible:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-          name === "title" ? "w-full px-1" : "-mx-2 px-2 text-base font-medium",
+          name === "title"
+            ? "h-auto w-full px-0 text-foreground"
+            : "-mx-2 px-2 text-base font-medium",
           (name === "startsAt" || name === "endsAt") && "max-w-xs",
         )}
       >
@@ -447,7 +524,8 @@ function InterventionForm({
       content
     );
   function change(next: Partial<InterventionDraft>) {
-    const updated = { ...draft, ...next };
+    if (!editing && current) edit("participants");
+    const updated = { ...(!editing && current ? draftValues(current) : draft), ...next };
     setDraft(updated);
     setDirty(!saved || JSON.stringify(updated) !== JSON.stringify(draftValues(saved)));
     setFeedback("");
@@ -583,505 +661,551 @@ function InterventionForm({
     </Button>
   ) : null;
   return (
-    <section className={cn(pageClass, "[overflow-wrap:anywhere]")}>
-      <EditorLeaveDialog
-        open={Boolean(leaving || blockedNavigation)}
-        pending={busy}
-        labels={{
-          unsavedTitle: l.discard,
-          unsavedDescription: l.discardPrompt,
-          discardChanges: l.discard,
-          cancel: l.cancel,
-          pending: l.saving,
-        }}
-        onCancel={() => {
-          setLeaving(null);
-          blockedNavigation?.reset();
-        }}
-        onDiscard={() =>
-          navigation.resume(
-            blockedNavigation?.proceed ?? (leaving === "cancel" && current ? cancel : onBack),
-          )
-        }
-      />
+    <section className={cn(pluginPageClass, "space-y-2 [overflow-wrap:anywhere]")}>
+      <Button
+        variant="plain"
+        className={cn(
+          breadcrumbLinkClass,
+          "group/back-link min-w-0 gap-2 ps-0! disabled:no-underline disabled:opacity-50",
+        )}
+        onClick={() => (dirty ? setLeaving("back") : onBack())}
+        disabled={busy}
+      >
+        <BackArrow />
+        <span className="truncate" title={l.back}>
+          {l.back}
+        </span>
+      </Button>
       <header
         className={cn(
-          "flex items-start justify-between gap-3",
+          "mb-5 flex items-start justify-between gap-3",
           editing && "flex-col sm:flex-row sm:items-center",
         )}
       >
-        <PageBreadcrumb
-          className="w-full flex-1 [&_li:last-child]:flex-1"
-          backLink={
-            <Button
-              variant="plain"
-              className={cn(
-                breadcrumbLinkClass,
-                "min-w-0 ps-0! disabled:no-underline disabled:opacity-50",
-              )}
-              onClick={() => (dirty ? setLeaving("back") : onBack())}
+        <h1 aria-label={pageTitle} className={cn(pluginDetailTitleClass, "w-full flex-1")}>
+          {editing ? (
+            <input
+              ref={editTarget === "title" ? focus : undefined}
+              id={`${prefix}-title`}
+              aria-label={l.name}
+              aria-invalid={invalidField === "title" || undefined}
+              aria-describedby={invalidField === "title" ? `${prefix}-error` : undefined}
+              form={`${prefix}-form`}
+              required
+              maxLength={200}
               disabled={busy}
-            >
-              <span className="truncate" title={l.back}>
-                {l.back}
-              </span>
-            </Button>
-          }
-        >
-          <h1 aria-label={pageTitle} className={pluginDetailTitleClass}>
-            {editing ? (
-              <input
-                ref={editTarget === "title" ? focus : undefined}
-                id={`${prefix}-title`}
-                aria-label={l.name}
-                aria-invalid={invalidField === "title" || undefined}
-                aria-describedby={invalidField === "title" ? `${prefix}-error` : undefined}
-                form={`${prefix}-form`}
-                required
-                maxLength={200}
-                disabled={busy}
-                className={cn(inputClass, "text-xl font-semibold sm:text-2xl md:text-2xl")}
-                value={draft.title}
-                placeholder={l.newTitle}
-                onChange={(e) => change({ title: e.target.value })}
-              />
-            ) : (
-              editable(
-                "title",
-                l.name,
-                <span className="block truncate" title={pageTitle}>
-                  {pageTitle}
-                </span>,
-              )
-            )}
-          </h1>
-        </PageBreadcrumb>
+              className={cn(inputClass, "text-xl font-semibold sm:text-2xl md:text-2xl")}
+              value={draft.title}
+              placeholder={l.newTitle}
+              onChange={(e) => change({ title: e.target.value })}
+            />
+          ) : (
+            editable(
+              "title",
+              l.name,
+              <span className="line-clamp-2 wrap-anywhere whitespace-normal" title={pageTitle}>
+                {pageTitle}
+              </span>,
+            )
+          )}
+        </h1>
+
         {actionButtons}
+        {current && !editing && onRequestDelete && (
+          <RecordActionsMenu
+            label={l.actions}
+            deleteLabel={l.deleteIntervention}
+            disabled={busy}
+            onDelete={(trigger) => onRequestDelete(current, trigger)}
+          />
+        )}
       </header>
       {invalidField === "title" && error && (
         <p id={`${prefix}-error`} role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      <form
-        id={`${prefix}-form`}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (editing) void save();
-        }}
-        className="space-y-6"
-      >
-        <fieldset disabled={busy} className="grid min-w-0 gap-6">
-          <div className="grid gap-2">
-            {(["startsAt", "endsAt"] as const).map((name) => (
-              <div key={name} className={detailRowClass}>
-                <span className={labelClass}>
-                  {l[name]}
-                  {editing && <span aria-hidden="true"> *</span>}
-                </span>
-                {editing ? (
-                  <input
-                    ref={editTarget === name ? focus : undefined}
-                    id={`${prefix}-${name}`}
-                    aria-label={l[name]}
-                    aria-invalid={invalidField === name || undefined}
-                    aria-describedby={invalidField === name ? `${prefix}-error` : undefined}
-                    type="datetime-local"
-                    required
-                    className={cn(inputClass, "max-w-xs tabular-nums")}
-                    value={draft[name] ? localDate(draft[name]) : ""}
-                    onChange={(e) => {
-                      const next = e.target.value ? new Date(e.target.value).toISOString() : "";
-                      if (name === "endsAt") setAutomaticEnd(false);
-                      change({
-                        [name]: next,
-                        ...(name === "startsAt" && automaticEnd && next
-                          ? { endsAt: new Date(Date.parse(next) + 3600000).toISOString() }
-                          : {}),
-                      });
-                    }}
-                  />
-                ) : (
-                  editable(
-                    name,
-                    l[name],
-                    value[name] ? (
-                      <time
-                        dateTime={value[name]}
-                        className="grid max-w-xs grid-cols-[minmax(0,1fr)_3.5rem] items-center gap-2 tabular-nums"
-                      >
-                        <span>
-                          {new Date(value[name]).toLocaleDateString(locale, {
-                            weekday: "short",
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </span>
-                        <span className="font-semibold">
-                          {new Date(value[name]).toLocaleTimeString(locale, {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            hourCycle: "h23",
-                          })}
-                        </span>
-                      </time>
-                    ) : (
-                      l[name]
-                    ),
-                  )
-                )}
-                {invalidField === name && error && (
-                  <p
-                    id={`${prefix}-error`}
-                    role="alert"
-                    className="text-sm text-destructive min-[380px]:col-start-2"
-                  >
-                    {error}
-                  </p>
-                )}
-              </div>
-            ))}
-            <div className={detailRowClass}>
-              <span className={labelClass}>{l.location}</span>
-              {editing ? (
-                <input
-                  ref={editTarget === "location" ? focus : undefined}
-                  id={`${prefix}-location`}
-                  aria-label={l.location}
-                  className={inputClass}
-                  maxLength={500}
-                  value={draft.location}
-                  onChange={(e) => change({ location: e.target.value })}
-                />
-              ) : (
-                editable("location", l.location, value.location || "—")
-              )}
-            </div>
-            {contact ? (
-              <section aria-label={l.siteContact} className="min-w-0 space-y-2 pt-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h2 className="text-sm font-medium">{l.siteContact}</h2>
-                    <span className="text-xs text-muted-foreground">{l.siteContactHelp}</span>
-                  </div>
-                  {editing && (
-                    <IconButton
-                      variant="destructive"
-                      label={l.removeSiteContact}
-                      onClick={() => change({ siteContact: null })}
+      <div className={cn(tablePanelClass, "space-y-6")}>
+        <EditorLeaveDialog
+          open={Boolean(leaving || blockedNavigation)}
+          pending={busy}
+          labels={{
+            unsavedTitle: l.discard,
+            unsavedDescription: l.discardPrompt,
+            discardChanges: l.discard,
+            cancel: l.cancel,
+            pending: l.saving,
+          }}
+          onCancel={() => {
+            setLeaving(null);
+            blockedNavigation?.reset();
+          }}
+          onDiscard={() =>
+            navigation.resume(
+              blockedNavigation?.proceed ?? (leaving === "cancel" && current ? cancel : onBack),
+            )
+          }
+        />
+        <form
+          id={`${prefix}-form`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (editing) void save();
+          }}
+          className="space-y-6"
+        >
+          <fieldset disabled={busy} className="grid min-w-0 gap-6">
+            <div className="grid gap-2">
+              {(["startsAt", "endsAt"] as const).map((name) => (
+                <div key={name} className={detailRowClass}>
+                  <span className={labelClass}>
+                    {l[name]}
+                    {editing && <span aria-hidden="true"> *</span>}
+                  </span>
+                  {editing ? (
+                    <input
+                      ref={editTarget === name ? focus : undefined}
+                      id={`${prefix}-${name}`}
+                      aria-label={l[name]}
+                      aria-invalid={invalidField === name || undefined}
+                      aria-describedby={invalidField === name ? `${prefix}-error` : undefined}
+                      type="datetime-local"
+                      onInvalid={(event) => {
+                        if (!event.currentTarget.validity.rangeUnderflow) return;
+                        event.preventDefault();
+                        setInvalidField(name);
+                        setError(l.dateError);
+                        event.currentTarget.focus();
+                      }}
+                      min={
+                        name === "endsAt" && draft.startsAt
+                          ? localDate(new Date(Date.parse(draft.startsAt) + 60_000).toISOString())
+                          : undefined
+                      }
+                      required
+                      className={cn(inputClass, "max-w-xs tabular-nums")}
+                      value={draft[name] ? localDate(draft[name]) : ""}
+                      onChange={(e) => {
+                        const next = e.target.value ? new Date(e.target.value).toISOString() : "";
+                        if (name === "endsAt") setAutomaticEnd(false);
+                        change({
+                          [name]: next,
+                          ...(name === "startsAt" && automaticEnd && next
+                            ? { endsAt: new Date(Date.parse(next) + 3600000).toISOString() }
+                            : {}),
+                        });
+                      }}
+                    />
+                  ) : (
+                    editable(
+                      name,
+                      l[name],
+                      value[name] ? (
+                        <time
+                          dateTime={value[name]}
+                          className="grid max-w-xs grid-cols-[minmax(0,1fr)_3.5rem] items-center gap-2 tabular-nums"
+                        >
+                          <span>
+                            {new Date(value[name]).toLocaleDateString(locale, {
+                              weekday: "short",
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                          <span className="font-semibold">
+                            {new Date(value[name]).toLocaleTimeString(locale, {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hourCycle: "h23",
+                            })}
+                          </span>
+                        </time>
+                      ) : (
+                        l[name]
+                      ),
+                    )
+                  )}
+                  {invalidField === name && error && (
+                    <p
+                      id={`${prefix}-error`}
+                      role="alert"
+                      className="text-sm text-destructive min-[380px]:col-start-2"
                     >
-                      <Trash2Icon aria-hidden="true" />
-                    </IconButton>
+                      {error}
+                    </p>
                   )}
                 </div>
+              ))}
+              <div className={detailRowClass}>
+                <span className={labelClass}>{l.location}</span>
                 {editing ? (
-                  <div className="grid min-w-0 gap-3 sm:grid-cols-3">
-                    {(
-                      [
-                        ["name", l.contactName, "text", 160, l.contactNameError],
-                        ["phone", l.contactPhone, "tel", 40, l.contactPhoneError],
-                        ["email", l.contactEmail, "email", 254, l.contactEmailError],
-                      ] as const
-                    ).map(([key, label, type, maxLength, message]) => {
-                      const field = `siteContact-${key}`;
-                      const invalid = invalidField === field;
-                      return (
-                        <label key={key} className="grid min-w-0 content-start gap-1.5">
-                          <span className={labelClass}>
-                            {label}
-                            {key !== "email" && <span aria-hidden="true"> *</span>}
-                          </span>
-                          <input
-                            ref={key === "name" && editTarget === "siteContact" ? focus : undefined}
-                            id={`${prefix}-${field}`}
-                            type={type}
-                            autoComplete="off"
-                            className={inputClass}
-                            maxLength={maxLength}
-                            required={key !== "email"}
-                            aria-invalid={invalid || undefined}
-                            aria-describedby={invalid ? `${prefix}-error` : undefined}
-                            value={contact[key] ?? ""}
-                            onChange={(e) =>
-                              change({ siteContact: { ...contact, [key]: e.target.value } })
-                            }
-                          />
-                          {invalid && (
-                            <span
-                              id={`${prefix}-error`}
-                              role="alert"
-                              className="text-sm text-destructive"
-                            >
-                              {message}
-                            </span>
-                          )}
-                        </label>
-                      );
-                    })}
-                  </div>
+                  <input
+                    ref={editTarget === "location" ? focus : undefined}
+                    id={`${prefix}-location`}
+                    aria-label={l.location}
+                    className={inputClass}
+                    maxLength={500}
+                    value={draft.location}
+                    onChange={(e) => change({ location: e.target.value })}
+                  />
                 ) : (
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
-                    {editable("siteContact", l.siteContact, contact.name)}
-                    <a
-                      className="inline-flex min-h-10 items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"
-                      href={`tel:${contact.phone.replace(/[^+0-9]/g, "")}`}
-                    >
-                      <PhoneIcon aria-hidden="true" className="size-4 shrink-0" />
-                      {contact.phone}
-                    </a>
-                    {contact.email && <span className={labelClass}>{contact.email}</span>}
-                  </div>
+                  editable("location", l.location, value.location || "—")
                 )}
-              </section>
-            ) : (
-              onSave && (
-                <Button
-                  variant="link"
-                  className="w-fit max-w-full justify-start px-0 min-[380px]:ms-[5.5rem]"
-                  onClick={addSiteContact}
-                >
-                  <PhoneIcon aria-hidden="true" />
-                  {l.addSiteContact}
-                </Button>
-              )
-            )}
-          </div>
-          <section className="space-y-3 border-t border-border pt-5" aria-label={l.participants}>
-            <div className="flex items-center justify-between gap-3">
-              <h2 className={labelClass}>
-                {l.participants}{" "}
-                <span className="font-normal text-muted-foreground">
-                  ({value.participants.length})
-                </span>
-              </h2>
-              {onSave && (
-                <DropdownMenu
-                  modal={false}
-                  onOpenChange={(open) => {
-                    if (open) guestFocus.current = null;
-                  }}
-                >
-                  <IconTooltip label={l.add}>
-                    <DropdownMenuTrigger
-                      type="button"
-                      aria-label={l.add}
-                      className={buttonStyles("outline")}
-                      disabled={
-                        busy ||
-                        value.participants.length >= 100 ||
-                        (!createGuestId && !available.length)
-                      }
-                    >
-                      <UserRoundPlusIcon aria-hidden="true" />
-                      <ChevronDownIcon aria-hidden="true" />
-                    </DropdownMenuTrigger>
-                  </IconTooltip>
-                  <DropdownMenuContent
-                    align="end"
-                    className={createGuestId ? "w-max" : employeeMenuClass}
-                    finalFocus={() =>
-                      guestFocus.current ? document.getElementById(guestFocus.current) : true
-                    }
-                  >
-                    {createGuestId ? (
-                      <>
-                        <DropdownMenuSub>
-                          <DropdownMenuSubTrigger
-                            className="min-h-10 rounded-md md:min-h-8"
-                            disabled={!available.length}
-                          >
-                            {l.employee}
-                          </DropdownMenuSubTrigger>
-                          <DropdownMenuSubContent className={employeeMenuClass}>
-                            {employeeItems}
-                          </DropdownMenuSubContent>
-                        </DropdownMenuSub>
-                        <DropdownMenuItem
-                          className="min-h-10 rounded-md md:min-h-8"
-                          onClick={() => {
-                            guestFocus.current = `${prefix}-participants-${value.participants.length}-name`;
-                            addParticipant({
-                              id: createGuestId(),
-                              name: "",
-                              email: "",
-                              external: true,
-                            });
-                          }}
-                        >
-                          {l.externalGuest}
-                        </DropdownMenuItem>
-                      </>
-                    ) : (
-                      employeeItems
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </div>
-            <ul className="-mx-1 max-h-64 divide-y divide-border overflow-y-auto px-1">
-              {participantRows(value.participants).map(({ person: p, index }) => {
-                const guestError = invalidField?.startsWith(`participants-${index}-`);
-                const delivery = deliveries?.find(
-                  (d) => d.participantId === p.id && d.email === p.email,
-                );
-                const status =
-                  delivery &&
-                  (delivery.revision === current?.revision ? delivery.status : "outdated");
-                return (
-                  <li
-                    key={p.id}
-                    className="flex items-center justify-between gap-3 py-2 first:pt-0"
-                  >
-                    {editing && p.external && createGuestId ? (
-                      <div className="grid min-w-0 flex-1 gap-2 py-1 sm:grid-cols-2">
-                        {(["name", "email"] as const).map((key) => {
-                          const field = `participants-${index}-${key}`;
-                          const label = key === "name" ? l.guestName : l.guestEmail;
-                          return (
-                            <label key={key} className="grid min-w-0 gap-1">
-                              <span className={labelClass}>
-                                {label}
-                                <span aria-hidden="true"> *</span>
-                              </span>
-                              <input
-                                id={`${prefix}-${field}`}
-                                aria-label={`${label} ${index + 1}`}
-                                aria-invalid={invalidField === field || undefined}
-                                aria-describedby={
-                                  invalidField === field ? `${prefix}-error` : undefined
-                                }
-                                className={inputClass}
-                                type={key === "email" ? "email" : "text"}
-                                maxLength={key === "email" ? 254 : 160}
-                                autoComplete="off"
-                                required
-                                value={p[key]}
-                                onChange={(e) =>
-                                  change({
-                                    participants: draft.participants.map((person) =>
-                                      person.id === p.id
-                                        ? { ...person, [key]: e.target.value }
-                                        : person,
-                                    ),
-                                  })
-                                }
-                              />
-                            </label>
-                          );
-                        })}
-                        {guestError && error && (
-                          <p
-                            role="alert"
-                            id={`${prefix}-error`}
-                            className="text-sm text-destructive sm:col-span-2"
-                          >
-                            {error}
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-                        <span className="font-medium">{p.name}</span>
-                        {p.email && (
-                          <span className="text-sm text-muted-foreground italic max-sm:order-last max-sm:basis-full">
-                            {p.email}
-                          </span>
-                        )}
-                        {p.external && (
-                          <span className="text-xs text-muted-foreground">{l.externalGuest}</span>
-                        )}
-                      </div>
-                    )}
-                    {editing ? (
+              </div>
+              {contact ? (
+                <section aria-label={l.siteContact} className="min-w-0 space-y-2 pt-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <h2 className="text-sm font-medium">{l.siteContact}</h2>
+                      <span className="text-xs text-muted-foreground">{l.siteContactHelp}</span>
+                    </div>
+                    {editing && (
                       <IconButton
                         variant="destructive"
-                        label={`${l.remove} ${p.name || p.email || l.externalGuest}`}
-                        onClick={() =>
-                          change({
-                            participants: draft.participants.filter((item) => item.id !== p.id),
-                          })
-                        }
+                        label={l.removeSiteContact}
+                        onClick={() => change({ siteContact: null })}
                       >
                         <Trash2Icon aria-hidden="true" />
                       </IconButton>
-                    ) : (
-                      deliveries && (
-                        <StatusBadge
-                          className="max-w-[45%] shrink-0"
-                          tone={
-                            status === "delivered"
-                              ? "success"
-                              : status === "failed"
-                                ? "error"
-                                : status === "pending" || status === "outdated"
-                                  ? "pending"
-                                  : status === "sent"
-                                    ? "info"
-                                    : "neutral"
-                          }
-                        >
-                          {l[status === "not-sent" ? "notSent" : (status ?? "untracked")]}
-                        </StatusBadge>
-                      )
                     )}
-                  </li>
-                );
-              })}
-            </ul>
-            {!value.participants.length && (
-              <p className="text-sm text-muted-foreground">{l.noParticipants}</p>
+                  </div>
+                  {editing ? (
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-3">
+                      {(
+                        [
+                          ["name", l.contactName, "text", 160, l.contactNameError],
+                          ["phone", l.contactPhone, "tel", 40, l.contactPhoneError],
+                          ["email", l.contactEmail, "email", 254, l.contactEmailError],
+                        ] as const
+                      ).map(([key, label, type, maxLength, message]) => {
+                        const field = `siteContact-${key}`;
+                        const invalid = invalidField === field;
+                        return (
+                          <label key={key} className="grid min-w-0 content-start gap-1.5">
+                            <span className={labelClass}>
+                              {label}
+                              {key === "name" && <span aria-hidden="true"> *</span>}
+                            </span>
+                            <input
+                              ref={
+                                key === "name" && editTarget === "siteContact" ? focus : undefined
+                              }
+                              id={`${prefix}-${field}`}
+                              type={type}
+                              autoComplete="off"
+                              className={inputClass}
+                              maxLength={maxLength}
+                              required={key === "name"}
+                              aria-invalid={invalid || undefined}
+                              aria-describedby={invalid ? `${prefix}-error` : undefined}
+                              value={contact[key] ?? ""}
+                              onChange={(e) =>
+                                change({ siteContact: { ...contact, [key]: e.target.value } })
+                              }
+                            />
+                            {invalid && (
+                              <span
+                                id={`${prefix}-error`}
+                                role="alert"
+                                className="text-sm text-destructive"
+                              >
+                                {message}
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
+                      {editable("siteContact", l.siteContact, contact.name)}
+                      {contact.phone && (
+                        <a
+                          className="inline-flex min-h-10 items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"
+                          href={`tel:${contact.phone.replace(/[^+0-9]/g, "")}`}
+                        >
+                          <PhoneIcon aria-hidden="true" className="size-4 shrink-0" />
+                          {contact.phone}
+                        </a>
+                      )}
+                      {contact.email && <span className={labelClass}>{contact.email}</span>}
+                    </div>
+                  )}
+                </section>
+              ) : (
+                onSave && (
+                  <Button
+                    variant="link"
+                    className="w-fit max-w-full justify-start px-0 min-[380px]:ms-[5.5rem]"
+                    onClick={addSiteContact}
+                  >
+                    <PhoneIcon aria-hidden="true" />
+                    {l.addSiteContact}
+                  </Button>
+                )
+              )}
+            </div>
+            <section className="space-y-3 border-t border-border pt-5" aria-label={l.participants}>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className={labelClass}>
+                  {l.participants}{" "}
+                  <span className="font-normal text-muted-foreground">
+                    ({value.participants.length})
+                  </span>
+                </h2>
+                {onSave && (
+                  <DropdownMenu
+                    modal={false}
+                    onOpenChange={(open) => {
+                      if (open) guestFocus.current = null;
+                    }}
+                  >
+                    <IconTooltip label={l.add}>
+                      <DropdownMenuTrigger
+                        type="button"
+                        aria-label={l.add}
+                        className={buttonStyles("outline")}
+                        disabled={
+                          busy ||
+                          value.participants.length >= 100 ||
+                          (!createGuestId && !available.length)
+                        }
+                      >
+                        <UserRoundPlusIcon aria-hidden="true" />
+                        <ChevronDownIcon aria-hidden="true" />
+                      </DropdownMenuTrigger>
+                    </IconTooltip>
+                    <DropdownMenuContent
+                      align="end"
+                      className={createGuestId ? "w-max" : employeeMenuClass}
+                      finalFocus={() =>
+                        guestFocus.current ? document.getElementById(guestFocus.current) : true
+                      }
+                    >
+                      {createGuestId ? (
+                        <>
+                          <DropdownMenuSub>
+                            <DropdownMenuSubTrigger
+                              className="min-h-10 rounded-md md:min-h-8"
+                              disabled={!available.length}
+                            >
+                              {l.employee}
+                            </DropdownMenuSubTrigger>
+                            <DropdownMenuSubContent className={employeeMenuClass}>
+                              {employeeItems}
+                            </DropdownMenuSubContent>
+                          </DropdownMenuSub>
+                          <DropdownMenuItem
+                            className="min-h-10 rounded-md md:min-h-8"
+                            onClick={() => {
+                              guestFocus.current = `${prefix}-participants-${value.participants.length}-name`;
+                              addParticipant({
+                                id: createGuestId(),
+                                name: "",
+                                email: "",
+                                external: true,
+                              });
+                            }}
+                          >
+                            {l.externalGuest}
+                          </DropdownMenuItem>
+                        </>
+                      ) : (
+                        employeeItems
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
+              <ul className="-mx-1 max-h-64 divide-y divide-border overflow-y-auto px-1">
+                {participantRows(value.participants).map(({ person: p, index }) => {
+                  const guestError = invalidField?.startsWith(`participants-${index}-`);
+                  const delivery = deliveries?.find(
+                    (d) => d.participantId === p.id && d.email === p.email,
+                  );
+                  const status =
+                    delivery &&
+                    (delivery.revision === current?.revision ? delivery.status : "outdated");
+                  return (
+                    <li
+                      key={p.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2 first:pt-0 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+                    >
+                      {editing && p.external && createGuestId ? (
+                        <div className="grid min-w-0 flex-1 gap-2 py-1 sm:grid-cols-2">
+                          {(["name", "email"] as const).map((key) => {
+                            const field = `participants-${index}-${key}`;
+                            const label = key === "name" ? l.guestName : l.guestEmail;
+                            return (
+                              <label key={key} className="grid min-w-0 gap-1">
+                                <span className={labelClass}>
+                                  {label}
+                                  <span aria-hidden="true"> *</span>
+                                </span>
+                                <input
+                                  id={`${prefix}-${field}`}
+                                  aria-label={`${label} ${index + 1}`}
+                                  aria-invalid={invalidField === field || undefined}
+                                  aria-describedby={
+                                    invalidField === field ? `${prefix}-error` : undefined
+                                  }
+                                  className={inputClass}
+                                  type={key === "email" ? "email" : "text"}
+                                  maxLength={key === "email" ? 254 : 160}
+                                  autoComplete="off"
+                                  required
+                                  value={p[key]}
+                                  onChange={(e) =>
+                                    change({
+                                      participants: draft.participants.map((person) =>
+                                        person.id === p.id
+                                          ? { ...person, [key]: e.target.value }
+                                          : person,
+                                      ),
+                                    })
+                                  }
+                                />
+                              </label>
+                            );
+                          })}
+                          {guestError && error && (
+                            <p
+                              role="alert"
+                              id={`${prefix}-error`}
+                              className="text-sm text-destructive sm:col-span-2"
+                            >
+                              {error}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+                          <span className="font-medium">{p.name}</span>
+                          {p.email && (
+                            <span className="text-sm text-muted-foreground italic max-sm:order-last max-sm:basis-full">
+                              {p.email}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="max-sm:col-start-1 max-sm:row-start-2">
+                        <ParticipantRole
+                          name={p.name}
+                          external={p.external}
+                          l={l}
+                          busy={busy}
+                          lead={!!p.lead}
+                          onChange={
+                            onSave
+                              ? (lead) =>
+                                  change({
+                                    participants: value.participants.map(
+                                      ({ lead: _previous, ...person }) =>
+                                        lead && person.id === p.id
+                                          ? { ...person, lead: true }
+                                          : person,
+                                    ),
+                                  })
+                              : undefined
+                          }
+                        />
+                      </div>
+                      <div className="flex justify-end max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1">
+                        {editing ? (
+                          <IconButton
+                            variant="destructive"
+                            label={`${l.remove} ${p.name || p.email || l.externalGuest}`}
+                            onClick={() =>
+                              change({
+                                participants: draft.participants.filter((item) => item.id !== p.id),
+                              })
+                            }
+                          >
+                            <Trash2Icon aria-hidden="true" />
+                          </IconButton>
+                        ) : (
+                          deliveries && (
+                            <StatusBadge
+                              className="max-w-28"
+                              tone={
+                                status === "delivered"
+                                  ? "success"
+                                  : status === "failed"
+                                    ? "error"
+                                    : status === "pending" || status === "outdated"
+                                      ? "pending"
+                                      : status === "sent"
+                                        ? "info"
+                                        : "neutral"
+                              }
+                            >
+                              {l[status === "not-sent" ? "notSent" : (status ?? "untracked")]}
+                            </StatusBadge>
+                          )
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {!value.participants.length && (
+                <p className="text-sm text-muted-foreground">{l.noParticipants}</p>
+              )}
+            </section>
+            <div className="grid gap-2 border-t border-border pt-5">
+              <h2 className={labelClass}>{l.notes}</h2>
+              {editing ? (
+                <textarea
+                  ref={editTarget === "notes" ? focus : undefined}
+                  id={`${prefix}-notes`}
+                  aria-label={l.notes}
+                  rows={3}
+                  maxLength={20000}
+                  className={cn(inputClass, "py-2")}
+                  value={draft.notes}
+                  onChange={(e) => change({ notes: e.target.value })}
+                />
+              ) : (
+                editable(
+                  "notes",
+                  l.notes,
+                  <span className="whitespace-pre-wrap">{value.notes || "—"}</span>,
+                )
+              )}
+            </div>
+          </fieldset>
+          {error &&
+            !invalidField?.startsWith("participants-") &&
+            !invalidField?.startsWith("siteContact-") &&
+            invalidField !== "title" &&
+            invalidField !== "startsAt" &&
+            invalidField !== "endsAt" && (
+              <p id={`${prefix}-error`} role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
             )}
-          </section>
-          <div className="grid gap-2 border-t border-border pt-5">
-            <h2 className={labelClass}>{l.notes}</h2>
-            {editing ? (
-              <textarea
-                ref={editTarget === "notes" ? focus : undefined}
-                id={`${prefix}-notes`}
-                aria-label={l.notes}
-                rows={3}
-                maxLength={20000}
-                className={cn(inputClass, "py-2")}
-                value={draft.notes}
-                onChange={(e) => change({ notes: e.target.value })}
-              />
-            ) : (
-              editable(
-                "notes",
-                l.notes,
-                <span className="whitespace-pre-wrap">{value.notes || "—"}</span>,
-              )
-            )}
-          </div>
-        </fieldset>
-        {error &&
-          !invalidField?.startsWith("participants-") &&
-          !invalidField?.startsWith("siteContact-") &&
-          invalidField !== "title" &&
-          invalidField !== "startsAt" &&
-          invalidField !== "endsAt" && (
-            <p id={`${prefix}-error`} role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-        {feedback && <output className="block text-sm">{feedback}</output>}
-        {editing && <p className="text-sm text-muted-foreground">{l.saveHelp}</p>}
-      </form>
-      {current && onInvite && (
-        <InterventionInvitation
-          key={`${current.id}-${current.revision}-${editing}`}
-          initialReview={previewOnOpen}
-          saved={current}
-          organizer={organizer}
-          onInvite={onInvite}
-          interventionUrl={getInterventionUrl?.(current)}
-          disabled={editing}
-          onBusyChange={setBusy}
-          l={l}
-          locale={locale}
-        />
-      )}
+          {feedback && <output className="block text-sm">{feedback}</output>}
+          {editing && <p className="text-sm text-muted-foreground">{l.saveHelp}</p>}
+        </form>
+        {current && (onInvite || sendDisabledReason) && (
+          <InterventionInvitation
+            key={`${current.id}-${current.revision}-${editing}`}
+            initialReview={previewOnOpen}
+            saved={current}
+            organizer={organizer}
+            organizerActions={organizerActions}
+            sendDisabledReason={sendDisabledReason}
+            onInvite={onInvite}
+            interventionUrl={getInterventionUrl?.(current)}
+            disabled={editing}
+            onBusyChange={setBusy}
+            l={l}
+            locale={locale}
+          />
+        )}
+      </div>
     </section>
   );
 }
@@ -1090,6 +1214,8 @@ function InterventionInvitation({
   initialReview,
   saved,
   organizer,
+  organizerActions,
+  sendDisabledReason,
   onInvite,
   interventionUrl,
   disabled,
@@ -1098,15 +1224,18 @@ function InterventionInvitation({
   locale,
 }: {
   organizer?: InterventionDetailProps["organizer"];
+  organizerActions?: ReactNode;
   initialReview: boolean;
   saved: Intervention;
-  onInvite: NonNullable<InterventionDetailProps["onInvite"]>;
+  onInvite?: InterventionDetailProps["onInvite"];
+  sendDisabledReason?: string;
   interventionUrl?: string;
   disabled: boolean;
   onBusyChange: (busy: boolean) => void;
   l: InterventionsLabels;
   locale: string;
 }) {
+  const reasonId = useId();
   const [reviewing, setReviewing] = useState(initialReview);
   const focusPreview = useCallback((preview: HTMLElement | null) => {
     preview?.focus({ preventScroll: true });
@@ -1125,7 +1254,7 @@ function InterventionInvitation({
       unavailable = l.invitationUnavailable;
   }
   async function invite() {
-    if (inFlight.current || disabled || !invitation) return;
+    if (inFlight.current || disabled || !invitation || !onInvite || sendDisabledReason) return;
     inFlight.current = true;
     setBusy(true);
     onBusyChange(true);
@@ -1148,7 +1277,7 @@ function InterventionInvitation({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <h2 className="font-semibold">{l.invitation}</h2>
-          {organizer && (
+          {organizer && !reviewing && !organizerActions && (
             <Popover.Root>
               <Popover.Trigger
                 openOnHover
@@ -1183,6 +1312,17 @@ function InterventionInvitation({
           </Button>
         )}
       </div>
+      {organizer && (reviewing || organizerActions) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+          <div className="grid min-w-0 gap-1 sm:grid-cols-[9rem_minmax(0,1fr)]">
+            <span className={labelClass}>{l.organizer}</span>
+            <span className="wrap-anywhere">
+              {organizer.name} <span className="text-muted-foreground">{organizer.email}</span>
+            </span>
+          </div>
+          {!busy && !disabled && organizerActions}
+        </div>
+      )}
       {disabled || !invitation ? (
         <p className={labelClass}>{disabled ? l.saveBeforeInvite : unavailable}</p>
       ) : reviewing ? (
@@ -1192,11 +1332,11 @@ function InterventionInvitation({
           ref={focusPreview}
           aria-label={l.emailPreview}
         >
-          <div className="grid gap-1.5 sm:grid-cols-[7rem_minmax(0,1fr)]">
+          <div className="grid gap-1.5 sm:grid-cols-[9rem_minmax(0,1fr)]">
             <span className={labelClass}>
               {l.recipients} ({invitation.recipients.length})
             </span>
-            <ul className="grid max-h-32 gap-x-4 gap-y-1 overflow-y-auto text-sm sm:flex sm:flex-wrap">
+            <ul className="flex max-h-32 min-w-0 flex-wrap gap-x-4 gap-y-1 overflow-y-auto text-sm wrap-anywhere">
               {participantRows(saved.participants).map(({ person, index }) => (
                 <li key={person.id} className="min-w-0">
                   {invitation.recipients[index].email}
@@ -1210,7 +1350,7 @@ function InterventionInvitation({
           {saved.participants.some((person) => person.external) && (
             <p className={labelClass}>{l.guestNotice}</p>
           )}
-          <div className="space-y-2 border-y border-border py-4">
+          <article className="space-y-2 rounded-lg border border-border bg-secondary/30 p-4 wrap-anywhere">
             <h3 className="font-semibold">{invitation.title}</h3>
             <p className="flex items-start gap-2 text-sm tabular-nums">
               <CalendarDaysIcon
@@ -1243,27 +1383,35 @@ function InterventionInvitation({
                 {l.openIntervention}
               </a>
             )}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <p className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
               <PaperclipIcon className="size-4 shrink-0" aria-hidden="true" />
               {l.previewHelp}
             </p>
-            <div className="ms-auto flex flex-wrap justify-end gap-2">
-              <Button
-                disabled={busy}
-                onClick={() => {
-                  setReviewing(false);
-                  setError("");
-                }}
-              >
-                {l.cancel}
-              </Button>
-              <Button variant="primary" disabled={busy} onClick={() => void invite()}>
-                <SendIcon aria-hidden="true" />
-                {busy ? l.sending : l.sendInvitation}
-              </Button>
-            </div>
+          </article>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {sendDisabledReason && (
+              <p id={reasonId} className="me-auto text-sm text-muted-foreground">
+                {sendDisabledReason}
+              </p>
+            )}
+            <Button
+              disabled={busy}
+              onClick={() => {
+                setReviewing(false);
+                setError("");
+              }}
+            >
+              {l.cancel}
+            </Button>
+            <Button
+              variant="primary"
+              aria-describedby={sendDisabledReason ? reasonId : undefined}
+              disabled={busy || !onInvite || !!sendDisabledReason}
+              onClick={() => void invite()}
+            >
+              <SendIcon aria-hidden="true" />
+              {busy ? l.sending : l.sendInvitation}
+            </Button>
           </div>
         </section>
       ) : (

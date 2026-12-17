@@ -27,7 +27,13 @@ await test("the host and shared page limit control the width of the list, detail
     await page.getByRole("button", { name: /^Technical visit/ }).click();
     await button("Edit").waitFor();
     await checkEdges();
+    const actions = button("Intervention actions");
+    await actions.press("Enter");
+    await page.getByRole("menuitem", { name: "Delete intervention" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+    await actions.and(page.locator(":focus")).waitFor();
     await button("Edit").click();
+    assert.equal(await actions.count(), 0);
     await button("Save").waitFor();
     await checkEdges();
     await button("Cancel").click();
@@ -70,23 +76,32 @@ await test("interventions use a table, keep planning edits and send only after e
   await open.press("Enter");
   assert.match(page.url(), /intervention=/);
   const detailUrl = page.url();
-  const breadcrumb = page.getByRole("navigation", { name: "Interventions", exact: true });
-  const back = breadcrumb.getByRole("button", { name: "Interventions", exact: true });
+  const back = page.getByRole("button", { name: "Interventions", exact: true });
   const backLabel = back.getByText("Interventions");
-  const checkBreadcrumbAlignment = async () => {
-    const breadcrumbTextLeft = await backLabel.evaluate((label) => {
-      const range = document.createRange();
-      range.selectNodeContents(label);
-      return range.getBoundingClientRect().left;
-    });
-    const startLabel = await page.getByText(/^Start(?:\s*\*)?$/).boundingBox();
-    assert.equal(breadcrumbTextLeft, startLabel.x);
+  const checkReturnPosition = async () => {
+    assert.ok(
+      await back.evaluate((button) => {
+        const header = button.nextElementSibling;
+        const panel = header?.nextElementSibling;
+        return (
+          header?.querySelector("h1") &&
+          panel?.querySelector("form") &&
+          header.getBoundingClientRect().bottom <= panel.getBoundingClientRect().top &&
+          button.getBoundingClientRect().bottom <= header.getBoundingClientRect().top
+        );
+      }),
+    );
   };
-  await breadcrumb
-    .locator('[aria-current="page"]')
-    .getByRole("heading", { name: /^Technical visit/ })
+  await page.getByRole("heading", { name: /^Technical visit/ }).waitFor();
+  const people = page
+    .getByRole("region", { name: "Participants", exact: true })
+    .getByRole("listitem");
+  await people.filter({ hasText: "Alex Martin" }).getByText("Lead", { exact: true }).waitFor();
+  await people
+    .filter({ hasText: "Camille Laurent" })
+    .getByText("Employee", { exact: true })
     .waitFor();
-  await checkBreadcrumbAlignment();
+  await checkReturnPosition();
   assert.ok(await backLabel.evaluate((label) => label.scrollWidth <= label.clientWidth));
   assert.equal(
     await page.locator(".showroom-transient-content h2 a[data-heading-link]").count(),
@@ -129,16 +144,15 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
   assert.equal(await page.getByText("Invitation simulated · no email sent").count(), 0);
-  await page.getByRole("button", { name: "Preview email" }).click();
   const invitation = page.getByRole("region", { name: "Calendar invitation" });
-  const info = invitation.getByRole("button", { name: "Organizer" });
-  await info.focus();
-  await info.press("Enter");
-  const popup = page.getByRole("dialog");
-  await popup.waitFor();
-  assert.match(await popup.innerText(), /taylor@example.test/);
-  await page.keyboard.press("Escape");
-  await popup.waitFor({ state: "hidden" });
+  const organizer = invitation.getByRole("button", { name: "Change organizer" });
+  await organizer.press("Enter");
+  await page.getByRole("menuitemradio", { name: /Sam Dubois/ }).click();
+  assert.match(await invitation.innerText(), /sam@example.test/);
+  await organizer.click();
+  await page.getByRole("menuitemradio", { name: /Taylor Smith/ }).click();
+  await page.getByRole("button", { name: "Preview email" }).click();
+  assert.match(await invitation.innerText(), /taylor@example.test/);
   assert.match(await invitation.textContent(), /alex@example.test/);
   assert.doesNotMatch(await invitation.textContent(), /Robin Lee|555 01 02|robin@example/);
   assert.match(await invitation.textContent(), /Measurements checked/);
@@ -150,6 +164,17 @@ await test("interventions use a table, keep planning edits and send only after e
   await invitation.getByRole("button", { name: "Simulate sending" }).click();
   await page.getByRole("status").filter({ hasText: "no email sent" }).waitFor();
   const participants = page.getByRole("region", { name: "Participants", exact: true });
+  assert.equal(await participants.getByText("Sent", { exact: true }).count(), 2);
+  await organizer.click();
+  await page.getByRole("menuitemradio", { name: /Sam Dubois/ }).click();
+  const change = page.getByRole("dialog", { name: "Change organizer" });
+  await change.getByRole("button", { name: "Cancel", exact: true }).click();
+  assert.match(await invitation.innerText(), /taylor@example.test/);
+  await organizer.click();
+  await page.getByRole("menuitemradio", { name: /Sam Dubois/ }).click();
+  await change.getByRole("button", { name: "Cancel & re-invite" }).click();
+  await change.waitFor({ state: "hidden" });
+  assert.match(await invitation.innerText(), /sam@example.test/);
   assert.equal(await participants.getByText("Sent", { exact: true }).count(), 2);
   await page.getByLabel("Simulated email status").selectOption("delivered");
   assert.equal(await participants.getByText("Delivered", { exact: true }).count(), 2);
@@ -190,7 +215,7 @@ await test("interventions use a table, keep planning edits and send only after e
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
-    await checkBreadcrumbAlignment();
+    await checkReturnPosition();
     if (width === 390) {
       assert.ok((await title.boundingBox()).x >= 16);
       assert.equal(
@@ -250,15 +275,15 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByLabel("Title", { exact: false }).fill(longTitle);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
-  const heading = breadcrumb.getByRole("heading", { name: longTitle, exact: true });
+  const heading = page.getByRole("heading", { name: longTitle, exact: true });
   const titleLabel = heading.getByText(longTitle, { exact: true });
   const titleTruncates = () =>
     titleLabel.evaluate((label) => {
       const style = getComputedStyle(label);
       return (
-        style.whiteSpace === "nowrap" &&
-        style.textOverflow === "ellipsis" &&
-        label.scrollWidth > label.clientWidth
+        style.webkitLineClamp === "2" &&
+        label.scrollHeight > label.clientHeight &&
+        label.scrollWidth <= label.clientWidth
       );
     });
   assert.ok(await titleTruncates());
@@ -313,6 +338,11 @@ await test("creation shows all fields inline and defaults the end to one hour un
   await page.getByLabel("Title", { exact: true }).fill("Late inspection");
   await page.getByLabel("Start", { exact: true }).fill("2026-12-14T23:30");
   assert.equal(await page.getByLabel("End", { exact: true }).inputValue(), "2026-12-15T00:30");
+  await page.getByLabel("Start", { exact: true }).fill("2026-12-14T23:59");
+  assert.equal(
+    await page.getByLabel("End", { exact: true }).getAttribute("min"),
+    "2026-12-15T00:00",
+  );
   await page.getByLabel("End", { exact: true }).fill("2026-12-15T03:30");
   await page.getByLabel("Start", { exact: true }).fill("2026-12-15T01:30");
   assert.equal(await page.getByLabel("End", { exact: true }).inputValue(), "2026-12-15T03:30");
@@ -445,6 +475,11 @@ await test("a project location is a starting value and external guests stay in t
   await button("Create").click();
   await button("Edit").waitFor();
   const list = page.getByRole("region", { name: "Participants", exact: true });
+  await list
+    .getByRole("listitem")
+    .filter({ hasText: "Jo Lee" })
+    .getByText("External guest", { exact: true })
+    .waitFor();
   const staff = list.getByText("Alex Martin", { exact: true });
   const email = list.getByText("alex@example.test", { exact: true });
   assert.ok(Math.abs((await staff.boundingBox()).y - (await email.boundingBox()).y) < 5);
@@ -465,7 +500,11 @@ await test("a project location is a starting value and external guests stay in t
   assert.ok((await preview.textContent()).includes(address));
   assert.match(await preview.getByRole("listitem").first().textContent(), /alex@example.test/);
   assert.match(await preview.getByRole("listitem").last().textContent(), /External guest/);
-  assert.ok((await preview.textContent()).includes("Side entrance 3"));
+  const card = preview.getByRole("article");
+  assert.equal(await card.getByRole("heading").textContent(), "Guest visit");
+  assert.match(await card.textContent(), /Side entrance 3/);
+  assert.match(await card.textContent(), /Calendar file/);
+  assert.ok(!(await card.textContent()).includes(address));
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 840 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -612,10 +651,19 @@ await test("on-site contacts stay with the location and never count as participa
   await button("Add on-site contact").click();
   assert.equal(await name.inputValue(), "");
   await name.fill("Robin");
-  await phone.fill("+41 21 555 01 04");
+  assert.equal(await phone.evaluate((e) => e.required), false);
   await contact.getByRole("textbox", { name: /Email/ }).fill("robin@example.test");
   await button("Save").click();
   await contact.getByText("robin@example.test").waitFor();
+  assert.equal(await contact.getByRole("link").count(), 0);
+  await button("On-site contact").click();
+  assert.equal(await name.inputValue(), "Robin");
+  assert.equal(await phone.inputValue(), "");
+  assert.equal(
+    await contact.getByRole("textbox", { name: /Email/ }).inputValue(),
+    "robin@example.test",
+  );
+  await button("Cancel").click();
   await page.setViewportSize({ width: 320, height: 844 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -623,4 +671,64 @@ await test("on-site contacts stay with the location and never count as participa
   await button("On-site contact").waitFor({ state: "hidden" });
   assert.match(await contact.innerText(), /Robin/);
   assert.equal(await contact.getByRole("button").count(), 0);
+});
+
+await test("a badge changes the saved lead without adding a participant", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+  await page.goto(base + "/interventions?intervention=20000000-0000-4000-8000-000000000001");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const promote = async () => {
+    await button("Camille Laurent · Employee").click();
+    await page.getByRole("menuitemradio", { name: "Lead" }).click();
+  };
+  await promote();
+  await button("Alex Martin · Employee").waitFor();
+  await button("Cancel").click();
+  await button("Discard changes").click();
+  await button("Alex Martin · Lead").waitFor();
+  await promote();
+  await button("Save").click();
+  await button("Edit").waitFor();
+  await button("Interventions").click();
+  await page.getByRole("button", { name: /^Technical visit/ }).click();
+  await button("Camille Laurent · Lead").waitFor();
+  await button("Alex Martin · Employee").waitFor();
+  assert.equal(
+    await page
+      .getByRole("region", { name: "Participants", exact: true })
+      .getByRole("listitem")
+      .count(),
+    2,
+  );
+});
+
+await test("only editable visits offer confirmed deletion and failures allow retry", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(base + "/interventions");
+  const visit = page.getByRole("button", { name: /^Technical visit/ });
+  await visit.click();
+  const actions = page.getByRole("button", { name: "Intervention actions" });
+  await actions.waitFor();
+  await page.getByLabel("Read-only").check();
+  await actions.waitFor({ state: "hidden" });
+  await page.getByLabel("Read-only").uncheck();
+  const fail = page.getByLabel("Simulate action failures");
+  await fail.check();
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Delete intervention" }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete intervention" });
+  const confirm = dialog.getByRole("button", { name: "Delete", exact: true });
+  await confirm.click();
+  await dialog.getByRole("alert").waitFor();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await fail.uncheck();
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Delete intervention" }).click();
+  await confirm.click();
+  await page.getByRole("button", { name: "Create", exact: true }).waitFor();
+  assert.equal(await visit.count(), 0);
 });

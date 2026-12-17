@@ -5,6 +5,8 @@ and Details and Documents pages. It installs source at `@components/plugins/proj
 and requires `@forge/customers`. Installing customers alone does not install
 projects. Neither plugin contains backend or authentication code.
 
+The standard detail page exposes deletion in the header actions menu on Details. Host-provided `deleteControl` keeps its own confirmation workflow.
+
 ## Install and update
 
 Configure the `@forge` namespace as described in [README](../README.md), then:

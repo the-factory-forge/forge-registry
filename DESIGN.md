@@ -348,6 +348,13 @@ Include the visible label in the control’s translated accessible name.
 
 ## Intranet directories and editors
 
+Use [Interventions](registry/components/plugins/interventions/index.tsx) as the
+reference for standalone record pages. Keep the return path above the page title
+and its actions, outside the content panel. Keep the same heading position when
+creating, viewing or editing. A host with tabs can own that heading and its
+navigation across sections. Give the title room to wrap on phones. Avoid a
+second breadcrumb inside the plugin.
+
 Follow Employees for aligned list, create and edit views. Reuse `pluginPageClass`
 and the list and detail title styles in `components/utils/table-styles`. Let the
 host own the outer gutters once. Check the visible panel edges and rendered
