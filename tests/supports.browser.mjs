@@ -546,6 +546,15 @@ await test("support navigation, URL history, validation and pending dialog guard
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   await page.goto(`${base}/en/intranet`);
+  const footer = page.getByRole("navigation", { name: "Agents and Support" });
+  await footer.getByRole("button", { name: "New support ticket" }).click();
+  const panel = page.getByRole("dialog", { name: "New support ticket" });
+  await panel.getByRole("button", { name: "Take a screenshot of this page" }).click();
+  const editor = page.getByRole("dialog", { name: "Edit screenshot" });
+  await editor.locator("canvas").waitFor();
+  assert.equal(page.url(), `${base}/en/intranet`);
+  await editor.getByRole("button", { name: "Cancel" }).click();
+  await panel.getByRole("button", { name: "Cancel" }).click();
   await page
     .getByRole("navigation", { name: "Agents and Support" })
     .getByRole("link", { name: "Support", exact: true })

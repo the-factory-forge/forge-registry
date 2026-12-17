@@ -83,16 +83,21 @@ export interface SupportCreateDialogProps extends Appearance {
   client: SupportsClient;
   onCreated?: (ticket: SupportTicket) => void;
   disabled?: boolean;
+  /** An external trigger controls the panel instead of the built-in button. */
+  panel?: { open: boolean; onOpenChange: (open: boolean) => void };
 }
 export function SupportCreateDialog({
   client,
   onCreated,
   disabled,
+  panel,
   labels: overrides,
   className,
 }: SupportCreateDialogProps) {
   const labels = { ...supportsLabels, ...overrides };
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = panel?.open ?? localOpen;
+  const setOpen = panel?.onOpenChange ?? setLocalOpen;
   const [pending, setPending] = useState(false);
   return (
     <ActionToastProvider closeLabel={labels.close}>
@@ -104,10 +109,12 @@ export function SupportCreateDialog({
           if (!pending) setOpen(value);
         }}
       >
-        <Dialog.Trigger disabled={disabled} className={cn(primaryClass, className)}>
-          <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
-          {labels.add}
-        </Dialog.Trigger>
+        {!panel && (
+          <Dialog.Trigger disabled={disabled} className={cn(primaryClass, className)}>
+            <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
+            {labels.add}
+          </Dialog.Trigger>
+        )}
         <Dialog.Portal>
           <Dialog.Popup
             data-html2canvas-ignore=""
@@ -155,6 +162,8 @@ export interface SupportsPageProps extends Appearance {
   onPageChange: (page: number) => void;
   getTicketHref: (ticket: SupportTicket) => string;
   onChanged?: () => void;
+  /** Open the same creation panel as the host's sidebar shortcut. */
+  onCreate?: () => void;
   onCreated?: (ticket: SupportTicket) => void;
   loading?: boolean;
   error?: boolean;
@@ -177,6 +186,7 @@ function SupportsContent({
   onPageChange,
   getTicketHref,
   onChanged,
+  onCreate,
   onCreated,
   loading,
   error,
@@ -241,7 +251,14 @@ function SupportsContent({
             {onStatusChange && (
               <SupportStatusFilter status={status} onChange={onStatusChange} labels={labels} />
             )}
-            <SupportCreateDialog client={client} labels={labels} onCreated={onCreated} />
+            {onCreate ? (
+              <Button variant="primary" className={primaryClass} onClick={onCreate}>
+                <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
+                {labels.add}
+              </Button>
+            ) : (
+              <SupportCreateDialog client={client} labels={labels} onCreated={onCreated} />
+            )}
           </div>
         </header>
         <div className="overflow-x-auto">

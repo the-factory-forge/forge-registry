@@ -258,6 +258,13 @@ or `support` type. They SHALL start `open`; every authorized staff member may
 comment, close, cancel or reopen any ticket. Customer accounts SHALL be excluded through
 fresh membership checks, not inferred from the shared `user`/`admin` roles.
 
+#### Scenario: Starting a ticket from another page
+
+- **WHEN** authorized staff press + beside Support in the sidebar
+- **THEN** the mobile drawer closes and the creation panel opens without navigating away
+- **AND** the screenshot editor captures the page they were viewing
+- **AND** the separate Support link still opens the queue
+
 #### Scenario: Guiding a new ticket description
 
 - **WHEN** staff select a ticket type in the creation panel

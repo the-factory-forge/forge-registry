@@ -28,19 +28,43 @@ host's existing locale routing. Add the footer item only when this capability is
 installed and the current viewer is authorized:
 
 ```tsx
-footerItems={[
-  {
-    id: "supports",
-    label: labels.support,
-    href: supportHref,
-    icon: <pluginIcons.supports />,
-  },
-]}
+const [creating, setCreating] = useState(false);
+const openTicket = () => setCreating(true);
+
+<IntranetShell
+  {...shellProps}
+  footerItems={[
+    {
+      id: "supports",
+      label: labels.title,
+      href: supportHref,
+      icon: <pluginIcons.supports />,
+      action: {
+        label: labels.createTitle,
+        icon: <PlusIcon aria-hidden="true" />,
+        onClick: openTicket,
+      },
+    },
+  ]}
+>
+  {children}
+  <SupportCreateDialog
+    client={client}
+    labels={labels}
+    panel={{ open: creating, onOpenChange: setCreating }}
+    onCreated={refreshTickets}
+  />
+</IntranetShell>;
 ```
 
 `footerItems` uses existing sidebar navigation semantics and sits above the
 profile section. `IntranetShell` passes it through. The host supplies localized
 labels, paths, the link adapter and the active pathname.
+
+Keep the panel mounted outside the mobile drawer. The + button closes the drawer
+and opens the panel on the current page, preserving the URL and scroll position.
+Pass `onCreate={openTicket}` to `SupportsPage` to share that panel with the queue
+button. In this setup handle creation success on the shell's `SupportCreateDialog`.
 
 Use `SupportsPage` with `client`, `tickets`, `total`, controlled `search`, `sort` and `page`,
 their change callbacks, `getTicketHref`, `onCreated` and `onChanged` to refresh the

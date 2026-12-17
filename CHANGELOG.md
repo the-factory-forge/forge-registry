@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Support** adds a + beside its sidebar link to open a ticket on the current
+  page. Update `sidebar-navigation` and `supports`, then wire the
+  [sidebar action](docs/supports.md#host-routes-and-navigation) in the host shell.
+
 - **Support** opens new tickets in a right-side panel. The camera beside Images
   captures the current page. Use Edit beside Remove to crop and mark up any
   draft image on a ticket or reply. Reinstall `supports` for

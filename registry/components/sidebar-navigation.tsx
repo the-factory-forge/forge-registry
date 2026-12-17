@@ -3,7 +3,7 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronDownIcon } from "lucide-react";
 import * as React from "react";
 
-import { buttonStyles, Button } from "@/components/buttons";
+import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { cn } from "@/components/utils/cn";
@@ -22,6 +22,8 @@ export type SidebarNavItem = NavItemBase &
   (
     | {
         href: string;
+        /** A separate button beside the destination, also available in the mobile drawer. */
+        action?: { label: string; icon: React.ReactNode; onClick: () => void };
         exact?: boolean;
         items?: never;
         collapsible?: never;
@@ -204,6 +206,25 @@ function NavigationItem({
     )
   );
 
+  if ("action" in item && item.action) {
+    const { label, icon, onClick } = item.action;
+    return (
+      <li className="flex items-center gap-1">
+        {link}
+        <IconButton
+          label={label}
+          variant="secondary"
+          className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-sidebar-ring"
+          onClick={() => {
+            closeMobile();
+            onClick();
+          }}
+        >
+          {icon}
+        </IconButton>
+      </li>
+    );
+  }
   if (!childList) return link ? <li>{link}</li> : null;
   if (item.collapsible === false)
     return (
