@@ -1235,7 +1235,7 @@ function InterventionInvitation({
   l: InterventionsLabels;
   locale: string;
 }) {
-  const reasonId = useId();
+  const reasonId = `factory-invitation-reason-${useId()}`;
   const [reviewing, setReviewing] = useState(initialReview);
   const focusPreview = useCallback((preview: HTMLElement | null) => {
     preview?.focus({ preventScroll: true });
