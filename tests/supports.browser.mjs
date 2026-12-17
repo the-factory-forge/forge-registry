@@ -36,10 +36,8 @@ await test("support workflow preserves drafts, renders safe Markdown and keeps c
   await page.waitForFunction(() =>
     document.querySelector('[role="dialog"]')?.contains(document.activeElement),
   );
-  await page.keyboard.press("Shift+Tab");
-  await page.waitForFunction(() =>
-    document.querySelector('[role="dialog"]')?.contains(document.activeElement),
-  );
+  await page.getByRole("heading", { name: "Support", exact: true }).click();
+  assert.ok(await dialog.isVisible());
   await dialog.getByRole("textbox", { name: "Title", exact: true }).fill("Screenshot support test");
   const type = dialog.getByRole("combobox", { name: "Type", exact: true });
   const description = dialog.getByRole("textbox", { name: "Description", exact: true });
@@ -97,7 +95,7 @@ await test("support workflow preserves drafts, renders safe Markdown and keeps c
   await page.getByLabel("Simulate action failures", { exact: true }).check();
   await page.getByRole("textbox", { name: "Reply", exact: true }).fill("**Keep my draft**");
   await page.getByLabel("Images", { exact: true }).setInputFiles([
-    { name: "reply.png", mimeType: "image/png", buffer: png },
+    { name: "other.png", mimeType: "image/png", buffer: png },
     { name: "reply.gif", mimeType: "image/gif", buffer: gif },
   ]);
   await page.getByRole("button", { name: "Post reply", exact: true }).click();
@@ -106,10 +104,18 @@ await test("support workflow preserves drafts, renders safe Markdown and keeps c
     await page.getByRole("textbox", { name: "Reply", exact: true }).inputValue(),
     "**Keep my draft**",
   );
-  assert.equal(await page.getByRole("button", { name: /^Remove image: reply\./ }).count(), 2);
+  assert.equal(await page.getByRole("button", { name: /^Remove image: / }).count(), 2);
   await page.getByLabel("Simulate action failures", { exact: true }).uncheck();
+  await page.getByRole("button", { name: "Edit image: reply.gif" }).click();
+  await page
+    .getByRole("dialog", { name: "Edit image" })
+    .getByRole("button", { name: "Save changes" })
+    .click();
+  await page.getByRole("button", { name: "Edit image: reply.png" }).waitFor();
   await page.getByRole("button", { name: "Post reply", exact: true }).click();
   await actionToast(page, "Reply posted.");
+  await page.locator("article").getByRole("img", { name: "reply.png", exact: true }).waitFor();
+  assert.equal(await page.getByRole("button", { name: /^Edit image:/ }).count(), 0);
   assert.equal(await page.locator('article figure [data-slot="attachment"]').count(), 4);
   await page.getByRole("button", { name: "Close ticket", exact: true }).click();
   await page
@@ -147,6 +153,190 @@ await test("support workflow preserves drafts, renders safe Markdown and keeps c
   assert.deepEqual(errors, []);
 });
 
+await test("new ticket captures the scrolled page behind the panel and shares the file limit", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 720 },
+    reducedMotion: "reduce",
+  });
+  await page.goto(`${base}/en/intranet/supports`);
+  await page.getByRole("button", { name: "Ticket", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "New support ticket" });
+  const title = panel.getByRole("textbox", { name: "Title", exact: true });
+  await title.fill("Keep this draft");
+  const box = await panel.boundingBox();
+  assert.ok(box.x > 0 && box.x + box.width === 1200 && box.y === 0 && box.height === 720);
+  // A marker behind the panel distinguishes the scrolled page from the draft.
+  await page.evaluate(() => {
+    const marker = document.createElement("div");
+    marker.style.cssText =
+      "position:absolute;top:400px;right:40px;width:40px;height:40px;background:#ff00ff;z-index:30";
+    document.body.append(marker);
+    document.body.style.minHeight = "1800px";
+    window.scrollTo({ top: 200, behavior: "instant" });
+  });
+  const camera = panel.getByRole("button", { name: "Take a screenshot of this page" });
+  const images = panel.getByLabel("Images", { exact: true });
+  const inputBox = await images.boundingBox();
+  assert.ok((await camera.boundingBox()).x >= inputBox.x + inputBox.width);
+  await camera.click();
+  const editor = page.getByRole("dialog", { name: "Edit screenshot" });
+  await editor.getByRole("button", { name: "Attach full image" }).click();
+  const preview = panel.getByRole("img", { name: "screenshot.png" });
+  const capture = await preview.evaluate(async (image) => {
+    await image.decode();
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.drawImage(image, 1140, 220, 1, 1, 0, 0, 1, 1);
+    return [image.naturalWidth, image.naturalHeight, ...ctx.getImageData(0, 0, 1, 1).data];
+  });
+  assert.deepEqual(capture, [1200, 720, 255, 0, 255, 255]);
+  assert.equal(await title.inputValue(), "Keep this draft");
+  await images.setInputFiles(
+    Array.from({ length: 4 }, (_, i) => ({
+      name: `image-${i}.png`,
+      mimeType: "image/png",
+      buffer: png,
+    })),
+  );
+  assert.ok(await camera.isDisabled());
+  await panel.getByRole("button", { name: "Remove image: screenshot.png" }).click();
+  await preview.waitFor({ state: "detached" });
+  assert.ok(await camera.isEnabled());
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "hidden" });
+});
+
+async function dragOnImage(page, editor, x1, y1, x2, y2) {
+  const box = await editor.locator("canvas").boundingBox();
+  await page.mouse.move(box.x + box.width * x1, box.y + box.height * y1);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * x2, box.y + box.height * y2, { steps: 8 });
+  await page.mouse.up();
+}
+
+await test("Edit replaces only the chosen draft image and keeps the original on cancel", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 720 },
+    reducedMotion: "reduce",
+  });
+  await page.goto(`${base}/en/intranet/supports`);
+  const upload = {
+    name: "details.jpg",
+    mimeType: "image/jpeg",
+    buffer: await page.screenshot({ type: "jpeg" }),
+  };
+  await page.getByRole("button", { name: "Ticket", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "New support ticket" });
+  const editor = page.getByRole("dialog", { name: "Edit image", exact: true });
+  const edit = panel.getByRole("button", { name: "Edit image: details.jpg" });
+  const first = { name: "first.png", mimeType: "image/png", buffer: png };
+  await panel
+    .getByLabel("Images", { exact: true })
+    .setInputFiles([first, upload, ...[1, 2, 3].map((i) => ({ ...first, name: `next-${i}.png` }))]);
+  const original = await panel.getByRole("img", { name: upload.name }).getAttribute("src");
+  const toolbar = panel
+    .locator('[data-slot="attachment-actions"]')
+    .filter({ has: page.getByRole("button", { name: "Edit image: details.jpg" }) });
+  assert.deepEqual(
+    await toolbar
+      .getByRole("button")
+      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label"))),
+    ["Edit image: details.jpg", "Remove image: details.jpg"],
+  );
+  await edit.click();
+  await editor.getByRole("button", { name: "Crop", exact: true }).click();
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  assert.equal(await panel.getByRole("img", { name: upload.name }).getAttribute("src"), original);
+  await edit.click();
+  await editor.getByRole("button", { name: "Crop", exact: true }).click();
+  await editor.getByRole("button", { name: "Red pen" }).click();
+  await dragOnImage(page, editor, 0.2, 0.5, 0.8, 0.5);
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  const edited = panel.getByRole("img", { name: "details.png" });
+  const result = await edited.evaluate(async (image) => {
+    await image.decode();
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.drawImage(image, 480, 288, 1, 1, 0, 0, 1, 1);
+    return [image.naturalWidth, image.naturalHeight, ...ctx.getImageData(0, 0, 1, 1).data];
+  });
+  assert.deepEqual(result, [960, 576, 255, 0, 0, 255]);
+  assert.deepEqual(
+    await panel.getByRole("img").evaluateAll((images) => images.map((image) => image.alt)),
+    ["first.png", "details.png", "next-1.png", "next-2.png", "next-3.png"],
+  );
+  await panel.getByRole("button", { name: "Remove image: details.png" }).click();
+  await edited.waitFor({ state: "detached" });
+});
+
+await test("a screenshot can be discarded or cropped and marked before submission", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 720 },
+    reducedMotion: "reduce",
+  });
+  await page.goto(`${base}/en/intranet/supports`);
+  await page.getByRole("button", { name: "Ticket", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "New support ticket" });
+  const title = panel.getByRole("textbox", { name: "Title", exact: true });
+  await title.fill("Marked issue");
+  const camera = panel.getByRole("button", { name: "Take a screenshot of this page" });
+  const editor = page.getByRole("dialog", { name: "Edit screenshot" });
+  await camera.click();
+  await editor.waitFor();
+  await page.keyboard.press("Escape");
+  await editor.waitFor({ state: "hidden" });
+  assert.equal(await title.inputValue(), "Marked issue");
+  assert.equal(await panel.locator('[data-slot="attachment"]').count(), 0);
+
+  await camera.click();
+  await dragOnImage(page, editor, 0.2, 0.2, 0.7, 0.7);
+  await editor.getByRole("button", { name: "Red pen" }).click();
+  await dragOnImage(page, editor, 0.1, 0.25, 0.9, 0.25);
+  await dragOnImage(page, editor, 0.1, 0.75, 0.9, 0.75);
+  await editor.getByRole("button", { name: "Undo last line" }).click();
+  await editor.getByRole("button", { name: "Crop", exact: true }).click();
+  await editor.getByRole("button", { name: "Attach selection" }).click();
+  await panel.getByRole("img", { name: "screenshot.png" }).waitFor();
+  await panel.getByRole("combobox", { name: "Type", exact: true }).selectOption("bug");
+  await panel.getByRole("textbox", { name: "Description", exact: true }).fill("See the red line");
+  await panel.getByRole("button", { name: "Create ticket" }).click();
+  const saved = page.locator("article").getByRole("img", { name: "screenshot.png" });
+  const result = await saved.evaluate(async (image) => {
+    await image.decode();
+    const ctx = document.createElement("canvas").getContext("2d");
+    function redAt(fraction) {
+      ctx.drawImage(
+        image,
+        image.naturalWidth / 2,
+        image.naturalHeight * fraction - 3,
+        1,
+        6,
+        0,
+        0,
+        1,
+        6,
+      );
+      const pixels = ctx.getImageData(0, 0, 1, 6).data;
+      return pixels.some(
+        (r, i) => i % 4 === 0 && r > 240 && pixels[i + 1] < 20 && pixels[i + 2] < 20,
+      );
+    }
+    return {
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+      marked: redAt(0.25),
+      undone: redAt(0.75),
+    };
+  });
+  assert.ok(Math.abs(result.width - 600) <= 2 && Math.abs(result.height - 360) <= 2);
+  assert.equal(result.marked, true);
+  assert.equal(result.undone, false);
+});
+
 await test("the Support table header keeps its actions usable when mobile search collapses", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -164,7 +354,18 @@ await test("the Support table header keeps its actions usable when mobile search
   await header.getByRole("button", { name: "Search tickets", exact: true }).click();
   await header.getByRole("searchbox").waitFor();
   await header.getByRole("button", { name: "Ticket", exact: true }).click();
-  await page.getByRole("dialog", { name: "New support ticket" }).waitFor();
+  const creation = page.getByRole("dialog", { name: "New support ticket" });
+  assert.equal((await creation.boundingBox()).width, 390);
+  await creation.getByRole("button", { name: "Take a screenshot of this page" }).click();
+  const editor = page.getByRole("dialog", { name: "Edit screenshot" });
+  await editor.getByRole("button", { name: "Crop", exact: true }).click();
+  const handle = editor.getByLabel(/south east drag handle/);
+  const start = await handle.boundingBox();
+  await handle.press("Shift+ArrowLeft");
+  assert.ok((await handle.boundingBox()).x < start.x);
+  await editor.getByRole("button", { name: "Attach selection" }).click();
+  await creation.getByRole("img", { name: "screenshot.png" }).waitFor();
+  assert.ok(await creation.evaluate((element) => element.scrollWidth <= element.clientWidth));
 });
 
 await test("support sorting restores the selected field, direction and rows across pages, history and discussions", async (t) => {

@@ -1,7 +1,7 @@
 # Support tickets
 
 `supports` provides a shared staff queue for website maintenance with a sortable, searchable,
-paginated table, short creation dialog and a ticket discussion page. All staff
+paginated table, right-side creation panel and a ticket discussion page. All staff
 can view every ticket, post replies and close, cancel or reopen it. Customer and anonymous
 accounts are excluded. The companion `supports-storage` persists records in
 SQLite and images in private S3-compatible storage.
@@ -107,10 +107,20 @@ a background refresh.
 
 ## Forms and discussion
 
+`SupportCreateDialog` opens a nonmodal panel on the right. Hosts can also mount
+this trigger on other authorized pages to let staff capture the page they are on.
+The camera beside Images renders the current viewport locally with a lazy import
+of `html2canvas-pro`. It excludes the ticket panel, tooltips and password inputs.
+Mark other sensitive regions with `data-html2canvas-ignore`. Cross-origin assets
+without CORS permission may be missing. Choose an area in the [screenshot editor](#screenshot-editor)
+and review the PNG before submitting. Only submission uploads the selected files.
+
 Creation requires a title (200 characters), Markdown description (5,000) and an
 explicit `bug`, `feature` or `support` selection. Replies accept up to 5,000
 characters and require text or at least one image. Each submission accepts up to
-five PNG/JPEG/WebP/GIF images of 10 MiB each. Each selected image has an attachment card with its filename, size, preview and remove action. Saved tickets and replies show the same card with the authorized image. Images are not cropped.
+five PNG/JPEG/WebP/GIF images of 10 MiB each. Each selected image has an attachment card
+with its filename, size, preview and Edit and Remove actions. Saved tickets and
+replies show the authorized image without editing controls.
 
 Hosts that expose `client.setPriority(id, value)` enable priority on creation, in
 the queue and on the discussion. The selector shows No priority, Urgent, High,
@@ -146,6 +156,30 @@ or per-user unread indicators in this version.
 
 Update the UI and storage companion together so server validation accepts
 `canceled`. Existing closed requests keep their status.
+
+### Screenshot editor
+
+Use the pencil beside Remove on any draft ticket or reply image. Crop and draw
+red lines, then choose **Save changes** to replace that file in place with a
+static PNG. Animated images become stills. Cancel keeps the original file.
+The editor accepts uploads up to 40 megapixels. The same 10 MiB limit applies
+to edited files.
+
+Try the camera beside Images in a [new Support ticket](https://registry.the-corner.swiss/en/intranet/supports).
+Drag to select an area or choose **Crop** to start with a rectangle and use the
+arrow keys on its handles. **Red pen** enlarges the selected region for drawing.
+Undo removes the last line. Return to Crop to adjust the selection with marks
+in place. Cancel discards the capture and keeps the ticket draft.
+
+The optional `@forge/attachment-crop` item installs with Support. Import
+`AttachmentCrop` from `@/components/attachments/attachment-crop` to use it elsewhere.
+Mount it with a canvas or decoded `ImageBitmap` as `source`, then unmount it on `onCancel` or
+`onConfirm(png)`. The callback receives a PNG Blob at the selection's original
+resolution. Reject the confirmation promise to keep the editor open for retry.
+An export above `maxBytes` keeps the editor open for a smaller crop.
+[React Image Crop](https://github.com/dominictobias/react-image-crop) handles
+selection. Override editor labels and handle descriptions through `labels.crop`
+on Support or `labels` on the standalone editor.
 
 ## Server wiring and authorization
 

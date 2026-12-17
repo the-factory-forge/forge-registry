@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Support** opens new tickets in a right-side panel. The camera beside Images
+  captures the current page. Use Edit beside Remove to crop and mark up any
+  draft image on a ticket or reply. Reinstall `supports` for
+  `html2canvas-pro` and the new `@forge/attachment-crop` item using `react-image-crop`.
+
+- **Support** now uses a headset icon in the showroom and intranet navigation.
+
 - **Support** now calls `onRefresh` once when tickets load on each queue visit.
   Remove duplicate refresh effects from host routes when updating.
 

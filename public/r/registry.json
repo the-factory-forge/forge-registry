@@ -2857,6 +2857,26 @@
       ]
     },
     {
+      "name": "attachment-crop",
+      "type": "registry:ui",
+      "title": "Attachment crop",
+      "description": "Select a screenshot region, draw red lines and export the marked area as a PNG attachment.",
+      "files": [
+        {
+          "path": "registry/components/attachments/attachment-crop.tsx",
+          "type": "registry:component",
+          "target": "@components/attachments/attachment-crop.tsx"
+        }
+      ],
+      "dependencies": ["@base-ui/react", "lucide-react", "react-image-crop@11.1.2"],
+      "registryDependencies": [
+        "@forge/buttons",
+        "@forge/cn",
+        "@forge/dialog-close-button",
+        "@forge/status"
+      ]
+    },
+    {
       "name": "photo-picker",
       "type": "registry:ui",
       "title": "Photo picker",
@@ -3496,6 +3516,7 @@
       ],
       "registryDependencies": [
         "@forge/attachments",
+        "@forge/attachment-crop",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/back-link",
@@ -3517,7 +3538,13 @@
         "@forge/dialog-close-button",
         "@forge/status"
       ],
-      "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7", "@tanstack/markdown@1.2.2"]
+      "dependencies": [
+        "@base-ui/react",
+        "lucide-react",
+        "zod@4.6.7",
+        "@tanstack/markdown@1.2.2",
+        "html2canvas-pro@2.6.5"
+      ]
     },
     {
       "name": "supports-storage",

@@ -251,18 +251,35 @@ Products SHALL supply a staff directory, a shared create/edit form, a public cat
 
 ### Requirement: Supports plugin
 
-Supports SHALL provide a staff-shared website maintenance queue with a sortable, searchable,
-paginated table, short creation dialog and dedicated discussion page. Tickets
-SHALL have a required title, Markdown description and explicit `bug`, `feature`
+Supports SHALL provide a shared staff queue for website maintenance with a sortable,
+searchable, paginated table, nonmodal right-side creation panel and discussion page.
+Tickets SHALL require a title, Markdown description and explicit `bug`, `feature`
 or `support` type. They SHALL start `open`; every authorized staff member may
 comment, close, cancel or reopen any ticket. Customer accounts SHALL be excluded through
 fresh membership checks, not inferred from the shared `user`/`admin` roles.
 
 #### Scenario: Guiding a new ticket description
 
-- **WHEN** staff select a ticket type in the creation dialog
+- **WHEN** staff select a ticket type in the creation panel
 - **THEN** the empty description shows a translatable placeholder prompting for steps, observed behavior and expected behavior for bugs, the requested change and its benefit for features, or the help needed and what was tried for support
 - **AND** changing the type preserves the description draft
+
+#### Scenario: Attaching the current page to a new ticket
+
+- **WHEN** staff open the creation panel and use the screenshot button beside Images
+- **THEN** the editor shows the current viewport without the ticket panel
+- **AND** staff can select a region, add red lines and undo them before confirming
+- **AND** only the confirmed image is added as a removable PNG under the same image limits
+- **AND** canceling the editor discards the capture and keeps the ticket draft
+- **AND** capture leaves the draft intact and uploads nothing until submission
+- **AND** a capture failure leaves manual image selection available
+
+#### Scenario: Editing a draft attachment
+
+- **WHEN** staff choose Edit beside Remove on a ticket or reply preview
+- **THEN** they can crop the image and draw red lines before submitting
+- **AND** saving replaces only that file with a static PNG in the same position, even at the attachment limit
+- **AND** canceling leaves the original file and draft intact
 
 #### Scenario: Creating and discussing a ticket
 

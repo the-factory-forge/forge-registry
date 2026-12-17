@@ -179,6 +179,7 @@ rewrite other helpers or remove the old dependency.
 | [section-anchor](./docs/section-anchor.md)       | Clickable titles with shareable section URLs                                        |
 | `section-heading`                                | Eyebrow + title + subtitle, alignment and inverted variants                         |
 | `image-with-fallback`                            | Image (shim) with error placeholder                                                 |
+| `attachment-crop`                                | [Select an area and draw red lines](./docs/supports.md#screenshot-editor)           |
 | `attachments`                                    | Image card with library selection, inline alt text, download and lightbox preview   |
 | `cta-button`                                     | CtaLink + CtaExternal, 4 variants, 2 sizes                                          |
 | `breadcrumb`                                     | Semantic breadcrumb navigation                                                      |

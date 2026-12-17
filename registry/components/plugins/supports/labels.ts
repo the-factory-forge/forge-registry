@@ -1,3 +1,4 @@
+import type { AttachmentCropLabels } from "@/components/attachments/attachment-crop";
 import { tableSortLabels } from "@/components/utils/table-sort-state";
 
 const priorityLabels = {
@@ -60,8 +61,15 @@ export const supportsLabels = {
   canceledActivity: "canceled this request",
   reopenedActivity: "reopened this ticket",
   images: "Images",
+  screenshot: "Take a screenshot of this page",
+  editScreenshot: "Edit screenshot",
+  capturing: "Taking screenshot…",
+  screenshotError: "Could not capture this page. Try again or choose an image file.",
   imagesHint: "Up to 5 PNG, JPEG, WebP or GIF images, 10 MiB each.",
   invalidImages: "Choose up to 5 PNG, JPEG, WebP or GIF images, no larger than 10 MiB each.",
+  editImage: "Edit image",
+  saveImage: "Save changes",
+  editImageError: "Could not save the edited image. Try again or choose a smaller area.",
   remove: "Remove image",
   retry: "Try again",
   imageError: "Could not load this image.",
@@ -89,8 +97,9 @@ type QueueLabel = "refresh" | "filterByStatus" | "allStatuses";
 export type SupportsLabels = Omit<
   typeof supportsLabels,
   keyof typeof tableSortLabels | keyof typeof priorityLabels | QueueLabel
-> &
-  Partial<typeof tableSortLabels & typeof priorityLabels & Pick<typeof supportsLabels, QueueLabel>>;
+> & { crop?: AttachmentCropLabels } & Partial<
+    typeof tableSortLabels & typeof priorityLabels & Pick<typeof supportsLabels, QueueLabel>
+  >;
 
 export const supportTypeShortLabels = {
   bug: supportsLabels.bug,

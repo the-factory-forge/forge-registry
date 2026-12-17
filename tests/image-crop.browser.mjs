@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { before, after, test } from "node:test";
 
 import { chromium } from "./showroom-browser.mjs";
+import { openPreviewControls } from "./showroom-helpers.mjs";
 
 const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
 let browser;
@@ -123,6 +124,7 @@ void test("failed callbacks retain the crop; corrupt input and unsupported encod
   await page.getByRole("alert").waitFor();
   assert.equal(await page.getByRole("button", { name: "Use image" }).isDisabled(), true);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await openPreviewControls(page);
   await page.getByLabel("Simulate action failures").check();
   await input.setInputFiles(await fixture(page));
   const heading = page.getByRole("heading", { name: "Crop image", exact: true });
@@ -138,6 +140,7 @@ void test("failed callbacks retain the crop; corrupt input and unsupported encod
   assert.equal(await page.getByRole("dialog", { name: "Crop image" }).count(), 1);
   assert.equal(await page.getByAltText("Confirmed crop").count(), 0);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await openPreviewControls(page);
   await page.getByLabel("Simulate action failures").uncheck();
   await page.evaluate(() => {
     // oxlint-disable-next-line typescript/unbound-method -- Called with an explicit canvas receiver.

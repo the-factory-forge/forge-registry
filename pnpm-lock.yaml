@@ -232,6 +232,9 @@ importers:
       fflate:
         specifier: 0.8.4
         version: 0.8.4
+      html2canvas-pro:
+        specifier: 2.6.5
+        version: 2.6.5
       lucide-react:
         specifier: 1.91.0
         version: 1.91.0(@types/react@19.3.3)(react@19.3.1)
@@ -256,6 +259,9 @@ importers:
       react-email:
         specifier: 6.11.20
         version: 6.11.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)
+      react-image-crop:
+        specifier: 11.1.2
+        version: 11.1.2(react@19.3.1)
       swissqrbill:
         specifier: 4.4.4
         version: 4.4.4(pdfkit@0.21.0)(typescript@7.0.2)
@@ -2951,6 +2957,10 @@ packages:
     resolution: {integrity: sha512-GiVhRI1BatGARSCmlXWNCjDT0cWrwBWoeduLoV0WSKAgaV/wa+hUWy5LiQLUs4UwiUrE52ZCMfBGiKD87TDPrg==}
     engines: {node: '>=20.19.0'}
 
+  html2canvas-pro@2.6.5:
+    resolution: {integrity: sha512-saF36pqiXtWobAaB+61/IjSXGW1WVdL4jemzLJXk1Ttssd4+ua/UFcAtvDhQhKMTzndhE9j5P6pJVe6fUez6wA==}
+    engines: {node: '>=24.0.0'}
+
   html5parser@3.0.0:
     resolution: {integrity: sha512-iNpSopa+4YHX50UOk825tBy7MghmXHo/ZpLskBYN0kAr1xhH8GlIMk5bLRXcZlfP3AnLUcSuFMu8C4MdOUxA8A==}
 
@@ -3608,6 +3618,11 @@ packages:
     peerDependencies:
       react: ^18.0 || ^19.0 || ^19.0.0-rc
       react-dom: ^18.0 || ^19.0 || ^19.0.0-rc
+
+  react-image-crop@11.1.2:
+    resolution: {integrity: sha512-+0Pc2fxpwKL4u4oLmdKBw8XSwUceFbXbKEHvFOlsl/MGB1OVNic4uBlAPmEHGXYgoJIq+b63xHbc/aJMG0AVkA==}
+    peerDependencies:
+      react: '>=16.13.1'
 
   react-is@16.13.1:
     resolution: {integrity: sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ==}
@@ -6394,6 +6409,8 @@ snapshots:
       htmlparser2: 10.1.0
       selderee: 0.12.0
 
+  html2canvas-pro@2.6.5: {}
+
   html5parser@3.0.0: {}
 
   htmlparser2@10.1.0:
@@ -6967,6 +6984,10 @@ snapshots:
       - bufferutil
       - supports-color
       - utf-8-validate
+
+  react-image-crop@11.1.2(react@19.3.1):
+    dependencies:
+      react: 19.3.1
 
   react-is@16.13.1: {}
 

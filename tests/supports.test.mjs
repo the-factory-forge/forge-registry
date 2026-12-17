@@ -84,8 +84,10 @@ await test("support distribution owns its dependencies and keeps server imports 
   const { items } = JSON.parse(await readFile("registry/registry.json", "utf8"));
   const ui = items.find((item) => item.name === "supports");
   assert(ui.registryDependencies.includes("@forge/table-sort"));
+  assert(ui.registryDependencies.includes("@forge/attachment-crop"));
   const { dependencies } = JSON.parse(await readFile("package.json", "utf8"));
   assert(ui.dependencies.includes(`@tanstack/markdown@${dependencies["@tanstack/markdown"]}`));
+  assert(ui.dependencies.includes(`html2canvas-pro@${dependencies["html2canvas-pro"]}`));
   for (const file of ui.files)
     assert.doesNotMatch(
       await readFile(file.path, "utf8"),

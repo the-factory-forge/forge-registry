@@ -97,6 +97,8 @@ export function SupportCreateDialog({
   return (
     <ActionToastProvider closeLabel={labels.close}>
       <Dialog.Root
+        modal={false}
+        disablePointerDismissal
         open={open}
         onOpenChange={(value) => {
           if (!pending) setOpen(value);
@@ -107,9 +109,11 @@ export function SupportCreateDialog({
           {labels.add}
         </Dialog.Trigger>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30" />
-          <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background px-6 text-foreground shadow-lg">
-            <div className="sticky top-0 z-10 -mx-6 space-y-2 bg-background px-6 pt-5 pb-4 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80">
+          <Dialog.Popup
+            data-html2canvas-ignore=""
+            className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-lg flex-col border-l border-border bg-background text-foreground shadow-xl data-ending-style:translate-x-full data-starting-style:translate-x-full motion-safe:transition-transform motion-safe:duration-200"
+          >
+            <div className="shrink-0 space-y-2 border-b border-border px-4 py-4 sm:px-6">
               <div className="flex items-start justify-between gap-3">
                 <Dialog.Title className="text-lg font-semibold">{labels.createTitle}</Dialog.Title>
                 <DialogCloseButton label={labels.close} disabled={pending} />
@@ -118,19 +122,17 @@ export function SupportCreateDialog({
                 {labels.instructions}
               </Dialog.Description>
             </div>
-            <div className="pb-5">
-              <SupportComposer
-                client={client}
-                labels={labels}
-                onPendingChange={setPending}
-                onCancel={() => setOpen(false)}
-                onCreated={(ticket) => {
-                  setPending(false);
-                  setOpen(false);
-                  onCreated?.(ticket);
-                }}
-              />
-            </div>
+            <SupportComposer
+              client={client}
+              labels={labels}
+              onPendingChange={setPending}
+              onCancel={() => setOpen(false)}
+              onCreated={(ticket) => {
+                setPending(false);
+                setOpen(false);
+                onCreated?.(ticket);
+              }}
+            />
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>

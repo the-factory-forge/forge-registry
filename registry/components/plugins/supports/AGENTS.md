@@ -8,8 +8,11 @@ before changing behavior.
 
 ## Flow and boundaries
 
-- `index.tsx` composes the table, create dialog and discussion page. `composer.tsx`
-  retains drafts and upload request IDs across retries. The host owns routing,
+- `index.tsx` composes the table, nonmodal creation panel and discussion page. `composer.tsx`
+  captures the viewport without the panel and passes it to `AttachmentCrop`.
+  Draft images also use this editor. Only the confirmed PNG enters the selected
+  files. Replacing an image cancels any unclaimed upload and starts a new request ID.
+  It retains drafts and upload request IDs across retries. The host owns routing,
   query state and refresh logic. The queue calls the host's `onRefresh` once
   when tickets are ready on entry and again on manual refresh. `types.ts` is
   the transport contract.
@@ -25,7 +28,7 @@ before changing behavior.
   locks and rechecks each record, retains failed work and reservation tombstones,
   and never removes committed attachments.
 
-Keep author signatures after account deletion. Do not add edit/delete actions,
+Keep author signatures after account deletion. Do not add edit/delete actions to posted content,
 provider fields, delivery queues, notifications or connector dependencies here.
 The generic transaction hook and trusted import port are documented in the guide.
 For GitHub delivery and recovery, read [Supports–GitHub](../../../../docs/supports-github.md);

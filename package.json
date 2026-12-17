@@ -48,6 +48,7 @@
     "diff": "9.0.0",
     "drizzle-orm": "1.0.0-rc.6",
     "fflate": "0.8.4",
+    "html2canvas-pro": "2.6.5",
     "lucide-react": "1.91.0",
     "motion": "15.0.2",
     "pdf-lib": "1.17.1",
@@ -56,6 +57,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-email": "6.11.20",
+    "react-image-crop": "11.1.2",
     "swissqrbill": "4.4.4",
     "temporal-polyfill": "1.0.9",
     "zod": "4.6.7"
