@@ -516,4 +516,6 @@ export const examples = (
     tags?: string[];
     keywords: string[];
   }[]
-).sort((a, b) => a.title.localeCompare(b.title, "en"));
+)
+  .map((example) => ({ ...example, icon: example.icon ?? categoryIcons[example.category] }))
+  .sort((a, b) => a.title.localeCompare(b.title, "en"));

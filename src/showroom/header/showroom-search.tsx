@@ -194,7 +194,10 @@ export function ShowroomSearch() {
                     className="block rounded-lg bg-popover p-3 hover:text-primary hover:outline-2 hover:-outline-offset-2 hover:outline-primary focus-visible:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                   >
                     <span className="flex items-center justify-between gap-3">
-                      <span className="min-w-0 font-semibold break-words">{result.title}</span>
+                      <span className="flex min-w-0 items-center gap-2 font-semibold">
+                        <result.icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                        <span className="min-w-0 break-words">{result.title}</span>
+                      </span>
                       <span
                         data-showroom-category={result.category}
                         className="shrink-0 rounded-md bg-showroom-category px-2 py-1 text-xs font-medium text-showroom-category-foreground"

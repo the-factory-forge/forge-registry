@@ -132,7 +132,7 @@ function Home() {
           </div>
         )}
         {visibleExamples.map((example) => {
-          const Icon = example.icon ?? categoryIcons[example.category];
+          const Icon = example.icon;
 
           return (
             <Link

@@ -38,6 +38,19 @@ await test("global search supports both shortcuts, matching, keyboard navigation
   const trigger = page.getByRole("button", { name: "Search registry", exact: true });
   await trigger.click();
   const bounds = await dialog.boundingBox();
+  await input.fill("supp");
+  assert.equal(
+    await dialog
+      .locator('a[href="/en/intranet/supports"] svg.lucide-support[aria-hidden="true"]')
+      .isVisible(),
+    true,
+  );
+  assert.equal(
+    await dialog
+      .locator('a[href="/connectors/supports-github"] svg.lucide-cable[aria-hidden="true"]')
+      .isVisible(),
+    true,
+  );
   await input.fill("time");
   assert.equal(await links.first().getAttribute("href"), "/en/time/dashboard");
   assert.equal(await links.filter({ hasText: /^Categories/ }).count(), 1);
