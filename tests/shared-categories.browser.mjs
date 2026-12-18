@@ -288,3 +288,32 @@ await test("the category manager creates at the selected level and persists drag
   await page.getByText(/Testing.*Notebooks|Notebooks.*Testing/).waitFor();
   assert.equal(await page.getByText(/Stationery.*Notebooks|Notebooks.*Stationery/).count(), 0);
 });
+
+await test("category edits survive navigation within the page when storage is blocked", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(8000);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Blocked", "SecurityError");
+      },
+    });
+  });
+  await page.goto(base + "/categories/new");
+  const tree = page.getByRole("navigation", { name: "Categories", exact: true });
+  const name = page.getByRole("textbox", { name: "Name (English)" });
+  const created = tree.getByRole("button", { name: "Temporary category", exact: true });
+  await name.fill("Temporary category");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await created.waitFor();
+  const existing = tree.getByRole("button", { name: "Inside the studio", exact: true });
+  await existing.click();
+  await created.click();
+  assert.equal(await name.inputValue(), "Temporary category");
+  await existing.click();
+  await page.reload();
+  await existing.waitFor();
+  assert.equal(await created.count(), 0);
+});

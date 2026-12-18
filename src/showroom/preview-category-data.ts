@@ -51,14 +51,33 @@ const empty: Demo = {
   allowances: {},
   holidays: [],
 };
+// When browser storage is blocked, keep edits for the lifetime of this page.
+let memorySnapshot: string | undefined;
+function loadSnapshot() {
+  if (memorySnapshot !== undefined) return memorySnapshot;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function saveSnapshot(snapshot: string) {
+  try {
+    localStorage.setItem(key, snapshot);
+    memorySnapshot = undefined;
+  } catch {
+    memorySnapshot = snapshot;
+  }
+}
+
 // Seed only a new showroom session. Existing browser records are authoritative.
 let initialSnapshot: string | undefined;
 function read() {
-  const saved = localStorage.getItem(key);
+  const saved = loadSnapshot();
   if (saved !== null) {
     if (JSON.parse(saved).sampleCategoryIds) return saved;
     const migrated = JSON.stringify(parse(saved));
-    localStorage.setItem(key, migrated);
+    saveSnapshot(migrated);
     return migrated;
   }
   if (initialSnapshot === undefined) {
@@ -132,7 +151,7 @@ export function sampleSelection(ids: string[], data: Demo) {
 export function changeTimeData<T>(write: (data: Demo) => T) {
   const data = parse(read());
   const result = write(data);
-  localStorage.setItem(key, JSON.stringify(data));
+  saveSnapshot(JSON.stringify(data));
   window.dispatchEvent(new Event(event));
   return result;
 }

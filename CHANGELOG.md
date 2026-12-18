@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Showroom** keeps Blogs and other category previews usable when browser storage is blocked. Edits then last until the page reloads.
+
 - **Blogs and Menus** use the pinnable multilingual layout for posts, menus, categories and dishes.
   Reinstall the affected plugins and Blogs storage. Forward `additionalTitles` on post creation
   and `pinned` in controlled editor views. Picker dialogs accept `className` for wider forms.
