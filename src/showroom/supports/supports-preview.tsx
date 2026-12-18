@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { createSupportsAgentOperation } from "@/components/connectors/agents-supports/server";
+import { SupportGithubSendButton } from "@/components/connectors/supports-github";
 import { IntranetShell } from "@/components/layouts/intranet-shell";
 import {
   SUPPORT_DEFAULT_SORT,
@@ -89,6 +90,19 @@ export function SupportsPreview() {
     return () => controller.abort();
   }, [load]);
   useEffect(() => () => mock.dispose(), [mock]);
+  function pendingBadge(ticketId: string) {
+    if (ticketId !== mock.pendingTicketId) return undefined;
+    return (
+      <SupportGithubSendButton
+        badge
+        failed
+        ticketId={ticketId}
+        client={mock.github}
+        action="retry"
+        onChanged={() => void load()}
+      />
+    );
+  }
   const listState = `${location.searchStr}${location.hash ? `#${location.hash}` : ""}`;
   const backHref = `${base}${listState}`;
   return (
@@ -187,6 +201,7 @@ export function SupportsPreview() {
               <SupportDetailPage
                 client={mock.client}
                 ticket={detail.ticket}
+                statusBadge={pendingBadge(detail.ticket.id)}
                 activity={detail.activity}
                 backHref={backHref}
                 linkComponent={ShowroomLink}
@@ -217,6 +232,7 @@ export function SupportsPreview() {
               search={search}
               page={page}
               status={status}
+              renderStatus={pendingBadge}
               onStatusChange={(value) =>
                 void navigate({
                   search: (previous) => ({ ...previous, status: value, page: undefined }),

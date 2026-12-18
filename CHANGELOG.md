@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Support showroom** shows a Pending badge in the queue and discussion for a ticket whose simulated GitHub delivery can be retried.
+
 - **Showroom search** shows each example’s directory icon before its title.
 
 - **Support** shows 24-hour UTC time after the date in the queue and ticket discussions by default.

@@ -486,7 +486,9 @@ await test("support status filter reveals the colored label and restores the fil
     await page.getByRole("button", { name: `Filter by status: ${name}`, exact: true }).waitFor();
     await page.getByText(`${total} tickets`, { exact: true }).waitFor();
     const badges = page.locator("tbody tr td:nth-child(2) span");
-    assert.deepEqual(await badges.allTextContents(), Array(Math.min(total, 20)).fill(name));
+    const expected = Array(Math.min(total, 20)).fill(name);
+    if (name === "Open") expected[0] = "Pending";
+    assert.deepEqual(await page.locator("tbody tr td:nth-child(2)").allTextContents(), expected);
     assert.deepEqual(await visibleLabels(), [name]);
     assert.equal(await color(labels.filter({ hasText: name })), await color(badges.first()));
     assert.equal(await color(filter.locator("svg")), await color(badges.first()));
@@ -540,6 +542,28 @@ await test("support status filter reveals the colored label and restores the fil
   await page.getByText("22 tickets", { exact: true }).waitFor();
   assert(!new URL(page.url()).searchParams.has("status"));
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+});
+
+await test("Pending delivery can be retried from the Support queue or discussion", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const queue = `${base}/en/intranet/supports`;
+  const row = page.getByRole("row").filter({ hasText: "Add opening hours to the contact page" });
+  const pending = page.getByRole("button", { name: /^Pending.*Retry delivery/ });
+  await page.goto(queue);
+  await row.locator("button svg.lucide-unplug").waitFor();
+  await row.getByRole("link", { name: /^Feat:/ }).click();
+  await page
+    .getByRole("article")
+    .getByRole("button", { name: /^Pending/ })
+    .click();
+  await page.getByRole("article").getByText("Open", { exact: true }).waitFor();
+  await page.getByRole("article").getByRole("link", { name: "Support", exact: true }).click();
+  await row.getByText("Open", { exact: true }).waitFor();
+  await page.reload();
+  await pending.press("Enter");
+  await row.getByText("Open", { exact: true }).waitFor();
 });
 
 await test("support navigation, URL history, validation and pending dialog guards", async (t) => {

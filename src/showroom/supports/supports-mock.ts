@@ -1,3 +1,4 @@
+import type { SupportsGithubClient } from "@/components/connectors/supports-github";
 import {
   SUPPORT_MAX_IMAGE_BYTES,
   SUPPORT_PAGE_SIZE,
@@ -77,6 +78,28 @@ export function createSupportsMock() {
       return file;
     });
   }
+  let pendingTicketId: string | undefined = "sample-2";
+  const github: SupportsGithubClient = {
+    async get(id) {
+      return id === pendingTicketId
+        ? { state: "failed", issueUrl: null, failure: "DELIVERY", pending: 1, canRetry: true }
+        : {
+            state: "synchronized",
+            issueUrl: "https://github.com/example/website/issues/42",
+            failure: null,
+            pending: 0,
+            canRetry: false,
+          };
+    },
+    async retry(id) {
+      await before();
+      if (id === pendingTicketId) pendingTicketId = undefined;
+      return github.get(id);
+    },
+    async exportTicket(id) {
+      return github.retry(id);
+    },
+  };
   const client: SupportsClient = {
     async list(input) {
       const { search, status, page, sort } = supportQuerySchema.parse(input);
@@ -245,6 +268,10 @@ export function createSupportsMock() {
   };
   return {
     client,
+    github,
+    get pendingTicketId() {
+      return pendingTicketId;
+    },
     setFailures: (value: boolean) => {
       settings.fail = value;
     },
