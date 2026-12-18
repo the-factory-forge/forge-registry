@@ -11,6 +11,7 @@ export interface BlogEditor {
   name: string;
 }
 export interface BlogEditorView {
+  pinned?: string;
   locale: string;
   historyOpen: boolean;
   /** Retained history entry to inspect, or null for the working draft. */
@@ -195,6 +196,11 @@ export interface BlogCapabilities {
 export interface BlogMutation {
   requestId: string;
 }
+export interface BlogCreateInput extends BlogMutation {
+  title: string;
+  locale: string;
+  additionalTitles?: Record<string, string>;
+}
 export interface BlogPostMutation extends BlogMutation {
   id: string;
   version: number;
@@ -231,7 +237,7 @@ export interface BlogsClient {
   get(id: string): Promise<BlogArticle>;
   categories(): Promise<BlogCategory[]>;
   assets(id: string): Promise<BlogAsset[]>;
-  create(input: BlogMutation & { title: string; locale: string }): Promise<BlogArticle>;
+  create(input: BlogCreateInput): Promise<BlogArticle>;
   save(input: BlogSaveInput): Promise<BlogArticle>;
   publish(input: BlogPublishInput): Promise<BlogArticle>;
   unpublish(input: BlogPublishInput): Promise<BlogArticle>;

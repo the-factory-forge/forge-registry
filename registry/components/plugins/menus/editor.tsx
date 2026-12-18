@@ -16,6 +16,7 @@ import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
+import { MultilingualLayout } from "@/components/layouts/multilingual-layout";
 import { Link, type LinkProps } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton, useLoadingActivity } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
@@ -46,6 +47,8 @@ import type {
   MenusClient,
 } from "@/components/plugins/menus/types";
 import {
+  editorLocales,
+  useMenuLanguages,
   field,
   outlineButton,
   primary,
@@ -55,15 +58,9 @@ import {
   DeleteControl,
 } from "@/components/plugins/menus/ui";
 import { ErrorBadge } from "@/components/status";
-import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitDialogOnShortcut, submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { editorActionsClass, useEditorValidation } from "@/components/utils/editor-form";
-
-const editorLocales = (locales: readonly { code: string; name: string }[], baseLocale: string) =>
-  locales.some((locale) => locale.code === baseLocale)
-    ? locales
-    : [{ code: baseLocale, name: baseLocale }, ...locales];
 
 export interface MenuItemEditorPageProps {
   /** Keep stable while editing; changing the client or item ID starts a fresh editor. */
@@ -167,7 +164,7 @@ function MenuItemEditorPageContent({
           translations: { [baseLocale]: { name: "", description: "" } },
         },
   );
-  const [selectedLocale, setSelectedLocale] = useState(baseLocale);
+  const { tabs, showBase } = useMenuLanguages(locales, baseLocale);
   const sortedLabels = labelsData
     .map((label) => ({ ...label, name: localized(label.translations, displayLocale, baseLocale) }))
     .sort((a, b) => a.name.localeCompare(b.name, displayLocale, { sensitivity: "base" }));
@@ -274,7 +271,7 @@ function MenuItemEditorPageContent({
       }
     }
     if (Object.keys(issues).some((key) => key.endsWith(`-${baseLocale}`))) {
-      setSelectedLocale(baseLocale);
+      showBase();
     }
     if (!fields.validate(issues)) {
       cancelNavigation();
@@ -341,6 +338,39 @@ function MenuItemEditorPageContent({
       lock.current = false;
       if (editor.isActive()) setPending(false);
     }
+  }
+  function sizeName(size: (typeof sizes)[number], index: number, code: string) {
+    return (
+      <label key={size.id} className="block min-w-0 space-y-1">
+        <span>
+          {labels.sizeName} ({code}) {index + 1}
+        </span>
+        <input
+          lang={code}
+          className={field}
+          {...fields.field(`${id}-size-${size.id}-${code}`)}
+          aria-label={`${labels.sizeName} (${code}) ${index + 1}`}
+          value={size.translations[code] ?? ""}
+          maxLength={120}
+          onChange={(event) =>
+            setSizes((current) =>
+              current.map((entry) =>
+                entry.id === size.id
+                  ? {
+                      ...entry,
+                      translations: {
+                        ...entry.translations,
+                        [code]: event.target.value,
+                      },
+                    }
+                  : entry,
+              ),
+            )
+          }
+        />
+        {fields.message(`${id}-size-${size.id}-${code}`)}
+      </label>
+    );
   }
   return (
     <section className={cn(page, className)}>
@@ -414,92 +444,63 @@ function MenuItemEditorPageContent({
             </label>
           ) : null}
         </div>
-        <Tabs.Root
-          value={selectedLocale}
-          onValueChange={(value) => setSelectedLocale(value as string)}
+        <MultilingualLayout
+          {...tabs}
+          label={labels.language}
+          pinLabel={labels.pinLanguage}
+          unpinLabel={labels.unpinLanguage}
         >
-          <Tabs.List aria-label={labels.language}>
-            {editorLocales(locales, baseLocale).map((locale) => (
-              <Tabs.Tab key={locale.code} type="button" value={locale.code}>
-                {locale.name}
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-          {editorLocales(locales, baseLocale).map((locale) => {
-            const translation = draft.translations[locale.code] ?? { name: "", description: "" };
+          {(code) => {
+            const translation = draft.translations[code] ?? { name: "", description: "" };
             return (
-              <Tabs.Panel key={locale.code} value={locale.code} className="space-y-4 pt-4">
+              <div className="space-y-4">
                 <label className="block space-y-1">
                   <span>
                     {labels.name}
-                    {locale.code === baseLocale ? " *" : ""}
+                    {code === baseLocale ? " *" : ""}
                   </span>
                   <input
+                    lang={code}
                     className={field}
-                    {...fields.field(`${id}-name-${locale.code}`)}
-                    aria-label={`${labels.name}${locale.code === baseLocale ? " *" : ""}`}
+                    {...fields.field(`${id}-name-${code}`)}
+                    aria-label={`${labels.name}${code === baseLocale ? " *" : ""}`}
                     value={translation.name}
-                    onChange={(event) =>
-                      updateTranslation(locale.code, { name: event.target.value })
-                    }
+                    onChange={(event) => updateTranslation(code, { name: event.target.value })}
                     maxLength={200}
-                    required={locale.code === baseLocale}
+                    required={code === baseLocale}
                   />
-                  {fields.message(`${id}-name-${locale.code}`)}
+                  {fields.message(`${id}-name-${code}`)}
                 </label>
                 <label className="block space-y-1">
                   <span>{labels.description}</span>
                   <textarea
+                    lang={code}
                     className={field}
                     rows={4}
-                    {...fields.field(`${id}-description-${locale.code}`)}
+                    {...fields.field(`${id}-description-${code}`)}
                     aria-label={labels.description}
                     value={translation.description}
                     onChange={(event) =>
-                      updateTranslation(locale.code, { description: event.target.value })
+                      updateTranslation(code, { description: event.target.value })
                     }
                     maxLength={2000}
                   />
-                  {fields.message(`${id}-description-${locale.code}`)}
+                  {fields.message(`${id}-description-${code}`)}
                 </label>
-              </Tabs.Panel>
+                {tabs.value.pinned && sizes.map((size, index) => sizeName(size, index, code))}
+              </div>
             );
-          })}
-        </Tabs.Root>
+          }}
+        </MultilingualLayout>
         <fieldset className="min-w-0 space-y-3">
           <legend className="font-medium">{labels.sizes}</legend>
           <p className="text-sm text-muted-foreground">{labels.sizeHelp}</p>
           {sizes.map((size, index) => (
             <div key={size.id} className="flex items-end gap-2 rounded-xl border border-border p-3">
-              <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
-                <label className="min-w-0 space-y-1">
-                  <span>
-                    {labels.sizeName} ({selectedLocale}) {index + 1}
-                  </span>
-                  <input
-                    className={field}
-                    {...fields.field(`${id}-size-${size.id}-${selectedLocale}`)}
-                    aria-label={`${labels.sizeName} (${selectedLocale}) ${index + 1}`}
-                    value={size.translations[selectedLocale] ?? ""}
-                    maxLength={120}
-                    onChange={(event) =>
-                      setSizes((current) =>
-                        current.map((entry) =>
-                          entry.id === size.id
-                            ? {
-                                ...entry,
-                                translations: {
-                                  ...entry.translations,
-                                  [selectedLocale]: event.target.value,
-                                },
-                              }
-                            : entry,
-                        ),
-                      )
-                    }
-                  />
-                  {fields.message(`${id}-size-${size.id}-${selectedLocale}`)}
-                </label>
+              <div
+                className={cn("grid min-w-0 flex-1 gap-3", !tabs.value.pinned && "sm:grid-cols-2")}
+              >
+                {!tabs.value.pinned && sizeName(size, index, tabs.value.active)}
                 <label className="min-w-0 space-y-1">
                   <span>
                     {labels.price} ({currencyLabel}) {index + 1}
@@ -1070,27 +1071,29 @@ function MenuItemEditorLoading({
             <input className={field} />
           </label>
         </fieldset>
-        <Tabs.Root value={baseLocale}>
-          <Tabs.List aria-label={labels.language}>
-            {editorLocales(locales, baseLocale).map(({ code, name }) => (
-              <Tabs.Tab key={code} type="button" value={code} disabled>
-                {name}
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-          <Tabs.Panel value={baseLocale} className="pt-4">
-            <fieldset disabled className="min-w-0 space-y-4">
-              <label className="block space-y-1">
-                <span>{labels.name} *</span>
-                <input className={field} />
-              </label>
-              <label className="block space-y-1">
-                <span>{labels.description}</span>
-                <textarea className={field} rows={4} />
-              </label>
-            </fieldset>
-          </Tabs.Panel>
-        </Tabs.Root>
+        <fieldset disabled className="min-w-0">
+          <MultilingualLayout
+            locales={editorLocales(locales, baseLocale)}
+            value={{ active: baseLocale }}
+            onValueChange={() => {}}
+            label={labels.language}
+            pinLabel={labels.pinLanguage}
+            unpinLabel={labels.unpinLanguage}
+          >
+            {() => (
+              <div className="min-w-0 space-y-4">
+                <label className="block space-y-1">
+                  <span>{labels.name} *</span>
+                  <input className={field} />
+                </label>
+                <label className="block space-y-1">
+                  <span>{labels.description}</span>
+                  <textarea className={field} rows={4} />
+                </label>
+              </div>
+            )}
+          </MultilingualLayout>
+        </fieldset>
       </div>
     </section>
   );

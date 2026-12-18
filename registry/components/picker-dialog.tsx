@@ -6,12 +6,14 @@ import { CheckIcon, SearchIcon } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 
 import { DialogCloseButton } from "@/components/dialog-close-button";
+import { cn } from "@/components/utils/cn";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
 
 export interface PickerDialogProps {
   title: string;
   closeLabel: string;
   pending?: boolean;
+  className?: string;
   finalFocus?: Dialog.Popup.Props["finalFocus"];
   children: ReactNode;
 }
@@ -22,6 +24,7 @@ export function PickerDialog({
   closeLabel,
   pending,
   finalFocus,
+  className,
   children,
 }: PickerDialogProps) {
   const popup = useRef<HTMLDivElement>(null);
@@ -35,7 +38,10 @@ export function PickerDialog({
         }
         finalFocus={finalFocus}
         onKeyDownCapture={submitDialogOnShortcut}
-        className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-background p-4 text-foreground shadow-lg sm:p-6"
+        className={cn(
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-background p-4 text-foreground shadow-lg sm:p-6",
+          className,
+        )}
       >
         <header data-dialog-header className="flex shrink-0 items-center justify-between gap-3">
           <Dialog.Title className="min-w-0 text-lg font-semibold wrap-anywhere">

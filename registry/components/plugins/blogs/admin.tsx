@@ -16,6 +16,10 @@ import { Button } from "@/components/buttons";
 import { CategoryManager } from "@/components/category-manager";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
+import {
+  MultilingualLayout,
+  type MultilingualSelection,
+} from "@/components/layouts/multilingual-layout";
 import { Link } from "@/components/link";
 import { useLoadingActivity, LoadingTableRows } from "@/components/loading-indicator";
 import {
@@ -73,7 +77,6 @@ import {
   useTableStatusFilter,
   type TableStatusFilterProps,
 } from "@/components/table-status-filter";
-import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import {
@@ -540,12 +543,23 @@ function BlogNewPageContent({
   const labels = { ...blogsLabels, ...overrides },
     action = useBlogAction(labels),
     id = `factory-blog-form-${useId()}`;
-  const [title, setTitle] = useState(""),
-    [locale, setLocale] = useState(defaultLocale);
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const [selection, setSelection] = useState<MultilingualSelection>({ active: defaultLocale });
+  const filled = locales.filter(({ code }) => titles[code]?.trim());
+  const requiredLocale = filled[0]?.code ?? selection.active;
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = await action.run(JSON.stringify([title, locale]), (requestId) =>
-      client.create({ title, locale, requestId }),
+    if (!filled.length || !capabilities.create) return;
+    const [first, ...others] = filled;
+    const input = {
+      title: titles[first.code],
+      locale: first.code,
+      ...(others.length && {
+        additionalTitles: Object.fromEntries(others.map(({ code }) => [code, titles[code]])),
+      }),
+    };
+    const result = await action.run(JSON.stringify(input), (requestId) =>
+      client.create({ ...input, requestId }),
     );
     if (result) onCreated(result);
   }
@@ -563,35 +577,36 @@ function BlogNewPageContent({
       <form
         onKeyDownCapture={submitFormOnShortcut}
         onSubmit={(e) => void submit(e)}
-        className={cn(cardClass, "max-w-2xl space-y-5")}
+        className={cn(cardClass, "space-y-5", !selection.pinned && "max-w-2xl")}
       >
         <fieldset disabled={action.pending || !capabilities.create} className="space-y-5">
-          <Tabs.Root value={locale} onValueChange={(value) => setLocale(value as string)}>
-            <Tabs.List aria-label={labels.language}>
-              {locales.map((l) => (
-                <Tabs.Tab
-                  key={l.code}
-                  type="button"
-                  value={l.code}
-                  disabled={action.pending || !capabilities.create}
-                >
-                  {l.name}
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-            <Tabs.Panel key={locale} value={locale} className="space-y-2 pt-5">
-              <label htmlFor={`${id}-title`}>{labels.title} *</label>
-              <input
-                id={`${id}-title`}
-                required
-                maxLength={250}
-                className={inputClass}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </Tabs.Panel>
-          </Tabs.Root>
-          <Button variant="primary" type="submit" disabled={!title.trim()}>
+          <MultilingualLayout
+            locales={locales}
+            value={selection}
+            onValueChange={setSelection}
+            label={labels.language}
+            pinLabel={labels.pinLanguage}
+            unpinLabel={labels.unpinLanguage}
+          >
+            {(code) => (
+              <div className="space-y-2">
+                <label htmlFor={`${id}-title-${code}`}>
+                  {labels.title}
+                  {requiredLocale === code ? " *" : ""}
+                </label>
+                <input
+                  id={`${id}-title-${code}`}
+                  lang={code}
+                  required={requiredLocale === code}
+                  maxLength={250}
+                  className={inputClass}
+                  value={titles[code] ?? ""}
+                  onChange={(e) => setTitles({ ...titles, [code]: e.target.value })}
+                />
+              </div>
+            )}
+          </MultilingualLayout>
+          <Button variant="primary" type="submit" disabled={!filled.length}>
             {action.pending ? labels.pending : labels.create}
           </Button>
         </fieldset>

@@ -147,6 +147,13 @@ export const examples = (
       ],
     },
     {
+      href: "/multilingual-layout",
+      category: "Layout",
+      title: "Multilingual layout",
+      description: "Pin one language and edit another translation beside it.",
+      keywords: ["translations", "language tabs", "locales", "side by side"],
+    },
+    {
       href: "/content-sidebar-layout",
       category: "Layout",
       title: "Content sidebar layout",

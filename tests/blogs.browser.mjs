@@ -1455,18 +1455,46 @@ await suite("Blogs browser", async () => {
       fullPage: true,
     });
 
+    await openPreviewControls(page);
     await page.getByRole("link", { name: "Table", exact: true }).click();
     await page.getByRole("link", { name: "Create", exact: true }).click();
     const newTitle = page.getByRole("textbox", { name: "Title *", exact: true });
     await french.click();
     await newTitle.fill("Un nouveau brouillon");
     await english.click();
+    const englishTitle = page.getByRole("textbox", { name: "Title", exact: true });
+    assert.equal(await englishTitle.inputValue(), "");
+    await page.getByRole("button", { name: "Pin English", exact: true }).click();
     assert.equal(await newTitle.inputValue(), "Un nouveau brouillon");
-    await french.click();
+    await englishTitle.fill("A new draft");
     await page.getByRole("button", { name: "Create draft", exact: true }).click();
     await page.getByRole("textbox", { name: "Content", exact: true }).waitFor();
+    assert.equal(await title.inputValue(), "A new draft");
     await french.click();
     assert.equal(await title.inputValue(), "Un nouveau brouillon");
+  });
+
+  await test("pinned blog translations keep independent drafts across successive saves", async (t) => {
+    const page = await preview(t, `/en/admin/blogs/${existing}`);
+    await page.getByRole("button", { name: "Pin English", exact: true }).click();
+    const english = page.getByRole("region", { name: "English", exact: true });
+    const french = page.getByRole("tabpanel", { name: "Français", exact: true });
+    const title = (pane) => pane.getByRole("textbox", { name: "Title", exact: true });
+    await title(english).fill("New post");
+    await title(french).fill("Nouvel article");
+    assert.equal(new URL(page.url()).searchParams.get("pinned"), "en");
+    for (const pane of [english, french]) {
+      await pane.getByRole("checkbox", { name: "As draft", exact: true }).check();
+      await pane.getByRole("button", { name: "Save", exact: true }).click();
+      await pane.getByRole("button", { name: "Save", exact: true, disabled: true }).waitFor();
+      await pane.getByRole("button", { name: "Cancel", exact: true }).waitFor({ state: "hidden" });
+      assert.equal(await title(french).inputValue(), "Nouvel article");
+    }
+    await page.getByRole("button", { name: "Unpin English", exact: true }).click();
+    await english.waitFor({ state: "hidden" });
+    assert.equal(await title(page).inputValue(), "New post");
+    await page.getByRole("tab", { name: "Français", exact: true }).click();
+    assert.equal(await title(page).inputValue(), "Nouvel article");
   });
 
   await test("editor and list badges use success, pending and not-started colors", async (t) => {

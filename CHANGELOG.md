@@ -2,11 +2,21 @@
 
 ## Unreleased
 
+- **Blogs and Menus** use the pinnable multilingual layout for posts, menus, categories and dishes.
+  Reinstall the affected plugins and Blogs storage. Forward `additionalTitles` on post creation
+  and `pinned` in controlled editor views. Picker dialogs accept `className` for wider forms.
+
 - **French and German** use gender-neutral wording and the middle dot (`·`).
   The French Employees demo now shows `Employé·e·s`. Refresh `accounting-settings`
   and `privacy-content`. At the next release sync, apply the rule to every site's
   root `AGENTS.md` and all existing French and German translations. Recheck
   host overrides after registry installation.
+
+- **Products** lets staff pin a language and edit two translations together.
+  Reinstall `@forge/products` to include `@forge/multilingual-layout`.
+
+- **Multilingual layout** adds `@forge/multilingual-layout` for side-by-side translations.
+  Pinning a language shades its fields and opens the next translation automatically.
 
 - **Interventions and Menus** use searchable dialogs to add employees or guests, link or create menu categories, and move dishes. Reinstall the affected plugin to include `@forge/picker-dialog`.
 

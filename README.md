@@ -261,6 +261,7 @@ with provider and host adapters. They appear under **Connector** in the showroom
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `child-header`                                             | Detail page breadcrumbs and actions, with optional leading media, subtitle and trailing metadata |
 | [content-sidebar-layout](./docs/content-sidebar-layout.md) | Content beside an optional sticky supporting panel, with persistent toolbar and mobile stacking  |
+| `multilingual-layout`                                      | Pin one language and edit another translation beside it                                          |
 
 ### Intranet (1)
 

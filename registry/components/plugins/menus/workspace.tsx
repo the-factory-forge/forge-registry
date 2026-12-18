@@ -40,6 +40,7 @@ import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { Button, IconButton } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
+import { MultilingualLayout } from "@/components/layouts/multilingual-layout";
 import { Link as DefaultLink, type LinkProps } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
@@ -60,6 +61,7 @@ import type {
   MenusClient,
 } from "@/components/plugins/menus/types";
 import {
+  useMenuLanguages,
   DeleteControl,
   field,
   iconButton,
@@ -70,7 +72,6 @@ import { moveMenuEntry, useMenuDrag } from "@/components/plugins/menus/use-menu-
 import { RefreshButton, ErrorBadge } from "@/components/status";
 import { StatusToggle, statusBadgeClass, statusBadgeTargetClass } from "@/components/status-toggle";
 import { TableSearch, matchesTableSearch } from "@/components/table-search";
-import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { useMediaQuery } from "@/components/utils/use-media-query";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -730,37 +731,19 @@ function Actions({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function MenuLanguageTabs({
-  value,
-  onValueChange,
-  disabled,
-  children,
-}: {
-  value: string;
-  onValueChange: (value: string) => void;
-  disabled: boolean;
-  children: (locale: string) => ReactNode;
-}) {
+function useWorkspaceLanguages() {
   const { copy, locales, baseLocale } = useWorkspace();
-  const languages = locales.some(({ code }) => code === baseLocale)
-    ? locales
-    : [{ code: baseLocale, name: baseLocale }, ...locales];
-  return (
-    <Tabs.Root value={value} onValueChange={(next) => onValueChange(next as string)}>
-      <Tabs.List aria-label={copy("Language")}>
-        {languages.map(({ code, name }) => (
-          <Tabs.Tab key={code} value={code} type="button" disabled={disabled}>
-            {name}
-          </Tabs.Tab>
-        ))}
-      </Tabs.List>
-      {languages.map(({ code }) => (
-        <Tabs.Panel key={code} value={code} className="space-y-4 pt-4">
-          {children(code)}
-        </Tabs.Panel>
-      ))}
-    </Tabs.Root>
-  );
+  const { tabs, baseVisible, showBase } = useMenuLanguages(locales, baseLocale);
+  return {
+    baseVisible,
+    showBase,
+    tabs: {
+      ...tabs,
+      label: copy("Language"),
+      pinLabel: (name: string) => `${copy("Pin")} ${name}`,
+      unpinLabel: (name: string) => `${copy("Unpin")} ${name}`,
+    },
+  };
 }
 
 function MenuSettings({
@@ -781,16 +764,16 @@ function MenuSettings({
   const { copy, currency, baseLocale } = useWorkspace();
   const inDialog = !!formId;
   const [draft, setDraft] = useState(menu ?? emptyMenu);
-  const [selectedLocale, setSelectedLocale] = useState(baseLocale);
+  const { tabs, baseVisible, showBase } = useWorkspaceLanguages();
   const baseNameInput = useRef<HTMLInputElement>(null);
   const id = `factory-menu-settings-${useId()}`;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (selectedLocale === baseLocale && error === copy("Enter a name in the base language.")) {
+    if (baseVisible && error === copy("Enter a name in the base language.")) {
       baseNameInput.current?.focus();
     }
-  }, [error, selectedLocale, baseLocale, copy]);
+  }, [error, baseVisible, copy]);
   useEffect(() => onPendingChange?.(pending), [pending, onPendingChange]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(menu ?? emptyMenu);
   const pristine = !!menu && !dirty;
@@ -804,7 +787,7 @@ function MenuSettings({
         event.preventDefault();
         if (pending || pristine) return;
         if (!draft.translations[baseLocale]?.name.trim()) {
-          setSelectedLocale(baseLocale);
+          showBase();
           setError(copy("Enter a name in the base language."));
           return;
         }
@@ -861,13 +844,9 @@ function MenuSettings({
           </fieldset>
         )}
         <div className="min-w-0 sm:col-span-2">
-          <MenuLanguageTabs
-            value={selectedLocale}
-            onValueChange={setSelectedLocale}
-            disabled={pending}
-          >
+          <MultilingualLayout {...tabs}>
             {(locale) => (
-              <>
+              <div className="space-y-4">
                 <label className="grid gap-1 text-sm">
                   <span>
                     {copy("Name")}
@@ -875,6 +854,7 @@ function MenuSettings({
                   </span>
                   <input
                     ref={locale === baseLocale ? baseNameInput : undefined}
+                    lang={locale}
                     className={field}
                     required={locale === baseLocale}
                     maxLength={200}
@@ -896,6 +876,7 @@ function MenuSettings({
                 <label className="grid gap-1 text-sm">
                   {copy("Description")}
                   <textarea
+                    lang={locale}
                     className={field}
                     rows={4}
                     maxLength={2000}
@@ -914,9 +895,9 @@ function MenuSettings({
                     }
                   />
                 </label>
-              </>
+              </div>
             )}
-          </MenuLanguageTabs>
+          </MultilingualLayout>
         </div>
         {draft.kind !== "weekly" && (
           <div className="grid content-start gap-1 text-sm">
@@ -1025,7 +1006,7 @@ function CategoryForm({
   onCancel: () => void;
 }) {
   const { copy, baseLocale } = useWorkspace();
-  const [selectedLocale, setSelectedLocale] = useState(baseLocale);
+  const { tabs, baseVisible, showBase } = useWorkspaceLanguages();
   const baseNameInput = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<
     Omit<MenuCategory, "id" | "version"> & { id?: string; version?: number }
@@ -1036,10 +1017,10 @@ function CategoryForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (selectedLocale === baseLocale && error === copy("Enter a name in the base language.")) {
+    if (baseVisible && error === copy("Enter a name in the base language.")) {
       baseNameInput.current?.focus();
     }
-  }, [error, selectedLocale, baseLocale, copy]);
+  }, [error, baseVisible, copy]);
   const dirty =
     JSON.stringify(draft) !==
     JSON.stringify(
@@ -1054,7 +1035,7 @@ function CategoryForm({
         event.preventDefault();
         if (pending || pristine) return;
         if (!draft.translations[baseLocale]?.trim()) {
-          setSelectedLocale(baseLocale);
+          showBase();
           setError(copy("Enter a name in the base language."));
           return;
         }
@@ -1070,48 +1051,50 @@ function CategoryForm({
           });
       }}
     >
-      <MenuLanguageTabs value={selectedLocale} onValueChange={setSelectedLocale} disabled={pending}>
-        {(locale) => (
-          <>
-            <label className="grid gap-1 text-sm">
-              <span>
-                {copy("Name")}
-                {locale === baseLocale && <span aria-hidden="true"> *</span>}
-              </span>
-              <input
-                ref={locale === baseLocale ? baseNameInput : undefined}
-                disabled={pending}
-                className={field}
-                required={locale === baseLocale}
-                maxLength={120}
-                value={draft.translations[locale] ?? ""}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    translations: { ...draft.translations, [locale]: event.target.value },
-                  })
-                }
-              />
-            </label>
-            <label className="grid gap-1 text-sm">
-              {copy("Description")}
-              <textarea
-                disabled={pending}
-                className={field}
-                rows={4}
-                maxLength={2000}
-                value={draft.descriptions?.[locale] ?? ""}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    descriptions: { ...draft.descriptions, [locale]: event.target.value },
-                  })
-                }
-              />
-            </label>
-          </>
-        )}
-      </MenuLanguageTabs>
+      <fieldset disabled={pending} className="min-w-0">
+        <MultilingualLayout {...tabs}>
+          {(locale) => (
+            <div className="space-y-4">
+              <label className="grid gap-1 text-sm">
+                <span>
+                  {copy("Name")}
+                  {locale === baseLocale && <span aria-hidden="true"> *</span>}
+                </span>
+                <input
+                  ref={locale === baseLocale ? baseNameInput : undefined}
+                  lang={locale}
+                  className={field}
+                  required={locale === baseLocale}
+                  maxLength={120}
+                  value={draft.translations[locale] ?? ""}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      translations: { ...draft.translations, [locale]: event.target.value },
+                    })
+                  }
+                />
+              </label>
+              <label className="grid gap-1 text-sm">
+                {copy("Description")}
+                <textarea
+                  lang={locale}
+                  className={field}
+                  rows={4}
+                  maxLength={2000}
+                  value={draft.descriptions?.[locale] ?? ""}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      descriptions: { ...draft.descriptions, [locale]: event.target.value },
+                    })
+                  }
+                />
+              </label>
+            </div>
+          )}
+        </MultilingualLayout>
+      </fieldset>
       {error && <ErrorBadge>{error}</ErrorBadge>}
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" type="submit" disabled={pending || pristine}>
@@ -1481,6 +1464,7 @@ function MenuWorkspaceSection({
         }}
       >
         <PickerDialog
+          className={picker === "create" ? "max-w-3xl" : undefined}
           title={
             moving
               ? `${copy("Move dish")} · ${localized(moving.translations, locale, baseLocale).name}`

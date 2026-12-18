@@ -28,6 +28,7 @@ import { Route as IconTooltipRouteImport } from './routes/icon-tooltip'
 import { Route as ImageCropRouteImport } from './routes/image-crop'
 import { Route as InterventionsRouteImport } from './routes/interventions'
 import { Route as LightboxRouteImport } from './routes/lightbox'
+import { Route as MultilingualLayoutRouteImport } from './routes/multilingual-layout'
 import { Route as NativeSelectRouteImport } from './routes/native-select'
 import { Route as NewsletterRouteImport } from './routes/newsletter'
 import { Route as PageHeroRouteImport } from './routes/page-hero'
@@ -164,6 +165,11 @@ const InterventionsRoute = InterventionsRouteImport.update({
 const LightboxRoute = LightboxRouteImport.update({
   id: '/lightbox',
   path: '/lightbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MultilingualLayoutRoute = MultilingualLayoutRouteImport.update({
+  id: '/multilingual-layout',
+  path: '/multilingual-layout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NativeSelectRoute = NativeSelectRouteImport.update({
@@ -435,6 +441,7 @@ export interface FileRoutesByFullPath {
   '/image-crop': typeof ImageCropRoute
   '/interventions': typeof InterventionsRoute
   '/lightbox': typeof LightboxRoute
+  '/multilingual-layout': typeof MultilingualLayoutRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
   '/page-hero': typeof PageHeroRoute
@@ -498,6 +505,7 @@ export interface FileRoutesByTo {
   '/image-crop': typeof ImageCropRoute
   '/interventions': typeof InterventionsRoute
   '/lightbox': typeof LightboxRoute
+  '/multilingual-layout': typeof MultilingualLayoutRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
   '/page-hero': typeof PageHeroRoute
@@ -568,6 +576,7 @@ export interface FileRoutesById {
   '/image-crop': typeof ImageCropRoute
   '/interventions': typeof InterventionsRoute
   '/lightbox': typeof LightboxRoute
+  '/multilingual-layout': typeof MultilingualLayoutRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
   '/page-hero': typeof PageHeroRoute
@@ -633,6 +642,7 @@ export interface FileRouteTypes {
     | '/image-crop'
     | '/interventions'
     | '/lightbox'
+    | '/multilingual-layout'
     | '/native-select'
     | '/newsletter'
     | '/page-hero'
@@ -696,6 +706,7 @@ export interface FileRouteTypes {
     | '/image-crop'
     | '/interventions'
     | '/lightbox'
+    | '/multilingual-layout'
     | '/native-select'
     | '/newsletter'
     | '/page-hero'
@@ -765,6 +776,7 @@ export interface FileRouteTypes {
     | '/image-crop'
     | '/interventions'
     | '/lightbox'
+    | '/multilingual-layout'
     | '/native-select'
     | '/newsletter'
     | '/page-hero'
@@ -835,6 +847,7 @@ export interface RootRouteChildren {
   ImageCropRoute: typeof ImageCropRoute
   InterventionsRoute: typeof InterventionsRoute
   LightboxRoute: typeof LightboxRoute
+  MultilingualLayoutRoute: typeof MultilingualLayoutRoute
   NativeSelectRoute: typeof NativeSelectRoute
   NewsletterRoute: typeof NewsletterRoute
   PageHeroRoute: typeof PageHeroRoute
@@ -999,6 +1012,13 @@ declare module '@tanstack/react-router' {
       path: '/lightbox'
       fullPath: '/lightbox'
       preLoaderRoute: typeof LightboxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/multilingual-layout': {
+      id: '/multilingual-layout'
+      path: '/multilingual-layout'
+      fullPath: '/multilingual-layout'
+      preLoaderRoute: typeof MultilingualLayoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/native-select': {
@@ -1467,6 +1487,7 @@ const rootRouteChildren: RootRouteChildren = {
   ImageCropRoute: ImageCropRoute,
   InterventionsRoute: InterventionsRoute,
   LightboxRoute: LightboxRoute,
+  MultilingualLayoutRoute: MultilingualLayoutRoute,
   NativeSelectRoute: NativeSelectRoute,
   NewsletterRoute: NewsletterRoute,
   PageHeroRoute: PageHeroRoute,

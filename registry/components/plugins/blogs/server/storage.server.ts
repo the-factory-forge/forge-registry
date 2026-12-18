@@ -67,6 +67,7 @@ import type {
   BlogAsset,
   BlogCategory,
   BlogCategoryInput,
+  BlogCreateInput,
   BlogMutation,
   BlogPost,
   BlogPagePost,
@@ -773,8 +774,9 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
       .limit(1);
     assertBlog(!existing.length, "CONFLICT");
   }
-  async function create(context: Context, input: BlogMutation & { title: string; locale: string }) {
+  async function create(context: Context, input: BlogCreateInput) {
     input = parseBlogInput(blogInputs.create, input);
+    for (const code of Object.keys(input.additionalTitles ?? {})) locale(code);
     locale(input.locale);
     const result = await write(
       context,
@@ -785,7 +787,14 @@ export function createBlogsStorage<Context>(options: BlogsStorageOptions<Context
       async (tx, editor) => {
         const id = randomUUID(),
           now = new Date().toISOString();
-        const article = createArticle(id, input.title, input.locale, editor, now);
+        const article = createArticle(
+          id,
+          input.title,
+          input.locale,
+          editor,
+          now,
+          input.additionalTitles,
+        );
         await tx
           .insert(articles)
           .values({ id, version: 1, document: article, updatedAt: new Date(now) });

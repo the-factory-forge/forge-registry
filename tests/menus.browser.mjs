@@ -279,10 +279,14 @@ await suite("Menus browser", async () => {
     await stage.getByRole("radio", { name: "Weekly menu", exact: true }).waitFor();
     await stage.getByRole("radio", { name: "Set menu", exact: true }).check();
     await selectLanguage(stage, "Français");
-    await stage.getByRole("textbox", { name: "Name", exact: true }).fill("Dîner pour deux");
-    await stage
+    await stage.getByRole("button", { name: "Pin Français", exact: true }).click();
+    const pinned = stage.getByRole("region", { name: "Français", exact: true });
+    await stage.getByRole("tabpanel", { name: "English", exact: true }).waitFor();
+    await pinned.getByRole("textbox", { name: "Name", exact: true }).fill("Dîner pour deux");
+    await pinned
       .getByRole("textbox", { name: "Description", exact: true })
       .fill("88 CHF par personne");
+    await stage.getByRole("button", { name: "Unpin Français", exact: true }).click();
     await stage.getByRole("button", { name: "Save", exact: true }).click();
     await stage
       .getByRole("alert")
@@ -441,8 +445,18 @@ await suite("Menus browser", async () => {
       .click();
     const form = page.getByRole("dialog", { name: "Create a category" });
     await selectLanguage(form, "Français");
-    await form.getByRole("textbox", { name: "Name", exact: true }).fill("Suggestions");
-    await form.getByRole("textbox", { name: "Description", exact: true }).fill("Selon la saison.");
+    await form.getByRole("button", { name: "Pin Français", exact: true }).click();
+    const pinned = form.getByRole("region", { name: "Français", exact: true });
+    const active = form.getByRole("tabpanel", { name: "English", exact: true });
+    await active.waitFor();
+    const left = await pinned.boundingBox();
+    const right = await active.boundingBox();
+    assert.ok(left.x + left.width <= right.x);
+    await pinned.getByRole("textbox", { name: "Name", exact: true }).fill("Suggestions");
+    await pinned
+      .getByRole("textbox", { name: "Description", exact: true })
+      .fill("Selon la saison.");
+    await form.getByRole("button", { name: "Unpin Français", exact: true }).click();
     await form.getByRole("button", { name: "Save", exact: true }).click();
     await form
       .getByRole("alert")
@@ -1214,13 +1228,24 @@ await suite("Menus browser", async () => {
     await addSize.click();
     await addSize.click();
     assert.equal(await page.getByRole("textbox", { name: "Price (CHF)", exact: true }).count(), 0);
-    await page.getByRole("tab", { name: "Français", exact: true }).click();
+    await page.getByRole("button", { name: "Pin English", exact: true }).click();
+    await page.getByRole("textbox", { name: "Size name (en) 1", exact: true }).waitFor();
+    assert.equal(
+      await page.getByRole("textbox", { name: "Price (CHF) 1", exact: true }).count(),
+      1,
+    );
     await page
       .getByRole("textbox", { name: "Size name (fr) 1", exact: true })
       .fill("Petite · 30 cm");
     await page
       .getByRole("textbox", { name: "Size name (fr) 2", exact: true })
       .fill("Familiale · 40 cm");
+    await page.getByRole("button", { name: "Unpin English", exact: true }).click();
+    await selectLanguage(page, "Français");
+    assert.equal(
+      await page.getByRole("textbox", { name: "Size name (fr) 2", exact: true }).inputValue(),
+      "Familiale · 40 cm",
+    );
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page
       .getByRole("alert")

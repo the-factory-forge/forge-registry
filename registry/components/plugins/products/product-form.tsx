@@ -6,6 +6,10 @@ import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import type { AttachmentLabels } from "@/components/attachments";
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
+import {
+  MultilingualLayout,
+  type MultilingualSelection,
+} from "@/components/layouts/multilingual-layout";
 import type { LinkProps } from "@/components/link";
 import { LoadingBadge, useLoadingActivity } from "@/components/loading-indicator";
 import {
@@ -29,7 +33,6 @@ import {
   type ProductPhotoDetails,
 } from "@/components/plugins/products/product-media";
 import { ErrorBadge } from "@/components/status";
-import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import {
@@ -108,7 +111,11 @@ function Editor({
   const productId = base?.id ?? createId;
   const primary = locales[0]?.code ?? "en";
   const languages = locales.length ? locales.map(({ code }) => code) : [primary];
-  const [language, setLanguage] = useState(() => (languages.includes(locale) ? locale : primary));
+  const [selection, setSelection] = useState<MultilingualSelection>(() => ({
+    active: languages.includes(locale) ? locale : primary,
+  }));
+  const { active, pinned } = selection;
+  const comparing = pinned !== undefined;
   const [drafts, setDrafts] = useState(() =>
     Object.fromEntries(
       languages.map((code) => {
@@ -122,11 +129,6 @@ function Editor({
       }),
     ),
   );
-  const { name, description, pairs } = drafts[language];
-  const contentLanguage = locales.length ? language : locale;
-  function changeDraft(change: Partial<Draft>) {
-    setDrafts((current) => ({ ...current, [language]: { ...current[language], ...change } }));
-  }
   const [selectedIds, setCategoryIds] = useState(product?.categoryIds ?? []);
   const categoryIds = categories
     ? selectedIds.filter((id) => categories.some((c) => c.id === id))
@@ -159,7 +161,6 @@ function Editor({
   const nameField = (code: string) => `${prefix}-${code}-name`;
   const pairField = (code: string, key: number, field: string) =>
     `${prefix}-${code}-${key}-${field}`;
-  const nameId = nameField(language);
   const slugId = prefix + "-slug";
   const priceId = prefix + "-price";
   const loading = product === null;
@@ -213,7 +214,9 @@ function Editor({
       issues[slugId] = labels.slugError;
     const priceMinor = parseProductPrice(price, format);
     if (priceMinor === undefined) issues[priceId] = labels.priceError;
-    if (invalidLanguage) setLanguage(invalidLanguage);
+    if (invalidLanguage && invalidLanguage !== pinned && invalidLanguage !== active) {
+      setSelection({ active: invalidLanguage, pinned });
+    }
     if (!validate(issues) || priceMinor === undefined) return;
     const input = {
       ...content[primary],
@@ -236,115 +239,135 @@ function Editor({
 
   const errorCode =
     action.error && typeof action.error === "object" && "code" in action.error && action.error.code;
-  const contentFields = (
-    <div className="space-y-4">
-      <div className="grid items-start gap-4 @md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className={labelClass}>
-          <label htmlFor={nameId}>
-            {labels.name} {language === primary && <span aria-hidden="true">*</span>}
-          </label>
-          <input
-            {...fieldProps(nameId)}
-            className={inputClass}
-            required={language === primary}
-            maxLength={200}
-            value={name}
-            lang={contentLanguage}
-            onChange={(e) => {
-              changeDraft({ name: e.target.value });
-              clear(nameId);
-            }}
-          />
-          {message(nameId)}
-        </div>
-        <div className={labelClass}>
-          <label htmlFor={slugId}>{labels.slug}</label>
-          <SlugInput
-            linkLabels={labels.slugLink}
-            publicPath={
-              productId
-                ? getPublicPath?.(contentLanguage, { id: productId, slug: slug.trim() })
-                : undefined
-            }
-            {...fieldProps(slugId)}
-            className={inputClass}
-            autoCapitalize="none"
-            spellCheck={false}
-            maxLength={200}
-            value={slug}
-            onChange={(e) => {
-              setSlug(e.target.value);
-              clear(slugId);
-            }}
-          />
-          {message(slugId)}
-        </div>
-      </div>
-      <label className={labelClass}>
-        {labels.description}
-        <textarea
-          className={inputClass}
-          rows={3}
-          maxLength={10000}
-          value={description}
-          lang={contentLanguage}
-          onChange={(e) => changeDraft({ description: e.target.value })}
-        />
-      </label>
-      <fieldset className="min-w-0 space-y-2">
-        <legend className="mb-1 font-medium">{labels.characteristics}</legend>
-        {pairs.map((pair) => (
-          <div key={pair.key} className="flex items-end gap-2">
-            {(["label", "value"] as const).map((field) => {
-              const id = pairField(language, pair.key, field);
-              return (
-                <div key={field} className={cn(labelClass, "flex-1")}>
-                  <label htmlFor={id}>
-                    {labels[field]} <span aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    {...fieldProps(id)}
-                    className={inputClass}
-                    required
-                    maxLength={field === "label" ? 200 : 1000}
-                    value={pair[field]}
-                    lang={contentLanguage}
-                    onChange={(e) => {
-                      changeDraft({
-                        pairs: pairs.map((p) =>
-                          p.key === pair.key ? { ...p, [field]: e.target.value } : p,
-                        ),
-                      });
-                      clear(id);
-                    }}
-                  />
-                  {message(id)}
-                </div>
-              );
-            })}
-            <IconButton
-              variant="destructive"
-              className="min-h-10 rounded-lg py-2 md:min-h-10"
-              label={labels.removeCharacteristic}
-              onClick={() => changeDraft({ pairs: pairs.filter((p) => p.key !== pair.key) })}
-            >
-              <Trash2Icon aria-hidden="true" />
-            </IconButton>
-          </div>
-        ))}
-        <Button
-          className="min-h-10 rounded-lg py-2 md:min-h-10"
-          disabled={pairs.length >= 100}
-          onClick={() =>
-            changeDraft({ pairs: [...pairs, { key: nextKey.current++, label: "", value: "" }] })
-          }
-        >
-          <PlusIcon />
-          {labels.addCharacteristic}
-        </Button>
-      </fieldset>
+  const slugField = (
+    <div className={labelClass}>
+      <label htmlFor={slugId}>{labels.slug}</label>
+      <SlugInput
+        linkLabels={labels.slugLink}
+        publicPath={
+          productId
+            ? getPublicPath?.(locales.length ? active : locale, {
+                id: productId,
+                slug: slug.trim(),
+              })
+            : undefined
+        }
+        {...fieldProps(slugId)}
+        className={inputClass}
+        autoCapitalize="none"
+        spellCheck={false}
+        maxLength={200}
+        value={slug}
+        onChange={(e) => {
+          setSlug(e.target.value);
+          clear(slugId);
+        }}
+      />
+      {message(slugId)}
     </div>
   );
+
+  function contentFields(language: string) {
+    const { name, description, pairs } = drafts[language];
+    const contentLanguage = locales.length ? language : locale;
+    function changeDraft(change: Partial<Draft>) {
+      setDrafts((current) => ({ ...current, [language]: { ...current[language], ...change } }));
+    }
+    const nameId = nameField(language);
+    return (
+      <div className="space-y-4">
+        <div
+          className={cn(
+            "grid items-start gap-4",
+            !comparing && "@md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]",
+          )}
+        >
+          <div className={labelClass}>
+            <label htmlFor={nameId}>
+              {labels.name} {language === primary && <span aria-hidden="true">*</span>}
+            </label>
+            <input
+              {...fieldProps(nameId)}
+              className={inputClass}
+              required={language === primary}
+              maxLength={200}
+              value={name}
+              lang={contentLanguage}
+              onChange={(e) => {
+                changeDraft({ name: e.target.value });
+                clear(nameId);
+              }}
+            />
+            {message(nameId)}
+          </div>
+          {!comparing && slugField}
+        </div>
+        <label className={labelClass}>
+          {labels.description}
+          <textarea
+            className={inputClass}
+            rows={3}
+            maxLength={10000}
+            value={description}
+            lang={contentLanguage}
+            onChange={(e) => changeDraft({ description: e.target.value })}
+          />
+        </label>
+        <fieldset className="min-w-0 space-y-2">
+          <legend className="mb-1 font-medium">{labels.characteristics}</legend>
+          {pairs.map((pair) => (
+            <div key={pair.key} className="flex items-end gap-2">
+              {(["label", "value"] as const).map((field) => {
+                const id = pairField(language, pair.key, field);
+                return (
+                  <div key={field} className={cn(labelClass, "flex-1")}>
+                    <label htmlFor={id}>
+                      {labels[field]} <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      {...fieldProps(id)}
+                      className={inputClass}
+                      required
+                      maxLength={field === "label" ? 200 : 1000}
+                      value={pair[field]}
+                      lang={contentLanguage}
+                      onChange={(e) => {
+                        changeDraft({
+                          pairs: pairs.map((p) =>
+                            p.key === pair.key ? { ...p, [field]: e.target.value } : p,
+                          ),
+                        });
+                        clear(id);
+                      }}
+                    />
+                    {message(id)}
+                  </div>
+                );
+              })}
+              <IconButton
+                variant="destructive"
+                className="min-h-10 rounded-lg py-2 md:min-h-10"
+                label={labels.removeCharacteristic}
+                onClick={() => changeDraft({ pairs: pairs.filter((p) => p.key !== pair.key) })}
+              >
+                <Trash2Icon aria-hidden="true" />
+              </IconButton>
+            </div>
+          ))}
+          <Button
+            className="min-h-10 rounded-lg py-2 md:min-h-10"
+            disabled={pairs.length >= 100}
+            onClick={() =>
+              changeDraft({ pairs: [...pairs, { key: nextKey.current++, label: "", value: "" }] })
+            }
+          >
+            <PlusIcon />
+            {labels.addCharacteristic}
+          </Button>
+        </fieldset>
+      </div>
+    );
+  }
   return (
     <section className={cn(pluginPageClass, "space-y-4", className)}>
       <PageBreadcrumb
@@ -368,43 +391,38 @@ function Editor({
       >
         <fieldset disabled={action.pending || loading} className="min-w-0 space-y-4">
           {locales.length > 1 ? (
-            <Tabs.Root value={language} onValueChange={(value: string) => setLanguage(value)}>
-              <Tabs.List aria-label={labels.language}>
-                {locales.map(({ code, name }) => (
-                  <Tabs.Tab
-                    key={code}
-                    type="button"
-                    value={code}
-                    lang={code}
-                    disabled={loading || action.pending}
-                  >
-                    {name}
-                  </Tabs.Tab>
-                ))}
-              </Tabs.List>
-              <Tabs.Panel key={language} value={language} className="pt-4">
-                {contentFields}
-              </Tabs.Panel>
-            </Tabs.Root>
+            <MultilingualLayout
+              locales={locales}
+              label={labels.language}
+              pinLabel={labels.pinLanguage}
+              unpinLabel={labels.unpinLanguage}
+              value={selection}
+              onValueChange={setSelection}
+            >
+              {contentFields}
+            </MultilingualLayout>
           ) : (
-            contentFields
+            contentFields(primary)
           )}
-          <div className={labelClass}>
-            <label htmlFor={priceId}>
-              {labels.price} ({currency})
-            </label>
-            <input
-              {...fieldProps(priceId)}
-              className={inputClass}
-              inputMode="decimal"
-              maxLength={24}
-              value={price}
-              onChange={(e) => {
-                setPrice(e.target.value);
-                clear(priceId);
-              }}
-            />
-            {message(priceId)}
+          <div className={cn("grid items-start gap-4", comparing && "@md:grid-cols-2")}>
+            {comparing && slugField}
+            <div className={labelClass}>
+              <label htmlFor={priceId}>
+                {labels.price} ({currency})
+              </label>
+              <input
+                {...fieldProps(priceId)}
+                className={inputClass}
+                inputMode="decimal"
+                maxLength={24}
+                value={price}
+                onChange={(e) => {
+                  setPrice(e.target.value);
+                  clear(priceId);
+                }}
+              />
+              {message(priceId)}
+            </div>
           </div>
           {categories && categories.length > 0 && (
             <fieldset className="space-y-2">
@@ -432,7 +450,7 @@ function Editor({
                         }
                       }}
                     />
-                    {productCategoryName(category, language)}
+                    {productCategoryName(category, active)}
                   </label>
                 )}
               />

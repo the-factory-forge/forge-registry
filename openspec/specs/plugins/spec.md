@@ -194,6 +194,8 @@ Products SHALL supply a staff directory, a shared create/edit form, a public cat
 
 - **WHEN** the host supplies multiple content languages
 - **THEN** the editor shows a tab for each language and preserves unsaved edits when switching tabs
+- **AND** pinning the active language automatically opens the next language, wrapping to the first after the last. Both translations keep their own name, description and characteristics and share one slug and price.
+- **AND** unpinning restores the language to its original position as the focused tab
 - **AND** one save applies the primary content and optional translations together, requiring a name for each filled language and complete characteristic pairs
 - **AND** price and publication status are shared, and catalog reads use the requested translation or fall back to the primary content
 
@@ -1902,6 +1904,13 @@ maintenance workers together. Adoption SHALL NOT rename existing objects.
 `@forge/menus` SHALL provide public menus and staff item/taxonomy editors. Its Menu
 editor module SHALL own item and taxonomy editing, saved state and unsaved-change
 protection independently of the Blog editor, preserving the existing page interfaces.
+
+#### Scenario: Translating menus, categories and dishes
+
+- **WHEN** staff pin the active language
+- **THEN** the next language opens and both translations remain editable until unpinned
+- **AND** each size has one translated name per language and a single shared price
+- **AND** saving includes all translations and reveals any missing required base-language field
 
 #### Scenario: Representing a menu item
 

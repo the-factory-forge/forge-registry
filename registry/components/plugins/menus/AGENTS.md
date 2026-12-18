@@ -19,6 +19,9 @@ when revisiting choices; update active-change links when archiving.
   `use-categories-and-labels.ts` own distinct editor, list and taxonomy lifetimes.
   Replacing the client starts a new session; departed completions cannot update it.
   Saving snapshots the editor and preserves typing made while the save is pending.
+- Use `MultilingualLayout` for menu, category and dish language tabs. Keep
+  translated fields in each pane and prices outside. Validate the base language
+  whether it is pinned, selected or hidden.
 - `model.ts` validates inputs and builds menu views. Prices use integer minor
   units; the host supplies currency. Missing translations fall back to the base
   locale for the whole entity. Hidden items leave public views; sold-out items stay.

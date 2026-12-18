@@ -6,6 +6,10 @@ adds Drizzle tables and typed server operations. It
 also installs Drive storage for private image uploads. No restaurant routes,
 sessions, database migration, or bucket configuration are installed automatically.
 
+Menu settings, category forms and dishes use `@forge/multilingual-layout`.
+Pin a language to edit two translations together, including dish size names.
+Prices and other shared settings appear once. A single save includes all translations.
+
 The item action bar stays visible while editing. Invalid base-language names,
 size names and prices are highlighted inline and focused when saving.
 

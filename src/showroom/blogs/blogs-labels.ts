@@ -34,6 +34,8 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
     slugLink: frenchSlugLinkLabels,
     summary: "Résumé",
     language: "Langue",
+    pinLanguage: (name) => `Épingler ${name}`,
+    unpinLanguage: (name) => `Détacher ${name}`,
     languages: "Langues",
     author: "Auteur·rice",
     selectAuthor: "Choisir un·e auteur·rice",

@@ -101,6 +101,8 @@ export interface MenusLabels extends TableSelectionLabels {
   photoSettings?: string;
   photoCrop?: Partial<ImageCropLabels>;
   language: string;
+  pinLanguage?: (name: string) => string;
+  unpinLanguage?: (name: string) => string;
   baseNameRequired: string;
   priceInvalid?: string;
   back: string;

@@ -27,6 +27,8 @@ export const productsLabels = {
   slugError: "Use lowercase letters, numbers and single hyphens. A product ID cannot be a slug.",
   slugTaken: "This URL slug is already in use. Choose another.",
   language: "Product language",
+  pinLanguage: (name: string) => `Pin ${name}`,
+  unpinLanguage: (name: string) => `Unpin ${name}`,
   description: "Description",
   price: "Price",
   banner: "Banner image",

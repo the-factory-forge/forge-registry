@@ -83,7 +83,7 @@
       "title": "Picker dialog",
       "description": "Search a list of choices in a modal with room for related actions and forms.",
       "dependencies": ["@base-ui/react", "lucide-react"],
-      "registryDependencies": ["@forge/dialog-close-button", "@forge/dialog-submit"],
+      "registryDependencies": ["@forge/dialog-close-button", "@forge/dialog-submit", "@forge/cn"],
       "files": [
         {
           "path": "registry/components/picker-dialog.tsx",
@@ -1356,6 +1356,21 @@
       ]
     },
     {
+      "name": "multilingual-layout",
+      "type": "registry:block",
+      "title": "Multilingual Layout",
+      "description": "Pin a language tab and edit translations side by side in multilingual forms.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@forge/buttons", "@forge/cn", "@forge/tabs"],
+      "files": [
+        {
+          "path": "registry/components/layouts/multilingual-layout.tsx",
+          "type": "registry:component",
+          "target": "@components/layouts/multilingual-layout.tsx"
+        }
+      ]
+    },
+    {
       "name": "intranet-shell",
       "type": "registry:block",
       "title": "Intranet Shell",
@@ -1944,7 +1959,7 @@
         "@forge/buttons",
         "@forge/dialog-close-button",
         "@forge/status",
-        "@forge/tabs",
+        "@forge/multilingual-layout",
         "@forge/editor-navigation"
       ],
       "files": [
@@ -2117,7 +2132,7 @@
         "@forge/record-deletion",
         "@forge/buttons",
         "@forge/status",
-        "@forge/tabs"
+        "@forge/multilingual-layout"
       ],
       "files": [
         {
@@ -2230,6 +2245,7 @@
         "@forge/buttons",
         "@forge/dialog-close-button",
         "@forge/status",
+        "@forge/multilingual-layout",
         "@forge/tabs"
       ],
       "files": [

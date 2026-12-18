@@ -96,6 +96,14 @@ with chronological history and detailed comparison.
 - **THEN** its status becomes unpublished changes
 - **AND** the public page retains its previous publication until staff publish again
 
+#### Scenario: Editing two languages together
+
+- **WHEN** staff pin the active language during post creation or editing
+- **THEN** another language opens beside it and unpinning restores the original tab and focus
+- **AND** creating a post stores all supplied titles in a single operation
+- **AND** saving or publishing one language preserves the other draft and its stale-write protection
+- **AND** leaving the editor resolves each unsaved language before navigating
+
 #### Scenario: Choosing whether to save a draft or publish
 
 - **WHEN** staff with publication permission save with As draft checked
