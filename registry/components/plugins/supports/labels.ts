@@ -44,6 +44,7 @@ export const supportsLabels = {
   cancelError: "Could not cancel this request. Please try again.",
   search: "Search tickets",
   refresh: "Refresh tickets",
+  refreshError: "Error",
   clearSearch: "Clear search",
   empty: "No support tickets found.",
   loading: "Loading tickets…",
@@ -93,7 +94,7 @@ export const supportsLabels = {
   loadMore: "Load more activity",
   total: (count: number) => `${count} tickets`,
 };
-type QueueLabel = "refresh" | "filterByStatus" | "allStatuses";
+type QueueLabel = "refresh" | "refreshError" | "filterByStatus" | "allStatuses";
 export type SupportsLabels = Omit<
   typeof supportsLabels,
   keyof typeof tableSortLabels | keyof typeof priorityLabels | QueueLabel

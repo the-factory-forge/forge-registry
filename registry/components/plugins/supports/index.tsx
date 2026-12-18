@@ -1,7 +1,7 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
-import { EyeIcon, PlusIcon, RefreshCwIcon, XIcon } from "lucide-react";
+import { EyeIcon, PlusIcon, RefreshCwIcon, RefreshCwOffIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
@@ -175,6 +175,45 @@ export interface SupportsPageProps extends Appearance {
   onRetry?: () => void;
   onRefresh?: () => void;
 }
+function QueueRefreshButton({
+  label,
+  loading,
+  onRefresh,
+}: {
+  label: string;
+  loading?: boolean;
+  onRefresh: () => void;
+}) {
+  const [manualRefresh, setManualRefresh] = useState(false);
+  return (
+    <IconButton
+      label={label}
+      disabled={loading}
+      aria-busy={loading}
+      className={cn(
+        "disabled:opacity-100",
+        (loading || manualRefresh) &&
+          "border-current! bg-status-pending! text-status-pending-foreground!",
+      )}
+      onClick={() => {
+        setManualRefresh(true);
+        onRefresh();
+      }}
+    >
+      <RefreshCwIcon
+        aria-hidden="true"
+        className={cn(
+          "size-4 shrink-0",
+          loading
+            ? "motion-safe:animate-[spin_600ms_linear_infinite]"
+            : manualRefresh && "animate-[spin_600ms_linear] motion-reduce:[animation-duration:0s]",
+        )}
+        onAnimationEnd={() => setManualRefresh(false)}
+      />
+    </IconButton>
+  );
+}
+
 function SupportsContent({
   client,
   renderStatus,
@@ -224,7 +263,7 @@ function SupportsContent({
     [client, search, status, page, field, direction],
   );
   const cancellation = useOptimisticAction(tickets, scope);
-  const [manualRefresh, setManualRefresh] = useState(false);
+  const retry = onRetry ?? onRefresh;
   const refreshedOnEntry = useRef(false);
   useEffect(() => {
     if (refreshedOnEntry.current || loading || error || !onRefresh || !tickets.length) return;
@@ -254,33 +293,32 @@ function SupportsContent({
             />
           </div>
           <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-            {onRefresh && (
-              <IconButton
-                label={labels.refresh}
-                disabled={loading}
-                aria-busy={loading}
-                className={cn(
-                  "disabled:opacity-100",
-                  (loading || manualRefresh) &&
-                    "border-current! bg-status-pending! text-status-pending-foreground!",
-                )}
-                onClick={() => {
-                  setManualRefresh(true);
-                  onRefresh();
-                }}
-              >
-                <RefreshCwIcon
-                  aria-hidden="true"
-                  className={cn(
-                    "size-4 shrink-0",
-                    loading
-                      ? "motion-safe:animate-[spin_600ms_linear_infinite]"
-                      : manualRefresh &&
-                          "animate-[spin_600ms_linear] motion-reduce:[animation-duration:0s]",
-                  )}
-                  onAnimationEnd={() => setManualRefresh(false)}
+            {error && !loading ? (
+              retry ? (
+                <>
+                  <span role="alert" className="sr-only">
+                    {labels.loadError}
+                  </span>
+                  <Button
+                    className="border-current bg-status-canceled text-status-canceled-foreground hover:bg-status-canceled/80 hover:text-status-canceled-foreground"
+                    aria-label={`${labels.refreshError} – ${labels.retry}`}
+                    onClick={retry}
+                  >
+                    <RefreshCwOffIcon aria-hidden="true" className="size-4 shrink-0" />
+                    {labels.refreshError}
+                  </Button>
+                </>
+              ) : (
+                <ErrorBadge>{labels.loadError}</ErrorBadge>
+              )
+            ) : (
+              onRefresh && (
+                <QueueRefreshButton
+                  label={labels.refresh}
+                  loading={loading}
+                  onRefresh={onRefresh}
                 />
-              </IconButton>
+              )
             )}
             {onStatusChange && (
               <SupportStatusFilter status={status} onChange={onStatusChange} labels={labels} />
@@ -353,17 +391,7 @@ function SupportsContent({
                     </td>
                   </tr>
                 )}
-                {error && (
-                  <tr>
-                    <td colSpan={client.setPriority ? 6 : 5} className="p-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <ErrorBadge>{labels.loadError}</ErrorBadge>
-                        {onRetry && <Button onClick={onRetry}>{labels.retry}</Button>}
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                {loading && !tickets.length && !error ? (
+                {loading && !tickets.length ? (
                   <LoadingTableRows columns={client.setPriority ? 6 : 5} />
                 ) : (
                   !tickets.length &&

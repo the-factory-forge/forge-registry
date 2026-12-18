@@ -279,3 +279,33 @@ void test("Support refreshes once per visit after loading and still accepts manu
   await finish.click();
   assert.equal(await refresh.isEnabled(), true);
 });
+
+void test("Support moves failed refresh recovery into the toolbar and retains tickets", async (t) => {
+  const page = await fixture(t, { viewport: { width: 390, height: 844 } }, "supports-refresh");
+  const finish = page.getByRole("button", { name: "Finish loading" });
+  const refresh = page.getByRole("button", { name: "Refresh tickets" });
+  await finish.click();
+  await page.getByText("Refreshes: 1").waitFor();
+  await finish.click();
+  const rows = page.locator("tbody tr");
+  const tickets = await rows.allTextContents();
+  assert.ok(tickets.length);
+  await refresh.click();
+  await page.getByRole("button", { name: "Fail loading" }).click();
+
+  const header = page.locator("header");
+  const retry = header.getByRole("button", { name: /Error.*Try again/ });
+  assert.equal(await retry.textContent(), "Error");
+  assert.equal(await retry.locator("svg.lucide-refresh-cw-off").isVisible(), true);
+  assert.match(await header.getByRole("alert").textContent(), /Could not load tickets/);
+  assert.equal(await refresh.count(), 0);
+  assert.deepEqual(await rows.allTextContents(), tickets);
+
+  await retry.press("Enter");
+  assert.equal(await refresh.isDisabled(), true);
+  assert.equal(await retry.count(), 0);
+  await finish.click();
+  assert.equal(await refresh.isEnabled(), true);
+  assert.equal(await header.getByRole("alert").count(), 0);
+  assert.equal(await page.getByText(/^Refreshes: /).textContent(), "Refreshes: 2");
+});

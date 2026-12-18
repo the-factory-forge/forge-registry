@@ -7,7 +7,8 @@
 - **Showroom search** shows each example’s directory icon before its title.
 
 - **Support** uses the orange loading background, border and spinning refresh icon
-  during queue loads and manual refreshes.
+  during queue loads and manual refreshes. If loading fails, the refresh button
+  shows **Error** and a slashed refresh icon. Select it to retry.
   Update `loading-indicator` alongside `supports` to omit the duplicate table label.
 
 - **Support** shows 24-hour UTC time after the date in the queue and ticket discussions by default.

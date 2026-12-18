@@ -11,12 +11,28 @@ const { items, total } = await client.list({});
 
 function Fixture() {
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [visit, setVisit] = useState(1);
   const [sort, setSort] = useState<SupportSort>();
   const [count, setCount] = useState(0);
   return (
     <>
-      <button onClick={() => setLoading(false)}>Finish loading</button>
+      <button
+        onClick={() => {
+          setLoading(false);
+          setError(false);
+        }}
+      >
+        Finish loading
+      </button>
+      <button
+        onClick={() => {
+          setLoading(false);
+          setError(true);
+        }}
+      >
+        Fail loading
+      </button>
       <button onClick={() => setVisit(visit + 1)}>Reopen queue</button>
       <output>Refreshes: {count}</output>
       <SupportsPage
@@ -29,6 +45,8 @@ function Fixture() {
         search=""
         page={1}
         loading={loading}
+        error={error}
+        onRetry={() => setLoading(true)}
         onSearchChange={() => {}}
         onPageChange={() => {}}
         getTicketHref={(ticket) => "#" + ticket.id}

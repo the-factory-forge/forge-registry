@@ -78,6 +78,11 @@ mounts, it calls the same callback once when tickets are available and the list
 has finished loading without an error. Sorting, filtering and loading the refreshed
 data do not repeat that call. Staff can still refresh manually.
 
+When a queue load fails, pass `error`. The toolbar shows **Error** with a
+slashed refresh icon. Selecting it calls `onRetry` if supplied, otherwise
+`onRefresh`. Without either callback, the toolbar displays the failure message.
+Use `labels.refreshError` to translate the short button label.
+
 Keep the initial list query in the host. Remove any separate entry effect that
 already calls the same refresh action. For [GitHub delivery](supports-github.md),
 check the visible tickets through the authorized host endpoint, then reload the
