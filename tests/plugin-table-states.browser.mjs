@@ -10,6 +10,7 @@ const plugins = [
     route: "/en/admin/blogs",
     control: "Directory state",
     search: "Search posts",
+    refresh: true,
     pagination: true,
   },
   {
@@ -23,6 +24,7 @@ const plugins = [
     route: "/en/admin/products",
     control: "List state",
     search: "Search products",
+    refresh: true,
     pagination: true,
   },
   { route: "/en/projects", control: "Directory state", search: "Search projects" },
@@ -30,6 +32,7 @@ const plugins = [
     route: "/en/admin/menus/items",
     control: "Directory state",
     search: "Search menu items",
+    refresh: true,
     replacesClient: true,
   },
 ];
@@ -42,10 +45,15 @@ void test("plugin tables retain headers, loaded rows and paging through loading,
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   for (const plugin of plugins) {
+    // Open the controls on mobile so the explicit setting survives breakpoint changes.
+    await page.setViewportSize({ width: 320, height: 1000 });
     await page.goto(baseURL + plugin.route);
     await page.locator('[data-preview-ready="true"]').waitFor();
     await openPreviewControls(page);
     const table = page.locator("main table").first();
+    const toolbar = table.locator("../..").locator("header");
+    const retry = toolbar.getByRole("button", { name: /^Error – / });
+    const pending = toolbar.locator('button[aria-busy="true"]');
     const state = page.getByRole("group", { name: plugin.control, exact: true });
     const changeState = (name) => state.getByRole("button", { name, exact: true }).click();
     assert.deepEqual(await state.getByRole("button", { pressed: true }).allTextContents(), [
@@ -71,8 +79,8 @@ void test("plugin tables retain headers, loaded rows and paging through loading,
         await page.locator('main table[aria-busy="true"]').waitFor();
         if (plugin.replacesClient) {
           // A new client is a new data scope; its predecessor's rows must not leak.
-          assert.equal(await table.locator("tbody td[colspan]").count(), 1);
-          assert.match(await table.locator("tbody").innerText(), /Loading/);
+          assert.equal(await table.locator('tbody tr[aria-hidden="true"]').count(), 3);
+          assert.equal(await pending.isDisabled(), true);
         } else {
           assert.deepEqual(await table.locator("tbody tr").allTextContents(), rows, plugin.route);
         }
@@ -85,11 +93,17 @@ void test("plugin tables retain headers, loaded rows and paging through loading,
         if (plugin.pagination)
           assert.equal(await page.locator("main nav button:not(:disabled)").count(), 0);
         await changeState("Error");
-        await table.getByRole("alert").first().locator('svg[aria-hidden="true"]').waitFor();
+        if (plugin.refresh) {
+          await retry.locator('svg.lucide-refresh-cw-off[aria-hidden="true"]').waitFor();
+          assert.equal(await retry.textContent(), "Error");
+          assert.equal(await table.getByRole("alert").count(), 0);
+        } else {
+          await table.getByRole("alert").first().locator('svg[aria-hidden="true"]').waitFor();
+        }
         assert.deepEqual(await table.getByRole("columnheader").allTextContents(), headers);
         assert.equal(await headerTop(), headerY, `${plugin.route} at ${width}px`);
         await changeState("Ready");
-        await table.getByRole("alert").waitFor({ state: "hidden" });
+        await (plugin.refresh ? retry : table.getByRole("alert")).waitFor({ state: "hidden" });
         await page.waitForFunction(
           () => document.querySelector("main table")?.getAttribute("aria-busy") !== "true",
         );
@@ -102,12 +116,19 @@ void test("plugin tables retain headers, loaded rows and paging through loading,
         assert.equal(await tableHandle.evaluate((node) => node.isConnected), true);
         await changeState("Loading");
         await page.locator('main table[aria-busy="true"]').waitFor();
-        assert.equal(await table.locator("tbody").getByRole("row").count(), 1);
-        await table
-          .getByRole("status")
-          .filter({ hasText: /Loading/ })
-          .locator('svg[aria-hidden="true"]')
-          .waitFor();
+        if (plugin.refresh) {
+          await pending.waitFor();
+          assert.equal(await pending.isDisabled(), true);
+          assert.equal(await table.locator('tbody tr[aria-hidden="true"]').count(), 3);
+          assert.equal(await table.getByRole("status").count(), 0);
+        } else {
+          assert.equal(await table.locator("tbody").getByRole("row").count(), 1);
+          await table
+            .getByRole("status")
+            .filter({ hasText: /Loading/ })
+            .locator('svg[aria-hidden="true"]')
+            .waitFor();
+        }
         assert.deepEqual(await table.getByRole("columnheader").allTextContents(), headers);
         await changeState("Ready");
         await page.waitForFunction(
@@ -150,8 +171,8 @@ void test("plugin tables retain headers, loaded rows and paging through loading,
       assert.equal(await table.locator("tbody tr").count(), 1);
       assert.match(await table.innerText(), /No menu items/);
       await changeState("Error");
-      await table.getByRole("button", { name: "Retry", exact: true }).click();
-      await table.getByRole("alert").waitFor();
+      await retry.click();
+      await toolbar.getByRole("alert").waitFor();
       assert.equal(await tableHandle.evaluate((node) => node.isConnected), true);
     }
   }

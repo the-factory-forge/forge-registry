@@ -1,7 +1,6 @@
 "use client";
 import { Toast } from "@base-ui/react/toast";
 import {
-  RefreshCwIcon,
   DownloadIcon,
   FileIcon,
   FolderIcon,
@@ -62,7 +61,7 @@ import {
   scopeKey,
 } from "@/components/plugins/drive/utils";
 import { sidebarNavActiveClass, sidebarNavItemClass } from "@/components/sidebar-navigation";
-import { LoadingBadge } from "@/components/status";
+import { RefreshButton } from "@/components/status";
 import { SubpageSidebar } from "@/components/subpage-sidebar";
 import { TablePagination } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
@@ -130,13 +129,14 @@ export function DrivePage({
                 setCursors([]);
               }}
             />
-            <IconButton
+            <RefreshButton
               label={labels.refreshListing}
-              disabled={loading}
-              onClick={() => setRevision((value) => value + 1)}
-            >
-              <RefreshCwIcon className="size-4" aria-hidden="true" />
-            </IconButton>
+              loadingLabel={labels.loading}
+              loading={loading}
+              error={error ? messageFor(error, labels) : undefined}
+              errorLabel={labels.refreshError}
+              onRefresh={() => setRevision((value) => value + 1)}
+            />
           </div>
         </header>
         <div className="relative overflow-x-auto">
@@ -163,42 +163,21 @@ export function DrivePage({
                 </th>,
               ),
             ]}
-            caption={
-              loading &&
-              !!data?.items.length && (
-                <caption className="caption-bottom py-2 text-end">
-                  <LoadingBadge label={labels.loading} />
-                </caption>
-              )
-            }
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             beforeRows={
-              loading && !data?.items.length && !error ? (
-                <LoadingTableRows columns={5} label={labels.loading} />
+              !data?.items.length &&
+              (loading ? (
+                <LoadingTableRows columns={5} />
               ) : (
-                (!!error || !data?.items.length) && (
+                !error && (
                   <tr>
                     <td colSpan={5} className={cn(tableCellClass, "py-8")}>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <DriveFeedback
-                          message={error ? messageFor(error, labels) : labels.emptySpaces}
-                          error={!!error}
-                        />
-                        {!!error && (
-                          <Button
-                            variant="secondary"
-                            onClick={() => setRevision((value) => value + 1)}
-                          >
-                            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                            {labels.retry}
-                          </Button>
-                        )}
-                      </div>
+                      <DriveFeedback message={labels.emptySpaces} />
                     </td>
                   </tr>
                 )
-              )
+              ))
             }
           >
             {(space) => (
@@ -926,9 +905,14 @@ function Browser({
                         setCursors([]);
                       }}
                     />
-                    <IconButton label={labels.refreshListing} disabled={loading} onClick={refresh}>
-                      <RefreshCwIcon className="size-4" aria-hidden="true" />
-                    </IconButton>
+                    <RefreshButton
+                      label={labels.refreshListing}
+                      loadingLabel={labels.loading}
+                      loading={loading}
+                      error={error ? messageFor(error, labels) : undefined}
+                      errorLabel={labels.refreshError}
+                      onRefresh={refresh}
+                    />
                   </div>
                 </header>
                 <div className="relative overflow-x-auto">
@@ -999,51 +983,24 @@ function Browser({
                         </th>,
                       ),
                     ]}
-                    caption={
-                      loading &&
-                      !!data?.items.length && (
-                        <caption className="caption-bottom py-2 text-end">
-                          <LoadingBadge label={labels.loading} />
-                        </caption>
-                      )
-                    }
                     headerRowClassName={tableRowClass}
                     bodyClassName="[&_tr:last-child]:border-0"
                     beforeRows={
-                      loading && !data?.items.length && !error ? (
-                        <LoadingTableRows
-                          columns={5 + (capabilities?.delete ? 1 : 0)}
-                          label={labels.loading}
-                        />
+                      !data?.items.length &&
+                      (loading ? (
+                        <LoadingTableRows columns={5 + (capabilities?.delete ? 1 : 0)} />
                       ) : (
-                        (!!error || !data?.items.length) && (
+                        !error && (
                           <tr>
                             <td
                               colSpan={5 + (capabilities?.delete ? 1 : 0)}
                               className={cn(tableCellClass, "py-8")}
                             >
-                              <div className="flex flex-wrap items-center gap-2">
-                                <DriveFeedback
-                                  message={
-                                    error
-                                      ? messageFor(error, labels)
-                                      : search
-                                        ? labels.noMatches
-                                        : labels.empty
-                                  }
-                                  error={!!error}
-                                />
-                                {!!error && (
-                                  <Button variant="secondary" onClick={refresh}>
-                                    <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                                    {labels.retry}
-                                  </Button>
-                                )}
-                              </div>
+                              <DriveFeedback message={search ? labels.noMatches : labels.empty} />
                             </td>
                           </tr>
                         )
-                      )
+                      ))
                     }
                   >
                     {(entry) => (

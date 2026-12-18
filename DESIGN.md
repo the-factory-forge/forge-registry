@@ -249,8 +249,9 @@ empty states. Keep controls 8px from both edges. For grouped actions, use
 ### Loading feedback
 
 Render the destination’s known containers, headings, field labels and navigation
-immediately. Use the existing gray `LoadingBadge` in its status position and
-`LoadingSkeleton` only for unknown values. Keep authorized content visible during
+immediately. Show pending reads in the region’s [RefreshButton](docs/status.md)
+when available. Otherwise use the gray `LoadingBadge`. Reserve `LoadingSkeleton`
+for unknown values. Keep authorized content visible during
 refreshes; independently available sections remain usable. Reserve unknown access
 without exposing restricted content or actions. Follow
 [progressive loading](docs/loading-indicator.md#progressive-loading).
@@ -371,7 +372,7 @@ independent.
 - Do use semantic color roles and their matching foregrounds.
 - Do reuse the shared preview frame and the relevant plugin styles.
 - Do retain translated labels, keyboard focus, reduced motion, and responsive wrapping.
-- Do use icon-only refresh/reload controls with translated accessible names and tooltips; preserve visible text on other actions.
+- Do keep refresh and reload controls icon-only with translated accessible names and tooltips until a failure. Then show the slashed refresh icon and translated **Error** label on the retry button.
 - Don't introduce customer-specific colors into reusable components.
 - Don't use showroom-only CSS as an undeclared consumer dependency.
 - Don't rename semantic roles when changing a customer theme.

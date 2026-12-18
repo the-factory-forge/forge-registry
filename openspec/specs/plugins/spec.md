@@ -506,7 +506,8 @@ semantic background/foreground pairs independent of customer brand colors.
 #### Scenario: Progressive loading across plugin screens
 
 - **WHEN** a plugin reads its initial data or refreshes an authorized record
-- **THEN** known containers, headings, labels and table columns render immediately with a translated gray loading status and placeholders only for unknown values
+- **THEN** known containers, headings, labels and table columns render immediately with translated loading feedback and placeholders only for unknown values
+- **AND** regions with a refresh button show loading there while other regions use a gray loading status
 - **AND** Back, permitted tabs and independent sections remain usable while the main read is pending
 - **AND** refreshes retain authorized data and drafts, while controls requiring unavailable data or unresolved permissions remain disabled or withheld
 - **AND** placeholders respect reduced motion, remain hidden from assistive technology, and do not imply a role, business status or access grant
@@ -521,8 +522,10 @@ semantic background/foreground pairs independent of customer brand colors.
 #### Scenario: Refreshing plugin data
 
 - **WHEN** a plugin offers refresh or reload, including error recovery
-- **THEN** the control shows only `RefreshCwIcon`, with its translated accessible name and matching icon tooltip
-- **AND** existing callbacks, pending/disabled behavior and keyboard activation remain intact
+- **THEN** the idle control shows `RefreshCwIcon` with a translated accessible name and matching tooltip
+- **AND** during loading it announces the read, prevents duplicate requests and shows the orange refresh icon spinning unless reduced motion is requested
+- **AND** a failed read replaces the icon with `RefreshCwOffIcon` and a translated **Error** label in the same control, announces the failure and offers keyboard-accessible retry
+- **AND** the region omits duplicate loading and error messages and returns to its normal controls after success
 
 #### Scenario: Saving a project or another plugin record
 

@@ -66,6 +66,7 @@ export function useBlogAction(labels: BlogsLabels) {
   const [state, setState] = useState<{
     scope: typeof scope;
     pending: boolean;
+    key?: string;
     feedback?: { message: string; error?: boolean };
   }>({ scope, pending: false });
   useLoadingActivity(state.scope === scope && state.pending);
@@ -78,7 +79,7 @@ export function useBlogAction(labels: BlogsLabels) {
   ): Promise<T | undefined> {
     if (!current() || lock.current === scope) return;
     lock.current = scope;
-    setState({ scope, pending: true });
+    setState({ scope, key, pending: true });
     if (request.current?.scope !== scope || request.current.key !== key)
       request.current = { scope, key, id: crypto.randomUUID() };
     let result: T;
@@ -90,7 +91,8 @@ export function useBlogAction(labels: BlogsLabels) {
       const message = errorMessage(error, labels);
       if (
         errorToast ||
-        (error &&
+        (!key.startsWith("refresh-") &&
+          error &&
           typeof error === "object" &&
           "code" in error &&
           error.code === "STORAGE_NOT_CONFIGURED")
@@ -102,7 +104,7 @@ export function useBlogAction(labels: BlogsLabels) {
           data: { aboveDialog: errorToast?.aboveDialog },
         });
       } else {
-        setState({ scope, pending: false, feedback: { message, error: true } });
+        setState({ scope, key, pending: false, feedback: { message, error: true } });
       }
       return undefined;
     } finally {
@@ -122,6 +124,7 @@ export function useBlogAction(labels: BlogsLabels) {
     scope,
     isCurrent: current,
     pending: state.scope === scope && state.pending,
+    key: state.scope === scope ? state.key : undefined,
     feedback: state.scope === scope ? state.feedback : undefined,
     clearFeedback: () =>
       setState((previous) =>

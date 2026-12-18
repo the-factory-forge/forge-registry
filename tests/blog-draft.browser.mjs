@@ -187,11 +187,18 @@ void test("explicit refresh rebases a resumed dirty draft without replacing its 
   await save(page).click();
   await calls(page, "save", 1);
   await reject(page, "save", 0, "CONFLICT");
-  await page.getByRole("button", { name: "Refresh article", exact: true }).click();
+  await page.evaluate(() => window.draftTest.hold("article", true));
+  const refresh = page.getByRole("button", { name: "Refresh article", exact: true });
+  await refresh.click();
   await calls(page, "article", 1);
-  await page
-    .getByRole("button", { name: "Refresh article", exact: true })
-    .waitFor({ state: "hidden" });
+  assert.equal(await refresh.isDisabled(), true);
+  assert.equal(await refresh.getAttribute("aria-busy"), "true");
+  await reject(page, "article", 0, "STORAGE");
+  const retry = page.getByRole("button", { name: "Error – Refresh article", exact: true });
+  await retry.click();
+  await calls(page, "article", 2);
+  await resolve(page, "article", 1);
+  await refresh.waitFor({ state: "hidden" });
   await save(page).click();
   await page
     .getByRole("dialog", { name: "Replace the current draft?", exact: true })

@@ -8,10 +8,11 @@
 
 - **Showroom search** shows each example’s directory icon before its title.
 
-- **Support** uses the orange loading background, border and spinning refresh icon
-  during queue loads and manual refreshes. If loading fails, the refresh button
-  shows **Error** and a slashed refresh icon. Select it to retry.
-  Update `loading-indicator` alongside `supports` to omit the duplicate table label.
+- **Plugin refresh buttons** now share Support’s orange spinner while loading.
+  A failed read shows **Error** with a slashed refresh icon on the button.
+  Select it to retry. Update `status` and `loading-indicator` with the affected
+  plugins and connectors, and `calendar` with Reservations. Hosts can translate
+  `refreshError`.
 
 - **Support** shows 24-hour UTC time after the date in the queue and ticket discussions by default.
 

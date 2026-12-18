@@ -62,6 +62,7 @@ export interface MenusLabels extends TableSelectionLabels {
   error: string;
   loading: string;
   retry: string;
+  refreshError?: string;
   name: string;
   description: string;
   category: string;

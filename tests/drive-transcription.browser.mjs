@@ -141,16 +141,32 @@ await suite("Drive audio transcription", async () => {
       await page.setViewportSize({ width: 1440, height: 1100 });
       await expand(entry);
       await entry.getByText("Example transcription only.", { exact: false }).waitFor();
-      const trigger = toggle(entry),
-        label = trigger.locator("span"),
-        arrow = trigger.locator("svg");
-      const a = await label.boundingBox(),
-        b = await arrow.boundingBox();
-      assert.ok(b.x - a.x - a.width >= 0 && b.x - a.x - a.width <= 12);
+      // Measure both elements in one frame while the layout settles after resizing.
+      const gap = await toggle(entry).evaluate((button) => {
+        const label = button.querySelector("span").getBoundingClientRect();
+        const arrow = button.querySelector("svg").getBoundingClientRect();
+        return arrow.left - label.right;
+      });
+      assert.ok(gap >= 0 && gap <= 12, `Unexpected audio toggle gap: ${gap}px`);
       await entry.getByRole("button", { name: "Transcribe audio", exact: true }).click();
       await entry.getByText("Ready to review", { exact: true }).waitFor();
       assert.match(await entry.getByRole("textbox").inputValue(), /example transcript/);
     }
+  });
+  await test("failed transcript reads retry without triggering transcription", async (t) => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    await page.goto(fixtureBase + "tests/fixtures/drive-transcription.html");
+    await expand(entries(page).first());
+    await page.waitForFunction(() => window.transcriptTestReads.length === 1);
+    await page.evaluate(() => window.transcriptTestReads[0].reject());
+    await page.getByRole("button", { name: "Error – Check again", exact: true }).click();
+    await page.waitForFunction(() => window.transcriptTestReads.length === 2);
+    const pending = page.getByRole("button", { name: "Check again", exact: true });
+    assert.equal(await pending.isDisabled(), true);
+    await page.evaluate(() => window.transcriptTestReads[1].resolve(null));
+    await pending.waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("button", { name: "Transcribe audio" }).isEnabled(), true);
   });
   await test("denied audio cannot be repopulated by a late transcript read", async (t) => {
     const page = await open(t);

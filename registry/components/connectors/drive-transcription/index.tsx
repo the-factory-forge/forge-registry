@@ -16,7 +16,7 @@ import type {
 } from "@/components/connectors/drive-transcription/types";
 import { useLoadingActivity } from "@/components/loading-indicator";
 import { safeDownloadUrl } from "@/components/plugins/drive/utils";
-import { ErrorBadge, LoadingBadge } from "@/components/status";
+import { ErrorBadge, LoadingBadge, RefreshButton } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { useActionLifetime } from "@/components/utils/use-optimistic-action";
 
@@ -131,7 +131,7 @@ function TranscriptEditor({
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<unknown>();
+  const [error, setError] = useState<{ reason: unknown; read: boolean }>();
   const [denied, setDenied] = useState(false);
   const [url, setUrl] = useState<string>();
   const [audioError, setAudioError] = useState(false);
@@ -146,8 +146,8 @@ function TranscriptEditor({
     getUrl.current = getAudioUrl;
   }, [getAudioUrl]);
   useLoadingActivity(loading || pending || audioLoading);
-  const fail = useCallback((reason: unknown) => {
-    setError(reason);
+  const fail = useCallback((reason: unknown, read = true) => {
+    setError({ reason, read });
     if (["FORBIDDEN", "NOT_FOUND"].includes(errorCode(reason) ?? "")) {
       accessLost.current = true;
       setDenied(true);
@@ -235,7 +235,7 @@ function TranscriptEditor({
       accept(value);
       setSaved(kind === "save");
     } catch (reason) {
-      if (lifetime.isCurrent()) fail(reason);
+      if (lifetime.isCurrent()) fail(reason, false);
     } finally {
       if (lifetime.isCurrent()) {
         busy.current = false;
@@ -244,6 +244,10 @@ function TranscriptEditor({
     }
   }
   const dirty = draft !== (transcript?.text ?? "");
+  const reload = () => {
+    setLoading(true);
+    setRevision((value) => value + 1);
+  };
   const ready = transcript?.state === "ready";
   const processing =
     (pending && !ready) || (transcript?.state === "processing" && !transcript.retryAllowed);
@@ -254,7 +258,6 @@ function TranscriptEditor({
     >
       <section className="min-w-0 space-y-3" aria-label={labels.audio}>
         <h4 className="text-sm font-medium">{labels.audio}</h4>
-        {audioLoading && <LoadingBadge label={labels.loading} />}
         {url && !denied && (
           // oxlint-disable-next-line jsx-a11y/media-has-caption -- The adjacent editable transcript is the untimed alternative.
           <audio
@@ -267,20 +270,20 @@ function TranscriptEditor({
             onError={() => setAudioError(true)}
           />
         )}
-        {audioError && !denied && (
-          <div className="space-y-2">
-            <ErrorBadge>{labels.audioError}</ErrorBadge>
-            <Button
-              onClick={() => {
-                setAudioLoading(true);
-                setAudioError(false);
-                setAudioRevision((value) => value + 1);
-              }}
-              disabled={audioLoading}
-            >
-              {labels.loadAudio}
-            </Button>
-          </div>
+        {!denied && (
+          <RefreshButton
+            label={labels.loadAudio}
+            loadingLabel={labels.loading}
+            loading={audioLoading}
+            error={audioError ? labels.audioError : undefined}
+            errorLabel={labels.refreshError}
+            onRetry={() => {
+              setAudioLoading(true);
+              setAudioError(false);
+              setUrl(undefined);
+              setAudioRevision((value) => value + 1);
+            }}
+          />
         )}
       </section>
       <div className="min-w-0 space-y-3">
@@ -289,8 +292,8 @@ function TranscriptEditor({
             {labels.transcript}
           </label>
           <span aria-live="polite" className="text-xs text-muted-foreground">
-            {loading || processing ? (
-              <LoadingBadge label={processing ? labels.processing : labels.loading} />
+            {processing ? (
+              <LoadingBadge label={labels.processing} />
             ) : ready ? (
               dirty ? (
                 labels.unsaved
@@ -315,7 +318,9 @@ function TranscriptEditor({
           placeholder={labels.empty}
           className="block w-full min-w-0 rounded-lg border border-input bg-background p-3 text-base focus-visible:ring-2 focus-visible:ring-ring disabled:bg-muted/40 md:text-sm"
         />
-        {!!error && <ErrorBadge>{message(error, labels)}</ErrorBadge>}
+        {error && (denied || dirty || !error.read) && (
+          <ErrorBadge>{message(error.reason, labels)}</ErrorBadge>
+        )}
         {transcript?.state === "failed" && !error && (
           <ErrorBadge>{message({ code: transcript.error }, labels)}</ErrorBadge>
         )}
@@ -339,18 +344,25 @@ function TranscriptEditor({
               {transcript?.retryAllowed ? labels.retry : labels.transcribe}
             </Button>
           )}
-          {!!error && !denied && (
-            <Button
-              variant={dirty ? "destructive" : "outline"}
-              onClick={() => {
-                setLoading(true);
-                setRevision((value) => value + 1);
-              }}
-              disabled={loading || pending}
-            >
-              {dirty ? labels.discardAndReload : labels.refresh}
-            </Button>
-          )}
+          {!denied &&
+            (dirty && !loading ? (
+              error && (
+                <Button variant="destructive" onClick={reload} disabled={loading || pending}>
+                  {labels.discardAndReload}
+                </Button>
+              )
+            ) : (
+              <RefreshButton
+                label={labels.refresh}
+                loadingLabel={labels.loading}
+                loading={loading}
+                error={error?.read ? message(error.reason, labels) : undefined}
+                errorLabel={labels.refreshError}
+                disabled={pending}
+                onRetry={reload}
+                onRefresh={error && !error.read ? reload : undefined}
+              />
+            ))}
         </div>
         <p className="text-xs text-muted-foreground">
           {!canEdit

@@ -1,17 +1,15 @@
 "use client";
-import { PencilIcon, PlusIcon, RefreshCwIcon, SettingsIcon } from "lucide-react";
+import { PencilIcon, PlusIcon, SettingsIcon } from "lucide-react";
 import { useRef, type ComponentType, type MouseEventHandler, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
-import { IconButton } from "@/components/buttons";
 import { CategorySidebar } from "@/components/category-sidebar";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Image } from "@/components/image";
 import { Link, type LinkProps } from "@/components/link";
 import {
-  LoadingBadge,
   useLoadingActivity,
   LoadingTableRows,
   LoadingSkeleton,
@@ -35,7 +33,7 @@ import { productsLabels, type ProductListProps } from "@/components/plugins/prod
 import { ProductGallery } from "@/components/plugins/products/product-media";
 import { PublicListingHeader } from "@/components/public-listing-header";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { statusBadgeClass, StatusToggle } from "@/components/status-toggle";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
@@ -71,18 +69,16 @@ function ListState({
   onRetry,
   labels,
 }: Pick<ProductListProps, "loading" | "error" | "onRetry"> & { labels: typeof productsLabels }) {
-  if (error)
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <ErrorBadge>{labels.readError}</ErrorBadge>
-        {onRetry && (
-          <IconButton onClick={onRetry} label={labels.retry}>
-            <RefreshCwIcon aria-hidden="true" className="shrink-0" />
-          </IconButton>
-        )}
-      </div>
-    );
-  return loading ? <LoadingBadge label={labels.loading} /> : null;
+  return (
+    <RefreshButton
+      label={labels.retry}
+      loadingLabel={labels.loading}
+      loading={loading}
+      error={error ? labels.readError : undefined}
+      errorLabel={labels.refreshError}
+      onRetry={onRetry}
+    />
+  );
 }
 
 function ProductOverview({
@@ -539,6 +535,7 @@ function ProductDirectoryContent({
                 clearLabel={labels.clearSearch}
               />
             )}
+            <ListState {...{ loading, error, onRetry, labels }} />
             <TableStatusFilter
               {...statusFilter}
               label={labels.filterByStatus}
@@ -607,34 +604,23 @@ function ProductDirectoryContent({
                 </th>,
               ),
             ]}
-            caption={
-              loading &&
-              deletion.items.length > 0 && (
-                <caption className="caption-bottom py-2 text-end">
-                  <LoadingBadge label={labels.loading} />
-                </caption>
-              )
-            }
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             beforeRows={
-              loading && !deletion.items.length && !error ? (
-                <LoadingTableRows columns={categories ? 5 : 4} label={labels.loading} />
+              !deletion.items.length &&
+              (loading ? (
+                <LoadingTableRows columns={categories ? 5 : 4} />
               ) : (
-                (error || !deletion.items.length) && (
+                !error && (
                   <tr>
                     <td colSpan={categories ? 5 : 4} className={cn(tableCellClass, "py-8")}>
-                      {error || loading ? (
-                        <ListState {...{ loading, error, onRetry, labels }} />
-                      ) : (
-                        <p className="text-muted-foreground">
-                          {search.trim() || status ? labels.searchEmpty : labels.empty}
-                        </p>
-                      )}
+                      <p className="text-muted-foreground">
+                        {search.trim() || status ? labels.searchEmpty : labels.empty}
+                      </p>
                     </td>
                   </tr>
                 )
-              )
+              ))
             }
           >
             {(product) => (

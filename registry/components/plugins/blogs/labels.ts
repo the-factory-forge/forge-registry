@@ -201,6 +201,7 @@ export type BlogsLabels = Omit<
   | "downloadImage"
   | "deleteAction"
 > & {
+  refreshError?: string;
   slugLink?: SlugLinkLabels;
   filterByStatus?: string;
   allStatuses?: string;

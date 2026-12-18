@@ -188,6 +188,7 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
     removed: "Supprimé",
     added: "Ajouté",
     unchanged: "Inchangé",
+    refreshError: "Erreur",
     refreshArticle: "Actualiser l’article",
     noCategories: "Aucune catégorie",
     refreshPlan: "Actualiser la confirmation",

@@ -245,7 +245,7 @@ void test("reordering accepts canonical versions, rolls back failures and gates 
   assert.equal(await handle(page, "A First").getAttribute("aria-disabled"), "true");
   await reject(page, 4);
   await resolve(page, 5);
-  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await page.getByRole("button", { name: "Error – Retry", exact: true }).click();
   await calls(page, 8);
   await resolve(page, 6);
   await resolve(page, 7);

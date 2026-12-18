@@ -1,13 +1,13 @@
 "use client";
-import { LogOutIcon, RefreshCwIcon } from "lucide-react";
+import { LogOutIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/buttons";
-import { useLoadingActivity, LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingSkeleton } from "@/components/loading-indicator";
 import { securityLabels, type SecurityLabels } from "@/components/plugins/auth/account-labels";
 import { accountCardClass, accountDate } from "@/components/plugins/auth/account-styles";
 import { passwordLabels, type PasswordLabels } from "@/components/plugins/auth/password-labels";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 export interface AccountSecurityData {
@@ -78,19 +78,17 @@ export function AccountSecurity({
       <section className={accountCardClass}>
         <h2 className="font-semibold">{labels.signInMethods}</h2>
         <div className="mt-4 min-h-24 space-y-4" aria-busy={loading}>
-          {error && (
-            <div className="flex flex-wrap items-center gap-2">
-              <ErrorBadge>{labels.securityError}</ErrorBadge>
-              <Button className="md:min-h-10" disabled={loading} onClick={onRetry}>
-                <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                {labels.retry}
-              </Button>
-            </div>
-          )}
+          <RefreshButton
+            label={labels.retry}
+            loadingLabel={labels.loadingSecurity}
+            loading={loading}
+            error={error ? labels.securityError : undefined}
+            errorLabel={labels.refreshError}
+            onRetry={onRetry}
+          />
           {!data ? (
             !error && (
               <div className="space-y-3">
-                <LoadingBadge label={labels.loadingSecurity} />
                 <LoadingSkeleton className="h-12 w-full" />
                 <LoadingSkeleton className="h-12 w-full" />
               </div>
@@ -166,7 +164,6 @@ export function AccountSecurity({
               <output>{labels.sessionsUnavailable}</output>
             ) : (
               <div className="space-y-3">
-                <LoadingBadge label={labels.loadingSecurity} />
                 <LoadingSkeleton className="h-16 w-full" />
                 <LoadingSkeleton className="h-16 w-full" />
               </div>

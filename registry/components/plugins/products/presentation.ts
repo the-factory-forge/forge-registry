@@ -84,6 +84,7 @@ export const productsLabels = {
   catalogEmpty: "No published products yet.",
   loading: "Loading products…",
   retry: "Refresh products",
+  refreshError: "Error",
   readError: "Products could not be loaded.",
   saveError: "Could not save. Your changes are still here. Try again.",
   conflict: "This product has changed. Reopen it to review the latest version.",

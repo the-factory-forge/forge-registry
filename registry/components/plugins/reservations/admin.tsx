@@ -1,11 +1,11 @@
 "use client";
-import { PlusIcon, RefreshCwIcon, SettingsIcon } from "lucide-react";
+import { PlusIcon, SettingsIcon } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import type { ComponentType } from "react";
 import { Temporal } from "temporal-polyfill";
 
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
-import { Button, IconButton } from "@/components/buttons";
+import { Button } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
 import { LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
@@ -48,11 +48,13 @@ import {
   formatDateTime,
   formatTime,
   ErrorNotice,
+  ReservationRefresh,
+  message,
   Modal,
   ReservationSummary,
   useReservationLoad,
 } from "@/components/plugins/reservations/ui";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableStatusFilter } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
@@ -262,9 +264,19 @@ export function ReservationsCalendar({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-serif text-3xl font-semibold">{labels.calendar}</h1>
         <div className="flex flex-wrap gap-2">
-          <IconButton label={labels.refresh} onClick={refresh}>
-            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-          </IconButton>
+          <RefreshButton
+            label={labels.refresh}
+            loadingLabel={labels.loading}
+            loading={config.loading || data.loading}
+            error={
+              config.error || data.error ? message(config.error ?? data.error, labels) : undefined
+            }
+            errorLabel={labels.refreshError}
+            onRefresh={() => {
+              if (config.error) config.reload();
+              refresh();
+            }}
+          />
           {
             <TableStatusFilter
               status={status}
@@ -300,7 +312,7 @@ export function ReservationsCalendar({
             ))}
         </div>
       </div>
-      <ErrorNotice error={config.error ?? data.error ?? action.error} labels={labels} />
+      <ErrorNotice error={action.error} labels={labels} />
       {
         <>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -360,6 +372,7 @@ export function ReservationsCalendar({
         labels={{ ...labels, list: labels.agenda }}
         loading={data.loading || config.loading}
         failed={!!(data.error || config.error)}
+        feedback={null}
         events={
           config.value
             ? bookings?.map((reservation) => ({
@@ -620,12 +633,8 @@ export function ReservationNewPage({
       >
         <h1 className="font-serif text-3xl font-semibold">{labels.newBooking}</h1>
       </PageBreadcrumb>
-      <ErrorNotice error={config.error} labels={labels} />
-      {config.error ? (
-        <IconButton label={labels.refresh} onClick={config.reload}>
-          <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-        </IconButton>
-      ) : !config.value ? (
+      <ReservationRefresh data={config} labels={labels} />
+      {config.error ? null : !config.value ? (
         <BookingFormSkeleton labels={labels} />
       ) : !catalog(config.value).services.length ? (
         <output className="block">{labels.emptyServices}</output>

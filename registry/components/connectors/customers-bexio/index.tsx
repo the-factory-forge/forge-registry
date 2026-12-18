@@ -1,10 +1,9 @@
 "use client";
 import { QueryClient, useQuery } from "@tanstack/react-query";
-import { RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useActionToast } from "@/components/action-toast";
-import { Button, IconButton } from "@/components/buttons";
+import { Button } from "@/components/buttons";
 import type {
   BexioContactLinkActions,
   BexioContactType,
@@ -13,7 +12,7 @@ import type {
 import { useLoadingActivity, LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import type { Customer } from "@/components/plugins/customers";
 import { inputClass } from "@/components/plugins/customers/ui";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { statusBadgeClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
@@ -70,7 +69,7 @@ export const customersBexioLabels = {
   readOnly: "You have read-only access to this connection.",
   contactId: "Bexio ID",
 };
-export type CustomersBexioLabels = typeof customersBexioLabels;
+export type CustomersBexioLabels = typeof customersBexioLabels & { refreshError?: string };
 export interface BexioContactLinkCardProps {
   customerId: Customer["id"];
   actions: BexioContactLinkActions;
@@ -147,28 +146,26 @@ function ContactLinkCard({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{labels.title}</h2>
         <div className="flex items-center gap-2">
-          {link.isPending ? (
-            <LoadingBadge label={labels.loading} />
-          ) : link.isError && link.data === undefined ? (
-            <ErrorBadge>{labels.readError}</ErrorBadge>
-          ) : status === "error" ? (
+          {link.data === undefined ? null : status === "error" ? (
             <ErrorBadge polite>{statusLabel}</ErrorBadge>
           ) : (
             <span className={cn(statusBadgeClass, "rounded-md", statusClass)}>{statusLabel}</span>
           )}
-          <IconButton
+          <RefreshButton
             label={labels.refresh}
-            disabled={busy}
-            onClick={() => {
+            loadingLabel={labels.loading}
+            loading={link.isFetching}
+            error={link.isError ? labels.readError : undefined}
+            errorLabel={labels.refreshError}
+            disabled={mutation.pending}
+            onRefresh={() => {
               setConfirmation(null);
               void cache.refetchQueries();
             }}
-          >
-            <RefreshCwIcon className="size-4" aria-hidden="true" />
-          </IconButton>
+          />
         </div>
       </header>
-      {link.isError && link.data !== undefined && <ErrorBadge>{labels.readError}</ErrorBadge>}
+
       {!canWrite && <p className="text-sm text-muted-foreground">{labels.readOnly}</p>}
       <div className="grid gap-6 lg:grid-cols-2">
         {(["person", "company"] as const).map((type) => (

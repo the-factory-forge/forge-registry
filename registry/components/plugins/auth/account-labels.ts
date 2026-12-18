@@ -91,6 +91,7 @@ export type SecurityLabels = Omit<
   typeof securityLabels,
   "filterByStatus" | "allStatuses" | "noMatchingKeys" | "close"
 > & {
+  refreshError?: string;
   filterByStatus?: string;
   allStatuses?: string;
   noMatchingKeys?: string;

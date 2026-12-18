@@ -147,6 +147,7 @@ export type ReservationLabels = Omit<
   typeof reservationLabels,
   "filterByStatus" | "allStatuses" | "createAction" | "settingsAction" | "closure" | "hoursInterval"
 > & {
+  refreshError?: string;
   filterByStatus?: string;
   allStatuses?: string;
 

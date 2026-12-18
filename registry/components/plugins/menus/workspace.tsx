@@ -15,7 +15,6 @@ import {
   MoveIcon,
   PencilIcon,
   PlusIcon,
-  RefreshCwIcon,
   SettingsIcon,
   TagIcon,
   Trash2Icon,
@@ -67,7 +66,7 @@ import {
   outlineButton,
 } from "@/components/plugins/menus/ui";
 import { moveMenuEntry, useMenuDrag } from "@/components/plugins/menus/use-menu-drag";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { StatusToggle, statusBadgeClass, statusBadgeTargetClass } from "@/components/status-toggle";
 import { TableSearch, matchesTableSearch } from "@/components/table-search";
 import { Tabs } from "@/components/tabs";
@@ -445,7 +444,7 @@ function DeleteCategoryDialog({
       pending={mutation.pending}
       confirmDisabled={!snapshot.isSuccess || snapshot.isFetching}
       error={
-        snapshot.isError || mutation.error
+        mutation.error
           ? copy(
               "Could not delete. Refresh if the content changed. Remove dish photos and files before deleting the dishes.",
             )
@@ -467,19 +466,19 @@ function DeleteCategoryDialog({
     >
       {snapshot.isFetching && (
         <div className="space-y-3">
-          <LoadingBadge label={copy("Loading dishes…")} />
           <LoadingSkeleton className="h-10 w-full" />
         </div>
       )}
-      {(snapshot.isError || mutation.error) && (
-        <IconButton
-          label={copy("Refresh")}
-          disabled={mutation.pending || snapshot.isFetching}
-          onClick={() => void snapshot.refetch()}
-        >
-          <RefreshCwIcon aria-hidden="true" />
-        </IconButton>
-      )}
+      <RefreshButton
+        label={copy("Refresh")}
+        loadingLabel={copy("Loading dishes…")}
+        loading={snapshot.isFetching}
+        error={snapshot.isError ? copy("Could not load the dishes.") : undefined}
+        errorLabel={copy("Error")}
+        disabled={mutation.pending}
+        onRefresh={mutation.error ? () => void snapshot.refetch() : undefined}
+        onRetry={() => void snapshot.refetch()}
+      />
       {count > 0 && (
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
           <input

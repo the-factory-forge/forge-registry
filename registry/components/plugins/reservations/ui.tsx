@@ -1,12 +1,11 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { RefreshCwIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Temporal } from "temporal-polyfill";
 
-import { Button, IconButton, buttonStyles } from "@/components/buttons";
+import { Button, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
-import { useLoadingActivity, LoadingBadge } from "@/components/loading-indicator";
+import { useLoadingActivity } from "@/components/loading-indicator";
 import { monthGridStart } from "@/components/plugins/calendar/model";
 import { CalendarMonth } from "@/components/plugins/calendar/month";
 import type { ReservationLabels } from "@/components/plugins/reservations/labels";
@@ -15,7 +14,7 @@ import {
   type Reservation,
   type ReservationSlot,
 } from "@/components/plugins/reservations/types";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { tableStatusBadgeClass } from "@/components/table-status-filter";
 import { cn } from "@/components/utils/cn";
 import { submitDialogOnShortcut } from "@/components/utils/dialog-submit";
@@ -110,6 +109,25 @@ export function useReservationAction(scope?: unknown) {
     run: action.run,
     isCurrent: action.isCurrent,
   };
+}
+
+export function ReservationRefresh({
+  data,
+  labels,
+}: {
+  data: Pick<ReturnType<typeof useReservationLoad>, "loading" | "error" | "reload">;
+  labels: ReservationLabels;
+}) {
+  return (
+    <RefreshButton
+      label={labels.refresh}
+      loadingLabel={labels.loading}
+      loading={data.loading}
+      error={data.error ? message(data.error, labels) : undefined}
+      errorLabel={labels.refreshError}
+      onRetry={data.reload}
+    />
+  );
 }
 
 export function ErrorNotice({ error, labels }: { error: unknown; labels: ReservationLabels }) {
@@ -336,14 +354,7 @@ export function DatePicker({
       )}
       {checksAvailability && (
         <div className="flex min-h-10 flex-wrap items-center gap-2">
-          <ErrorNotice error={dates.error} labels={labels} />
-          {dates.error ? (
-            <IconButton label={labels.refresh} onClick={dates.reload}>
-              <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-            </IconButton>
-          ) : !dates.value ? (
-            <LoadingBadge label={labels.loading} />
-          ) : null}
+          <ReservationRefresh data={dates} labels={labels} />
         </div>
       )}
     </div>

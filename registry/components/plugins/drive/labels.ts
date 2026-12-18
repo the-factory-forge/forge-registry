@@ -112,4 +112,4 @@ export const driveLabels = {
     "This folder exceeds the 100 MB or 1,000 item download limit. Download smaller subfolders or individual files.",
   STORAGE: "Storage is unavailable. Please retry.",
 };
-export type DriveLabels = typeof driveLabels;
+export type DriveLabels = { refreshError?: string } & typeof driveLabels;

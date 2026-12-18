@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import test from "node:test";
 
 import { chromium } from "./showroom-browser.mjs";
+import { openPreviewControls } from "./showroom-helpers.mjs";
 
 const baseURL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
 const browser = await chromium.launch();
@@ -639,6 +640,7 @@ await test("Agents: administrator model settings save, reload and drive the demo
     .getByText("Model disconnected. Saved conversations are unchanged.", { exact: true })
     .waitFor();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await openPreviewControls(page);
   await page.getByLabel("Read-only tools", { exact: true }).check();
   assert.equal(await settings.count(), 1);
   await settings.click();

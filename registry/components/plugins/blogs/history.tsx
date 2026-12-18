@@ -6,7 +6,6 @@ import {
   GitCompareArrowsIcon,
   GlobeIcon,
   PencilIcon,
-  RefreshCwIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -52,7 +51,7 @@ import {
   useBlogAction,
 } from "@/components/plugins/blogs/ui";
 import { safeAssetUrl } from "@/components/plugins/blogs/utils";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { editorActionsClass } from "@/components/utils/editor-form";
 
@@ -65,6 +64,7 @@ export function useHistoryPublication(
   onPublished: (article: BlogArticle) => void,
 ) {
   const action = useBlogAction(labels);
+  const refreshing = action.key === "refresh-history-plan";
   const [plan, setPlan] = useState<BlogHistoryPlan | null>(null);
   const [publishing, setPublishing] = useState<BlogHistoryTarget | null>(null);
   const [omit, setOmit] = useState(false);
@@ -116,7 +116,7 @@ export function useHistoryPublication(
   return {
     pending: action.pending,
     publishing: action.pending ? publishing : null,
-    feedback: action.feedback,
+    feedback: refreshing ? undefined : action.feedback,
     prepare,
     dialog: (
       <Dialog.Root
@@ -178,7 +178,7 @@ export function useHistoryPublication(
                   </div>
                 )}
                 <div className="min-h-10 space-y-2">
-                  <Feedback {...action.feedback} />
+                  {!refreshing && <Feedback {...action.feedback} />}
                   {refreshed && <Feedback message={labels.refreshedPlan} />}
                 </div>
                 <div
@@ -188,11 +188,14 @@ export function useHistoryPublication(
                   <Dialog.Close className={outlineButtonClass} disabled={action.pending}>
                     {labels.cancel}
                   </Dialog.Close>
-                  {action.feedback?.error && (
-                    <IconButton
+                  {(action.feedback?.error || (refreshing && action.pending)) && (
+                    <RefreshButton
                       label={labels.refreshPlan}
-                      disabled={action.pending}
-                      onClick={() =>
+                      loadingLabel={labels.loading}
+                      loading={refreshing && action.pending}
+                      error={refreshing ? action.feedback?.message : undefined}
+                      errorLabel={labels.refreshError}
+                      onRefresh={() =>
                         void action.run(
                           "refresh-history-plan",
                           async () => {
@@ -213,9 +216,7 @@ export function useHistoryPublication(
                           },
                         )
                       }
-                    >
-                      <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                    </IconButton>
+                    />
                   )}
                   <Button
                     variant={plan.discarded.length || omit ? "destructive" : "primary"}

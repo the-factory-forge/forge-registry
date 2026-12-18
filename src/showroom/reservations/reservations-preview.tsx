@@ -117,6 +117,7 @@ const french: ReservationLabels = {
   invalidLink:
     "Ce lien privé est invalide ou a expiré. Contactez l'établissement pour en recevoir un nouveau.",
   refresh: "Actualiser",
+  refreshError: "Erreur",
   save: "Enregistrer",
   saved: "Enregistré.",
   saving: "Enregistrement…",

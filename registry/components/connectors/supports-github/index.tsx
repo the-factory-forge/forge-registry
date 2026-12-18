@@ -5,18 +5,18 @@ import { RefreshCwIcon, UnplugIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
-import { Button, IconButton } from "@/components/buttons";
+import { Button } from "@/components/buttons";
 import type {
   SupportsGithubClient,
   SupportsGithubConnection,
 } from "@/components/connectors/supports-github/contracts";
-import { LoadingBadge } from "@/components/loading-indicator";
+import { useLoadingActivity } from "@/components/loading-indicator";
 import {
   buttonClass,
   primaryClass,
   supportStatusBadgeClass,
 } from "@/components/plugins/supports/ui";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { statusBadgeTargetClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
@@ -58,7 +58,7 @@ export const supportsGithubLabels = {
   STALE_STATUS:
     "A newer GitHub status replaced an older queued change. Change the ticket status again if needed.",
 };
-export type SupportsGithubLabels = Omit<
+export type SupportsGithubLabels = { refreshError?: string } & Omit<
   typeof supportsGithubLabels,
   "pendingStatus" | "unconfirmed" | "savedForSend"
 > &
@@ -121,8 +121,10 @@ function GithubCard({
   const labels = { ...supportsGithubLabels, ...overrides };
   const scope = useMemo(() => ({ ticketId, client }), [ticketId, client]);
   const [refresh, setRefresh] = useState(0);
+  const request = useMemo(() => ({ scope, refresh, revision }), [scope, refresh, revision]);
+  const reload = useMutationAction(request);
   const [loaded, setLoaded] = useState<{
-    scope: typeof scope;
+    request: typeof request;
     value?: SupportsGithubConnection;
     error?: boolean;
   }>();
@@ -132,17 +134,19 @@ function GithubCard({
     void client
       .get(ticketId)
       .then((value) => {
-        if (active) setLoaded({ scope, value });
+        if (active) setLoaded({ request, value });
       })
       .catch(() => {
-        if (active) setLoaded({ scope, error: true });
+        if (active) setLoaded({ request, error: true });
       });
     return () => {
       active = false;
     };
-  }, [client, ticketId, scope, refresh, revision]);
-  const current = loaded?.scope === scope ? loaded : undefined;
+  }, [client, ticketId, request]);
+  const current = loaded?.request.scope === scope ? loaded : undefined;
   const connection = current?.value;
+  const loading = current?.request !== request || reload.pending;
+  useLoadingActivity(loading);
   const awaitingSend =
     connection?.canRetry &&
     connection.issueUrl === null &&
@@ -154,7 +158,8 @@ function GithubCard({
   };
   const change = (action: () => Promise<SupportsGithubConnection | void>) => {
     void mutation.run(action, (value) => {
-      if (value) setLoaded({ scope, value });
+      if (value)
+        setLoaded((previous) => (previous?.request === request ? { request, value } : previous));
       else setRefresh((previous) => previous + 1);
       onChanged?.();
     });
@@ -180,23 +185,27 @@ function GithubCard({
             <span aria-live="polite" className="text-sm text-muted-foreground">
               {labels[connection.failure === "UNCERTAIN" ? "unconfirmed" : connection.state]}
             </span>
-          ) : current?.error ? (
-            <ErrorBadge>{labels.loadError}</ErrorBadge>
-          ) : (
-            <LoadingBadge label={labels.loading} />
-          )}
-          <IconButton
+          ) : null}
+          <RefreshButton
             label={labels.refresh}
+            loadingLabel={labels.loading}
+            loading={loading}
+            error={current?.error || reload.error ? labels.loadError : undefined}
+            errorLabel={labels.refreshError}
             disabled={mutation.pending}
-            onClick={() =>
-              change(async () => {
-                await onRefresh?.();
-                return client.get(ticketId);
-              })
-            }
-          >
-            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-          </IconButton>
+            onRefresh={() => {
+              void reload.run(
+                async () => {
+                  await onRefresh?.();
+                  return client.get(ticketId);
+                },
+                (value) => {
+                  setLoaded({ request, value });
+                  onChanged?.();
+                },
+              );
+            }}
+          />
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -211,7 +220,7 @@ function GithubCard({
             ticketId={ticketId}
             client={client}
             action="export"
-            canWrite={canWrite && !mutation.pending}
+            canWrite={canWrite && !loading && !mutation.pending}
             labels={labels}
             onChanged={refreshConnection}
           />
@@ -219,7 +228,7 @@ function GithubCard({
         {connection?.canRetry && (
           <Button
             variant={awaitingSend ? "primary" : "outline"}
-            disabled={!canWrite || mutation.pending}
+            disabled={!canWrite || loading || mutation.pending}
             onClick={() => change(() => client.retry(ticketId))}
           >
             {mutation.pending ? labels.saving : awaitingSend ? labels.send : labels.retry}

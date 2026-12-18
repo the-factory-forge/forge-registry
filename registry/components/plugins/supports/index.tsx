@@ -1,12 +1,12 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
-import { EyeIcon, PlusIcon, RefreshCwIcon, RefreshCwOffIcon, XIcon } from "lucide-react";
+import { EyeIcon, PlusIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
-import { Button, IconButton } from "@/components/buttons";
+import { Button } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
@@ -50,7 +50,7 @@ import {
   primaryClass,
   supportError,
 } from "@/components/plugins/supports/ui";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
@@ -175,45 +175,6 @@ export interface SupportsPageProps extends Appearance {
   onRetry?: () => void;
   onRefresh?: () => void;
 }
-function QueueRefreshButton({
-  label,
-  loading,
-  onRefresh,
-}: {
-  label: string;
-  loading?: boolean;
-  onRefresh: () => void;
-}) {
-  const [manualRefresh, setManualRefresh] = useState(false);
-  return (
-    <IconButton
-      label={label}
-      disabled={loading}
-      aria-busy={loading}
-      className={cn(
-        "disabled:opacity-100",
-        (loading || manualRefresh) &&
-          "border-current! bg-status-pending! text-status-pending-foreground!",
-      )}
-      onClick={() => {
-        setManualRefresh(true);
-        onRefresh();
-      }}
-    >
-      <RefreshCwIcon
-        aria-hidden="true"
-        className={cn(
-          "size-4 shrink-0",
-          loading
-            ? "motion-safe:animate-[spin_600ms_linear_infinite]"
-            : manualRefresh && "animate-[spin_600ms_linear] motion-reduce:[animation-duration:0s]",
-        )}
-        onAnimationEnd={() => setManualRefresh(false)}
-      />
-    </IconButton>
-  );
-}
-
 function SupportsContent({
   client,
   renderStatus,
@@ -263,7 +224,6 @@ function SupportsContent({
     [client, search, status, page, field, direction],
   );
   const cancellation = useOptimisticAction(tickets, scope);
-  const retry = onRetry ?? onRefresh;
   const refreshedOnEntry = useRef(false);
   useEffect(() => {
     if (refreshedOnEntry.current || loading || error || !onRefresh || !tickets.length) return;
@@ -277,12 +237,6 @@ function SupportsContent({
         <header className="flex flex-wrap items-center gap-x-2 gap-y-4">
           <div className="flex min-w-0 flex-1 basis-64 items-center justify-between gap-4">
             <h1 className="font-sans text-base font-semibold wrap-anywhere">{labels.title}</h1>
-            {loading &&
-              (onRefresh ? (
-                <output className="sr-only">{labels.loading}</output>
-              ) : (
-                <LoadingBadge label={labels.loading} />
-              ))}
             <TableSearch
               className="min-w-10 shrink md:min-w-8"
               value={search}
@@ -293,33 +247,16 @@ function SupportsContent({
             />
           </div>
           <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-            {error && !loading ? (
-              retry ? (
-                <>
-                  <span role="alert" className="sr-only">
-                    {labels.loadError}
-                  </span>
-                  <Button
-                    className="border-current bg-status-canceled text-status-canceled-foreground hover:bg-status-canceled/80 hover:text-status-canceled-foreground"
-                    aria-label={`${labels.refreshError} – ${labels.retry}`}
-                    onClick={retry}
-                  >
-                    <RefreshCwOffIcon aria-hidden="true" className="size-4 shrink-0" />
-                    {labels.refreshError}
-                  </Button>
-                </>
-              ) : (
-                <ErrorBadge>{labels.loadError}</ErrorBadge>
-              )
-            ) : (
-              onRefresh && (
-                <QueueRefreshButton
-                  label={labels.refresh}
-                  loading={loading}
-                  onRefresh={onRefresh}
-                />
-              )
-            )}
+            <RefreshButton
+              label={labels.refresh}
+              loadingLabel={labels.loading}
+              loading={loading}
+              error={error ? labels.loadError : undefined}
+              errorLabel={labels.refreshError}
+              retryLabel={labels.retry}
+              onRetry={onRetry}
+              onRefresh={onRefresh}
+            />
             {onStatusChange && (
               <SupportStatusFilter status={status} onChange={onStatusChange} labels={labels} />
             )}

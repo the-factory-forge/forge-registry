@@ -1389,7 +1389,7 @@ await suite("Blogs browser", async () => {
       .getByRole("alert")
       .filter({ hasText: "Something went wrong. Please try again." })
       .waitFor();
-    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await page.getByRole("button", { name: "Error – Retry", exact: true }).click();
     await page.getByRole("link", { name: "An idea for tomorrow", exact: true }).click();
     await page.getByRole("button", { name: "Publish", exact: true }).click();
     await page

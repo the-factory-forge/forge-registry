@@ -2,7 +2,6 @@
 import { Toast } from "@base-ui/react/toast";
 import {
   HistoryIcon,
-  RefreshCwIcon,
   Bold,
   Code,
   Heading2,
@@ -100,6 +99,7 @@ import {
   safeAssetUrl,
 } from "@/components/plugins/blogs/utils";
 import { emptyContent } from "@/components/plugins/blogs/utils";
+import { RefreshButton } from "@/components/status";
 import { statusBadgeClass, StatusToggle } from "@/components/status-toggle";
 import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
@@ -823,14 +823,16 @@ function EditorForm({
                     {labels[status === "changed" ? "draft" : status]}
                   </span>
                 ))}
-              {client.history && showRecovery && (
-                <IconButton
+              {client.history && (showRecovery || draft.refreshing || draft.refreshError) && (
+                <RefreshButton
                   label={labels.refreshArticle}
-                  disabled={pending}
-                  onClick={() => void draft.refresh()}
-                >
-                  <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                </IconButton>
+                  loadingLabel={labels.loading}
+                  loading={draft.refreshing}
+                  error={draft.refreshError}
+                  errorLabel={labels.refreshError}
+                  disabled={pending && !draft.refreshing}
+                  onRefresh={() => void draft.refresh()}
+                />
               )}
               {viewingHistory && (
                 <Button disabled={pending} onClick={history.returnToDraft}>
@@ -1538,7 +1540,9 @@ function useBlogDraft({
     origin,
     pending,
     status,
-    feedback: action.feedback,
+    refreshing: action.key === "refresh-article" && action.pending,
+    refreshError: action.key === "refresh-article" ? action.feedback?.message : undefined,
+    feedback: action.key === "refresh-article" ? undefined : action.feedback,
     isCurrent: action.isCurrent,
     publication,
     save,

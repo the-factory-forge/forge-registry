@@ -60,6 +60,8 @@ export interface CalendarProps<T extends CalendarEvent = CalendarEvent> {
   events?: readonly T[];
   loading?: boolean;
   failed?: boolean;
+  /** Override the status when an external toolbar already reports the read. */
+  feedback?: ReactNode;
   onEventSelect?: (event: T) => void;
   renderEvent?: (event: T) => ReactNode;
   listFooter?: ReactNode;
@@ -208,13 +210,16 @@ export function Calendar<T extends CalendarEvent>(props: CalendarProps<T>) {
     timeStyle: "short",
     timeZone,
   });
+  const feedback =
+    props.feedback !== undefined ? (
+      props.feedback
+    ) : failed ? (
+      <ErrorBadge polite>{labels.error}</ErrorBadge>
+    ) : (
+      <LoadingBadge label={labels.loading} />
+    );
   function rows(items: readonly T[] | undefined, empty: string) {
-    if (!items)
-      return failed ? (
-        <ErrorBadge polite>{labels.error}</ErrorBadge>
-      ) : (
-        <LoadingBadge label={labels.loading} />
-      );
+    if (!items) return feedback;
     if (!items.length) return <output>{empty}</output>;
     return (
       <ul className="divide-y divide-border">
@@ -297,10 +302,10 @@ export function Calendar<T extends CalendarEvent>(props: CalendarProps<T>) {
           </div>
         ) : !events ? (
           failed ? (
-            <ErrorBadge polite>{labels.error}</ErrorBadge>
+            feedback
           ) : (
             <div aria-busy="true" className="space-y-4">
-              <LoadingBadge label={labels.loading} />
+              {feedback}
               <LoadingSkeleton className="h-96" />
             </div>
           )

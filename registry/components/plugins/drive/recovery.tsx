@@ -1,14 +1,14 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
-import { RefreshCwIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useActionToast } from "@/components/action-toast";
-import { Button, IconButton } from "@/components/buttons";
+import { Button } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { DialogCloseButton } from "@/components/dialog-close-button";
-import { LoadingTableRows, LoadingBadge } from "@/components/loading-indicator";
+import { LoadingTableRows } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import { DriveBulkDelete } from "@/components/plugins/drive/bulk-delete";
 import type { DriveLabels } from "@/components/plugins/drive/labels";
@@ -34,6 +34,7 @@ import {
 } from "@/components/plugins/drive/ui";
 import { useDriveListing, useDriveTableOrder } from "@/components/plugins/drive/use-listing";
 import { errorCode, scopeKey, validName } from "@/components/plugins/drive/utils";
+import { RefreshButton } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
 import { TableSelectionCheckbox, useTableSelection } from "@/components/table-selection";
@@ -305,13 +306,15 @@ function TrashRecovery({
                 setCursors([]);
               }}
             />
-            <IconButton
+            <RefreshButton
               label={labels.refreshListing}
-              disabled={loading || !!restoring || optimistic.pending || selection.pending}
-              onClick={refresh}
-            >
-              <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-            </IconButton>
+              loadingLabel={labels.loading}
+              loading={loading}
+              error={error ? messageFor(error, labels) : undefined}
+              errorLabel={labels.refreshError}
+              disabled={!!restoring || optimistic.pending || selection.pending}
+              onRefresh={refresh}
+            />
           </div>
         </header>
         <div className="overflow-x-auto">
@@ -371,32 +374,21 @@ function TrashRecovery({
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             beforeRows={
-              loading && !data?.items.length && !error ? (
-                <LoadingTableRows
-                  columns={5 + (capabilities?.delete ? 1 : 0)}
-                  label={labels.loading}
-                />
+              !data?.items.length &&
+              (loading ? (
+                <LoadingTableRows columns={5 + (capabilities?.delete ? 1 : 0)} />
               ) : (
-                (!!error || !data?.items.length) && (
+                !error && (
                   <tr>
                     <td
                       colSpan={5 + (capabilities?.delete ? 1 : 0)}
                       className={cn(tableCellClass, "py-8")}
                     >
-                      <DriveFeedback
-                        message={
-                          error
-                            ? messageFor(error, labels)
-                            : search
-                              ? labels.noMatches
-                              : labels.emptyTrash
-                        }
-                        error={!!error}
-                      />
+                      <DriveFeedback message={search ? labels.noMatches : labels.emptyTrash} />
                     </td>
                   </tr>
                 )
-              )
+              ))
             }
           >
             {(entry) => (
@@ -680,13 +672,6 @@ function RestoreDialog({
                     </option>
                   ))}
               </NativeSelect>
-              <div className="min-h-10">
-                {loading && !folderError ? (
-                  <LoadingBadge label={labels.loading} />
-                ) : (
-                  <DriveFeedback message={folderError} error={!!folderError} />
-                )}
-              </div>
               <div className="flex flex-wrap gap-2">
                 <TablePagination
                   className="mt-0"
@@ -702,12 +687,14 @@ function RestoreDialog({
                     if (folder?.nextCursor) setCursors([...cursors, folder.nextCursor]);
                   }}
                 />
-                {folderError && (
-                  <Button variant="secondary" onClick={() => setRevision((value) => value + 1)}>
-                    <RefreshCwIcon aria-hidden="true" />
-                    {labels.retry}
-                  </Button>
-                )}
+                <RefreshButton
+                  label={labels.retry}
+                  loadingLabel={labels.loading}
+                  loading={loading}
+                  error={folderError}
+                  errorLabel={labels.refreshError}
+                  onRetry={() => setRevision((value) => value + 1)}
+                />
               </div>
             </div>
             <div className="min-h-15 md:min-h-10">

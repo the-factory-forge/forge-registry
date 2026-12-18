@@ -51,7 +51,9 @@ FullCalendar styles and uses the host's semantic colors.
   of the selected month. List returns `undefined` and shows all supplied rows in
   order. Use `listFooter` for host pagination.
 - Pass `undefined` events until loaded, `[]` for an empty result and `failed` on
-  error. Use `loading` during refresh. The host owns retries and stale responses.
+  error. Use `loading` during refresh. Pass `feedback={null}` if the host toolbar
+  already reports these states, or supply a custom status as `feedback`.
+  The host owns retries and stale responses.
 - `onEventSelect` receives the original event, including extra host fields.
   `renderEvent` customizes the content of Month and List rows. Week and Day use
   the event title and optional `className`.

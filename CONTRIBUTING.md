@@ -172,8 +172,9 @@ Build actions with the shared [Buttons](./docs/buttons.md) component.
 Follow the shared [action icon contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-consistent-action-icons)
 when creating or modifying action toolbars. Refresh/reload uses `RefreshCwIcon`,
 settings/configuration uses `SettingsIcon`, and new/create/add entry points use
-`PlusIcon`, all from Lucide. Refresh controls are icon-only with a translated accessible name
-and `IconTooltip`. Settings and create controls keep their translated visible
+`PlusIcon`, all from Lucide. Use [RefreshButton](./docs/status.md) for data refresh.
+It is icon-only with a translated accessible name and `IconTooltip` until a
+read fails, when it shows `RefreshCwOffIcon` and a translated **Error** label. Settings and create controls keep their translated visible
 label, with the icon before it; omit tooltips on buttons and action links with visible text, numbers or keyboard shortcuts. Apply the same rule at each responsive breakpoint and in each toggle state.
 Use `size-4 shrink-0`, inherit the control's text color, and set `aria-hidden="true"`.
 Keep existing button/link variants, focus styles and responsive wrapping.
