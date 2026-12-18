@@ -96,6 +96,11 @@ appear before guests in the directory, the form and the preview.
 - Pass permitted employees through `people`. Supply `createGuestId` to both the editor
   and the detail when the host accepts guests. Return a stable unique ID for each new row.
   Guest details stay editable inline on this visit. Adding a guest creates no account.
+- To enable **Select customer**, pass `customers` and `createGuestId` to both views.
+  Supply authorized contacts with `id`, display `name` and `email`. Search covers only
+  the supplied contacts. The picker excludes addresses already on the visit.
+  Selection copies the name and email into an editable guest with a new guest ID.
+  It retains no customer ID and never updates the customer record.
 - Guest rows include `external: true`. A guest must have a name and a valid email
   distinct from every other invitee's email, ignoring case. Employee records with
   no email can be saved for planning but block invitations.

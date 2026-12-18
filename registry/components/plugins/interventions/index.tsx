@@ -300,6 +300,7 @@ type InterventionEditorProps = {
   initialLocation?: string;
   initialSiteContact?: InterventionDraft["siteContact"];
   createGuestId?: () => string;
+  customers?: readonly { id: string; name: string; email: string }[];
   intervention?: Intervention;
   people: { id: string; name: string; email: string }[];
   onSave: (draft: InterventionDraft, expectedRevision?: number) => Promise<Intervention>;
@@ -348,12 +349,14 @@ function ParticipantPicker({
   people,
   participants,
   createGuestId,
+  customers,
   onAdd,
   busy,
   l,
 }: {
   people: InterventionEditorProps["people"];
   participants: InterventionDraft["participants"];
+  customers: InterventionEditorProps["customers"];
   createGuestId: InterventionEditorProps["createGuestId"];
   onAdd: (person: InterventionDraft["participants"][number]) => void;
   busy: boolean;
@@ -361,14 +364,39 @@ function ParticipantPicker({
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [guest, setGuest] = useState(false);
+  const guestName = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<"employee" | "customer" | "guest">("employee");
+  const customer = mode === "customer";
+  const labels = { ...participantPickerLabels, ...l };
   const [error, setError] = useState("");
-  const available = people.filter((person) => !participants.some((p) => p.id === person.id));
+  const available = customer
+    ? (customers ?? []).filter(
+        (person) => !participants.some((p) => p.email.toLowerCase() === person.email.toLowerCase()),
+      )
+    : people.filter((person) => !participants.some((p) => p.id === person.id));
   const full = participants.length >= 100;
   function add(person: InterventionDraft["participants"][number]) {
     if (busy || full) return;
     onAdd(person);
     setOpen(false);
+  }
+  function addGuest(name: FormDataEntryValue | null, email: FormDataEntryValue | null) {
+    if (!createGuestId) return;
+    const result = interventionParticipantSchema.safeParse({
+      id: createGuestId(),
+      external: true,
+      name,
+      email,
+    });
+    if (!result.success) {
+      setError(l.guestError);
+      return;
+    }
+    if (participants.some((p) => p.email.toLowerCase() === result.data.email.toLowerCase())) {
+      setError(l.duplicateEmail);
+      return;
+    }
+    add(result.data);
   }
   return (
     <Dialog.Root
@@ -376,7 +404,7 @@ function ParticipantPicker({
       onOpenChange={(next) => {
         if (next) {
           setSearch("");
-          setGuest(false);
+          setMode("employee");
           setError("");
         }
         setOpen(next);
@@ -392,7 +420,7 @@ function ParticipantPicker({
           <UserRoundPlusIcon aria-hidden="true" />
         </Dialog.Trigger>
       </IconTooltip>
-      {guest && createGuestId ? (
+      {mode === "guest" && createGuestId ? (
         <PickerDialog title={l.externalGuest} closeLabel={l.close ?? participantPickerLabels.close}>
           <form
             className="grid gap-4 text-sm"
@@ -400,23 +428,7 @@ function ParticipantPicker({
               event.preventDefault();
               event.stopPropagation();
               const data = new FormData(event.currentTarget);
-              const result = interventionParticipantSchema.safeParse({
-                id: createGuestId(),
-                external: true,
-                name: data.get("name"),
-                email: data.get("email"),
-              });
-              if (!result.success) {
-                setError(l.guestError);
-                return;
-              }
-              if (
-                participants.some((p) => p.email.toLowerCase() === result.data.email.toLowerCase())
-              ) {
-                setError(l.duplicateEmail);
-                return;
-              }
-              add(result.data);
+              addGuest(data.get("name"), data.get("email"));
             }}
           >
             <label className="grid gap-1">
@@ -424,7 +436,7 @@ function ParticipantPicker({
                 {l.guestName} <span aria-hidden="true">*</span>
               </span>
               <input
-                ref={focusGuestName}
+                ref={guestName}
                 className={inputClass}
                 required
                 name="name"
@@ -460,39 +472,62 @@ function ParticipantPicker({
         </PickerDialog>
       ) : (
         <EmployeePickerPopup
+          finalFocus={() => guestName.current ?? true}
           employees={available}
           disabled={busy || full}
           search={search}
           onSearchChange={setSearch}
           labels={{
-            title: l.add,
-            search: l.searchEmployees ?? participantPickerLabels.searchEmployees,
-            empty: l.noEmployees ?? participantPickerLabels.noEmployees,
-            close: l.close ?? participantPickerLabels.close,
-            count: l.employeeCount ?? participantPickerLabels.employeeCount,
-            tryAgain: l.tryAgain ?? participantPickerLabels.tryAgain,
-            noContact: l.noContact ?? participantPickerLabels.noContact,
+            title: customer ? labels.selectCustomer : l.add,
+            search: customer ? labels.searchCustomers : labels.searchEmployees,
+            empty: customer ? labels.noCustomers : labels.noEmployees,
+            close: labels.close,
+            count: customer ? labels.customerCount : labels.employeeCount,
+            tryAgain: labels.tryAgain,
+            noContact: labels.noContact,
           }}
           onSelect={(id) => {
             const person = available.find((row) => row.id === id);
-            if (person) add(person);
+            if (!person) return;
+            if (customer) addGuest(person.name, person.email);
+            else add(person);
           }}
-          onDismiss={() => setOpen(false)}
         >
           {createGuestId && (
-            <Button disabled={busy || full} onClick={() => setGuest(true)}>
-              <PlusIcon aria-hidden="true" />
-              {l.externalGuest}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {customers && (
+                <Button
+                  disabled={busy || full}
+                  onClick={() => {
+                    setSearch("");
+                    setError("");
+                    setMode(customer ? "employee" : "customer");
+                  }}
+                >
+                  {customer ? labels.selectEmployee : labels.selectCustomer}
+                </Button>
+              )}
+              <Button
+                disabled={busy || full}
+                onClick={() => {
+                  setError("");
+                  setMode("guest");
+                }}
+              >
+                <PlusIcon aria-hidden="true" />
+                {l.externalGuest}
+              </Button>
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="text-destructive">
+              {error}
+            </p>
           )}
         </EmployeePickerPopup>
       )}
     </Dialog.Root>
   );
-}
-
-function focusGuestName(input: HTMLInputElement | null) {
-  input?.focus();
 }
 
 function ParticipantRole({
@@ -586,6 +621,7 @@ function InterventionForm({
   initialLocation = "",
   initialSiteContact = null,
   createGuestId,
+  customers,
 }: Omit<InterventionDetailProps, "intervention"> & {
   intervention?: Intervention;
   initialEditing?: boolean;
@@ -1095,6 +1131,7 @@ function InterventionForm({
                     people={people}
                     participants={value.participants}
                     createGuestId={createGuestId}
+                    customers={customers}
                     onAdd={addParticipant}
                     busy={busy}
                     l={l}

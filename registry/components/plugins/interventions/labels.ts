@@ -85,6 +85,11 @@ export const interventionsLabels = {
   saveHelp: "Saving does not send invitations.",
 };
 export const participantPickerLabels = {
+  selectCustomer: "Select customer",
+  selectEmployee: "Select employee",
+  searchCustomers: "Search customers",
+  customerCount: "{shown} of {total} customers",
+  noCustomers: "No matching customers",
   employeeCount: "{shown} of {total} employees",
   tryAgain: "Try a different name or email.",
   noContact: "No contact details",

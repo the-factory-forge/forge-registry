@@ -250,7 +250,7 @@ await test("interventions use a table, keep planning edits and send only after e
   const search = picker.getByRole("textbox", { name: "Search employees" });
   await search.and(page.locator(":focus")).waitFor();
   await search.fill("sam@");
-  await picker.getByRole("button", { name: /^Sam Dubois/ }).waitFor();
+  await picker.getByRole("button", { name: /Sam Dubois.*sam@example/ }).waitFor();
   await picker.getByText("1 of 20 employees").waitFor();
   await search.press("Enter");
   await page.getByRole("button", { name: "Remove participant Sam Dubois" }).waitFor();
@@ -463,7 +463,7 @@ await test("a project location is a starting value and external guests stay in t
   await guest.getByRole("button", { name: "Add participant" }).click();
   await guest.waitFor({ state: "hidden" });
   await add.click();
-  await page.getByRole("button", { name: /^Alex Martin/ }).click();
+  await page.getByRole("button", { name: /Alex Martin.*alex@example/ }).click();
   const rows = page
     .getByRole("region", { name: "Participants", exact: true })
     .getByRole("listitem");
@@ -521,9 +521,9 @@ await test("a project location is a starting value and external guests stay in t
   await button("Cancel").click();
   assert.equal(await list.getByText("Not sent").count(), 2);
   await add.click();
-  await page.getByRole("button", { name: /^Sam Dubois/ }).waitFor();
-  assert.equal(await page.getByRole("button", { name: /^Alex Martin/ }).count(), 0);
-  await page.getByRole("button", { name: /^Sam Dubois/ }).click();
+  await page.getByRole("button", { name: /Sam Dubois.*sam@example/ }).waitFor();
+  assert.equal(await page.getByRole("button", { name: /Alex Martin.*alex@example/ }).count(), 0);
+  await page.getByRole("button", { name: /Sam Dubois.*sam@example/ }).click();
   await button("Remove participant Sam Dubois").click();
   await button("Remove participant Jo Lee").click();
   await button("Save").click();
@@ -542,6 +542,35 @@ await test("a project location is a starting value and external guests stay in t
   await page.getByText("Update not sent").waitFor({ state: "hidden" });
 });
 
+await test("customers join the visit as external guests and cannot be added twice", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 760 } });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await page.goto(base + "/interventions?intervention=new");
+  await page.getByLabel("Title", { exact: true }).fill("Customer visit");
+  await button("Add participant").click();
+  await button("Select customer").click();
+  const picker = page.getByRole("dialog", { name: "Select customer" });
+  await picker.getByRole("textbox", { name: "Search customers" }).fill("morgan@");
+  await picker.getByText("1 of 2 customers").waitFor();
+  await picker.getByRole("button", { name: /Morgan Park/ }).click();
+  assert.equal(
+    await page.getByRole("textbox", { name: /Guest email/ }).inputValue(),
+    "morgan@example.test",
+  );
+  await button("Add participant").click();
+  await button("Select customer").click();
+  await picker.getByText("1 of 1 customers").waitFor();
+  assert.equal(await picker.getByText("Morgan Park").count(), 0);
+  await button("Select employee").click();
+  await page.keyboard.press("Escape");
+  await button("Create").click();
+  await button("Edit").waitFor();
+  const row = page.getByRole("listitem").filter({ hasText: "Morgan Park" });
+  await row.getByText("External guest", { exact: true }).waitFor();
+});
+
 await test("the participant dialog stays inside small touch screens", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -552,7 +581,7 @@ await test("the participant dialog stays inside small touch screens", async (t) 
   });
   const add = page.getByRole("button", { name: "Add participant" });
   const picker = page.getByRole("dialog", { name: "Add participant" });
-  const sam = page.getByRole("button", { name: /^Sam Dubois/ });
+  const sam = page.getByRole("button", { name: /Sam Dubois.*sam@example/ });
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 820 });
     await page.goto(base + "/interventions?intervention=20000000-0000-4000-8000-000000000001");
@@ -600,7 +629,7 @@ await test("creation can open the saved invitation for review without sending", 
   await page.keyboard.press("Escape");
   await page.getByLabel("Title", { exact: true }).fill("Visit to review");
   await button("Add participant").click();
-  await page.getByRole("button", { name: /^Alex Martin/ }).click();
+  await page.getByRole("button", { name: /Alex Martin.*alex@example/ }).click();
   await page.getByLabel("Simulate action failures").check();
   await more.click();
   await preview.click();

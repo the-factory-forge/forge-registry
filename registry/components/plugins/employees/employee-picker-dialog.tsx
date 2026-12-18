@@ -75,11 +75,15 @@ export function EmployeePickerPopup({
   onClear,
   disabled,
   onDismiss,
+  finalFocus,
   labels: overrides,
   description,
   children,
   showScrollFade = true,
-}: Omit<EmployeePickerDialogProps, "trigger"> & { onDismiss: () => void }) {
+}: Omit<EmployeePickerDialogProps, "trigger"> & {
+  onDismiss?: () => void;
+  finalFocus?: Dialog.Popup.Props["finalFocus"];
+}) {
   const labels = { ...defaultLabels, ...overrides };
 
   const searchInput = useRef<HTMLInputElement>(null);
@@ -98,6 +102,7 @@ export function EmployeePickerPopup({
     <Dialog.Portal>
       <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/30" />
       <Dialog.Popup
+        finalFocus={finalFocus}
         initialFocus={(interaction) => (interaction === "touch" ? true : searchInput.current)}
         className={cn(
           "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-hidden rounded-3xl bg-popover p-6 text-sm text-popover-foreground shadow-lg ring-1 ring-border",
@@ -130,7 +135,7 @@ export function EmployeePickerPopup({
               event.preventDefault();
               if (!disabled && !onClear && results.length === 1) {
                 onSelect(results[0].id);
-                onDismiss();
+                onDismiss?.();
               }
             }}
             placeholder={labels.search + "..."}
@@ -169,7 +174,7 @@ export function EmployeePickerPopup({
                 onClick={() => {
                   if (person) onSelect(person.id);
                   else onClear?.();
-                  onDismiss();
+                  onDismiss?.();
                 }}
               >
                 {person ? (

@@ -28,6 +28,10 @@ import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 const project = { address: "12 Riverside Road, Lausanne" };
 const createGuestId = () => crypto.randomUUID();
+const customers = [
+  { id: "customer-1", name: "Robin Lee", email: "robin@example.test" },
+  { id: "customer-2", name: "Morgan Park", email: "morgan@example.test" },
+];
 const people = [
   { id: "10000000-0000-4000-8000-000000000001", name: "Alex Martin", email: "alex@example.test" },
   {
@@ -255,6 +259,7 @@ function PreviewContent() {
             <InterventionEditor
               initialLocation={project.address}
               createGuestId={createGuestId}
+              customers={customers}
               people={people}
               {...guard}
               onSaved={(next) => open(next.id)}
@@ -265,6 +270,7 @@ function PreviewContent() {
           ) : record ? (
             <InterventionDetail
               createGuestId={createGuestId}
+              customers={customers}
               key={`${record.id}-${readOnly}`}
               intervention={record}
               initialInvitationReview={record.id === reviewId}
