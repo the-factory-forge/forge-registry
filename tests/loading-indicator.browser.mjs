@@ -221,18 +221,61 @@ void test("Support refreshes once per visit after loading and still accepts manu
   const finish = page.getByRole("button", { name: "Finish loading" });
   const refresh = page.getByRole("button", { name: "Refresh tickets" });
   const count = page.getByText(/^Refreshes: /);
+  const icon = refresh.locator("svg");
+  const animation = () => icon.evaluate((element) => getComputedStyle(element).animationName);
+  const colors = () =>
+    refresh.evaluate((button) => {
+      const { backgroundColor, borderColor } = getComputedStyle(button);
+      return {
+        backgroundColor,
+        borderColor,
+        icon: getComputedStyle(button.querySelector("svg")).color,
+      };
+    });
+  const pending = await colors();
+  assert.equal(pending.borderColor, pending.icon);
   assert.equal(await count.textContent(), "Refreshes: 0");
+  assert.equal(await animation(), "spin");
+  assert.equal(await refresh.getAttribute("aria-busy"), "true");
+  assert.equal(await page.getByText("Loading tickets…").count(), 1);
+  assert.equal(await page.locator("header output.sr-only").textContent(), "Loading tickets…");
+  assert.equal(await page.locator('tbody tr[aria-hidden="true"]').count(), 3);
   await finish.click();
   await page.getByText("Refreshes: 1").waitFor();
+  assert.equal(await animation(), "spin");
   await finish.click();
+  const idle = await colors();
+  assert.notEqual(idle.icon, pending.icon);
+  assert.notEqual(idle.backgroundColor, pending.backgroundColor);
+  assert.notEqual(idle.borderColor, pending.borderColor);
   await page.getByRole("columnheader", { name: "Title" }).getByRole("button").click();
   assert.equal(await count.textContent(), "Refreshes: 1");
+  assert.equal(await animation(), "none");
+  await refresh.hover();
+  const tooltip = page.getByRole("tooltip", { name: "Refresh tickets" });
+  await tooltip.waitFor();
   await refresh.click();
   await page.getByText("Refreshes: 2").waitFor();
+  await tooltip.waitFor({ state: "hidden" });
+  assert.equal(await refresh.isDisabled(), true);
+  assert.equal(await animation(), "spin");
+  assert.deepEqual(await colors(), pending);
+  assert.equal(await page.locator("header output.sr-only").textContent(), "Loading tickets…");
   await finish.click();
+  await icon.evaluate((element) => Promise.all(element.getAnimations().map((a) => a.finished)));
+  assert.equal(await animation(), "none");
+  assert.deepEqual(await colors(), idle);
   await page.getByRole("button", { name: "Reopen queue" }).click();
   await page.getByText("Refreshes: 3").waitFor();
   await finish.click();
   assert.equal(await refresh.isEnabled(), true);
   assert.equal(await count.textContent(), "Refreshes: 3");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await refresh.click();
+  await page.getByText("Refreshes: 4").waitFor();
+  assert.deepEqual(await colors(), pending);
+  assert.equal(await animation(), "none");
+  assert.equal(await refresh.getAttribute("aria-busy"), "true");
+  await finish.click();
+  assert.equal(await refresh.isEnabled(), true);
 });

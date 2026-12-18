@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { SupportsPage, type SupportSort } from "@/components/plugins/supports";
 import { createSupportsMock } from "@/showroom/supports/supports-mock";
 
+import "../../src/styles/globals.css";
+
 const { client } = createSupportsMock();
 const { items, total } = await client.list({});
 
@@ -20,7 +22,7 @@ function Fixture() {
       <SupportsPage
         key={visit}
         client={client}
-        tickets={items}
+        tickets={loading && count === 0 ? [] : items}
         total={total}
         sort={sort}
         onSortChange={setSort}

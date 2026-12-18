@@ -224,6 +224,7 @@ function SupportsContent({
     [client, search, status, page, field, direction],
   );
   const cancellation = useOptimisticAction(tickets, scope);
+  const [manualRefresh, setManualRefresh] = useState(false);
   const refreshedOnEntry = useRef(false);
   useEffect(() => {
     if (refreshedOnEntry.current || loading || error || !onRefresh || !tickets.length) return;
@@ -237,7 +238,12 @@ function SupportsContent({
         <header className="flex flex-wrap items-center gap-x-2 gap-y-4">
           <div className="flex min-w-0 flex-1 basis-64 items-center justify-between gap-4">
             <h1 className="font-sans text-base font-semibold wrap-anywhere">{labels.title}</h1>
-            {loading && <LoadingBadge label={labels.loading} />}
+            {loading &&
+              (onRefresh ? (
+                <output className="sr-only">{labels.loading}</output>
+              ) : (
+                <LoadingBadge label={labels.loading} />
+              ))}
             <TableSearch
               className="min-w-10 shrink md:min-w-8"
               value={search}
@@ -249,8 +255,31 @@ function SupportsContent({
           </div>
           <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
             {onRefresh && (
-              <IconButton label={labels.refresh} disabled={loading} onClick={onRefresh}>
-                <RefreshCwIcon className="size-4" aria-hidden="true" />
+              <IconButton
+                label={labels.refresh}
+                disabled={loading}
+                aria-busy={loading}
+                className={cn(
+                  "disabled:opacity-100",
+                  (loading || manualRefresh) &&
+                    "border-current! bg-status-pending! text-status-pending-foreground!",
+                )}
+                onClick={() => {
+                  setManualRefresh(true);
+                  onRefresh();
+                }}
+              >
+                <RefreshCwIcon
+                  aria-hidden="true"
+                  className={cn(
+                    "size-4 shrink-0",
+                    loading
+                      ? "motion-safe:animate-[spin_600ms_linear_infinite]"
+                      : manualRefresh &&
+                          "animate-[spin_600ms_linear] motion-reduce:[animation-duration:0s]",
+                  )}
+                  onAnimationEnd={() => setManualRefresh(false)}
+                />
               </IconButton>
             )}
             {onStatusChange && (
@@ -335,7 +364,7 @@ function SupportsContent({
                   </tr>
                 )}
                 {loading && !tickets.length && !error ? (
-                  <LoadingTableRows columns={client.setPriority ? 6 : 5} label={labels.loading} />
+                  <LoadingTableRows columns={client.setPriority ? 6 : 5} />
                 ) : (
                   !tickets.length &&
                   !error && (
@@ -344,11 +373,7 @@ function SupportsContent({
                         colSpan={client.setPriority ? 6 : 5}
                         className="p-8 text-center text-muted-foreground"
                       >
-                        {loading ? (
-                          <LoadingBadge label={labels.loading} />
-                        ) : (
-                          <output>{labels.empty}</output>
-                        )}
+                        <output>{labels.empty}</output>
                       </td>
                     </tr>
                   )

@@ -6,6 +6,10 @@
 
 - **Showroom search** shows each example’s directory icon before its title.
 
+- **Support** uses the orange loading background, border and spinning refresh icon
+  during queue loads and manual refreshes.
+  Update `loading-indicator` alongside `supports` to omit the duplicate table label.
+
 - **Support** shows 24-hour UTC time after the date in the queue and ticket discussions by default.
 
 - **Calendar** adds [`@forge/calendar`](docs/calendar.md) for event schedules.

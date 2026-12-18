@@ -61,7 +61,8 @@ Use `LoadingBadge` with translated text in the existing status position, normall
 top right. Its gray status tokens distinguish fetching from a record’s business
 status. The app-wide bar remains shared feedback. Use `LoadingSkeleton` for
 unknown values, avatars or content; `LoadingTableRows` reserves initial table
-cells under real column headings. Respect reduced motion and mark the loading
+cells under real column headings. Omit its `label` when a toolbar already
+announces loading, as in the Support queue. Respect reduced motion and mark the loading
 data region `aria-busy`; decorative placeholders stay hidden from assistive
 technology.
 
