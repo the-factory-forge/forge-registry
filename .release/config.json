@@ -20,5 +20,5 @@
     "automatic": true,
     "latest": "stable"
   },
-  "guides": ["AGENTS.md", "openspec/specs/registry-releases/spec.md"]
+  "guides": ["AGENTS.md", "docs/agent-workflow.md"]
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Contributor workflow** moves plugin behavior and acceptance checks into integration guides and tests. Follow the [registry release checks](docs/agent-workflow.md#registry-release-checks) and [shared Forge contracts](docs/agent-workflow.md#shared-forge-contracts).
+
 - **Showroom** labels the pagination demo’s actions column and identifies each post’s action cell for screen readers.
 
 - **Time tracking** accepts one optional category on every entry. Replace `categoryIds` with nullable `categoryId`, update Time Tracking, Time Entries and storage together, and [migrate SQLite](docs/time-tracking.md#migrating-existing-time-entries). The migration keeps the lowest UUID per entry and drops extra links and the join table.

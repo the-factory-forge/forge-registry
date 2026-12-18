@@ -56,7 +56,7 @@ brand selectors; customer identity and styling belong in the consuming website.
 Site-specific fields, assignment rules, integrations and workflows belong there
 too. Props and feature flags alone do not make an addition broadly useful.
 Customers select optional capabilities by installing or removing their source and
-host wiring; follow [capability installation](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/host-integration/spec.md#requirement-optional-capabilities-through-installation)
+host wiring; follow [capability installation](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#host-integration)
 when considering runtime enable/disable flags.
 
 Before implementing an addition, identify its common customer use case. If it
@@ -73,13 +73,11 @@ Before implementing a redirect, ask the user whether it is needed and wait for
 explicit confirmation. An explicit request for the redirect counts as
 confirmation. This applies when moving, renaming, or removing a route.
 
-## Shared Forge specifications
+## Shared Forge contracts
 
-Start with the affected registry item, its guide and its local requirements.
-For changes to a contract shared with a host, follow the
-[specification guide](docs/agent-workflow.md#shared-forge-specifications).
-Record customer adoption and durable sync decisions in the customer's repository.
-Keep one owning change root.
+Start with the affected item, its guide and tests. For changes shared with a
+host, follow [shared Forge contracts](docs/agent-workflow.md#shared-forge-contracts).
+Keep customer adoption and durable sync decisions in the customer's repository.
 
 ## Task guides
 
@@ -89,19 +87,19 @@ When changing stored values or reviewing a compatibility layer, follow
 Keep each plugin’s usage rules and interaction defaults in its own `AGENTS.md`.
 When adding or changing a content sidebar, follow the [layout guidance](registry/components/layouts/content-sidebar-layout/AGENTS.md).
 
-| Task                                              | Read before editing                                                                                                                                                                                                                                                      |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Reusable source or components                     | [CONTRIBUTING.md](CONTRIBUTING.md), the affected item and its imports/consumers; preserve names and public props unless a breaking change is requested                                                                                                                   |
-| Plugin or connector behavior                      | [Plugin maintenance](registry/components/plugins/AGENTS.md), the affected plugin's `AGENTS.md` and its linked requirements/integration guide                                                                                                                             |
-| UI, theme, layout or accessibility                | [DESIGN.md](DESIGN.md), contribution conventions and shared [UI contracts](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md)                                                                                                   |
-| Filters, search, sorting, pagination or calendars | [ADR-0008](https://github.com/the-factory-forge/home/blob/main/specs/concepts/adr/0008-url-owned-filters-and-view-state.md); portable controls expose values/callbacks, host adapters bind URL state; verify reload and Back/Forward                                     |
-| Storage operations or adoption                    | [Scoped storage contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/host-integration/spec.md#requirement-site-and-plugin-scoped-object-storage); verify callers/fixtures and keep deployed-object migration separate from source adoption |
-| Showroom previews or homepage                     | [Showroom guide](docs/showroom.md) and [component checklist](CONTRIBUTING.md#component-checklist)                                                                                                                                                                        |
-| Shell or sidebar integration                      | [Intranet](docs/intranet.md) and [sidebar](docs/intranet-sidebar.md)                                                                                                                                                                                                     |
-| Extracting TC components                          | [Extraction workflow](docs/agent-workflow.md#extracting-a-component-from-tc-website)                                                                                                                                                                                     |
-| Adding a plugin                                   | [TC listing requirement](docs/agent-workflow.md#tc-intranet-plugin-listing)                                                                                                                                                                                              |
-| Distribution or consumer adoption                 | [Distribution and validation](docs/agent-workflow.md#distribution-and-validation)                                                                                                                                                                                        |
-| Releases or maintenance                           | [Provider procedures](docs/agent-workflow.md#releases-and-source-maintenance) and [.release/config.json](.release/config.json)                                                                                                                                           |
+| Task                                              | Read before editing                                                                                                                                                                                                        |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reusable source or components                     | [CONTRIBUTING.md](CONTRIBUTING.md), the affected item and its imports/consumers; preserve names and public props unless a breaking change is requested                                                                     |
+| Plugin or connector behavior                      | [Plugin maintenance](registry/components/plugins/AGENTS.md), the affected plugin's `AGENTS.md` and its linked guide and tests                                                                                              |
+| UI, theme, layout or accessibility                | [DESIGN.md](DESIGN.md), contribution conventions and shared [UI contracts](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui)                                                                |
+| Filters, search, sorting, pagination or calendars | [ADR-0008](https://github.com/the-factory-forge/home/blob/main/docs/adr/0008-url-owned-filters-and-view-state.md); portable controls expose values/callbacks, host adapters bind URL state; verify reload and Back/Forward |
+| Storage operations or adoption                    | [Scoped storage contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#object-storage); verify callers/fixtures and keep deployed-object migration separate from source adoption                  |
+| Showroom previews or homepage                     | [Showroom guide](docs/showroom.md) and [component checklist](CONTRIBUTING.md#component-checklist)                                                                                                                          |
+| Shell or sidebar integration                      | [Intranet](docs/intranet.md) and [sidebar](docs/intranet-sidebar.md)                                                                                                                                                       |
+| Extracting TC components                          | [Extraction workflow](docs/agent-workflow.md#extracting-a-component-from-tc-website)                                                                                                                                       |
+| Adding a plugin                                   | [TC listing requirement](docs/agent-workflow.md#tc-intranet-plugin-listing)                                                                                                                                                |
+| Distribution or consumer adoption                 | [Distribution and validation](docs/agent-workflow.md#distribution-and-validation)                                                                                                                                          |
+| Releases or maintenance                           | [Provider procedures](docs/agent-workflow.md#releases-and-source-maintenance) and [.release/config.json](.release/config.json)                                                                                             |
 
 The showroom follows Cove directly; keep its foundation independent of
 `forge-template`. Customer branding, data and adapters stay in the host. Shared

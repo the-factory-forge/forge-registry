@@ -1,6 +1,6 @@
 # Products
 
-Read the [integration guide](../../../../docs/products.md) and [Products requirement](../../../../openspec/specs/plugins/spec.md#requirement-products-plugin).
+Read the [integration guide](../../../../docs/products.md).
 
 - `model.ts` owns product input, ordered pairs, price conversion and host contracts. `lists.tsx` renders host-supplied catalog pages, product details and staff lists and owns the directory deletion dialog through `useRecordDeletion`. `product-form.tsx` keeps the original version with the draft until a save succeeds. It renders language drafts through `MultilingualLayout`. Keep the slug and price shared across panes.
 - `product-media.tsx` owns the image fields and public gallery. Images are shared across languages. Store durable references; hosts own uploaded bytes and delivery URLs.

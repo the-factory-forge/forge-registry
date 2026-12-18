@@ -1,9 +1,8 @@
 # Employees
 
 Employees manages staff accounts through an admin-only directory. Read
-[Employee UI](../../../../docs/intranet-auth.md#employee-ui),
-[photos and retention](../../../../docs/employees.md) and the
-[Employees requirements](../../../../openspec/specs/plugins/spec.md#requirement-employees-plugin)
+[Employee UI](../../../../docs/intranet-auth.md#employee-ui) and
+[photos and retention](../../../../docs/employees.md)
 for the affected flow.
 
 ## Logic and ownership

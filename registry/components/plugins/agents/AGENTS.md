@@ -1,11 +1,9 @@
 # Agents
 
 Agents provides private operation-based staff chat and optional MCP/WebMCP tools.
-Read the [integration guide](../../../../docs/agents.md),
-[Agents requirements](../../../../openspec/specs/plugins/spec.md#requirement-agents-plugin)
-and, for MCP changes, the
-[external execution requirement](../../../../openspec/specs/plugins/spec.md#requirement-external-assistant-tools-reuse-durable-agents-execution)
-and the guide's linked shared access contract.
+Read the [integration guide](../../../../docs/agents.md) and, for MCP changes, its
+[external assistant guidance](../../../../docs/agents.md#external-assistants-optional-mcp)
+and linked shared access contract.
 
 ## Logic and ownership
 

@@ -30,7 +30,7 @@ dedicated to the task.
 
 ## Releases and source maintenance
 
-For release preparation, follow the [shared release procedure](https://github.com/the-factory-forge/home/blob/main/specs/concepts/workflows/release-source.md)
+For release preparation, follow the [shared release procedure](https://github.com/the-factory-forge/home/blob/main/docs/workflows/release-source.md)
 and use [release](https://github.com/the-factory-forge/forge-skills/blob/main/skills/release/SKILL.md) from `forge-skills`.
 Read [.release/config.json](../.release/config.json) for version files, tagging,
 note storage and publication defaults. `package.json` owns the version; keep
@@ -48,36 +48,48 @@ For selected registry updates into a customer site, use
 Both registry sync directions are maintained here. Package maintenance uses
 [update-dependencies](https://github.com/the-factory-forge/forge-skills/blob/main/skills/update-dependencies/SKILL.md) from `forge-skills`.
 
-## Shared Forge specifications
+## Registry release checks
 
-Read registry-owned guides for local work. Consult the affected requirements in
-[Forge Specs](https://github.com/the-factory-forge/home/tree/main/specs/openspec/specs).
-Use `the-forge` for repository ownership and production model,
-`registry-distribution` for shared scope and source distribution,
-`shared-ui` for UI/CSS/Tailwind, and `host-integration` for consumer integration.
-Read the affected site's source and sync records for adoption or host decisions.
-Report unavailable specification context.
+1. Compare the previous release manifest with the candidate. Trace changed,
+   removed and added items, shared-file owners, direct and transitive dependents, server
+   companions, install targets, packages, styles and host setup. Choose one
+   repository version based on the largest consumer impact under the shared
+   release policy. Include migrations or their reviewed absence, affected host
+   checks and unknown consumers in the release notes.
+2. Follow [distribution and validation](#distribution-and-validation) on the
+   candidate, including final generation, unit tests, production build,
+   affected showroom journeys and companion tests with disposable data.
+3. Install affected items and dependencies in a clean shadcn consumer using one
+   candidate namespace. Check paths, imports, styles, host adapters, types,
+   browser/server separation and affected behavior without showroom aliases.
+   For Reservations storage, verify the combined install resolves `renderEmail`
+   from Mailing. [Earlier releases](releases/v0.0.6.md) document the separate
+   install check. An unresolved supported install blocks release.
+4. Record passed, skipped and blocked checks. Recheck changed source and resolve
+   required failures before tagging. Hand off the repository, version, annotated
+   tag, full commit SHA, notes, assets and prerelease/latest choice. For authorized
+   publication, check the tag target, draft and assets against that handoff.
+   Verify immutability before stable publication. Keep prereleases off latest.
+   Read back the published release and generated endpoints at the SHA.
+   Inspect ambiguous remote results before retrying. Never move a conflicting tag.
 
-`openspec/config.yaml` supplies Forge context for OpenSpec artifact generation.
-Keep registry-specific specs and changes here, including plugin definitions,
-plugin behavior, showroom rules and registry release checks. Shared contracts and
-template specs and change history belong in Forge home under `specs/`. Installing a plugin in
-a host does not by itself make its spec shared. Keep one owning change root.
-These specs complement the repository procedures
-below; inspect current source and report material conflicts. A sibling reference
-does not expand the task to unrelated changes in that repository.
+## Shared Forge contracts
 
-For plugin or connector work, use [plugin maintenance](../registry/components/plugins/AGENTS.md)
-and the affected plugin's colocated `AGENTS.md` to locate code flow, requirements
-and integration guides. Update the plugin definition and its module requirement
-when adding or materially changing a feature.
+Read the item's guide and implementation, its callers and tests. For plugins and
+connectors, start with [plugin maintenance](../registry/components/plugins/AGENTS.md)
+and the affected plugin's local instructions. Put changed integration behavior
+in the guide and cover the acceptance cases in tests. Record a lasting
+architecture decision with its rationale in [registry decisions](../concepts/adr/).
 
-Local main specs live under `openspec/specs/`, including `plugins`, `blogs`, `reservations`,
-`registry-showroom` and `registry-releases`. Plugin implementation ADRs stay here;
-the plugin maintenance files link them when relevant. Their linked shared
-decisions retain host branding and project migration ownership.
-Use the OpenSpec CLI installed under `specs/` in Forge home with this repository
-as the working directory; generated OpenSpec skills remain central.
+Use [Forge home](https://github.com/the-factory-forge/home/blob/main/AGENTS.md)
+for repository ownership. Consult or update only the shared rules affected by
+the change, including [distribution](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#registry-distribution),
+[UI](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui)
+and [host integration](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#host-integration).
+Report material conflicts or inaccessible evidence. For work spanning repositories,
+name the affected items, owners, migration order, checks and remaining work once.
+Each site keeps its own adoption and deployment evidence. A shared change does
+not authorize updating a customer.
 
 ## Extracting a component from tc-website
 

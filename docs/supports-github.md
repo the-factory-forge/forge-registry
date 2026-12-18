@@ -13,9 +13,7 @@ their export. Installation performs no repository creation, export, migration or
 network request.
 
 The [showroom](https://registry.the-corner.swiss/connectors/supports-github) uses
-in-memory data. The registry owns this implementation and its
-[requirements](../openspec/specs/plugins/spec.md#requirement-supportsgithub-connector).
-Production adoption remains a separate host change.
+in-memory data. Production adoption remains a separate host change.
 
 ## Host wiring
 
@@ -336,3 +334,8 @@ webhooks, schedule both workers, connect monitoring and perform a private-reposi
 acceptance test covering actual App identity, permissions, notification behavior,
 rate limits, closed-state reasons, lost responses and source-image access. Registry
 validation uses mocked HTTP and never writes to a live GitHub repository.
+
+The [initial connector review](https://github.com/the-factory-forge/forge-registry/commit/6d354dbb1c74aab4e9aa794c874177db9a0dd56d)
+covered 15 connector checks on PostgreSQL, browser flows and a clean shadcn
+install. Two existing Blogs and Drive inventory assertions failed. The review
+predates SQLite and did not establish host adoption or live GitHub delivery.

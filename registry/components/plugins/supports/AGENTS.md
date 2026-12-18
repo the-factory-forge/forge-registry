@@ -2,9 +2,7 @@
 
 Supports is a staff-shared website maintenance queue. Read the
 [integration guide](../../../../docs/supports.md) before changing authorization,
-transport, uploads or cleanup, and the
-[Supports requirements](../../../../openspec/specs/plugins/spec.md#requirement-supports-plugin)
-before changing behavior.
+transport, uploads, cleanup or queue behavior.
 
 ## Flow and boundaries
 

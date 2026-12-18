@@ -1,9 +1,8 @@
 # Reservations
 
 Reservations supports appointments or overnight stays in one host-selected mode.
-Read the [integration guide](../../../../docs/reservations.md) and the dedicated
-[Reservations contract](../../../../openspec/specs/reservations/spec.md), which
-owns scheduling details beyond the Plugins overview.
+Read the [integration guide](../../../../docs/reservations.md) for scheduling, policies,
+management links and notification delivery.
 
 ## Logic and ownership
 

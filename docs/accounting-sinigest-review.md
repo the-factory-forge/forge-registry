@@ -2,8 +2,8 @@
 
 This document records the reviewed Registry scope, its validation and the consumer
 handoff. It is an integration record, not an Accounting usage guide or a source of
-SiniGest business rules. The public contracts live in [Accounting](accounting.md),
-[Swiss QR](accounting-swiss-qr.md) and the [Plugins specification](../openspec/specs/plugins/spec.md).
+SiniGest business rules. The public contracts live in [Accounting](accounting.md)
+and [Swiss QR](accounting-swiss-qr.md).
 
 ## Reviewed Registry scope
 

@@ -11,9 +11,12 @@
 | Reservations | [Request](/mailing/reservation-booked), [confirmation](/mailing/reservation-confirmation), [rescheduling](/mailing/reservation-rescheduled), [rejection](/mailing/reservation-rejected), [cancellation](/mailing/reservation-cancelled), [management link](/mailing/reservation-link) |
 
 `/mailing` opens verification. Expand either section to browse its samples and
-select Plain-text version to inspect `format=text`. The
-[showroom contract](../openspec/specs/registry-showroom/spec.md#requirement-barebones-mailing-examples)
-defines identity and navigation behavior. These previews never send mail.
+select Plain-text version to inspect `format=text`. Keep direct links, reload
+and Back/Forward aligned with the selected section and format. Missing or invalid
+formats use HTML. Unknown samples return not found. Use synthetic data and
+a sandboxed preview with The Corner Factory's light theme even in a dark showroom.
+Keep the purpose and action readable without images or downloaded fonts.
+Previews never issue tokens or send mail. See the [showroom tests](../tests/mailing-showroom.test.mjs).
 
 ```sh
 vpr ui add @forge/mailing

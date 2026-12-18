@@ -1,8 +1,7 @@
 # Blogs
 
 Blogs manages multilingual articles from private drafts to public snapshots. Read
-the [integration guide](../../../../docs/blogs.md),
-[Blogs requirements](../../../../openspec/specs/blogs/spec.md)
+the [integration guide](../../../../docs/blogs.md)
 and [storage decision](../../../../concepts/adr/0009-blog-content-and-image-storage.md)
 for the affected flow.
 

@@ -18,5 +18,4 @@ build
 out
 tests
 docs
-openspec
 *.md

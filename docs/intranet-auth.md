@@ -183,6 +183,11 @@ links retain that recovery action beneath the error. It is hidden when recovery
 is unavailable or the password reset succeeds. `loginHref` still controls the
 separate “Sign in” link.
 
+On login, keyboard and click events that report Caps Lock show an icon beside
+the visibility button. Translate `capsLockOn` for the accessible description.
+Clear it on blur or when the modifier turns off. Verify Shift alone leaves it
+hidden and revealing the password preserves its value and any validation error.
+
 Every password input has a trailing eye button, including login, reset/change,
 account security and employee creation. Passwords start hidden; Show/Hide toggles
 preserve the value and never submit the form. Override `showPassword` and

@@ -1,7 +1,6 @@
 # Calendar
 
-Read the [integration guide](../../../../docs/calendar.md) and the
-[plugin requirements](../../../../openspec/specs/plugins/spec.md#requirement-calendar-plugin).
+Read the [integration guide](../../../../docs/calendar.md).
 
 - `index.tsx` renders controlled views, navigation, event rows and FullCalendar time grids.
   The host owns events, selection actions, authorization, routing and list pagination.

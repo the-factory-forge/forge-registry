@@ -22,15 +22,13 @@ A server companion implements persistence or server operations for the same
 feature. Hosts own routing, authorization, data, branding,
 translations and transport; installation does not enable routes or apply migrations.
 
-The registry-owned [Plugins specification](../openspec/specs/plugins/spec.md)
-defines shared behavior and module boundaries. [Blogs](../openspec/specs/blogs/spec.md)
-and [Reservations](../openspec/specs/reservations/spec.md) have dedicated specifications.
 The [registry manifest](../registry/registry.json)
 is authoritative for files and dependencies.
 
 For source changes, start with [plugin maintenance](../registry/components/plugins/AGENTS.md)
-and the plugin's local `AGENTS.md`. Those files explain implementation flow;
-the guides below own integration details and the specs own acceptance criteria.
+and the plugin's local `AGENTS.md`. The guides below describe supported
+behavior, integration and migrations. The tests linked from each plugin's
+instructions cover successful operations, authorization and recovery.
 
 ## Plugin index
 
@@ -143,7 +141,7 @@ indicator once in the host shell when adopting the source.
 
 ## Shared presentation
 
-Plugins follow the [Shared UI contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md).
+Plugins follow the [Shared UI contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui).
 Every password field includes a trailing Show/Hide eye button with translated
 accessible names and icon tooltips. Auth, employee creation and customer creation
 share this behavior without changing their password values or submission rules.

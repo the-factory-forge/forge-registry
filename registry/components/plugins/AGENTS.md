@@ -10,11 +10,10 @@ companion, a connector calling it, or its showroom adapter.
   checks. Keep them current when code moves or its flow changes.
 - [The plugin guide](../../../docs/plugins.md) indexes installation and host
   integration guides. Those guides own callback examples, adoption and migrations.
-- [Plugins](../../../openspec/specs/plugins/spec.md) owns shared behavior and module
-  requirements. [Blogs](../../../openspec/specs/blogs/spec.md) owns its publishing
-  and storage contracts. [Reservations](../../../openspec/specs/reservations/spec.md)
-  owns its detailed scheduling contract. Read the affected requirements and shared
-  plugin requirements before changing behavior. Keep scenarios in their owning spec.
+- Update observable behavior and host expectations in the affected guide.
+  Cover the changed acceptance cases in the owning plugin's tests, including
+  failure and recovery. Link any cross-repository decision through the
+  [shared contracts](../../../docs/agent-workflow.md#shared-forge-contracts).
 - [The manifest](../../registry.json) owns shipped files and dependencies. These
   `AGENTS.md` files are repository contributor guidance, not installable items.
 

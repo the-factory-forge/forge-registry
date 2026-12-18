@@ -1,10 +1,8 @@
 # Customers
 
 Customers supplies a contact/company directory and account-backed persistence.
-Read the [integration guide](../../../../docs/customers.md),
-[Customers requirements](../../../../openspec/specs/plugins/spec.md#requirement-customers-plugin)
-and, for server changes,
-[identity transactions](../../../../openspec/specs/plugins/spec.md#requirement-customer-identity-and-profile-transactions).
+Read the [integration guide](../../../../docs/customers.md) and, for server changes,
+[identity transactions](../../../../concepts/adr/0013-plugin-persistence-and-identities.md).
 
 ## Logic and ownership
 

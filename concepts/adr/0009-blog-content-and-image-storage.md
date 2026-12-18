@@ -36,7 +36,7 @@ saving actors; current article ownership governs management, while trusted name
 resolution and account-deletion transactions maintain captured signatures.
 
 S3 holds uploaded image bytes only, following the shared
-[user-upload persistence contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/host-integration/spec.md#requirement-user-uploaded-file-persistence).
+[user-upload persistence contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#object-storage).
 Text-only operations do not contact S3.
 Current drafts, publications and retained snapshots protect image references
 without copying objects per version. Publication verifies the images it will
@@ -76,8 +76,8 @@ bytes; the template keeps Blogs optional rather than installing it for every sit
 ## Evidence and verification
 
 Reconciled against Registry commit `2ef9a09ff6e9c54756021ff2af76876011584d40`.
-See [the persistence requirement](../../openspec/specs/blogs/spec.md#requirement-blog-content-and-image-persistence),
-[localized history](../../openspec/specs/blogs/spec.md#requirement-complete-localized-blog-history),
+See [persistence](../../docs/blogs.md#persistence-and-migrations),
+[localized history](../../docs/blogs.md#localized-history-transport),
 [history migration and rollback](../../docs/blogs.md#history-migration-and-rollback)
 and [startup checks](../../docs/persistence.md#required-startup-checks).
 

@@ -3,7 +3,7 @@
 ## Status
 
 Accepted for local implementation on 2026-10-11. Registry implementation decisions
-split from [shared ADR-0012](https://github.com/the-factory-forge/home/blob/main/specs/concepts/adr/0012-shared-transactional-mailing.md)
+split from [shared ADR-0012](https://github.com/the-factory-forge/home/blob/main/docs/adr/0012-shared-transactional-mailing.md)
 on 2026-10-26. Publication and consumer adoption remain separate.
 
 ## Context
@@ -27,7 +27,7 @@ notification lifecycle; provider idempotency does not replace durable retry stat
 Recipients, translations, authorization, delivery policy and branding remain
 host-owned under the shared decision. Inline styles follow its concrete semantic
 email values. Campaigns, shared queues and customer-specific workflows are outside
-Mailing's scope. The linked showroom contract owns preview behavior.
+Mailing's scope. The Mailing guide describes showroom previews.
 
 ## Alternatives and consequences
 
@@ -40,14 +40,11 @@ actual host senders require separate integration and inbox evidence.
 
 ## Evidence and verification
 
-See the [Mailing requirements](../../openspec/specs/plugins/spec.md#requirement-mailing-service-plugin),
-[showroom contract](../../openspec/specs/registry-showroom/spec.md#requirement-barebones-mailing-examples)
-and [integration guide](../../docs/mailing.md).
+See the [integration guide](../../docs/mailing.md) and [showroom tests](../../tests/mailing-showroom.test.mjs).
 The [renderer](../../registry/components/plugins/mailing/index.ts),
 [template](../../registry/components/plugins/mailing/transactional-email.tsx) and
 [transport](../../registry/components/plugins/mailing/resend.server.ts) implement
 these boundaries. This split was reviewed against Registry `9a36e9b`.
 
-The original [change design](https://github.com/the-factory-forge/home/blob/main/specs/openspec/changes/archive/2026-10-23-add-shared-mailing/design.md)
-retains historical validation, including provider failures and consumer installation.
-Those records do not establish fresh runtime checks or current consumer deployment.
+Use [Mailing tests](../../tests/mailing.test.mjs) to check provider failures.
+Verify installation and host delivery separately for the selected source.

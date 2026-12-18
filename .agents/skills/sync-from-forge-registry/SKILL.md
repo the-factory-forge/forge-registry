@@ -17,8 +17,10 @@ become a second maintained source.
 ## Establish scope and evidence
 
 Locate the site and registry by their actual paths or remotes. Read their agent
-instructions, the affected registry item guides and any shared requirement whose
-interface changes. Read this site's adoption notes, `.sync-template/config.json`
+instructions, the affected item guides and the tests covering the behavior.
+Check the [shared Forge contracts](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md)
+when distribution, host integration or UI expectations change.
+Read this site's adoption notes, `.sync-template/config.json`
 deviations and evidence from its source. Verify both installed and deliberately
 removed capabilities, including schema, migrations, seeds and generated files.
 

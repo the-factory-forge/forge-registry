@@ -1,8 +1,7 @@
 # Auth
 
 Auth supplies account and credential UI over host callbacks. Read the
-[integration guide](../../../../docs/intranet-auth.md) and
-[Auth requirements](../../../../openspec/specs/plugins/spec.md#requirement-auth-plugin)
+[integration guide](../../../../docs/intranet-auth.md)
 before changing authentication flows.
 
 ## Logic and ownership

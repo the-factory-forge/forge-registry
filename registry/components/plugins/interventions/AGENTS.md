@@ -1,7 +1,6 @@
 # Interventions
 
-Read [the guide](../../../../docs/interventions.md) and the Interventions requirement
-in [Plugins](../../../../openspec/specs/plugins/spec.md).
+Read [the guide](../../../../docs/interventions.md).
 
 `model.ts` owns input validation, revision checks and the saved invitation snapshot.
 `index.tsx` owns the directory/editor and preserves drafts after failures.
