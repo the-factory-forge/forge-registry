@@ -88,7 +88,7 @@ clear a contact. Omitting the field on update preserves the saved value.
 ## Employees and guests
 
 Open **Add participant** beside **Participants** to search available employees by
-name or email. Select an employee to add them to the draft. When the host accepts
+name or email. The [employee picker](./employees.md#selecting-an-employee) shows avatars and the number of matching employees. It excludes employees already on the visit. Select an employee to add them to the draft. When the host accepts
 guests, choose **External guest**, enter their name and email and select **Add participant**.
 Closing the dialog without adding anyone leaves the draft unchanged. Employees
 appear before guests in the directory, the form and the preview.

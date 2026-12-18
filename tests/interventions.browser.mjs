@@ -247,11 +247,11 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.keyboard.press("Shift+Tab");
   await addHint.waitFor();
   await addParticipant.press("Enter");
-  const search = picker.getByRole("combobox", { name: "Search employees" });
+  const search = picker.getByRole("textbox", { name: "Search employees" });
   await search.and(page.locator(":focus")).waitFor();
   await search.fill("sam@");
-  await picker.getByRole("option", { name: /Sam Dubois/ }).waitFor();
-  assert.equal(await picker.getByRole("option").count(), 1);
+  await picker.getByRole("button", { name: /^Sam Dubois/ }).waitFor();
+  await picker.getByText("1 of 20 employees").waitFor();
   await search.press("Enter");
   await page.getByRole("button", { name: "Remove participant Sam Dubois" }).waitFor();
   await page.getByRole("button", { name: "Create", exact: true }).click();
@@ -463,7 +463,7 @@ await test("a project location is a starting value and external guests stay in t
   await guest.getByRole("button", { name: "Add participant" }).click();
   await guest.waitFor({ state: "hidden" });
   await add.click();
-  await page.getByRole("option", { name: /Alex Martin/ }).click();
+  await page.getByRole("button", { name: /^Alex Martin/ }).click();
   const rows = page
     .getByRole("region", { name: "Participants", exact: true })
     .getByRole("listitem");
@@ -521,9 +521,9 @@ await test("a project location is a starting value and external guests stay in t
   await button("Cancel").click();
   assert.equal(await list.getByText("Not sent").count(), 2);
   await add.click();
-  await page.getByRole("option", { name: /Sam Dubois/ }).waitFor();
-  assert.equal(await page.getByRole("option", { name: /Alex Martin/ }).count(), 0);
-  await page.getByRole("option", { name: /Sam Dubois/ }).click();
+  await page.getByRole("button", { name: /^Sam Dubois/ }).waitFor();
+  assert.equal(await page.getByRole("button", { name: /^Alex Martin/ }).count(), 0);
+  await page.getByRole("button", { name: /^Sam Dubois/ }).click();
   await button("Remove participant Sam Dubois").click();
   await button("Remove participant Jo Lee").click();
   await button("Save").click();
@@ -552,7 +552,7 @@ await test("the participant dialog stays inside small touch screens", async (t) 
   });
   const add = page.getByRole("button", { name: "Add participant" });
   const picker = page.getByRole("dialog", { name: "Add participant" });
-  const sam = page.getByRole("option", { name: /Sam Dubois/ });
+  const sam = page.getByRole("button", { name: /^Sam Dubois/ });
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 820 });
     await page.goto(base + "/interventions?intervention=20000000-0000-4000-8000-000000000001");
@@ -600,7 +600,7 @@ await test("creation can open the saved invitation for review without sending", 
   await page.keyboard.press("Escape");
   await page.getByLabel("Title", { exact: true }).fill("Visit to review");
   await button("Add participant").click();
-  await page.getByRole("option", { name: /Alex Martin/ }).click();
+  await page.getByRole("button", { name: /^Alex Martin/ }).click();
   await page.getByLabel("Simulate action failures").check();
   await more.click();
   await preview.click();

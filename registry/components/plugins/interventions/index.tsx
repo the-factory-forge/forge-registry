@@ -33,7 +33,8 @@ import {
 } from "@/components/dropdown-menu";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { LoadingTableRows } from "@/components/loading-indicator";
-import { PickerDialog, PickerList } from "@/components/picker-dialog";
+import { PickerDialog } from "@/components/picker-dialog";
+import { EmployeePickerPopup } from "@/components/plugins/employees/employee-picker-dialog";
 import {
   interventionsLabels,
   participantPickerLabels,
@@ -359,6 +360,7 @@ function ParticipantPicker({
   l: InterventionsLabels;
 }) {
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const [guest, setGuest] = useState(false);
   const [error, setError] = useState("");
   const available = people.filter((person) => !participants.some((p) => p.id === person.id));
@@ -373,6 +375,7 @@ function ParticipantPicker({
       open={open}
       onOpenChange={(next) => {
         if (next) {
+          setSearch("");
           setGuest(false);
           setError("");
         }
@@ -389,11 +392,8 @@ function ParticipantPicker({
           <UserRoundPlusIcon aria-hidden="true" />
         </Dialog.Trigger>
       </IconTooltip>
-      <PickerDialog
-        title={guest ? l.externalGuest : l.add}
-        closeLabel={l.close ?? participantPickerLabels.close}
-      >
-        {guest && createGuestId ? (
+      {guest && createGuestId ? (
+        <PickerDialog title={l.externalGuest} closeLabel={l.close ?? participantPickerLabels.close}>
           <form
             className="grid gap-4 text-sm"
             onSubmit={(event) => {
@@ -457,29 +457,36 @@ function ParticipantPicker({
               </Button>
             </div>
           </form>
-        ) : (
-          <>
-            <PickerList
-              options={available.map(({ id, name, email }) => ({ id, name, detail: email }))}
-              disabled={busy || full}
-              searchLabel={l.searchEmployees ?? participantPickerLabels.searchEmployees}
-              emptyLabel={l.noEmployees ?? participantPickerLabels.noEmployees}
-              onSelect={(id) => {
-                const person = available.find((row) => row.id === id);
-                if (person) add(person);
-              }}
-            />
-            {createGuestId && (
-              <div className="border-t border-border pt-3">
-                <Button disabled={busy || full} onClick={() => setGuest(true)}>
-                  <PlusIcon aria-hidden="true" />
-                  {l.externalGuest}
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-      </PickerDialog>
+        </PickerDialog>
+      ) : (
+        <EmployeePickerPopup
+          employees={available}
+          disabled={busy || full}
+          search={search}
+          onSearchChange={setSearch}
+          labels={{
+            title: l.add,
+            search: l.searchEmployees ?? participantPickerLabels.searchEmployees,
+            empty: l.noEmployees ?? participantPickerLabels.noEmployees,
+            close: l.close ?? participantPickerLabels.close,
+            count: l.employeeCount ?? participantPickerLabels.employeeCount,
+            tryAgain: l.tryAgain ?? participantPickerLabels.tryAgain,
+            noContact: l.noContact ?? participantPickerLabels.noContact,
+          }}
+          onSelect={(id) => {
+            const person = available.find((row) => row.id === id);
+            if (person) add(person);
+          }}
+          onDismiss={() => setOpen(false)}
+        >
+          {createGuestId && (
+            <Button disabled={busy || full} onClick={() => setGuest(true)}>
+              <PlusIcon aria-hidden="true" />
+              {l.externalGuest}
+            </Button>
+          )}
+        </EmployeePickerPopup>
+      )}
     </Dialog.Root>
   );
 }

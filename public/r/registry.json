@@ -4213,6 +4213,7 @@
       "description": "Plan field visits with an optional on-site contact and review invitations for employees and external guests.",
       "dependencies": ["@base-ui/react", "zod", "lucide-react"],
       "registryDependencies": [
+        "@forge/employee-picker",
         "@forge/picker-dialog",
         "@forge/record-deletion",
         "@forge/back-link",
