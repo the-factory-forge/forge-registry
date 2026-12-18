@@ -32,6 +32,7 @@ import {
 import { TimeEntries } from "@/components/plugins/time-tracking/time-entries";
 import { matchesTableSearch } from "@/components/table-search";
 import { DirectoryStateControl } from "@/showroom/directory-state-control";
+import { employeeLabelsFr } from "@/showroom/employees-labels";
 import { previewImageUrl, previewPhotoLibrary, uploadPreviewPhoto } from "@/showroom/photo-library";
 import { PluginWebMcp } from "@/showroom/plugin-webmcp";
 import {
@@ -69,6 +70,7 @@ export function EmployeesPreview({
 }) {
   const navigate = useNavigate();
   const query = useLocation({ select: (location) => location.searchStr });
+  const labels = locale === "fr" ? employeeLabelsFr : employeeLabels;
   const directoryPath = `/${locale}/employees`;
   const directorySearch = new URLSearchParams(query);
   directorySearch.delete("tab");
@@ -123,7 +125,7 @@ export function EmployeesPreview({
         search,
         employee.name,
         employee.email,
-        getEmployeeRoleLabel(employee.role, employeeLabels),
+        getEmployeeRoleLabel(employee.role, labels),
       ),
   );
   async function beforeAction() {
@@ -328,16 +330,16 @@ export function EmployeesPreview({
                   labels={
                     locale === "fr"
                       ? {
-                          title: "Sélectionner un employé",
-                          search: "Rechercher des employés",
-                          count: "{shown} employés sur {total}",
+                          title: "Sélectionner un·e employé·e",
+                          search: labels.search,
+                          count: "{shown} sur {total} employé·e·s",
                           current: "Sélection : {name}",
-                          none: "Aucun",
+                          none: "Aucune sélection",
                           unassigned: "Laisser ce champ vide",
                           noContact: "Aucune coordonnée",
-                          empty: "Aucun employé trouvé",
+                          empty: "Aucun résultat",
                           tryAgain: "Essayez un autre nom ou une autre adresse e-mail.",
-                          close: "Fermer",
+                          close: labels.close,
                         }
                       : undefined
                   }
@@ -390,6 +392,7 @@ export function EmployeesPreview({
         )}
         {employeeId ? (
           <EmployeeEditPage
+            labels={labels}
             employee={
               state === "empty" ? undefined : employees.find((row) => row.id === employeeId)
             }
@@ -416,6 +419,7 @@ export function EmployeesPreview({
           />
         ) : (
           <EmployeesPage
+            labels={labels}
             {...order}
             {...statusFilter}
             getEmployeeHref={(employee) =>

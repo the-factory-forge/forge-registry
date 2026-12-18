@@ -39,7 +39,7 @@ export const timeFr: TimeLabels = {
   uncategorized: "Sans catégorie",
   task: "Nom de la tâche",
   prompt: "Sur quoi travaillez-vous ?",
-  search: "Rechercher un projet ou un client",
+  search: "Rechercher un projet ou un·e client·e",
   noProjects: "Aucun projet correspondant",
   billable: "Facturable",
   nonBillable: "Non facturable",

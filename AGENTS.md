@@ -123,6 +123,15 @@ Follow [plugin placement](docs/intranet-sidebar.md#plugin-placement) when wiring
 intranet navigation. When adding a plugin destination, update that table, the
 [intranet demo](src/routes/$locale.intranet.tsx) and its [browser test](tests/showroom.browser.mjs) together.
 
+## Inclusive language
+
+Use gender-neutral wording for people in French and German, including plugin
+names, roles, messages and accessible labels. Use the middle dot (point médian,
+`·`, U+00B7) for gendered forms, including articles and agreement where needed.
+Write `un·e employé·e`, `les employé·e·s`, `Mitarbeiter·in` and `Mitarbeiter·innen`.
+Keep naturally neutral terms such as `personnel` and `Mitarbeitende`. Keep keys,
+identifiers and URLs unchanged.
+
 ## Editing defaults
 
 Use a modal when a select becomes complex, such as when users can search,
