@@ -4,7 +4,9 @@
 
 - **French and German** use gender-neutral wording and the middle dot (`·`).
   The French Employees demo now shows `Employé·e·s`. Refresh `accounting-settings`
-  and `privacy-content` and review host translations for plugin names and roles.
+  and `privacy-content`. At the next release sync, apply the rule to every site's
+  root `AGENTS.md` and all existing French and German translations. Recheck
+  host overrides after registry installation.
 
 - **Interventions and Menus** use searchable dialogs to add employees or guests, link or create menu categories, and move dishes. Reinstall the affected plugin to include `@forge/picker-dialog`.
 

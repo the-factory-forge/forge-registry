@@ -82,8 +82,9 @@ cover the same target, item closure and transformations; install again when they
 do not. A repeated sync may correctly produce no application changes. Do not
 overwrite newer host fixes or invent changes to demonstrate that the sync ran.
 
-Keep customer branding, translations, routes, authorization, persistence and
-business rules, including deliberate changes inside installed source. Preserve
+Keep customer translations except for the [inclusive wording updates](#check-french-and-german-translations)
+below. Keep customer branding, routes, authorization, persistence and business
+rules, including deliberate changes inside installed source. Preserve
 host shims/adapters and newer site-owned fixes. Check incoming new files, imports,
 dependencies and environment requirements against feature exclusions; excluded
 intranet/auth must stay absent. Report an incompatible required dependency instead
@@ -95,6 +96,23 @@ Prepare incremental migrations only when needed, preserve applied history and
 test with disposable data. A source update grants no live migration authority;
 document when a source rollback cannot undo a data change.
 
+## Check French and German translations
+
+Apply the registry's **Inclusive language** rule from its root `AGENTS.md` to
+installed labels and host translations, including overrides, inline messages
+and accessible names. Use neutral terms or the middle dot (`·`, U+00B7) for
+people, as in `employé·e`, `employé·e·s`, `Mitarbeiter·in` and `Mitarbeiter·innen`.
+Review agreement in context. Preserve customer meaning and tone, named individuals,
+quotations, neutral wording, keys, placeholders, plural syntax, identifiers, URLs
+and other languages.
+
+During a website release sync, add the rule to the site's root `AGENTS.md` if
+missing. Recheck **all existing French and German translations** after installation.
+Include regional variants, unchanged and site-only public and intranet copy,
+even when installed source already matches. Correct omissions and regressions
+without installing extra items. For a standalone item update, limit this review
+to the selected items and their host integration.
+
 ## Verify and record
 
 Review the complete diff and run repository checks plus the affected customer
@@ -102,6 +120,10 @@ journey, including failure/authorization paths when relevant. Verify changed
 translations, layout/themes and optional-feature boundaries as applicable. A
 textually clean merge, JSON parse or showroom preview does not prove the site's
 behavior. Do not send production email or use production data to validate.
+
+Verify keys and placeholders, update affected test expectations and check
+rendered wording in each present locale. Record coverage, corrections and
+unverified sources per locale in the site sync record. Keep gaps pending.
 
 Exercise the actual host adapter and visible customer journey, not only the
 portable source or persistence companion. For a missing integration, first
