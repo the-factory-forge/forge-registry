@@ -78,7 +78,12 @@ interface Appearance {
   formatDate?: (iso: string) => string;
 }
 const formatDateDefault = (iso: string) =>
-  new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(iso));
+  new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  }).format(new Date(iso));
 export interface SupportCreateDialogProps extends Appearance {
   client: SupportsClient;
   onCreated?: (ticket: SupportTicket) => void;

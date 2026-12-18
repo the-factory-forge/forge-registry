@@ -4,6 +4,8 @@
 
 - **Showroom search** shows each example’s directory icon before its title.
 
+- **Support** shows 24-hour UTC time after the date in the queue and ticket discussions by default.
+
 - **Calendar** adds [`@forge/calendar`](docs/calendar.md) for event schedules.
   Week and Day highlight today while keeping hour and half-hour lines visible.
   Reinstall `@forge/reservations` to include it and remove the obsolete
