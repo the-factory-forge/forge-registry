@@ -95,7 +95,7 @@ Load `time.sheet(context, date)` and pass its result to `TimeTracking` with the 
 
 The showroom mounts the same `TrackerBar` above the Time section links. The timer keeps its draft across navigation. The week picker, totals and entries belong to Tracking.
 
-Start, resume or switch with no task or project required. Task names fit within 250 characters. The dashboard offers quick starts only for named tasks. Stopping a timer and saving manual entries still allow an empty name. Unassigned time is non-billable and remains visible in authorized reports. The description is saved exactly as entered, including its spaces. Enter starts an idle timer and saves edits on a running timer; it never stops one. The stop button captures all current fields, including a project selected just before stopping. Metadata edits on the active timer and completed rows save inline after a short pause. Optimistic updates retain a failed draft and offer Retry. Keep the tracker keyed by employee, not running-entry ID, so a start response cannot discard text typed during the request.
+Start or switch with no task or project required. Task names fit within 250 characters. The dashboard offers quick starts only for named tasks. Stopping a timer and saving manual entries still allow an empty name. Unassigned time is non-billable and remains visible in authorized reports. The description is saved exactly as entered, including its spaces. Enter starts an idle timer and saves edits on a running timer; it never stops one. The stop button captures all current fields, including a project selected just before stopping. Metadata edits on the active timer and completed rows save inline after a short pause. Optimistic updates retain a failed draft and offer Retry. Keep the tracker keyed by employee, not running-entry ID, so a start response cannot discard text typed during the request.
 
 Forward all four `onTimer` arguments to `time.timer(context, projectId, expectedRunning, details, mode)`. `mode: "start"` starts even with `projectId: null`; `mode: "update"` changes the active entry in place, preserving its ID and start. `mode: "stop"` saves the supplied project and metadata while stopping atomically. Null project with no mode still means stop for existing callers. `"new-entry"` retains the legacy explicit project-switch behavior. Resolve callbacks only after canonical host data refreshes; reject failed writes rather than swallowing errors in another mutation wrapper.
 
@@ -115,13 +115,13 @@ Use `/{locale}/time/tracking` for the timesheet, `/{locale}/time/vacations` for 
 
 Remaining days deduct approved requests, including future bookings. Taken days include approved requests whose end date has passed or is today. An admin adjusts a holiday week’s target separately. The showroom uses sample data in browser storage; consumer records belong in the host database.
 
-## Draft recovery and pause
+## Draft recovery
 
 Pass a stable, site-local employee identity as `draftScope` to `TrackerBar`, `TimeTracking` and standalone editable `TimeEntries`. Keep the component keyed by that identity. The origin and encoded scope isolate browser drafts; read-only employee views omit the scope. Metadata and incomplete manual-entry fields are written to local storage as they change, before the debounce or request. Storage denial keeps editing usable and shows that local recovery is unavailable.
 
 Reloading restores unsaved fields for explicit review. Save/Enter or the existing start/stop controls submit the reviewed fields against current server revisions. Recovery never starts, stops or retries a timer automatically. Confirmed writes clear matching drafts, newer typing survives a response, and explicit cancellation clears a manual draft. Drafts stay in this browser, are not an encrypted server backup, and are separate from confirmed entries. Hosts should clear their private browser data on sign-out according to their session policy.
 
-Pause closes the active interval atomically with its current metadata and retains those fields locally. Resume starts a new interval with the same fields and categories; the break creates no work entry. The paused state survives reload. Stop while paused clears the resume fields without deleting already recorded work. Each interval retains its own clock and the report adds the work intervals. This does not add an absence policy or infer inactivity.
+The web tracker offers Start and Stop. Stopping saves the interval and resets the clock. Existing paused intervals are already recorded. Their local fields load as ordinary drafts for review. No database migration is needed.
 
 ## Weekly reports and CSV
 

@@ -30,7 +30,7 @@ function entryDraft(entry: TimeEntry | null) {
   };
 }
 export type { TimeEntryDraft } from "@/components/plugins/time-tracking/draft-storage";
-export type EntryAction = "start" | "update" | "stop" | "pause";
+export type EntryAction = "start" | "update" | "stop";
 
 /** Keep newer keystrokes and failed drafts while the host refreshes its canonical entry. */
 export function useEntryEditor(
@@ -44,10 +44,9 @@ export function useEntryEditor(
   const [failedAction, setFailedAction] = useState<EntryAction>("update");
   const mutation = useOptimisticAction(entry);
   const [recovered, setRecovered] = useState(false);
-  const [paused, setPaused] = useState<number | null>(null);
   const [storageError, setStorageError] = useState(false);
-  function persist(next: TimeEntryDraft, pause = paused) {
-    setStorageError(!writeTimeDraft(storageKey, { draft: next, paused: pause }));
+  function persist(next: TimeEntryDraft) {
+    setStorageError(!writeTimeDraft(storageKey, { draft: next }));
   }
   const ready = useTimeDraftReady();
   const [restoredKey, setRestoredKey] = useState<string>();
@@ -55,12 +54,7 @@ export function useEntryEditor(
   if (ready && storageKey && restoredKey !== storageKey) {
     setRestoredKey(storageKey);
     const stored = readTimeDraft(storageKey, storedTimeDraftSchema);
-    if (stored?.paused !== null && stored && !entry) {
-      restoringDraft = true;
-      setDraft(stored.draft);
-      setSaved(JSON.stringify(stored.draft));
-      setPaused(stored.paused);
-    } else if (stored && JSON.stringify(stored.draft) !== JSON.stringify(entryDraft(entry))) {
+    if (stored && JSON.stringify(stored.draft) !== JSON.stringify(entryDraft(entry))) {
       restoringDraft = true;
       setDraft(stored.draft);
       setRecovered(true);
@@ -76,7 +70,7 @@ export function useEntryEditor(
   const [source, setSource] = useState(revision);
   if (source !== revision && !mutation.pending) {
     setSource(revision);
-    if (!dirty && paused === null && !restoringDraft && !recovered) {
+    if (!dirty && !restoringDraft && !recovered) {
       const next = entryDraft(entry);
       setDraft(next);
       setSaved(JSON.stringify(next));
@@ -91,20 +85,19 @@ export function useEntryEditor(
     try {
       await mutation.run(
         (value) =>
-          action === "stop" || action === "pause"
+          action === "stop"
             ? null
             : { id: "pending", start: startedAt, end: null, ...value, ...submitted },
         () => write(submitted, action),
         () => {
           setSaved(serialized);
           setRecovered(false);
-          const pause =
-            action === "pause" ? Math.max(0, startedAt - (entry?.start ?? startedAt)) : null;
-          if (action !== "update") setPaused(pause);
-          if (pause !== null || JSON.stringify(current.current) !== serialized)
-            persist(current.current, pause);
-          else setStorageError(!writeTimeDraft(storageKey, undefined));
-          if (action === "stop" && JSON.stringify(current.current) === serialized) {
+          if (JSON.stringify(current.current) !== serialized) {
+            persist(current.current);
+            return;
+          }
+          setStorageError(!writeTimeDraft(storageKey, undefined));
+          if (action === "stop") {
             const empty = entryDraft(null);
             setDraft(empty);
             setSaved(JSON.stringify(empty));
@@ -133,14 +126,12 @@ export function useEntryEditor(
       setDraft(next);
     },
     recovered,
-    paused,
     storageError,
     discard: () => {
       const next = entryDraft(entry);
       setDraft(next);
       setSaved(JSON.stringify(next));
       setRecovered(false);
-      setPaused(null);
       setFailed(undefined);
       setStorageError(!writeTimeDraft(storageKey, undefined));
     },

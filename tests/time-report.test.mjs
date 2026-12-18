@@ -75,7 +75,7 @@ await test("draft keys isolate employees and corrupt or denied storage cannot cr
     assert.notEqual(key, timeDraftKey("employee:b", "timer"));
     const draft = { projectId: null, taskName: "  exact  ", categoryIds: [], billable: false };
     assert.equal(writeTimeDraft(key, { draft, paused: 250 }), true);
-    assert.deepEqual(readTimeDraft(key, storedTimeDraftSchema), { draft, paused: 250 });
+    assert.deepEqual(readTimeDraft(key, storedTimeDraftSchema), { draft });
     map.set(key, "{broken");
     assert.equal(readTimeDraft(key, storedTimeDraftSchema), undefined);
     map.set(key, JSON.stringify({ draft: { ...draft, taskName: "x".repeat(251) } }));

@@ -21,9 +21,6 @@ export const timeLabels = {
   recoveredDraft: "Recovered draft. Review before saving.",
   discardDraft: "Discard draft",
   draftStorageError: "Local recovery is unavailable. Save before closing this page.",
-  pause: "Pause timer",
-  resume: "Resume timer",
-  paused: "Paused",
 
   uncategorized: "Uncategorized",
   task: "Task name",

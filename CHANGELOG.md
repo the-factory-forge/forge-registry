@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Time tracking** removes Pause and Resume from the web timer. Reinstall `@forge/time-tracking` and `@forge/time-entries` and remove custom `pause`, `resume` and `paused` labels. Recorded intervals remain intact.
+
 - **Interventions** previews pending calendar changes and removed guests before manual sending. Hosts should pass the last sent snapshot and keep the organizer stable per UID. Use the new personal copy scope once per organizer and send text updates thereafter. Preserve existing technical organizer addresses on older events.
 
 - **Showroom** keeps Blogs and other category previews usable when browser storage is blocked. Edits then last until the page reloads.

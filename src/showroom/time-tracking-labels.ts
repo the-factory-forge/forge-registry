@@ -33,9 +33,6 @@ export const timeFr: TimeLabels = {
   discardDraft: "Ignorer le brouillon",
   draftStorageError:
     "La récupération locale est indisponible. Enregistrez avant de fermer cette page.",
-  pause: "Mettre en pause",
-  resume: "Reprendre",
-  paused: "En pause",
   uncategorized: "Sans catégorie",
   task: "Nom de la tâche",
   prompt: "Sur quoi travaillez-vous ?",

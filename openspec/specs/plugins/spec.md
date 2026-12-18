@@ -3586,12 +3586,11 @@ Employees SHALL be able to start a named timer without a project, assign multipl
 - **AND** another employee scope does not load those drafts and storage denial is visible
 - **AND** recovery never automatically starts, stops or replays a timer command
 
-#### Scenario: Pausing and resuming work
+#### Scenario: Stopping work in the web tracker
 
-- **WHEN** an employee pauses an active timer
-- **THEN** its exact elapsed interval and metadata are saved and the fields remain available after reload
-- **WHEN** the employee resumes
-- **THEN** a new interval starts with those fields and categories while the break is excluded
+- **WHEN** an employee runs a timer in the web tracker
+- **THEN** Stop is the only timer control
+- **AND** stopping saves the interval and returns the clock to zero with Start available
 
 #### Scenario: Filtered weekly report and safe export
 
