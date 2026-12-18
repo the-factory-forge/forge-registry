@@ -49,7 +49,7 @@ for (const width of [390, 1280])
       () => rows(page),
       (rows) => rows.find((e) => e.id === first.id)?.taskName === "  Exact text & spaces  ",
     );
-    await timer.getByRole("combobox", { name: "Project: No project" }).click();
+    await timer.getByRole("button", { name: "Project: No project" }).click();
     await page.getByRole("listbox").getByRole("option", { name: "Studio website" }).click();
     await until(
       () => rows(page),
@@ -94,7 +94,7 @@ for (const width of [390, 1280])
       () => rows(page),
       (rows) => rows.find((e) => e.id === first.id)?.taskName === "Keep this failed edit",
     );
-    await timer.getByRole("combobox", { name: "Project: Studio website" }).click();
+    await timer.getByRole("button", { name: "Project: Studio website" }).click();
     await page.getByRole("textbox", { name: "Create project" }).fill("Internal research");
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await until(
@@ -158,7 +158,7 @@ for (const width of [390, 1280])
     }, clicking.id);
     await page.reload();
     await page.locator('[data-preview-ready="true"]').waitFor();
-    await timer.getByRole("combobox", { name: "Project: No project" }).click();
+    await timer.getByRole("button", { name: "Project: No project" }).click();
     await page.getByRole("listbox").getByRole("option", { name: "Studio website" }).click();
     await timer.getByRole("button", { name: "Stop timer", exact: true }).click();
     const stopped = (

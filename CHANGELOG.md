@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Time tracking** opens project search, selection and creation in a dedicated dialog for timers and time entries.
+
 - **Support showroom** shows a Pending badge in the queue and discussion for a ticket whose simulated GitHub delivery can be retried.
 
 - **Showroom search** shows each example’s directory icon before its title.

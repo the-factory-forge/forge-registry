@@ -191,7 +191,7 @@ await test("employees switch projects, confirm trimmed time and request manager-
   assert.equal(await timeNav.evaluate((nav) => nav.scrollWidth <= nav.clientWidth), true);
   const bar = page.getByRole("form", { name: "Time tracking" });
   async function chooseProject(container, query, name) {
-    await container.getByRole("combobox", { name: /^Project:/ }).click();
+    await container.getByRole("button", { name: /^Project:/ }).click();
     await page.getByRole("combobox", { name: "Search projects or customers" }).fill(query);
     await page.getByRole("listbox").getByRole("option", { name }).click();
   }
@@ -199,11 +199,16 @@ await test("employees switch projects, confirm trimmed time and request manager-
   const startTimer = bar.getByRole("button", { name: "Start timer" });
   assert.equal(await task.evaluate((field) => field.required), false);
   assert.equal(await startTimer.isDisabled(), false);
-  await bar.getByRole("combobox", { name: /^Project:/ }).click();
-  const search = page.getByRole("combobox", { name: "Search projects or customers" });
+  const trigger = bar.getByRole("button", { name: /^Project:/ });
+  await trigger.click();
+  const picker = page.getByRole("dialog", { name: "Choose a project" });
+  const search = picker.getByRole("combobox", { name: "Search projects or customers" });
+  await search.and(page.locator(":focus")).waitFor();
   await search.fill("a missing project");
   await page.getByText("No matching projects").waitFor();
   await search.press("Escape");
+  await picker.waitFor({ state: "hidden" });
+  await trigger.and(page.locator(":focus")).waitFor();
   await task.fill("Client workshop");
   const vacations = timeNav.getByRole("link", { name: "Vacations", exact: true });
   await vacations.click();
@@ -330,7 +335,7 @@ await test("employees switch projects, confirm trimmed time and request manager-
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Time entries", exact: true }) })
     .last();
-  await entries.getByRole("combobox", { name: "Project: Studio website", exact: true }).waitFor();
+  await entries.getByRole("button", { name: "Project: Studio website", exact: true }).waitFor();
   await manual.waitFor({ state: "hidden" });
   await addEntry.click();
   await fill("team-meetings", "10:00", "10:30");
@@ -471,8 +476,15 @@ await test("Time entries accept categories and old category links open the share
   assert.equal(await page.getByRole("link", { name: "Categories", exact: true }).count(), 0);
   const form = page.getByRole("dialog", { name: "Manual entry", exact: true });
   await page.getByRole("button", { name: "Add time entry" }).click();
-  await form.getByRole("combobox", { name: /^Project:/ }).click();
-  await page.getByRole("listbox").getByRole("option", { name: "Studio website" }).click();
+  const project = form.getByRole("button", { name: /^Project:/ });
+  await project.click();
+  const picker = page.getByRole("dialog", { name: "Choose a project" });
+  await picker.getByRole("button", { name: "Close", exact: true }).click();
+  await project.click();
+  const search = picker.getByRole("combobox");
+  await search.fill("studio");
+  await search.press("Enter");
+  await form.getByRole("button", { name: "Project: Studio website" }).waitFor();
   await form.getByRole("button", { name: /^Categories:/ }).click();
   await page.getByRole("menuitemcheckbox", { name: "Client work / Planning" }).click();
   await page.keyboard.press("Escape");
@@ -625,7 +637,7 @@ await test("Time dashboard reflows within the showroom device preview", async (t
   assert.match(await currentWeek.first().getAttribute("title"), /Monday.*7.*2026/);
   assert.equal(await currentWeek.nth(1).getAttribute("title"), null);
   const form = page.getByRole("form", { name: "Time tracking" });
-  const project = form.getByRole("combobox", { name: /^Project:/ });
+  const project = form.getByRole("button", { name: /^Project:/ });
   const billable = form.getByRole("button", { name: "Billable", exact: true });
   const timer = form.getByRole("timer");
   async function assertTimerRow(action) {

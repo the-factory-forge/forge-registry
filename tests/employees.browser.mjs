@@ -240,17 +240,19 @@ await test("the profile and tracker share entries and only the owner can edit", 
     await container.getByRole("button", { name: "Add time entry" }).click();
     const dialog = page.getByRole("dialog", { name: "Manual entry" });
     await dialog.getByLabel("Task name").fill(task);
-    await dialog.getByRole("combobox", { name: /^Project:/ }).click();
+    await dialog.getByRole("button", { name: /^Project:/ }).click();
     await page.getByRole("option", { name: "Studio website" }).click();
     await dialog.getByLabel("Start", { exact: true }).fill("09:00:00");
     await dialog.getByLabel("End", { exact: true }).fill("10:30:00");
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await dialog.waitFor({ state: "hidden" });
-    await container.getByText(task, { exact: true }).waitFor();
+    await container.locator(`li input[value="${task}"]`).waitFor();
   }
   await add(panel, "Alex workshop");
   await panel.getByRole("link", { name: "Timesheet", exact: true }).click();
-  const row = page.getByRole("listitem").filter({ hasText: "Alex workshop" });
+  const row = page
+    .getByRole("listitem")
+    .filter({ has: page.locator('input[value="Alex workshop"]') });
   await row.getByRole("button", { name: "Edit entry" }).click();
   const edit = page.getByRole("dialog", { name: "Edit entry" });
   await edit.getByLabel("Task name").fill("Alex review");
@@ -258,7 +260,7 @@ await test("the profile and tracker share entries and only the owner can edit", 
   await edit.waitFor({ state: "hidden" });
   await page.goBack();
   await page.reload();
-  await panel.getByText("Alex review", { exact: true }).waitFor();
+  await panel.locator('li input[value="Alex review"]').waitFor();
   await page.goto(base + "/en/time/tracking");
   await add(page, "Sam workshop");
   await page.goto(base + "/en/employees/user?tab=time");
