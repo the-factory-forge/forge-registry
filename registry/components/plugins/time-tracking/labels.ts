@@ -79,4 +79,9 @@ export const extensionLabels = {
   extensionUnavailable: "Install or update Forge Time Tracking in Chrome, then try again.",
   extensionStore: "Open Chrome Web Store",
 };
-export type TimeLabels = typeof timeLabels & Partial<typeof extensionLabels>;
+export const categoryPickerLabels = {
+  searchCategories: "Search categories",
+  noCategories: "No matching categories",
+};
+export type TimeLabels = typeof timeLabels &
+  Partial<typeof extensionLabels & typeof categoryPickerLabels>;

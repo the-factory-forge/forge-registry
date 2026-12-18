@@ -125,6 +125,9 @@ intranet navigation. When adding a plugin destination, update that table, the
 
 ## Editing defaults
 
+Use a modal when a select becomes complex, such as when users can search,
+select multiple items and create options in the same picker.
+
 Use inline editing with optimistic UI for new or changed editable interfaces. Follow [DESIGN.md](DESIGN.md#editing-and-save-feedback) and [optimistic actions](docs/optimistic-actions.md): preserve drafts and stale-write checks, expose save/retry feedback, and keep authoritative or destructive effects server-confirmed. This default does not require unrelated interface rewrites.
 
 ## Progressive loading

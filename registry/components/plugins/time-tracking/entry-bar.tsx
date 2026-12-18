@@ -14,14 +14,8 @@ import { useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 
 import { Button, buttonStyles, IconButton } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuCheckboxItem,
-} from "@/components/dropdown-menu";
 import { TimeField, fieldStyle } from "@/components/plugins/time-tracking/fields";
-import type { TimeLabels } from "@/components/plugins/time-tracking/labels";
+import { categoryPickerLabels, type TimeLabels } from "@/components/plugins/time-tracking/labels";
 import type { TimeEntry } from "@/components/plugins/time-tracking/model";
 import { statusBadgeClass } from "@/components/status-toggle";
 import { cn } from "@/components/utils/cn";
@@ -56,11 +50,9 @@ function CreateOption({
   onCreate,
   labels,
   disabled,
-  className,
   onPendingChange,
 }: {
-  className?: string;
-  onPendingChange?: (pending: boolean) => void;
+  onPendingChange: (pending: boolean) => void;
   label: string;
   onCreate: (name: string) => Promise<void>;
   labels: TimeLabels;
@@ -72,7 +64,7 @@ function CreateOption({
   async function create() {
     if (!name.trim() || pending || disabled) return;
     setPending(true);
-    onPendingChange?.(true);
+    onPendingChange(true);
     setError(false);
     try {
       await onCreate(name.trim());
@@ -81,11 +73,11 @@ function CreateOption({
       setError(true);
     } finally {
       setPending(false);
-      onPendingChange?.(false);
+      onPendingChange(false);
     }
   }
   return (
-    <div className={cn("space-y-2 border-t border-border p-2", className)}>
+    <div className="grid shrink-0 grid-cols-[1fr_auto] items-end gap-2 border-t border-border p-4 sm:px-6 [&>button]:h-10 [&>p]:col-span-full">
       <label className="block min-w-0 text-xs font-medium">
         {label}
         <input
@@ -121,6 +113,86 @@ function CreateOption({
   );
 }
 
+function PickerPopup({
+  title,
+  labels,
+  creating,
+  searchRef,
+  children,
+}: {
+  title: string;
+  labels: TimeLabels;
+  creating: boolean;
+  searchRef: React.RefObject<HTMLInputElement | null>;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog.Portal>
+      <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30" />
+      <Dialog.Popup
+        initialFocus={searchRef}
+        className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto rounded-xl border border-border bg-background text-foreground shadow-lg"
+      >
+        <header
+          data-dialog-header
+          className="flex shrink-0 items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5"
+        >
+          <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
+          <DialogCloseButton label={labels.close} disabled={creating} />
+        </header>
+        {children}
+      </Dialog.Popup>
+    </Dialog.Portal>
+  );
+}
+
+function PickerResults({
+  search,
+  searchRef,
+  children,
+}: {
+  search: string;
+  searchRef: Ref<HTMLInputElement>;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <div className="relative mx-4 mt-3 shrink-0 sm:mx-6">
+        <SearchIcon
+          aria-hidden="true"
+          className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Combobox.Input
+          ref={searchRef}
+          aria-label={search}
+          placeholder={search}
+          className={cn(fieldStyle, "ps-9 max-sm:pe-2 max-sm:placeholder:text-sm")}
+        />
+      </div>
+      <div className="mx-2 my-2 h-[min(18rem,45dvh)] min-h-24 overflow-y-auto overscroll-contain p-1 sm:mx-4">
+        {children}
+      </div>
+    </>
+  );
+}
+
+function PickerOption({ value, name }: { value: string | TimeProject; name: string }) {
+  return (
+    <Combobox.Item
+      value={value}
+      className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 text-sm data-disabled:cursor-not-allowed data-highlighted:bg-accent data-highlighted:text-accent-foreground data-selected:font-medium"
+    >
+      {typeof value !== "string" && (
+        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />
+      )}
+      <span className="min-w-0 flex-1 break-words">{name}</span>
+      <Combobox.ItemIndicator>
+        <CheckIcon className="size-4" aria-hidden="true" />
+      </Combobox.ItemIndicator>
+    </Combobox.Item>
+  );
+}
+
 export function EntryCategoryPicker({
   categories,
   value,
@@ -137,13 +209,28 @@ export function EntryCategoryPicker({
   labels: TimeLabels;
 }) {
   const [created, setCreated] = useState<{ id: string; name: string }[]>([]);
-  const options = [...categories, ...created.filter((c) => !categories.some((p) => p.id === c.id))];
-  if (!options.length && !onCreate) return null;
-  const names = options.filter((c) => value.includes(c.id)).map((c) => c.name);
+  const [creating, setCreating] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const options = useMemo(() => {
+    const names = new Map(categories.map(({ id, name }) => [id, name]));
+    for (const category of created) {
+      if (!names.has(category.id)) names.set(category.id, category.name);
+    }
+    return names;
+  }, [categories, created]);
+  if (!options.size && !onCreate) return null;
+  const ids = [...options.keys()];
+  const names = ids.filter((id) => value.includes(id)).map((id) => options.get(id));
   const label = labels.category + ": " + (names.join(", ") || labels.uncategorized);
+  const categoryName = (id: string) => options.get(id) ?? "";
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
+    <Dialog.Root
+      onOpenChange={(_, details) => {
+        if (creating) details.cancel();
+      }}
+    >
+      <Dialog.Trigger
+        type="button"
         disabled={disabled}
         aria-label={label}
         title={label}
@@ -155,37 +242,51 @@ export function EntryCategoryPicker({
       >
         <TagIcon className="size-4" aria-hidden="true" />
         {value.length > 0 && <span className="text-xs">{value.length}</span>}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="max-h-96 w-72 max-w-[calc(100vw-2rem)] overflow-auto"
+      </Dialog.Trigger>
+      <PickerPopup
+        title={labels.category}
+        labels={labels}
+        creating={creating}
+        searchRef={searchRef}
       >
-        {options.map((category) => (
-          <DropdownMenuCheckboxItem
-            key={category.id}
-            checked={value.includes(category.id)}
-            disabled={disabled}
-            onCheckedChange={(checked) =>
-              onChange(checked ? [...value, category.id] : value.filter((id) => id !== category.id))
-            }
+        <Combobox.Root<string, true>
+          multiple
+          inline
+          open
+          autoHighlight
+          items={ids}
+          value={value}
+          onValueChange={onChange}
+          itemToStringLabel={categoryName}
+          disabled={disabled || creating}
+        >
+          <PickerResults
+            search={labels.searchCategories ?? categoryPickerLabels.searchCategories}
+            searchRef={searchRef}
           >
-            {category.name}
-          </DropdownMenuCheckboxItem>
-        ))}
+            <Combobox.Empty className="px-2 py-3 text-sm text-muted-foreground empty:hidden">
+              {labels.noCategories ?? categoryPickerLabels.noCategories}
+            </Combobox.Empty>
+            <Combobox.List>
+              {(id: string) => <PickerOption key={id} value={id} name={categoryName(id)} />}
+            </Combobox.List>
+          </PickerResults>
+        </Combobox.Root>
         {onCreate && (
           <CreateOption
             label={labels.createCategory}
             labels={labels}
             disabled={disabled}
+            onPendingChange={setCreating}
             onCreate={async (name) => {
               const category = await onCreate(name);
               setCreated((rows) => [...rows, category]);
-              onChange([...value, category.id]);
+              if (!value.includes(category.id)) onChange([...value, category.id]);
             }}
           />
         )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </PickerPopup>
+    </Dialog.Root>
   );
 }
 
@@ -293,106 +394,67 @@ export function ProjectPicker({
         <span className="truncate">{selected?.name ?? labels.noProject}</span>
         <ChevronDownIcon aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
       </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30" />
-        <Dialog.Popup
-          initialFocus={searchRef}
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto rounded-xl border border-border bg-background text-foreground shadow-lg"
+      <PickerPopup title={labels.choose} labels={labels} creating={creating} searchRef={searchRef}>
+        <Combobox.Root<TimeProject>
+          inline
+          open
+          autoHighlight
+          items={groups}
+          value={selected}
+          onValueChange={(next) => {
+            if (next) choose(next);
+          }}
+          itemToStringLabel={(p) => [p.name, p.customer].filter(Boolean).join(" ")}
+          isItemEqualToValue={(a, b) => a.id === b.id}
+          disabled={disabled || creating}
         >
-          <header
-            data-dialog-header
-            className="flex shrink-0 items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5"
-          >
-            <Dialog.Title className="text-lg font-semibold">{labels.choose}</Dialog.Title>
-            <DialogCloseButton label={labels.close} disabled={creating} />
-          </header>
-          <Combobox.Root<TimeProject>
-            inline
-            open
-            autoHighlight
-            items={groups}
-            value={selected}
-            onValueChange={(next) => {
-              if (next) choose(next);
-            }}
-            itemToStringLabel={(p) => [p.name, p.customer].filter(Boolean).join(" ")}
-            isItemEqualToValue={(a, b) => a.id === b.id}
-            disabled={disabled || creating}
-          >
-            <div className="relative mx-4 mt-3 shrink-0 sm:mx-6">
-              <SearchIcon
-                aria-hidden="true"
-                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Combobox.Input
-                ref={searchRef}
-                aria-label={labels.search}
-                placeholder={labels.search}
-                className={cn(fieldStyle, "ps-9 max-sm:pe-2 max-sm:placeholder:text-sm")}
-              />
-            </div>
-            <div className="mx-2 my-2 h-[min(18rem,45dvh)] min-h-24 overflow-y-auto overscroll-contain p-1 sm:mx-4">
-              <Button
-                variant="plain"
-                disabled={disabled || creating}
-                aria-pressed={!selected}
-                className="flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-pressed:font-medium"
-                onClick={() => choose(null)}
-              >
-                <span aria-hidden="true" className="size-2 rounded-full bg-muted-foreground" />
-                {labels.noProject}
-                {!selected && <CheckIcon className="ms-auto size-4" aria-hidden="true" />}
-              </Button>
-              <Combobox.Empty className="px-2 py-3 text-sm text-muted-foreground empty:hidden">
-                {labels.noProjects}
-              </Combobox.Empty>
-              <Combobox.List>
-                {(group: { label: string; items: TimeProject[] }) => (
-                  <Combobox.Group key={group.label} items={group.items}>
-                    {group.label && (
-                      <Combobox.GroupLabel className="block px-2 pt-3 pb-1 text-xs font-medium break-words text-muted-foreground">
-                        {group.label}
-                      </Combobox.GroupLabel>
+          <PickerResults search={labels.search} searchRef={searchRef}>
+            <Button
+              variant="plain"
+              disabled={disabled || creating}
+              aria-pressed={!selected}
+              className="flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-pressed:font-medium"
+              onClick={() => choose(null)}
+            >
+              <span aria-hidden="true" className="size-2 rounded-full bg-muted-foreground" />
+              {labels.noProject}
+              {!selected && <CheckIcon className="ms-auto size-4" aria-hidden="true" />}
+            </Button>
+            <Combobox.Empty className="px-2 py-3 text-sm text-muted-foreground empty:hidden">
+              {labels.noProjects}
+            </Combobox.Empty>
+            <Combobox.List>
+              {(group: { label: string; items: TimeProject[] }) => (
+                <Combobox.Group key={group.label} items={group.items}>
+                  {group.label && (
+                    <Combobox.GroupLabel className="block px-2 pt-3 pb-1 text-xs font-medium break-words text-muted-foreground">
+                      {group.label}
+                    </Combobox.GroupLabel>
+                  )}
+                  <Combobox.Collection>
+                    {(project: TimeProject) => (
+                      <PickerOption key={project.id} value={project} name={project.name} />
                     )}
-                    <Combobox.Collection>
-                      {(project: TimeProject) => (
-                        <Combobox.Item
-                          key={project.id}
-                          value={project}
-                          className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 text-sm data-disabled:cursor-not-allowed data-highlighted:bg-accent data-highlighted:text-accent-foreground data-selected:font-medium"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="size-2 shrink-0 rounded-full bg-primary"
-                          />
-                          <span className="min-w-0 flex-1 break-words">{project.name}</span>
-                          <Combobox.ItemIndicator>
-                            <CheckIcon className="size-4" aria-hidden="true" />
-                          </Combobox.ItemIndicator>
-                        </Combobox.Item>
-                      )}
-                    </Combobox.Collection>
-                  </Combobox.Group>
-                )}
-              </Combobox.List>
-            </div>
-          </Combobox.Root>
-          {onCreate && (
-            <CreateOption
-              className="grid shrink-0 grid-cols-[1fr_auto] items-end gap-2 space-y-0 p-4 sm:px-6 [&>button]:h-10 [&>p]:col-span-full"
-              label={labels.createProject}
-              labels={labels}
-              disabled={disabled}
-              onPendingChange={setCreating}
-              onCreate={async (name) => {
-                const project = await onCreate(name);
-                setCreated((rows) => [...rows, project]);
-                choose(project);
-              }}
-            />
-          )}
-        </Dialog.Popup>
-      </Dialog.Portal>
+                  </Combobox.Collection>
+                </Combobox.Group>
+              )}
+            </Combobox.List>
+          </PickerResults>
+        </Combobox.Root>
+        {onCreate && (
+          <CreateOption
+            label={labels.createProject}
+            labels={labels}
+            disabled={disabled}
+            onPendingChange={setCreating}
+            onCreate={async (name) => {
+              const project = await onCreate(name);
+              setCreated((rows) => [...rows, project]);
+              choose(project);
+            }}
+          />
+        )}
+      </PickerPopup>
     </Dialog.Root>
   );
 }

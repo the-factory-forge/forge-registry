@@ -3809,7 +3809,6 @@
       "registryDependencies": [
         "@forge/dialog-close-button",
         "@forge/dialog-submit",
-        "@forge/dropdown-menu",
         "@forge/buttons",
         "@forge/table-styles",
         "@forge/status-toggle",

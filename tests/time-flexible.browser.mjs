@@ -56,14 +56,23 @@ for (const width of [390, 1280])
       (rows) => rows.find((e) => e.id === first.id)?.projectId === "website",
     );
     await timer.getByRole("button", { name: /^Categories:/ }).click();
-    await page.getByRole("menuitemcheckbox", { name: "Client work", exact: true }).click();
+    const categories = page.getByRole("dialog", { name: "Categories", exact: true });
+    const search = categories.getByRole("combobox", { name: "Search categories" });
+    await search.and(page.locator(":focus")).waitFor();
+    await search.fill("no such category");
+    await categories.getByText("No matching categories").waitFor();
+    await search.fill("");
+    const client = categories.getByRole("option", { name: "Client work", exact: true });
+    await client.click();
+    assert.equal(await client.getAttribute("aria-selected"), "true");
     await until(
       () => rows(page),
       (rows) => rows.find((e) => e.id === first.id)?.categoryIds?.length === 1,
     );
-    await page
-      .getByRole("menuitemcheckbox", { name: "Client work / Planning", exact: true })
-      .click();
+    await search.fill("planning");
+    await categories.getByRole("option", { name: "Client work / Planning" }).waitFor();
+    await search.press("Enter");
+    await search.fill("");
     await page.keyboard.press("Escape");
     const saved = (
       await until(
@@ -102,9 +111,16 @@ for (const width of [390, 1280])
       (rows) => rows.find((e) => e.id === first.id)?.projectId !== "website",
     );
     await timer.getByRole("button", { name: /^Categories:/ }).click();
-    await page.getByRole("textbox", { name: "Create category" }).fill("Exploration");
-    await page.getByRole("button", { name: "Create", exact: true }).click();
-    await page.keyboard.press("Escape");
+    const categoryName = categories.getByRole("textbox", { name: "Create category" });
+    await categoryName.fill("Client work");
+    await categoryName.press("Enter");
+    await categories.getByRole("alert").waitFor();
+    assert.equal(await categoryName.inputValue(), "Client work");
+    assert.equal(await categories.getByRole("option", { selected: true }).count(), 2);
+    await categoryName.fill("Exploration");
+    await categories.getByRole("button", { name: "Create", exact: true }).click();
+    await categories.getByRole("option", { name: "Exploration", selected: true }).waitFor();
+    await categories.getByRole("button", { name: "Close", exact: true }).click();
     await until(
       () => rows(page),
       (rows) => rows.find((e) => e.id === first.id)?.categoryIds?.length === 3,

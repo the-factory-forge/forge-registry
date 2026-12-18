@@ -10,6 +10,8 @@ export const timeFr: TimeLabels = {
     "Installez ou mettez à jour Forge Time Tracking dans Chrome, puis réessayez.",
   extensionStore: "Ouvrir le Chrome Web Store",
   category: "Catégories",
+  searchCategories: "Rechercher des catégories",
+  noCategories: "Aucune catégorie correspondante",
   filterProject: "Filtrer par projet",
   filterCategory: "Filtrer par catégorie",
   filterBillable: "Filtrer par facturation",
