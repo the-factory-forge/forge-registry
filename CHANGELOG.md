@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Showroom** labels the pagination demo’s actions column and identifies each post’s action cell for screen readers.
+
 - **Time tracking** accepts one optional category on every entry. Replace `categoryIds` with nullable `categoryId`, update Time Tracking, Time Entries and storage together, and [migrate SQLite](docs/time-tracking.md#migrating-existing-time-entries). The migration keeps the lowest UUID per entry and drops extra links and the join table.
 
 - **Time tracking** removes Pause and Resume from the web timer. Reinstall `@forge/time-tracking` and `@forge/time-entries` and remove custom `pause`, `resume` and `paused` labels. Recorded intervals remain intact.
