@@ -69,7 +69,7 @@ await test("Supports–GitHub export, delayed delivery, both directions and guar
   assert.equal(await card.getByRole("alert").count(), 0);
   assert.match(await badge.getAttribute("aria-label"), /Delivery failed/);
   assert.equal(await badge.locator("svg.lucide-unplug").count(), 1);
-  const note = "Viewing these images from GitHub requires access to this discussion.";
+  const note = "Anyone with an image link from GitHub can view that image without signing in.";
   assert.equal(await page.getByText(note, { exact: true }).count(), 0);
   await page.getByLabel("Simulate GitHub failure").uncheck();
   await page.getByRole("textbox", { name: "Reply", exact: true }).fill("Still saved locally");

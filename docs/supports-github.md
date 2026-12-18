@@ -17,6 +17,11 @@ in-memory data. Production adoption remains a separate host change.
 
 ## Host wiring
 
+Expose `GET /api/supports/github-image` on the HTTPS ticket origin. Pass the
+request to `github.serveImage(request)` without a session challenge. Return 404
+when the connector is disabled. Keep query strings out of logs and analytics.
+The signature grants access to a single attached image. Keep S3 private.
+
 Generate and review a migration containing the existing Supports tables and the
 four exported `supportsGithub*` Drizzle tables. Use the same SQLite database
 and transaction implementation for both services. One database/schema belongs to
@@ -220,9 +225,13 @@ New replies are comments in both directions. All
 imported comments are visible to all authorized site staff, including comments
 from repository collaborators who are not site staff.
 
-Images stay at their source. Forward filenames/alt text with the authenticated
-ticket or original GitHub comment link and explicit “image not copied” wording.
-No image fetching, raw HTML rendering or signed-URL persistence is included.
+Issues and replies embed signed host links to the original S3 images. Anyone
+with a link can read that image without signing in, including GitHub's image
+proxy. These links have no time limit. Removing the attachment or binding
+revokes origin access. Rotating the webhook secret invalidates all existing
+links. External caches and downloaded copies may remain.
+Remote Markdown and inbound GitHub images stay as source links.
+
 Image-only replies remain meaningful. Local composers retain the 5,000-character
 limit; imports allow 65,536 characters, including their converted representation.
 Larger replies create a visible failure notice and original link, plus a blocked
@@ -328,6 +337,10 @@ Tests cover transaction rollback, staff guards, private identity checks, signatu
 duplicates, reordered events, competing workers, lost responses and DB finalization,
 echoes, stale status, concurrent historical export, long/image-only replies,
 pagination, broken bindings and redaction replay prevention.
+
+For image-only replies, verify the image response and rejection of tampered
+links and removed attachments. Never fetch arbitrary Markdown image URLs or
+persist presigned S3 URLs.
 
 Before production, the host must apply migrations, configure credentials and raw
 webhooks, schedule both workers, connect monitoring and perform a private-repository

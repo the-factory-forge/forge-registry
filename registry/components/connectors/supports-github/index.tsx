@@ -43,8 +43,8 @@ export const supportsGithubLabels = {
   saving: "Saving…",
   confirmTitle: "Send this discussion to GitHub?",
   confirmDescription:
-    "This sends the title, type, description, saved replies, author names, status, and any assigned priority to the site's private repository. Any attached images are shared as links.",
-  images: "Viewing these images from GitHub requires access to this discussion.",
+    "This sends the title, type, description, saved replies, author names, status, and any assigned priority to the site's private repository. Anyone with an image link from GitHub can view that image without signing in.",
+  images: "Anyone with an image link from GitHub can view that image without signing in.",
   DELIVERY:
     "GitHub could not be reached or rejected the delivery. Retry after checking the connection.",
   ACCESS:

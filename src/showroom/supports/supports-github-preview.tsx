@@ -93,7 +93,7 @@ function createDemo() {
       await mock.client.comment(input);
       if (connection.state !== "unlinked")
         queue(
-          `Alex Morgan: ${input.body}${input.attachmentIds.length ? " — Images were not copied. View originals in Supports." : ""}`,
+          `Alex Morgan: ${input.body}${input.attachmentIds.length ? " — Images shown inline." : ""}`,
         );
     },
     async setStatus(id, status) {

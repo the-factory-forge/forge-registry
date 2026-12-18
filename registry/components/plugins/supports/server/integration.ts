@@ -15,6 +15,10 @@ export type SupportMutation =
 export interface SupportsIntegration<Context> {
   authorize(context: Context, permission: "read", ticketId?: string): Promise<SupportAuthor>;
   authorize(context: Context, permission: "comment", ticketId: string): Promise<SupportAuthor>;
+  readAttachment(
+    ticketId: string,
+    attachmentId: string,
+  ): Promise<{ contentType: string; bytes: Uint8Array }>;
   snapshot(
     tx: DatabaseTransaction,
     ticketId: string,

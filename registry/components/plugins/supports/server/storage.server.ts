@@ -520,6 +520,28 @@ export function createSupportsStorage<Context>(options: SupportsStorageOptions<C
     async lock(tx, id) {
       await record(tx, id);
     },
+    async readAttachment(ticketId, attachmentId) {
+      const [file] = await db
+        .select()
+        .from(attachments)
+        .where(
+          and(
+            eq(attachments.id, attachmentId),
+            eq(attachments.ticketId, ticketId),
+            eq(attachments.state, "attached"),
+          ),
+        );
+      if (!file) throw new SupportsError("INVALID");
+      const { s3, bucket } = objectKey(file.key);
+      const object = await s3.send(
+        new GetObjectCommand({ Bucket: bucket, Key: file.key, Range: "bytes=0-" + file.size }),
+        { abortSignal: AbortSignal.timeout(10000) },
+      );
+      const bytes = await object.Body?.transformToByteArray();
+      if (!bytes || bytes.length !== file.size || supportImageType(bytes) !== file.contentType)
+        throw new SupportsError("INVALID");
+      return { contentType: file.contentType, bytes };
+    },
     async snapshot(tx, id) {
       const row = await record(tx, id);
       const entries = await tx
