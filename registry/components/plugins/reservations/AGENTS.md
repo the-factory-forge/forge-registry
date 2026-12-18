@@ -13,8 +13,9 @@ owns scheduling details beyond the Plugins overview.
   Temporal handles business-local dates and daylight-saving transitions; local
   night counts are not elapsed 24-hour periods.
 - `public.tsx` provides booking and private management; `admin.tsx` provides staff
-  views and creation; `settings.tsx` edits resources/policies. `ui.tsx` shares the
-  month date picker with booking and staff Month view; `year.tsx` handles Year.
+  views and creation; `settings.tsx` edits resources/policies. `admin.tsx` maps staff
+  view names, events, actions and pagination to [Calendar](../calendar/AGENTS.md).
+  `ui.tsx` uses its month grid for booking and keeps availability checks here.
   URL filters/navigation belong to the host adapter.
 - `server/service.server.ts` rechecks availability under the scheduling lock and
   commits versioned, idempotent writes. Pending and confirmed reservations occupy

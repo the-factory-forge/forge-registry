@@ -5,6 +5,7 @@ import {
   createLucideIcon,
   Clock3Icon,
   CalendarDaysIcon,
+  CalendarRangeIcon,
   FolderKanbanIcon,
   CalculatorIcon,
   HardDriveIcon,
@@ -47,6 +48,7 @@ export const pluginIcons = {
   accounting: CalculatorIcon,
   products: PackageIcon,
   projects: FolderKanbanIcon,
+  calendar: CalendarRangeIcon,
   reservations: CalendarDaysIcon,
   supports: SupportIcon,
 };

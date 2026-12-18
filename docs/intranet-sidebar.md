@@ -275,7 +275,7 @@ Link to [Categories](./categories.md) once, even when several plugins share the 
 
 | Section                                  | Destinations in order                                                           |
 | ---------------------------------------- | ------------------------------------------------------------------------------- |
-| Workspace                                | Overview, Documents, Drive, Time tracking                                       |
+| Workspace                                | Overview, Documents, Drive, Calendar, Time tracking                             |
 | Business                                 | Customers, Projects, Interventions, Accounting (Offers, Invoices), Reservations |
 | Website                                  | Blogs, Menus, Products                                                          |
 | Administration                           | Employees, Auth, Categories, Mailing                                            |

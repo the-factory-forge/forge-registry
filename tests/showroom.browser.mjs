@@ -271,6 +271,41 @@ await suite("Showroom browser", async () => {
     }
   });
 
+  await test("standalone calendar restores the team schedule and date from history", async (t) => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    page.setDefaultTimeout(8000);
+    await page.goto(baseURL);
+    const link = page.locator('main a[href="/calendar"]');
+    await link.waitFor();
+    await page.getByRole("button", { name: "Plugin", exact: true }).click();
+    await link.click();
+    const tab = (name) => page.getByRole("tab", { name, exact: true });
+    await page.getByText("Team meeting", { exact: true }).waitFor();
+    assert.equal(await tab("Week").getAttribute("aria-selected"), "true");
+    await page.goto(baseURL + "/calendar?view=month&date=2028-02-29&ref=team#factory-preview");
+    const leap = page.locator('button[data-date="2028-02-29"][aria-pressed="true"]');
+    await leap.waitFor();
+    await tab("Day").click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.waitForURL((url) => url.searchParams.get("date") === "2028-03-01");
+    await page.reload();
+    await page.getByRole("heading", { name: "March 1, 2028" }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("ref"), "team");
+    assert.equal(new URL(page.url()).hash, "#factory-preview");
+    await page.goBack();
+    await page.getByRole("heading", { name: "February 29, 2028" }).waitFor();
+    await page.goBack();
+    await leap.waitFor();
+    await page.goForward();
+    await page.getByRole("heading", { name: "February 29, 2028" }).waitFor();
+    await tab("List").click();
+    await page.getByText("Design review", { exact: true }).waitFor();
+    await page.goto(baseURL + "/calendar?view=bad&date=2028-02-31");
+    await page.getByText("Team meeting", { exact: true }).waitFor();
+    assert.equal(await tab("Week").getAttribute("aria-selected"), "true");
+  });
+
   await test("intranet groups all plugins and preserves Drive badge navigation", async (t) => {
     const context = await browser.newContext();
     t.after(() => context.close());
@@ -281,7 +316,13 @@ await suite("Showroom browser", async () => {
       if (width < 768) await page.getByRole("button", { name: "Toggle side navigation" }).click();
       const navigation = page.getByRole("navigation", { name: "Side navigation", exact: true });
       const expectedGroups = {
-        Workspace: ["Overview", "Documents", "Drive 3 unreviewed changes", "Time tracking"],
+        Workspace: [
+          "Overview",
+          "Documents",
+          "Drive 3 unreviewed changes",
+          "Calendar",
+          "Time tracking",
+        ],
         Business: ["Customers", "Projects", "Interventions", "Accounting", "Reservations"],
         Website: ["Blogs", "Menus", "Products"],
         Administration: ["Employees", "Auth", "Categories", "Mailing"],
@@ -294,6 +335,7 @@ await suite("Showroom browser", async () => {
         }
       }
       for (const [name, href] of Object.entries({
+        Calendar: "/calendar",
         "Time tracking": "/en/time/dashboard",
         Interventions: "/interventions",
         Categories: "/categories",

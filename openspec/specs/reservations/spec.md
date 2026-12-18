@@ -363,7 +363,9 @@ during loading and errors. Hosts SHALL retain routing and private-token ownershi
 
 ### Requirement: Shared reservation month calendar
 
-Public booking and staff Month view SHALL reuse the same month picker and navigation.
+Staff views SHALL use the Calendar plugin while Reservations retains its view names,
+filters, list pagination, appointment and stay rules and authorized actions.
+Public booking and staff Month view SHALL reuse the same Calendar month grid and navigation.
 Staff appointment and stay creation SHALL use the same date-selection controls as
 public booking. Existing stay endpoint and availability rules SHALL remain intact.
 

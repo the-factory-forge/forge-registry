@@ -41,6 +41,7 @@ function intranetGroups(locale: string): IntranetNavGroup[] {
             </span>
           ),
         },
+        { id: "calendar", label: "Calendar", href: "/calendar", icon: <pluginIcons.calendar /> },
         {
           id: "time-tracking",
           label: "Time tracking",

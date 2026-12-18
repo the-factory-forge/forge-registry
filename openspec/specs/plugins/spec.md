@@ -2341,6 +2341,19 @@ available. Feedback SHALL support mouse, touch, both themes and narrow screens.
 - **THEN** the drag preview and insertion line disappear
 - **AND** no reorder is saved and the original row order remains
 
+### Requirement: Calendar plugin
+
+Calendar SHALL install independently of Reservations and render host-provided
+events in Year, Month, Week, Day and List views. The host SHALL control the
+view, local date, time zone, data and event actions.
+
+#### Scenario: Browsing a schedule
+
+- **WHEN** the host supplies dated events
+- **THEN** Week and Day show timed events and List shows the supplied rows independently of date
+- **AND** Month and Year count intersecting local dates with exclusive ends, or just the start date when requested
+- **AND** selecting a year cell requests Day and selecting an event returns the host event when a handler is supplied
+
 ### Requirement: Reservations plugin
 
 `@forge/reservations` SHALL provide public booking, private guest management,

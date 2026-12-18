@@ -49,6 +49,7 @@ await test("shadcn finds registry items by customer task", async (t) => {
     "agents-webmcp": "browser assistant",
     "agents-webmcp-server": "review browser actions",
     auth: "forgot password",
+    calendar: "event calendar",
     blogs: "company news",
     "blogs-drive": "blog image picker",
     "blogs-drive-server": "shared blog media library",

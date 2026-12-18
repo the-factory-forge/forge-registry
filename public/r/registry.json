@@ -2647,6 +2647,54 @@
       ]
     },
     {
+      "name": "calendar",
+      "type": "registry:block",
+      "title": "Calendar",
+      "description": "Display an event calendar with year, month, week, day and list views, local dates and keyboard navigation.",
+      "docs": "Supply dated events, a time zone, controlled view and date, and selection callbacks. See the shared plugin host guidance.\nhttps://github.com/the-factory-forge/forge-registry/blob/460fa7614b10a1a7af3f6fc230bd744537c14a3d/docs/plugins.md",
+      "dependencies": [
+        "@fullcalendar/react@7.1.5",
+        "temporal-polyfill@1.0.9",
+        "lucide-react@1.91.0",
+        "@tanstack/react-table@9.3.1"
+      ],
+      "registryDependencies": [
+        "@forge/buttons",
+        "@forge/cn",
+        "@forge/loading-indicator",
+        "@forge/status",
+        "@forge/table-styles",
+        "@forge/tabs"
+      ],
+      "files": [
+        {
+          "path": "registry/components/plugins/calendar/calendar.css",
+          "type": "registry:file",
+          "target": "@components/plugins/calendar/calendar.css"
+        },
+        {
+          "path": "registry/components/plugins/calendar/index.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/calendar/index.tsx"
+        },
+        {
+          "path": "registry/components/plugins/calendar/model.ts",
+          "type": "registry:component",
+          "target": "@components/plugins/calendar/model.ts"
+        },
+        {
+          "path": "registry/components/plugins/calendar/month.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/calendar/month.tsx"
+        },
+        {
+          "path": "registry/components/plugins/calendar/year.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/calendar/year.tsx"
+        }
+      ]
+    },
+    {
       "name": "reservations",
       "type": "registry:block",
       "title": "Reservations",
@@ -2654,13 +2702,12 @@
       "docs": "For the optional SQLite backend, install @forge/reservations-storage. Follow the Reservations integration guide to configure migrations, host routes, staff authorization and email delivery.\nhttps://github.com/the-factory-forge/forge-registry/blob/89f1aaa09239a4de5ab217cefc28813b39e361c1/docs/reservations.md",
       "dependencies": [
         "@base-ui/react@1.9.0",
-        "@fullcalendar/react@7.1.5",
         "temporal-polyfill@1.0.9",
         "lucide-react@1.91.0",
-        "zod@4.6.7",
-        "@tanstack/react-table@9.3.1"
+        "zod@4.6.7"
       ],
       "registryDependencies": [
+        "@forge/calendar",
         "@forge/table-status-filter",
         "@forge/destructive-action",
         "@forge/back-link",
@@ -2669,15 +2716,13 @@
         "@forge/ui-shims",
         "@forge/dialog-submit",
         "@forge/native-select",
-        "@forge/table-styles",
         "@forge/action-toast",
         "@forge/optimistic-action",
         "@forge/icon-tooltip",
         "@forge/loading-indicator",
         "@forge/buttons",
         "@forge/dialog-close-button",
-        "@forge/status",
-        "@forge/tabs"
+        "@forge/status"
       ],
       "files": [
         {
@@ -2724,11 +2769,6 @@
           "path": "registry/components/plugins/reservations/ui.tsx",
           "type": "registry:component",
           "target": "@components/plugins/reservations/ui.tsx"
-        },
-        {
-          "path": "registry/components/plugins/reservations/year.tsx",
-          "type": "registry:component",
-          "target": "@components/plugins/reservations/year.tsx"
         }
       ]
     },

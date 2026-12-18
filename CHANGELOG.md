@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Calendar** adds [`@forge/calendar`](docs/calendar.md) for event schedules.
+  Week and Day highlight today while keeping hour and half-hour lines visible.
+  Reinstall `@forge/reservations` to include it and remove the obsolete
+  `plugins/reservations/year.tsx`. Existing staff URLs and props still work.
+
 - **Auth** adds passkey sign-in and management, authenticator setup and recovery
   codes. Reinstall `@forge/auth` for `qrcode.react` and wire the host verification
   callbacks and session checks described in [Auth](docs/intranet-auth.md).

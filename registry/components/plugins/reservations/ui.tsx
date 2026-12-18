@@ -1,12 +1,14 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { ChevronLeftIcon, ChevronRightIcon, RefreshCwIcon } from "lucide-react";
+import { RefreshCwIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Temporal } from "temporal-polyfill";
 
 import { Button, IconButton, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { useLoadingActivity, LoadingBadge } from "@/components/loading-indicator";
+import { monthGridStart } from "@/components/plugins/calendar/model";
+import { CalendarMonth } from "@/components/plugins/calendar/month";
 import type { ReservationLabels } from "@/components/plugins/reservations/labels";
 import {
   ReservationError,
@@ -283,14 +285,12 @@ export function DatePicker({
     setLocalMonth(value);
     onMonthChange?.(value);
   };
-  const start = Temporal.PlainDate.from(month);
-  const gridStart = start.subtract({ days: start.dayOfWeek - 1 });
   const checksAvailability = !!(availability || monthAvailability);
   const loadDates = useCallback(async () => {
     if (monthAvailability) return monthAvailability(month);
     if (!availability) return {};
     const first = Temporal.PlainDate.from(month);
-    const from = first.subtract({ days: first.dayOfWeek - 1 });
+    const from = monthGridStart(first);
     return Object.fromEntries(
       await Promise.all(
         Array.from({ length: 42 }, async (_, i) => {
@@ -301,87 +301,23 @@ export function DatePicker({
     );
   }, [availability, monthAvailability, month]);
   const dates = useReservationLoad(loadDates);
-  const monthLabel = new Intl.DateTimeFormat(locale, {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${month}T12:00:00Z`));
   return (
-    <div className={cn("space-y-3", className)} data-reservation-month>
-      <div className="flex items-center justify-between gap-2">
-        <IconButton
-          label={labels.previous}
-          onClick={() => setMonth(start.subtract({ months: 1 }).toString())}
-        >
-          <ChevronLeftIcon className="size-4" aria-hidden="true" />
-        </IconButton>
-        <span className="font-medium" aria-live="polite">
-          {monthLabel}
-        </span>
-        <IconButton
-          label={labels.next}
-          onClick={() => setMonth(start.add({ months: 1 }).toString())}
-        >
-          <ChevronRightIcon className="size-4" aria-hidden="true" />
-        </IconButton>
-      </div>
-      <div
-        className="grid grid-cols-7 gap-1"
-        aria-busy={checksAvailability && !dates.value && !dates.error}
-      >
-        {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} className="py-1 text-center text-xs text-muted-foreground">
-            {new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(
-              new Date(`2026-09-${String(21 + i)}T12:00:00Z`),
-            )}
-          </span>
-        ))}
-        {Array.from({ length: 42 }, (_, i) => {
-          const day = gridStart.add({ days: i });
-          const value = day.toString();
-          return (
-            <Button
-              variant="plain"
-              key={value}
-              data-date={value}
-              disabled={
-                (!!minDate && value < minDate && (!range || value >= range.from)) ||
-                (checksAvailability && !dates.value?.[value])
-              }
-              aria-pressed={range ? value >= range.from && value <= range.to : date === value}
-              aria-label={
-                new Intl.DateTimeFormat(locale, {
-                  dateStyle: "full",
-                  timeZone: "UTC",
-                }).format(new Date(`${value}T12:00:00Z`)) +
-                (counts
-                  ? ` · ${labels.calendar}: ${new Intl.NumberFormat(locale).format(counts.get(value) ?? 0)}`
-                  : "")
-              }
-              className={cn(
-                "min-h-10 cursor-pointer rounded-lg text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-30 aria-disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
-                day.month !== start.month && "text-muted-foreground",
-                date === value
-                  ? "bg-primary text-primary-foreground"
-                  : range && value >= range.from && value <= range.to
-                    ? "bg-primary/15 text-foreground"
-                    : "hover:bg-accent",
-              )}
-              onClick={() => onChange(value)}
-            >
-              {day.day}
-              {counts && (
-                <span
-                  aria-hidden="true"
-                  className="block min-h-4 text-xs font-semibold tabular-nums"
-                >
-                  {counts.get(value) || ""}
-                </span>
-              )}
-            </Button>
-          );
-        })}
-      </div>
+    <div className={cn("space-y-3", className)}>
+      <CalendarMonth
+        date={date}
+        month={month}
+        onChange={onChange}
+        onMonthChange={setMonth}
+        locale={locale}
+        labels={labels}
+        counts={counts}
+        range={range}
+        busy={checksAvailability && !dates.value && !dates.error}
+        isDisabled={(value) =>
+          (!!minDate && value < minDate && (!range || value >= range.from)) ||
+          (checksAvailability && !dates.value?.[value])
+        }
+      />
       {showInput && (
         <Field label={labels.date}>
           <input

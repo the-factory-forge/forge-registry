@@ -18,6 +18,7 @@ import { Route as ReservationsRouteRouteImport } from './routes/_reservations/ro
 import { Route as SupportsRouteImport } from './routes/_supports'
 import { Route as ActionToastRouteImport } from './routes/action-toast'
 import { Route as ButtonsRouteImport } from './routes/buttons'
+import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as CategoriesRouteImport } from './routes/categories'
 import { Route as ContentSidebarLayoutRouteImport } from './routes/content-sidebar-layout'
 import { Route as CookieBannerRouteImport } from './routes/cookie-banner'
@@ -113,6 +114,11 @@ const ActionToastRoute = ActionToastRouteImport.update({
 const ButtonsRoute = ButtonsRouteImport.update({
   id: '/buttons',
   path: '/buttons',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CategoriesRoute = CategoriesRouteImport.update({
@@ -419,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
+  '/calendar': typeof CalendarRoute
   '/categories': typeof CategoriesRouteWithChildren
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
@@ -481,6 +488,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
+  '/calendar': typeof CalendarRoute
   '/categories': typeof CategoriesRouteWithChildren
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
@@ -550,6 +558,7 @@ export interface FileRoutesById {
   '/_supports': typeof SupportsRouteWithChildren
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
+  '/calendar': typeof CalendarRoute
   '/categories': typeof CategoriesRouteWithChildren
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
@@ -614,6 +623,7 @@ export interface FileRouteTypes {
     | '/'
     | '/action-toast'
     | '/buttons'
+    | '/calendar'
     | '/categories'
     | '/content-sidebar-layout'
     | '/cookie-banner'
@@ -676,6 +686,7 @@ export interface FileRouteTypes {
     | '/'
     | '/action-toast'
     | '/buttons'
+    | '/calendar'
     | '/categories'
     | '/content-sidebar-layout'
     | '/cookie-banner'
@@ -744,6 +755,7 @@ export interface FileRouteTypes {
     | '/_supports'
     | '/action-toast'
     | '/buttons'
+    | '/calendar'
     | '/categories'
     | '/content-sidebar-layout'
     | '/cookie-banner'
@@ -813,6 +825,7 @@ export interface RootRouteChildren {
   SupportsRoute: typeof SupportsRouteWithChildren
   ActionToastRoute: typeof ActionToastRoute
   ButtonsRoute: typeof ButtonsRoute
+  CalendarRoute: typeof CalendarRoute
   CategoriesRoute: typeof CategoriesRouteWithChildren
   ContentSidebarLayoutRoute: typeof ContentSidebarLayoutRoute
   CookieBannerRoute: typeof CookieBannerRoute
@@ -916,6 +929,13 @@ declare module '@tanstack/react-router' {
       path: '/buttons'
       fullPath: '/buttons'
       preLoaderRoute: typeof ButtonsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/categories': {
@@ -1437,6 +1457,7 @@ const rootRouteChildren: RootRouteChildren = {
   SupportsRoute: SupportsRouteWithChildren,
   ActionToastRoute: ActionToastRoute,
   ButtonsRoute: ButtonsRoute,
+  CalendarRoute: CalendarRoute,
   CategoriesRoute: CategoriesRouteWithChildren,
   ContentSidebarLayoutRoute: ContentSidebarLayoutRoute,
   CookieBannerRoute: CookieBannerRoute,

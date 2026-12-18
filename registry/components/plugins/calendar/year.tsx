@@ -4,32 +4,30 @@ import { useMemo, useState } from "react";
 import { Temporal } from "temporal-polyfill";
 
 import { Button } from "@/components/buttons";
-import type { ReservationLabels } from "@/components/plugins/reservations/labels";
-import { localDate, reservationDayCounts } from "@/components/plugins/reservations/model";
-import type { ReservationAdminRecord } from "@/components/plugins/reservations/types";
+import type { CalendarLabels } from "@/components/plugins/calendar";
 import { cn } from "@/components/utils/cn";
 import { tableClass, tableHeaderClass } from "@/components/utils/table-styles";
 
 const yearFeatures = tableFeatures({});
 const dayColumns = Array.from({ length: 31 }, (_, index) => ({ id: String(index + 1) }));
 
-export interface ReservationYearViewProps {
+export interface CalendarYearProps {
   start: string;
-  reservations: ReservationAdminRecord[];
+  counts: ReadonlyMap<string, number>;
   locale: string;
   timeZone: string;
-  labels: ReservationLabels;
+  labels: CalendarLabels;
   onSelectDate: (date: string) => void;
 }
 
-export function ReservationYearView({
+export function CalendarYear({
   start,
-  reservations,
+  counts,
   locale,
   timeZone,
   labels,
   onSelectDate,
-}: ReservationYearViewProps) {
+}: CalendarYearProps) {
   const months = useMemo(() => {
     const firstMonth = Temporal.PlainDate.from(start).with({ day: 1 });
     return Array.from({ length: 12 }, (_, index) => firstMonth.add({ months: index }));
@@ -40,14 +38,10 @@ export function ReservationYearView({
     columns: dayColumns,
     getRowId: (month) => month.toString(),
   });
-  const [now] = useState(() => new Date().toISOString());
-  const today = localDate(now, timeZone);
+  const today = Temporal.Now.plainDateISO(timeZone).toString();
   const [focused, setFocused] = useState(() =>
     today >= start && today < months[0].add({ years: 1 }).toString() ? today : start,
   );
-  const counts = useMemo(() => {
-    return reservationDayCounts(reservations, timeZone);
-  }, [reservations, timeZone]);
   const monthFormat = new Intl.DateTimeFormat(locale, {
     month: "short",
     year: "numeric",

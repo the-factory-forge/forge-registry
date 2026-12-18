@@ -208,6 +208,15 @@ export const examples = (
       keywords: ["sidebar", "sidenav", "subpages", "folders"],
     },
     {
+      href: "/calendar",
+      category: "Plugin",
+      title: "Calendar",
+      icon: pluginIcons.calendar,
+      description: "Browse events by year, month, week or day, or scan the full list.",
+      tags: ["Event calendar", "Schedule", "Day counts"],
+      keywords: ["agenda", "time grid", "meetings"],
+    },
+    {
       href: "/en/reservations",
       category: "Plugin",
       title: "Reservations",

@@ -223,6 +223,7 @@ See the [plugin definition and guide](./docs/plugins.md) for each feature, its s
 
 | Name                                                          | Description                                                                                         |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [calendar](./docs/calendar.md)                                | Event schedules with year, month, week, day and list views                                          |
 | [reservations / reservations-storage](./docs/reservations.md) | Guest appointments and overnight stays, staff calendars, private links, and SQLite persistence      |
 | [blogs / blogs-storage](./docs/blogs.md)                      | Multilingual Markdown articles, categories, publishing, and optional S3/SQLite persistence          |
 | [products / products-storage](./docs/products.md)             | Staff product management, publication and a public catalog with optional prices                     |
