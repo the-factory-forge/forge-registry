@@ -31,7 +31,8 @@ await suite("Showroom browser", async () => {
     await link.press("Enter");
     await page.locator("h2[data-copied]").waitFor();
     assert.equal(await heading.getAttribute("data-copy-label"), "copied");
-    assert.equal(await page.getByRole("status").textContent(), "Section link copied.");
+    const announcement = page.locator('#factory-showroom-preview > [role="status"]');
+    assert.equal(await announcement.textContent(), "Section link copied.");
     assert.equal(
       await page.getByRole("dialog").filter({ hasText: "Section link copied." }).count(),
       0,
@@ -55,7 +56,7 @@ await suite("Showroom browser", async () => {
     const hidden = await heading.boundingBox();
     assert.equal(hidden.width, shown.width);
     assert.equal(hidden.height, shown.height);
-    assert.equal(await page.getByRole("status").textContent(), "");
+    assert.equal(await announcement.textContent(), "");
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await link.press("Enter");
@@ -70,7 +71,7 @@ await suite("Showroom browser", async () => {
     assert.deepEqual(feedback, { opacity: "1", transform: "none" });
     await page.goto(baseURL + "/buttons");
     assert.equal(await page.locator("h2[data-copied]").count(), 0);
-    assert.equal(await page.getByRole("status").textContent(), "");
+    assert.equal(await announcement.textContent(), "");
   });
 
   await test("H2 links copy the section URL and restore asynchronously rendered headings", async (t) => {
@@ -717,7 +718,7 @@ await suite("Showroom browser", async () => {
     const descriptions = new Set();
     for (const href of destinations) {
       await page.locator(`main a[href="${href}"]`).click();
-      await page.waitForURL(baseURL + href);
+      await page.waitForURL(baseURL + (href === "/categories" ? "/categories/new" : href));
       await page
         .locator(`link[rel="canonical"][href="https://registry.the-corner.swiss${href}"]`)
         .waitFor({ state: "attached", timeout: 5000 });
@@ -989,6 +990,7 @@ await suite("Showroom browser", async () => {
         await reload;
         await page.unrouteAll({ behavior: "wait" });
       }
+      await page.locator('.showroom-frame[data-preview-ready="true"]').waitFor();
       assert.equal(await toggle.getAttribute("aria-expanded"), String(defaultOpen));
       assert.equal(await panel.isVisible(), defaultOpen);
       assert.deepEqual(await heading.boundingBox(), initialHeading);
@@ -1080,7 +1082,7 @@ await suite("Showroom browser", async () => {
     assert.deepEqual(errors, []);
   });
 
-  await test("collapsed smartphone settings share the blog editor back row", async (t) => {
+  await test("collapsed smartphone settings share the blog editor language row", async (t) => {
     const context = await browser.newContext();
     t.after(() => context.close());
     const page = await context.newPage();
@@ -1094,8 +1096,14 @@ await suite("Showroom browser", async () => {
       const back = page.getByRole("link", { name: "Posts", exact: true });
       const backBox = await back.boundingBox();
       const toggleBox = await toggle.boundingBox();
-      assert.equal(toggleBox.y, backBox.y);
-      assert.ok(backBox.x + backBox.width < toggleBox.x);
+      const languages = page.getByRole("tab", { name: /^(English|Français)$/ });
+      assert.equal(await languages.count(), 2);
+      for (const tab of await languages.all()) {
+        const box = await tab.boundingBox();
+        assert.ok(box.y < toggleBox.y + toggleBox.height && toggleBox.y < box.y + box.height);
+        assert.ok(box.x + box.width < toggleBox.x);
+      }
+      assert.ok(backBox.y >= toggleBox.y + toggleBox.height);
       assert.equal((await page.locator("#factory-showroom-preview").boundingBox()).y, 56);
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

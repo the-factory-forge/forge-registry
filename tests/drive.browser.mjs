@@ -449,7 +449,9 @@ await suite("Drive browser", async () => {
       .getByRole("navigation", { name: "Folder navigation" })
       .getByRole("link", { name: "Drive", exact: true })
       .click();
-    await page.getByRole("link", { name: "Studio website", exact: true }).click();
+    await row(page, "Studio website")
+      .getByRole("link", { name: "Studio website", exact: true })
+      .click();
     await row(page, "one.txt").waitFor();
     await page.getByLabel("Simulate action failures").check();
     await row(page, "one.txt").getByRole("button", { name: "Rename", exact: true }).click();
@@ -472,7 +474,10 @@ await suite("Drive browser", async () => {
   await test("upload toasts preserve layout and recovery, then dismiss completed feedback", async (t) => {
     async function checkFooter(upload, statusLabel, actionLabels) {
       const progress = await upload.getByRole("progressbar").boundingBox();
-      const status = await upload.getByText(statusLabel, { exact: true }).boundingBox();
+      const status = await upload
+        .getByRole(statusLabel === "Failed" ? "alert" : "status")
+        .filter({ hasText: new RegExp(`^${statusLabel}$`) })
+        .boundingBox();
       const actions = await Promise.all(
         actionLabels.map((name) => upload.getByRole("button", { name, exact: true }).boundingBox()),
       );
@@ -1200,7 +1205,7 @@ await suite("Drive browser", async () => {
         const folderActions = await page
           .getByRole("link", { name: /^Open folder: / })
           .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().x));
-        assert.equal(folderActions.length, 3);
+        assert.equal(folderActions.length, 4);
         assert.ok(folderActions.every((x) => x === folderActions[0]));
         assert.equal(await openRecord.innerText(), "");
         const target = await openRecord.boundingBox();

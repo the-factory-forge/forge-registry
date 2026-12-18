@@ -121,7 +121,7 @@ Pass a stable, site-local employee identity as `draftScope` to `TrackerBar`, `Ti
 
 Reloading restores unsaved fields for explicit review. Save/Enter or the existing start/stop controls submit the reviewed fields against current server revisions. Recovery never starts, stops or retries a timer automatically. Confirmed writes clear matching drafts, newer typing survives a response, and explicit cancellation clears a manual draft. Drafts stay in this browser, are not an encrypted server backup, and are separate from confirmed entries. Hosts should clear their private browser data on sign-out according to their session policy.
 
-The web tracker offers Start and Stop. Stopping saves the interval and resets the clock. Existing paused intervals are already recorded. Their local fields load as ordinary drafts for review. No database migration is needed.
+The web tracker offers Start and Stop. Stopping saves the interval and resets the clock. Existing paused intervals are already recorded. Removing pause and resume needs no database changes. Before [migrating categories](#migrating-existing-time-entries), save or copy unsent timer and manual-entry drafts on each device. The new editor cannot load older drafts containing `categoryIds`.
 
 ## Weekly reports and CSV
 
