@@ -24,32 +24,19 @@ export function createTimeTrackingSchema(
         .notNull()
         .references(() => user.id, { onDelete: "restrict" }),
       projectId: text("project_id").references(() => project.id, { onDelete: "restrict" }),
+      categoryId: text("category_id").references(() => timeCategories.id, { onDelete: "restrict" }),
       taskName: text("task_name").notNull().default(""),
       billable: integer({ mode: "boolean" }).notNull().default(false),
       start: integer("started_at_ms").notNull(),
       end: integer("ended_at_ms"),
     },
     (t) => [
+      index("time_entry_category_id").on(t.categoryId),
       index("time_entry_employee_start").on(t.employeeId, t.start),
       uniqueIndex("time_entry_one_running")
         .on(t.employeeId)
         .where(sql`${t.end} is null`),
       check("time_entry_duration", sql`${t.end} is null or ${t.end} > ${t.start}`),
-    ],
-  );
-  const timeEntryCategories = sqliteTable(
-    "time_entry_category",
-    {
-      entryId: text("entry_id")
-        .notNull()
-        .references(() => timeEntries.id, { onDelete: "cascade" }),
-      categoryId: text("category_id")
-        .notNull()
-        .references(() => timeCategories.id, { onDelete: "restrict" }),
-    },
-    (t) => [
-      primaryKey({ columns: [t.entryId, t.categoryId] }),
-      index("time_entry_category_id").on(t.categoryId),
     ],
   );
   const weeklyTargets = sqliteTable(
@@ -67,5 +54,5 @@ export function createTimeTrackingSchema(
       check("time_target_minutes", sql`${t.minutes} between 0 and 10080`),
     ],
   );
-  return { timeEntries, timeEntryCategories, weeklyTargets, timeCategories };
+  return { timeEntries, weeklyTargets, timeCategories };
 }

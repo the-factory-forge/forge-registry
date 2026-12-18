@@ -214,7 +214,7 @@ await test("extension state returns only the employee's project choices and curr
     running: {
       projectId: "p",
       taskName: "Fix",
-      version: JSON.stringify(["entry", "p", 12, null, "Fix", true, []]),
+      version: JSON.stringify(["entry", "p", 12, null, "Fix", true, null]),
     },
   });
   assert.equal((await (await fixture()({ action: "state" })).json()).running, null);
@@ -363,17 +363,14 @@ await test("deleting the reviewed running entry requires host support and the cu
   assert.equal(timer.mock.callCount(), 0);
 });
 
-await test("legacy extension clients can stop unassigned timers with many categories", async (t) => {
+await test("legacy extension clients can stop unassigned timers", async (t) => {
   const entry = {
     id: "unassigned",
     projectId: null,
     taskName: "x".repeat(250),
     start: 1,
     end: null,
-    categoryIds: Array.from(
-      { length: 100 },
-      (_, i) => `8358328c-e894-4c88-8ab2-${String(i).padStart(12, "0")}`,
-    ),
+    categoryId: null,
   };
   const timer = t.mock.fn(async () => {});
   const send = fixture({ running: async () => entry, timer });
@@ -391,12 +388,7 @@ await test("legacy extension clients can stop unassigned timers with many catego
   );
   assert.equal(
     timer.mock.calls[0].arguments[2],
-    JSON.stringify([entry.id, null, 1, null, entry.taskName, false, entry.categoryIds]),
-  );
-  entry.taskName = "Changed elsewhere";
-  assert.equal(
-    (await send({ action: "stop", actorId: actor.id, expected: state.running.version })).status,
-    409,
+    JSON.stringify([entry.id, null, 1, null, entry.taskName, false, entry.categoryId]),
   );
 });
 
@@ -415,7 +407,24 @@ await test("v2 starts empty, edits metadata in place and stops with current fiel
     "start",
   ]);
   const ids = ["8358328c-e894-4c88-8ab2-304ce8dfdd81", "a4ecf4a1-aca3-4b10-9dd9-223016d23777"];
-  const fields = { projectId: null, taskName: "  Exact text  ", categoryIds: ids, billable: false };
+  const fields = {
+    projectId: null,
+    taskName: "  Exact text  ",
+    categoryIds: [ids[0]],
+    billable: false,
+  };
+  assert.equal(
+    (
+      await send({
+        action: "update",
+        actorId: actor.id,
+        expected: "v1",
+        ...fields,
+        categoryIds: ids,
+      })
+    ).status,
+    400,
+  );
   assert.equal(
     (await send({ action: "update", actorId: actor.id, expected: "v1", ...fields })).status,
     200,
@@ -424,7 +433,7 @@ await test("v2 starts empty, edits metadata in place and stops with current fiel
     actor,
     null,
     "v1",
-    { taskName: fields.taskName, categoryIds: ids, billable: false },
+    { taskName: fields.taskName, categoryId: ids[0], billable: false },
     "update",
   ]);
   assert.equal(
@@ -440,7 +449,7 @@ await test("v2 state provides safe metadata and permitted inline creation while 
     taskName: "",
     start: 123,
     end: null,
-    categoryIds: [],
+    categoryId: null,
     billable: false,
   };
   const send = fixture({

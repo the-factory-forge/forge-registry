@@ -65,7 +65,7 @@ function blogUses(article: BlogArticle, id: string) {
 }
 function assigned(id: string, data: ReturnType<typeof readPreviewData>) {
   return (
-    data.entries.some((e) => e.categoryIds?.includes(id)) ||
+    data.entries.some((e) => e.categoryId === id) ||
     getProductsPreviewStore().rows.some((p) => p.categoryIds?.includes(id)) ||
     getShowroomBlogsMock()
       .all()
@@ -179,10 +179,7 @@ export async function removePreviewCategory(id: string, version: number, replace
     data.categories = categories;
     if (replacement)
       for (const entry of data.entries)
-        if (entry.categoryIds?.includes(id))
-          entry.categoryIds = [
-            ...new Set(entry.categoryIds.map((value) => (value === id ? replacement.id : value))),
-          ].sort();
+        if (entry.categoryId === id) entry.categoryId = replacement.id;
     for (const [seedId, currentId] of Object.entries(data.sampleCategoryIds ?? {})) {
       if (currentId === id) data.sampleCategoryIds![seedId] = replacement?.id ?? null;
     }

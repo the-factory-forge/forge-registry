@@ -41,7 +41,7 @@ await test("the shared manager replaces used categories across Blogs, Products a
             projectId: "website",
             start: 0,
             end: 60000,
-            categoryId: id,
+            categoryIds: ["90000000-0000-4000-8000-000000000002", id],
           },
         ],
       }),
@@ -73,9 +73,9 @@ await test("the shared manager replaces used categories across Blogs, Products a
   assert.equal(await category("Ideas & practice-1").count(), 0);
   assert.deepEqual(
     await page.evaluate(
-      () => JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries[0].categoryIds,
+      () => JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries[0].categoryId,
     ),
-    [studio],
+    studio,
   );
 
   await page.goto(base + "/en/blogs?category=ideas-practice&search=work");

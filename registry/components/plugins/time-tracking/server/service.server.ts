@@ -43,28 +43,25 @@ import { CategoryError, type NamedCategory } from "@/components/utils/named-cate
 export function importTimeCategories(
   tx: DatabaseTransaction,
   legacyRows: readonly NamedCategory[],
-  { timeEntryCategories }: ReturnType<typeof createTimeTrackingSchema>,
+  { timeEntries }: ReturnType<typeof createTimeTrackingSchema>,
 ) {
   return importCategoryTree(tx, "time-tracking", legacyRows, async (tx, changed) => {
     for (const [from, to] of changed) {
-      await tx
-        .update(timeEntryCategories)
-        .set({ categoryId: to })
-        .where(eq(timeEntryCategories.categoryId, from));
+      await tx.update(timeEntries).set({ categoryId: to }).where(eq(timeEntries.categoryId, from));
     }
   });
 }
 
 export function timeCategoryUsage({
-  timeEntryCategories: assignments,
+  timeEntries,
 }: ReturnType<typeof createTimeTrackingSchema>): CategoryUsageAdapter {
   return {
     key: "time-tracking",
     async inUse(tx, id) {
       const rows = await tx
-        .select({ id: assignments.entryId })
-        .from(assignments)
-        .where(eq(assignments.categoryId, id))
+        .select({ id: timeEntries.id })
+        .from(timeEntries)
+        .where(eq(timeEntries.categoryId, id))
         .limit(1);
       return rows.length > 0;
     },
@@ -72,27 +69,10 @@ export function timeCategoryUsage({
       // Time entries store the category ID, which is stable across moves.
     },
     async replace(tx, sourceId, replacement) {
-      for (;;) {
-        const rows = await tx
-          .select({ entryId: assignments.entryId })
-          .from(assignments)
-          .where(eq(assignments.categoryId, sourceId))
-          .limit(250);
-        if (!rows.length) return;
-        await tx
-          .insert(assignments)
-          .values(rows.map(({ entryId }) => ({ entryId, categoryId: replacement.id })))
-          .onConflictDoNothing();
-        await tx.delete(assignments).where(
-          and(
-            eq(assignments.categoryId, sourceId),
-            inArray(
-              assignments.entryId,
-              rows.map((r) => r.entryId),
-            ),
-          ),
-        );
-      }
+      await tx
+        .update(timeEntries)
+        .set({ categoryId: replacement.id })
+        .where(eq(timeEntries.categoryId, sourceId));
     },
   };
 }
@@ -131,12 +111,7 @@ export function createTimeTrackingService<C>({
   canMarkBillable,
   isEmployee,
 }: Options<C>) {
-  const {
-    timeEntries: t,
-    timeEntryCategories: assignments,
-    timeCategories,
-    weeklyTargets: w,
-  } = schema;
+  const { timeEntries: t, timeCategories, weeklyTargets: w } = schema;
   const project = async (context: C, id: string | null, tx: DatabaseTransaction) => {
     if (id !== null && !(await canUseProject(context, z.string().min(1).max(250).parse(id), tx)))
       throw new Error("FORBIDDEN");
@@ -154,36 +129,13 @@ export function createTimeTrackingService<C>({
     if (requested && !allowed) throw new Error("FORBIDDEN");
     return allowed;
   }
-  async function withCategories(tx: DatabaseTransaction, rows: (typeof t.$inferSelect)[]) {
-    const grouped = new Map<string, string[]>();
-    // Short timers can produce more entries than SQLite allows in one IN list.
-    for (let i = 0; i < rows.length; i += 500) {
-      const ids = rows.slice(i, i + 500).map((row) => row.id);
-      const links = await tx.select().from(assignments).where(inArray(assignments.entryId, ids));
-      for (const { entryId, categoryId } of links) {
-        const categories = grouped.get(entryId) ?? [];
-        categories.push(categoryId);
-        grouped.set(entryId, categories);
-      }
-    }
-    return rows.map((row) => ({ ...row, categoryIds: (grouped.get(row.id) ?? []).sort() }));
-  }
-  async function validateCategories(tx: DatabaseTransaction, ids?: string[]) {
-    if (!ids?.length) return;
-    const found = await tx
+  async function validateCategory(tx: DatabaseTransaction, id?: string | null) {
+    if (id == null) return;
+    const [found] = await tx
       .select({ id: timeCategories.id })
       .from(timeCategories)
-      .where(inArray(timeCategories.id, ids));
-    if (found.length !== ids.length) throw new CategoryError("INVALID");
-  }
-  async function assignCategories(
-    tx: DatabaseTransaction,
-    entryId: string,
-    ids: readonly string[],
-  ) {
-    await tx.delete(assignments).where(eq(assignments.entryId, entryId));
-    if (ids.length)
-      await tx.insert(assignments).values(ids.map((categoryId) => ({ entryId, categoryId })));
+      .where(eq(timeCategories.id, id));
+    if (!found) throw new CategoryError("INVALID");
   }
   async function actor(context: C) {
     const person = await staff(context);
@@ -241,7 +193,7 @@ export function createTimeTrackingService<C>({
         .from(t)
         .where(and(eq(t.employeeId, id), isNull(t.end)))
         .limit(1);
-      return entry ? (await withCategories(db, [entry]))[0] : null;
+      return entry ?? null;
     },
     async sheet(context: C, date: string, employeeId?: string): Promise<TimeSheet> {
       const person = await actor(context);
@@ -252,19 +204,13 @@ export function createTimeTrackingService<C>({
         [from, until] = weekBounds(week, zone);
       return db.transaction(async (tx) => {
         await lockPlugin(tx, "time:" + id);
-        const rows = await withCategories(
-          tx,
-          await tx
-            .select()
-            .from(t)
-            .where(
-              and(
-                eq(t.employeeId, id),
-                or(isNull(t.end), and(lt(t.start, until), gt(t.end, from))),
-              ),
-            )
-            .orderBy(asc(t.start)),
-        );
+        const rows = await tx
+          .select()
+          .from(t)
+          .where(
+            and(eq(t.employeeId, id), or(isNull(t.end), and(lt(t.start, until), gt(t.end, from)))),
+          )
+          .orderBy(asc(t.start));
         const [normal] = await tx
           .select()
           .from(w)
@@ -294,22 +240,17 @@ export function createTimeTrackingService<C>({
       if (mode !== undefined) timerMode.parse(mode);
       const starting =
         mode === "start" || (mode !== "update" && mode !== "stop" && projectId !== null);
-      const { categoryIds, ...value } = (starting ? timerStartDetails : entryDetails).parse(
-        details ?? {},
-      );
+      const value = (starting ? timerStartDetails : entryDetails).parse(details ?? {});
       await db.transaction(async (tx) => {
         await lockSharedCategories(tx, "time-tracking");
         await lockPlugin(tx, "time:" + id);
-        const [running] = await withCategories(
-          tx,
-          await tx
-            .select()
-            .from(t)
-            .where(and(eq(t.employeeId, id), isNull(t.end))),
-        );
+        const [running] = await tx
+          .select()
+          .from(t)
+          .where(and(eq(t.employeeId, id), isNull(t.end)));
         if ((running ? entryVersion(running) : null) !== expectedRunning)
           throw new Error("STALE_ENTRY");
-        await validateCategories(tx, categoryIds);
+        await validateCategory(tx, value.categoryId);
         if (mode === "update" || mode === "stop") {
           if (!running) throw new Error("STALE_ENTRY");
           if (mode === "update" || projectId !== running.projectId) {
@@ -331,7 +272,6 @@ export function createTimeTrackingService<C>({
               .update(t)
               .set({ ...value, projectId })
               .where(eq(t.id, running.id));
-            if (categoryIds) await assignCategories(tx, running.id, categoryIds);
             return;
           }
         }
@@ -355,7 +295,6 @@ export function createTimeTrackingService<C>({
                 ...(mode === "stop" ? { projectId } : {}),
               })
               .where(eq(t.id, running.id));
-            if (!starting && categoryIds) await assignCategories(tx, running.id, categoryIds);
           }
         }
         if (starting) {
@@ -363,7 +302,6 @@ export function createTimeTrackingService<C>({
           await tx
             .insert(t)
             .values({ employeeId: id, id: entryId, projectId, start: now, ...value });
-          await assignCategories(tx, entryId, categoryIds ?? []);
         }
       });
     },
@@ -375,22 +313,19 @@ export function createTimeTrackingService<C>({
         await lockPlugin(tx, "time:" + id);
         await project(context, value.projectId, tx);
         if (value.original) await project(context, value.original.projectId, tx);
-        await validateCategories(tx, value.categoryIds);
-        const rows = await withCategories(
-          tx,
-          await tx
-            .select()
-            .from(t)
-            .where(
-              and(
-                eq(t.employeeId, id),
-                or(
-                  value.original ? eq(t.id, value.original.id) : undefined,
-                  and(lt(t.start, value.end), or(isNull(t.end), gt(t.end, value.start))),
-                ),
+        await validateCategory(tx, value.categoryId);
+        const rows = await tx
+          .select()
+          .from(t)
+          .where(
+            and(
+              eq(t.employeeId, id),
+              or(
+                value.original ? eq(t.id, value.original.id) : undefined,
+                and(lt(t.start, value.end), or(isNull(t.end), gt(t.end, value.start))),
               ),
             ),
-        );
+          );
         if (!value.original?.billable || value.original.projectId !== value.projectId)
           value.billable = await resolveBillable(
             context,
@@ -402,10 +337,9 @@ export function createTimeTrackingService<C>({
         if (!result.saved) return result;
         if (result.remove.length)
           await tx.delete(t).where(and(eq(t.employeeId, id), inArray(t.id, result.remove)));
-        for (const { categoryIds = [], ...row } of result.replacements) {
+        for (const row of result.replacements) {
           const entryId = row.id ?? randomUUID();
           await tx.insert(t).values({ ...row, id: entryId, employeeId: id });
-          await assignCategories(tx, entryId, categoryIds);
         }
         return { saved: true };
       });
@@ -417,7 +351,7 @@ export function createTimeTrackingService<C>({
         await lockSharedCategories(tx, "time-tracking");
         await lockPlugin(tx, "time:" + id);
         const where = and(eq(t.employeeId, id), isNull(t.end));
-        const [entry] = await withCategories(tx, await tx.select().from(t).where(where));
+        const [entry] = await tx.select().from(t).where(where);
         if (!entry || entryVersion(entry) !== expected) throw new Error("STALE_ENTRY");
         await project(context, entry.projectId, tx);
         await tx.delete(t).where(and(where, eq(t.id, entry.id)));
@@ -435,7 +369,7 @@ export function createTimeTrackingService<C>({
         await lockSharedCategories(tx, "time-tracking");
         await lockPlugin(tx, "time:" + id);
         const where = and(eq(t.employeeId, id), eq(t.id, input.entryId));
-        const [entry] = await withCategories(tx, await tx.select().from(t).where(where));
+        const [entry] = await tx.select().from(t).where(where);
         if (!entry || entry.end === null || entryVersion(entry) !== input.expectedVersion)
           throw new Error("STALE_ENTRY");
         await project(context, entry.projectId, tx);

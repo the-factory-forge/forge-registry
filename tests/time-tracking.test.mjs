@@ -37,7 +37,7 @@ await test("an overlap must be reviewed; a split retains both sides and a change
   assert.deepEqual(planEntry([entry], input, 80 * minute, review.token).replacements, [
     { ...entry, end: 20 * minute },
     { ...entry, id: undefined, start: 30 * minute },
-    { ...input, categoryIds: [], id: undefined },
+    { ...input, categoryId: null, id: undefined },
   ]);
   assert.equal(
     planEntry([{ ...entry, start: 11 * minute }], input, 80 * minute, review.token).saved,
@@ -124,10 +124,14 @@ await test("metadata edits invalidate stale versions and historical entries keep
   );
   const legacy = { id: "legacy", projectId: "client", start: 4 * minute, end: 8 * minute };
   assert.deepEqual(
-    planEntry([legacy], { ...legacy, original: legacy }, 80 * minute).replacements[0],
+    planEntry(
+      [legacy],
+      { projectId: legacy.projectId, start: legacy.start, end: legacy.end, original: legacy },
+      80 * minute,
+    ).replacements[0],
     {
       ...legacy,
-      categoryIds: [],
+      categoryId: null,
       taskName: "",
       billable: false,
     },
@@ -248,24 +252,24 @@ await test("overlap trimming preserves short fragments and running tails", () =>
   );
 });
 
-await test("unassigned work preserves exact text and multiple categories through edits and splits", () => {
+await test("unassigned work preserves exact text and one category through edits and splits", () => {
   const ids = ["8358328c-e894-4c88-8ab2-304ce8dfdd81", "a4ecf4a1-aca3-4b10-9dd9-223016d23777"];
   const details = entryDetails.parse({
     taskName: "  Research & planning  ",
-    categoryIds: [ids[1], ids[0], ids[1]],
+    categoryId: ids[0],
   });
   assert.equal(details.taskName, "  Research & planning  ");
-  assert.deepEqual(details.categoryIds, ids);
+  assert.throws(() => entryDetails.parse({ categoryIds: ids }));
+  assert.throws(() => entryDetails.parse({ categoryId: ids }));
   const free = { ...entry, projectId: null, billable: false, ...details };
-  assert.equal(entryVersion(free), entryVersion({ ...free, categoryIds: [...ids].reverse() }));
-  assert.notEqual(entryVersion(free), entryVersion({ ...free, categoryIds: [ids[0]] }));
+  assert.notEqual(entryVersion(free), entryVersion({ ...free, categoryId: ids[1] }));
   const review = planEntry([free], input, entry.end);
   const split = planEntry([free], input, entry.end, review.token).replacements;
   assert.deepEqual(
-    split.slice(0, 2).map((e) => [e.projectId, e.categoryIds, e.taskName]),
+    split.slice(0, 2).map((e) => [e.projectId, e.categoryId, e.taskName]),
     [
-      [null, ids, details.taskName],
-      [null, ids, details.taskName],
+      [null, ids[0], details.taskName],
+      [null, ids[0], details.taskName],
     ],
   );
   const saved = planEntry([], { projectId: null, start: 0, end: minute }, minute).replacements[0];

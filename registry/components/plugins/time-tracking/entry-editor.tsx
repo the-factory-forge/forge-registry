@@ -25,7 +25,7 @@ function entryDraft(entry: TimeEntry | null) {
   return {
     projectId: entry?.projectId ?? null,
     taskName: entry?.taskName ?? "",
-    categoryIds: [...(entry?.categoryIds ?? [])].sort(),
+    categoryId: entry?.categoryId ?? null,
     billable: !!entry?.billable,
   };
 }
@@ -195,13 +195,11 @@ export function EntryEditorFields({
           />
           <EntryCategoryPicker
             categories={categories}
-            value={editor.draft.categoryIds}
+            value={editor.draft.categoryId}
             labels={labels}
             disabled={pending}
             onCreate={onCreateCategory}
-            onChange={(categoryIds) =>
-              editor.change({ categoryIds: [...new Set(categoryIds)].sort() })
-            }
+            onChange={(categoryId) => editor.change({ categoryId })}
           />
           <BillableButton
             className="@max-[32rem]/entry:w-9 @max-[32rem]/entry:[&_svg]:size-4"

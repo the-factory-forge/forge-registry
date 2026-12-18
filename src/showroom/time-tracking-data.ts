@@ -87,7 +87,7 @@ export function useTimeEntriesPreview(id: string, viewerId: string, locale: stri
       id === viewerId
         ? async (input, token) => {
             const current = readPreviewData();
-            if (input.categoryIds?.some((id) => !current.categories.some((c) => c.id === id)))
+            if (input.categoryId && !current.categories.some((c) => c.id === input.categoryId))
               throw new CategoryError("INVALID");
             const result = planEntry(
               current.entries.filter((e) => e.employeeId === id),

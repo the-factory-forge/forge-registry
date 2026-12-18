@@ -1,6 +1,6 @@
 export const timeLabels = {
   title: "Time tracking",
-  category: "Categories",
+  category: "Category",
   filterProject: "Filter by project",
   filterCategory: "Filter by category",
   filterBillable: "Filter by billability",

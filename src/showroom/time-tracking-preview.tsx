@@ -286,7 +286,7 @@ function previewTimer(
   mode?: TimerMode,
 ) {
   return change((d) => {
-    if (details?.categoryIds?.some((id) => !d.categories.some((c) => c.id === id)))
+    if (details?.categoryId && !d.categories.some((c) => c.id === details.categoryId))
       throw new CategoryError("INVALID");
     const old = d.entries.find((e) => e.employeeId === employeeId && e.end === null);
     if ((old ? entryVersion(old) : null) !== expected) throw new Error("STALE_ENTRY");

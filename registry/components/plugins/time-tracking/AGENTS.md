@@ -8,13 +8,13 @@ The tracker checks the site's connection on mount, page return and focus. Hide *
 
 The leave companion owns requested days, annual allowances and shared holiday dates. Keep weekly target changes explicit and admin-only. The host supplies staff membership, project access and manager permission. See the [integration guide](../../../../docs/time-tracking.md), [module requirements](../../../../openspec/specs/plugins/spec.md#requirement-employee-time-tracking) and [model tests](../../../../tests/time-tracking.test.mjs).
 
-Time entries use the [shared categories](../../../../docs/categories.md) managed by active staff at `/categories`. Preserve all optional `categoryIds` assignments when cropping time entries.
+Time entries use the [shared categories](../../../../docs/categories.md) managed by active staff at `/categories`. Each timer and entry has one nullable `categoryId`. Preserve it on both fragments when splitting time. Only the published v2 popup transport uses a zero-or-one-element array.
 
 `time-entries.tsx` owns the weekly list and manual entry dialog shared by the tracker and employee profiles. The list accepts `onSave` and `onDelete` for the viewer’s own time. Deletion reuses `record-deletion` confirmation and rollback; the service checks the reviewed `entryVersion` under the employee lock and rejects active timers.
 
 `dashboard-model.ts` summarizes the host’s authorized staff and projects using one cutoff and the business timezone. `dashboard.tsx` renders team reports and starts timers only for the viewer. Preserve the timer revision captured before a switch confirmation. Verify the team report and switch boundaries with the model, browser and persistence time tracking tests.
 
-Start with `mode: "start"` to allow a null project. Stop with `mode: "stop"` and the current project to capture all visible fields atomically. Metadata updates use `mode: "update"` and preserve the running identity and start. Keep the tracker mounted across timer revisions, propagate rejected host writes, and resolve only after canonical data refreshes. Export the assignment table and backfill existing categories before removing the legacy column; see the integration guide.
+Start with `mode: "start"` to allow a null project. Stop with `mode: "stop"` and the current project to capture all visible fields atomically. Metadata updates use `mode: "update"` and preserve the running identity and start. Keep the tracker mounted across timer revisions, propagate rejected host writes, and resolve only after canonical data refreshes. Follow the integration guide to migrate the assignment table to the nullable category column.
 
 Preserve every positive duration, including short manual entries and trimmed fragments. A same-millisecond start/stop has no elapsed interval. Pass employee-scoped `draftScope` for local recovery, keep restored drafts under explicit review and never replay failed commands automatically. Report filters belong to host URL state and CSV must use the same authorized, clipped rows and safe spreadsheet quoting. See the integration guide and time report/draft browser tests.
 

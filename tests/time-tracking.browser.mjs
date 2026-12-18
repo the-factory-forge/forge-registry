@@ -485,13 +485,14 @@ await test("Time entries accept categories and old category links open the share
   await search.fill("studio");
   await search.press("Enter");
   await form.getByRole("button", { name: "Project: Studio website" }).waitFor();
-  await form.getByRole("button", { name: /^Categories:/ }).click();
-  const categories = page.getByRole("dialog", { name: "Categories", exact: true });
+  await form.getByRole("button", { name: /^Category:/ }).click();
+  const categories = page.getByRole("dialog", { name: "Category", exact: true });
   const planning = categories.getByRole("option", { name: "Client work / Planning" });
+  await categories.getByRole("option", { name: "Client work", exact: true }).click();
+  await form.getByRole("button", { name: "Category: Client work", exact: true }).click();
   await planning.click();
-  await page.keyboard.press("Escape");
   await form
-    .getByRole("button", { name: "Categories: Client work / Planning" })
+    .getByRole("button", { name: "Category: Client work / Planning" })
     .and(page.locator(":focus"))
     .waitFor();
   await form.getByRole("button", { name: "Billable" }).click();
@@ -507,7 +508,7 @@ await test("Time entries accept categories and old category links open the share
   await form.getByRole("button", { name: "Save", exact: true }).click();
   const saved = page
     .getByRole("listitem")
-    .filter({ has: page.getByRole("button", { name: "Categories: Client work / Planning" }) });
+    .filter({ has: page.getByRole("button", { name: "Category: Client work / Planning" }) });
   await saved.first().getByText("Non-billable", { exact: true }).waitFor();
   assert.equal(await saved.count(), 2);
   await page.reload();
@@ -518,11 +519,10 @@ await test("Time entries accept categories and old category links open the share
   assert.equal(await edited.getByLabel("Start").inputValue(), "23:05:10");
   assert.equal(await edited.getByLabel("End").inputValue(), "01:20:25");
   await edited.getByRole("button", { name: "Entry dates: 2020-05-19 – 2020-05-20" }).waitFor();
-  await edited.getByRole("button", { name: "Categories: Client work / Planning" }).click();
+  await edited.getByRole("button", { name: "Category: Client work / Planning" }).click();
   assert.equal(await planning.getAttribute("aria-selected"), "true");
-  await planning.click();
-  await categories.getByRole("button", { name: "Close", exact: true }).click();
-  await edited.getByRole("button", { name: "Categories: Uncategorized" }).waitFor();
+  await categories.getByRole("button", { name: "Uncategorized" }).click();
+  await edited.getByRole("button", { name: "Category: Uncategorized" }).waitFor();
   await edited.getByRole("button", { name: "Close", exact: true }).click();
   await edited.waitFor({ state: "hidden" });
   await editEntry.and(page.locator(":focus")).waitFor();
@@ -655,7 +655,7 @@ await test("Time dashboard reflows within the showroom device preview", async (t
     const bounds = await form.boundingBox();
     const controls = [
       project,
-      form.getByRole("button", { name: /^Categories:/ }),
+      form.getByRole("button", { name: /^Category:/ }),
       billable,
       form.getByRole("button", { name: action, exact: true }),
       timer,

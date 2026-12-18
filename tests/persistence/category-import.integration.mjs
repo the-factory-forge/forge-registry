@@ -41,8 +41,8 @@ await test("category adoption remaps only the incoming plugin’s UUID collision
     end: 2,
     projectId: "project",
     employeeId: "user",
+    categoryId: id,
   });
-  await db.insert(time.timeEntryCategories).values({ entryId: "entry", categoryId: id });
   const editor = { id: "user", name: "Editor" };
   const article = createArticle(randomUUID(), "Article", "fr", editor, new Date().toISOString());
   article.shared.categoryIds = [id];
@@ -97,7 +97,7 @@ await test("category adoption remaps only the incoming plugin’s UUID collision
     [productId],
   );
   assert.deepEqual(
-    (await db.select().from(time.timeEntryCategories)).map((row) => row.categoryId),
+    (await db.select().from(time.timeEntries)).map((row) => row.categoryId),
     [timeId],
   );
   const migrated = (await db.select().from(blogs.blogsArticles))[0].document;

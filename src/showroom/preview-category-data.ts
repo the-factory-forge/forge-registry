@@ -75,8 +75,20 @@ let initialSnapshot: string | undefined;
 function read() {
   const saved = loadSnapshot();
   if (saved !== null) {
-    if (JSON.parse(saved).sampleCategoryIds) return saved;
-    const migrated = JSON.stringify(parse(saved));
+    const snapshot: Demo = JSON.parse(saved);
+    if (snapshot.sampleCategoryIds && !snapshot.entries?.some((entry) => "categoryIds" in entry))
+      return saved;
+    const data = parse(saved);
+    for (const entry of data.entries) {
+      if ("categoryIds" in entry && Array.isArray(entry.categoryIds)) {
+        entry.categoryId =
+          entry.categoryIds
+            .filter((id): id is string => typeof id === "string")
+            .sort((a, b) => a.localeCompare(b))[0] ?? null;
+        delete entry.categoryIds;
+      }
+    }
+    const migrated = JSON.stringify(data);
     saveSnapshot(migrated);
     return migrated;
   }
@@ -117,10 +129,6 @@ const blogCategories: NamedCategory[] = sampleBlogCategories.map(
 );
 function parse(raw: string): Demo {
   const data: Demo = { ...structuredClone(empty), ...(raw && JSON.parse(raw)) };
-  data.entries = data.entries.map((entry) => {
-    const { categoryId, ...value } = entry as typeof entry & { categoryId?: string };
-    return { ...value, categoryIds: entry.categoryIds ?? (categoryId ? [categoryId] : []) };
-  });
   if (!data.sampleCategoryIds) {
     const products = planCategoryImport(data.categories, productCategories, new Map());
     data.categories.push(...products.inserted);

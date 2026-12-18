@@ -3282,7 +3282,7 @@ Employees SHALL record their own time, with or without a project, using a timer 
 
 #### Scenario: Recording a task and its billable status
 
-- **WHEN** an employee starts, resumes or switches a timer
+- **WHEN** an employee starts or switches a timer
 - **THEN** the tracker and service allow an empty task name and no project, so details can be completed later
 - **AND** the dashboard offers quick starts only for named tasks
 - **WHEN** an employee stops a timer or saves a manual entry
@@ -3342,7 +3342,7 @@ Employees SHALL record their own time, with or without a project, using a timer 
 - **AND** previous tracker and holiday bookmarks preserve their context on redirect, and Time Categories bookmarks open the shared category manager in the current language
 - **WHEN** a staff member manages shared categories
 - **THEN** category management is separate from Time navigation and the shared category editor supports translated names and a two-level hierarchy
-- **AND** staff may assign multiple optional shared categories to each time entry and deleting an assigned category requires a replacement
+- **AND** staff may assign at most one shared category to each time entry and deleting an assigned category requires a replacement
 
 ### Requirement: Interventions plugin
 
@@ -3551,7 +3551,7 @@ Drive and Projects SHALL remain usable without installing the connector.
 
 ### Requirement: Flexible time entry editing
 
-Employees SHALL be able to start a named timer without a project, assign multiple shared categories, and edit metadata inline while a timer runs or after it stops. Hosts SHALL enforce employee and project permissions and preserve reviewed revisions.
+Employees SHALL be able to start a named timer without a project, select one optional shared category in the web timer, and edit metadata inline while a timer runs or after it stops. Hosts SHALL enforce employee and project permissions and preserve reviewed revisions.
 
 #### Scenario: Start now and complete later
 
@@ -3573,11 +3573,13 @@ Employees SHALL be able to start a named timer without a project, assign multipl
 - **THEN** the host creates the record and the picker selects the saved identity
 - **AND** failed creation retains the entered name and creates no phantom assignment
 
-#### Scenario: Preserve multiple category assignments
+#### Scenario: One optional category per time entry
 
-- **WHEN** time is edited, split, or a shared category is replaced
-- **THEN** all surviving categories and recorded intervals are preserved, without duplicate assignments
-- **AND** migration preserves every existing single-category assignment
+- **WHEN** staff select or create a category for a running, manual or completed entry
+- **THEN** it replaces the previous selection and Uncategorized clears the assignment
+- **AND** storage accepts at most one category and the extension rejects multiple IDs
+- **AND** splitting an entry retains its category on both fragments
+- **AND** migration keeps the lowest category UUID per entry and discards extra links without changing recorded time
 
 #### Scenario: Durable scoped draft recovery
 

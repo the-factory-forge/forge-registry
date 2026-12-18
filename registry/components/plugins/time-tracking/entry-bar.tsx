@@ -202,12 +202,13 @@ export function EntryCategoryPicker({
   labels,
 }: {
   categories: readonly { id: string; name: string }[];
-  value: readonly string[];
-  onChange: (ids: string[]) => void;
+  value: string | null;
+  onChange: (id: string | null) => void;
   onCreate?: TimeCreationProps["onCreateCategory"];
   disabled: boolean;
   labels: TimeLabels;
 }) {
+  const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<{ id: string; name: string }[]>([]);
   const [creating, setCreating] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -220,13 +221,18 @@ export function EntryCategoryPicker({
   }, [categories, created]);
   if (!options.size && !onCreate) return null;
   const ids = [...options.keys()];
-  const names = ids.filter((id) => value.includes(id)).map((id) => options.get(id));
-  const label = labels.category + ": " + (names.join(", ") || labels.uncategorized);
+  const label = labels.category + ": " + ((value && options.get(value)) || labels.uncategorized);
+  function choose(id: string | null) {
+    onChange(id);
+    setOpen(false);
+  }
   const categoryName = (id: string) => options.get(id) ?? "";
   return (
     <Dialog.Root
-      onOpenChange={(_, details) => {
+      open={open}
+      onOpenChange={(next, details) => {
         if (creating) details.cancel();
+        else setOpen(next);
       }}
     >
       <Dialog.Trigger
@@ -237,11 +243,10 @@ export function EntryCategoryPicker({
         className={cn(
           buttonStyles("plain"),
           "flex h-10 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-primary aria-expanded:text-primary-foreground md:h-9",
-          value.length > 0 && "bg-primary/10 text-primary",
+          value && "bg-primary/10 text-primary",
         )}
       >
         <TagIcon className="size-4" aria-hidden="true" />
-        {value.length > 0 && <span className="text-xs">{value.length}</span>}
       </Dialog.Trigger>
       <PickerPopup
         title={labels.category}
@@ -249,14 +254,15 @@ export function EntryCategoryPicker({
         creating={creating}
         searchRef={searchRef}
       >
-        <Combobox.Root<string, true>
-          multiple
+        <Combobox.Root<string>
           inline
           open
           autoHighlight
           items={ids}
           value={value}
-          onValueChange={onChange}
+          onValueChange={(next) => {
+            if (next != null) choose(next);
+          }}
           itemToStringLabel={categoryName}
           disabled={disabled || creating}
         >
@@ -264,6 +270,16 @@ export function EntryCategoryPicker({
             search={labels.searchCategories ?? categoryPickerLabels.searchCategories}
             searchRef={searchRef}
           >
+            {value && (
+              <Button
+                type="button"
+                variant="plain"
+                disabled={disabled || creating}
+                onClick={() => choose(null)}
+              >
+                {labels.uncategorized}
+              </Button>
+            )}
             <Combobox.Empty className="px-2 py-3 text-sm text-muted-foreground empty:hidden">
               {labels.noCategories ?? categoryPickerLabels.noCategories}
             </Combobox.Empty>
@@ -281,7 +297,7 @@ export function EntryCategoryPicker({
             onCreate={async (name) => {
               const category = await onCreate(name);
               setCreated((rows) => [...rows, category]);
-              if (!value.includes(category.id)) onChange([...value, category.id]);
+              choose(category.id);
             }}
           />
         )}
