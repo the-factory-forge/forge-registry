@@ -194,3 +194,9 @@ establish persistence, authorization or delivery in a consuming site.
 Supply `onRequestDelete(saved, trigger)` only when deletion is authorized. The detail menu passes the saved intervention and focus target to the host. Confirm before deleting, check the revision and permissions on the server, and handle any calendar cancellations. See `InterventionsPreview` for an in-memory example.
 
 The invitation review shows the organizer separately from recipients and the employee lead. Hosts can render authorized calendar actions via `organizerActions`. Use `OrganizerMenu` with authorized people and a confirmation for sent invitations. Hosts must cancel the old event for all previous invitees before issuing a new UID and invitations. Retry incomplete deliveries without duplicating accepted ones.
+
+## Manual calendar updates
+
+Inline saves never send email. Pass the last sent public fields in `lastInvitation` for change detection and removed-recipient review. Use `onInvite` for confirmed changes and `onResend` only for explicit repeats. Private fields stay out of the comparison.
+
+For new UIDs use the human organizer and exclude that address from guest deliveries. Preserve any existing calendarOrganizerEmail for the lifetime of its UID. Send the organizer one personal file with interventionCalendar(event, sequence, "REQUEST", stamp, "copy") and MIME text/calendar without a method. Later updates and removal notices for that organizer are plain text. Guest updates keep the UID and increment the sequence. Cancel the old event before changing organizer. Copy imports are manual and RSVP notifications depend on the calendar provider.

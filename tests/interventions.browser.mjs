@@ -529,6 +529,17 @@ await test("a project location is a starting value and external guests stay in t
   await button("Save").click();
   await button("Preview email").click();
   assert.ok(!(await preview.textContent()).includes(address));
+  await button("Simulate sending").click();
+  await button("Preview email").click();
+  await page.getByText("Invitation up to date").waitFor();
+  await button("Cancel").click();
+  await button("Edit").click();
+  await field("Location").fill("New location");
+  await button("Save").click();
+  await page.getByText("Update not sent").waitFor();
+  await button("Preview email").click();
+  await button("Send update").click();
+  await page.getByText("Update not sent").waitFor({ state: "hidden" });
 });
 
 await test("the participant dialog stays inside small touch screens", async (t) => {

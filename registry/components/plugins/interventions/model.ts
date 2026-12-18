@@ -90,7 +90,11 @@ export function reviseIntervention(
 }
 
 /** Only the saved notes and an optional trusted host link are shared with participants. */
-export function interventionInvitation(intervention: Intervention, interventionUrl?: string) {
+export function interventionInvitation(
+  intervention: Intervention,
+  interventionUrl?: string,
+  allowEmpty = false,
+) {
   const url = z
     .string()
     .max(2048)
@@ -117,7 +121,7 @@ export function interventionInvitation(intervention: Intervention, interventionU
     participants: intervention.participants,
     notes: intervention.notes,
   });
-  if (!participants.length || participants.some((person) => !person.email))
+  if ((!participants.length && !allowEmpty) || participants.some((person) => !person.email))
     throw new Error("intervention_recipient_missing");
   const emails = participants.map((person) => person.email.toLowerCase());
   if (new Set(emails).size !== emails.length) throw new Error("intervention_recipient_duplicate");
@@ -132,4 +136,32 @@ export function interventionInvitation(intervention: Intervention, interventionU
     url,
     recipients: participants.map(({ name, email }) => ({ name, email })),
   };
+}
+
+export type SentInvitation = Pick<
+  Intervention,
+  "title" | "startsAt" | "endsAt" | "location" | "notes"
+> & {
+  participants: readonly { name: string; email: string }[];
+  responsibleName?: string;
+};
+
+export function invitationChanges(saved: SentInvitation, previous?: SentInvitation) {
+  if (!previous || (!previous.participants.length && !saved.participants.length))
+    return { changed: false, removed: [] };
+  const addresses = new Set(saved.participants.map((p) => p.email.toLowerCase()));
+  const removed = previous.participants.filter((p) => !addresses.has(p.email.toLowerCase()));
+  const publicFields = (v: SentInvitation) =>
+    JSON.stringify([
+      v.title,
+      Date.parse(v.startsAt),
+      Date.parse(v.endsAt),
+      v.location,
+      v.notes || "",
+      v.responsibleName || "",
+      v.participants
+        .map((p) => [p.email.toLowerCase(), p.name])
+        .sort(([a], [b]) => a.localeCompare(b)),
+    ]);
+  return { changed: publicFields(saved) !== publicFields(previous), removed };
 }

@@ -3,8 +3,14 @@ import test from "node:test";
 
 import { createServer } from "vite";
 
-import { interventionCalendar } from "../registry/components/connectors/interventions-mailing/calendar.ts";
-import { interventionInvitation } from "../registry/components/plugins/interventions/model.ts";
+import {
+  interventionCalendar,
+  calendarSender,
+} from "../registry/components/connectors/interventions-mailing/calendar.ts";
+import {
+  interventionInvitation,
+  invitationChanges,
+} from "../registry/components/plugins/interventions/model.ts";
 const event = {
   uid: "visit-123@example.test",
   title: "Visit, café; inspection",
@@ -129,8 +135,7 @@ await test("mailing uses the frozen calendar and organizer reply address without
   assert.match(mail.text, /Riverside 12/);
   assert.match(mail.text, /Bring safety equipment/);
   assert.ok(mail.text.includes(event.url));
-  assert.match(mail.html, /View intervention/);
-  assert.ok(mail.html.includes(event.url));
+  assert.equal(mail.html, undefined);
   assert.equal(mail.attachments[0].contentType, "text/calendar; charset=utf-8; method=REQUEST");
   assert.equal(new TextDecoder().decode(mail.attachments[0].content), options.calendarContent);
   await assert.rejects(
@@ -156,4 +161,59 @@ await test("mailing uses the frozen calendar and organizer reply address without
   await sendResendEmail({ apiKey: "fixture", from: "Example <from@example.test>" }, mail);
   assert.equal(calls[0].reply_to, event.organizer.email);
   assert.equal(calls[0].attachments[0].content_type, mail.attachments[0].contentType);
+});
+
+await test("mail sender resolves a self-invite without changing UID on updates", () => {
+  const organizer = event.participants[0];
+  const calendarOrganizerEmail = calendarSender(
+    organizer.email,
+    event.participants,
+    "Example <sender@example.test>",
+  );
+  assert.equal(calendarOrganizerEmail, "sender@example.test");
+  assert.equal(
+    calendarSender(event.organizer.email, event.participants, "sender@example.test"),
+    undefined,
+  );
+  assert.throws(() => calendarSender(organizer.email, event.participants, organizer.email));
+  for (const [i, method] of ["REQUEST", "REQUEST", "CANCEL"].entries()) {
+    const ics = interventionCalendar(
+      { ...event, organizer, calendarOrganizerEmail },
+      i,
+      method,
+      stamp,
+    );
+    assert.match(ics, /ORGANIZER.*mailto:sender@example.test/);
+    assert.ok(ics.includes("UID:" + event.uid));
+    assert.ok(ics.includes("SEQUENCE:" + i));
+  }
+});
+await test("public changes, including the last removal, require manual review", () => {
+  assert.equal(
+    invitationChanges({ ...event, instructions: "private", revision: 3 }, event).changed,
+    false,
+  );
+  assert.equal(invitationChanges({ ...event, notes: "New" }, event).changed, true);
+  assert.deepEqual(invitationChanges({ ...event, participants: [] }, event), {
+    changed: true,
+    removed: event.participants,
+  });
+});
+
+await test("the organizer has a personal file and never receives a guest request from themselves", () => {
+  const shared = {
+    ...event,
+    participants: [
+      ...event.participants,
+      { ...event.organizer, email: event.organizer.email.toUpperCase() },
+    ],
+  };
+  const copy = interventionCalendar(shared, 3, "REQUEST", stamp, "copy");
+  assert.doesNotMatch(copy, /\r\n(?:METHOD|ORGANIZER|ATTENDEE)[:;]/);
+  assert.ok(copy.includes("UID:" + event.uid));
+  assert.throws(() => interventionCalendar(shared, 4, "CANCEL", stamp, "copy"));
+  const request = interventionCalendar(shared, 4, "REQUEST", stamp).replace(/\r\n /g, "");
+  assert.match(request, /ORGANIZER.*mailto:organizer@example.test/);
+  assert.match(request, /ATTENDEE.*mailto:camille@example.test/);
+  assert.doesNotMatch(request, /ATTENDEE.*mailto:organizer@example.test/i);
 });

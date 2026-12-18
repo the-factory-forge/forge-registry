@@ -17,6 +17,7 @@ export const interventionCalendarSchema = z
     startsAt: z.iso.datetime(),
     endsAt: z.iso.datetime(),
     organizer: person,
+    calendarOrganizerEmail: z.email().optional(),
     participants: z.array(person).min(1).max(100),
     url: z
       .string()
@@ -99,18 +100,20 @@ export function interventionCalendar(
   sequence: number,
   method: CalendarMethod,
   stamp: Date,
-  scope: "event" | "attendees" = "event",
+  scope: "event" | "attendees" | "copy" = "event",
 ) {
   const event = interventionCalendarSchema.parse(input);
   envelopeSchema.parse({ sequence, method, stamp });
-  if (scope !== "event" && (scope !== "attendees" || method !== "CANCEL"))
+  if (scope !== "event" && scope !== (method === "REQUEST" ? "copy" : "attendees"))
     throw new Error("intervention_calendar_scope_invalid");
+  const copy = scope === "copy";
+  const organizer = event.calendarOrganizerEmail ?? event.organizer.email;
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Forge//Interventions//EN",
     "CALSCALE:GREGORIAN",
-    `METHOD:${method}`,
+    ...(copy ? [] : [`METHOD:${method}`]),
     "BEGIN:VEVENT",
     `UID:${text(event.uid)}`,
     `SEQUENCE:${sequence}`,
@@ -119,8 +122,11 @@ export function interventionCalendar(
     `DTEND:${utc(event.endsAt)}`,
     `SUMMARY:${text(event.title)}`,
     `LOCATION:${text(event.location)}`,
-    `ORGANIZER;CN="${parameter(event.organizer.name)}":mailto:${event.organizer.email}`,
-    ...event.participants.map(
+    ...(copy ? [] : [`ORGANIZER;CN="${parameter(event.organizer.name)}":mailto:${organizer}`]),
+    ...(copy
+      ? []
+      : event.participants.filter((p) => p.email.toLowerCase() !== organizer.toLowerCase())
+    ).map(
       (p) =>
         `ATTENDEE;CN="${parameter(p.name)}";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION${method === "REQUEST" ? ";RSVP=TRUE" : ""}:mailto:${p.email}`,
     ),
@@ -132,4 +138,19 @@ export function interventionCalendar(
     "END:VCALENDAR",
   ];
   return lines.map(fold).join("\r\n") + "\r\n";
+}
+
+/** Legacy technical organizer policy. New hosts use the human organizer and a personal copy. */
+export function calendarSender(
+  organizer: string,
+  participants: readonly { email: string }[],
+  from?: string,
+) {
+  const includes = (address: string) =>
+    participants.some((p) => p.email.toLowerCase() === address.toLowerCase());
+  if (!includes(organizer)) return undefined;
+  const address = z.email().safeParse((from?.match(/<([^<>]+)>$/)?.[1] ?? from)?.trim());
+  if (!address.success || includes(address.data))
+    throw new Error("intervention_calendar_sender_required");
+  return address.data;
 }

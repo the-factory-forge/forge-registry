@@ -3469,7 +3469,7 @@ calendar transport and relationships to other plugins.
 ### Requirement: Interventions–Mailing connector
 
 The optional connector SHALL encode a validated saved visit as an ICS REQUEST or
-CANCEL and render its transactional email through Mailing. It SHALL include the
+CANCEL and provide a plain-text message with a calendar attachment to Mailing. Saving inline SHALL NOT send an invitation. A host providing a sent snapshot SHALL show pending public changes until explicit sending. It SHALL include the
 reviewed saved Notes and optional trusted intervention URL, reject unrelated fields
 and unsafe calendar identifiers and URLs, preserve the host's persisted
 attachment bytes on retry and set a matching MIME method and organizer Reply-To.
@@ -3477,6 +3477,14 @@ The host SHALL own authorization, organizer identity, revisions, recipient snaps
 durable delivery history and retries. Provider acceptance SHALL NOT be presented
 as attendee acceptance or proven delivery. The connector SHALL NOT add calendar
 account synchronization or reply tracking.
+
+### Scenario: Organizer personal copy
+
+- GIVEN an organizer who may also be a participant
+- WHEN the host requests a personal copy for a new UID
+- THEN the connector SHALL omit METHOD, ORGANIZER and ATTENDEE from that copy
+- AND guest requests SHALL exclude the calendar organizer from attendees.
+- The host SHALL send later organizer updates and removal notices without a calendar attachment.
 
 ### Scenario: Remove an attendee
 

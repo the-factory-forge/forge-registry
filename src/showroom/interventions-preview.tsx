@@ -161,6 +161,15 @@ function PreviewContent() {
     (item, field) => item[field],
     (item) => item.id,
   );
+  const [sent, setSent] = useState<Record<string, Intervention>>({});
+  const send = async (id: string, revision: number) => {
+    await beforeAction();
+    const saved = current.current.find((item) => item.id === id);
+    if (!saved || saved.revision !== revision) throw new Error("intervention_conflict");
+    interventionInvitation(saved, undefined, !!sent[id]?.participants.length);
+    setSent((prev) => ({ ...prev, [id]: saved }));
+    setDeliveries((value) => ({ ...value, [id]: sampleDelivery(saved, "sent") }));
+  };
   return (
     <ShowroomPreview
       notice="Local example. Data resets on reload; no email is sent."
@@ -301,6 +310,7 @@ function PreviewContent() {
                     onSelect={async ({ email }) => {
                       if (deliveries[record.id]?.some((d) => d.status !== "not-sent")) {
                         await beforeAction();
+                        setSent((prev) => ({ ...prev, [record.id]: record }));
                         setDeliveries((prev) => ({
                           ...prev,
                           [record.id]: sampleDelivery(record, "sent"),
@@ -311,18 +321,9 @@ function PreviewContent() {
                   />
                 )
               }
-              onInvite={
-                !invitations || readOnly
-                  ? undefined
-                  : async (id, revision) => {
-                      await beforeAction();
-                      const saved = current.current.find((item) => item.id === id);
-                      if (!saved || saved.revision !== revision)
-                        throw new Error("intervention_conflict");
-                      interventionInvitation(saved);
-                      setDeliveries((value) => ({ ...value, [id]: sampleDelivery(saved, "sent") }));
-                    }
-              }
+              lastInvitation={sent[record.id]}
+              onInvite={!invitations || readOnly ? undefined : send}
+              onResend={!invitations || readOnly ? undefined : send}
             />
           ) : (
             <p>Intervention not found.</p>

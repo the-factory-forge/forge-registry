@@ -13,6 +13,7 @@ export async function renderInterventionEmail(options: {
   notificationId: string;
   recipient: string;
   brand: MailingBrand;
+  legacyHtml?: boolean;
   locale?: string;
   timeZone?: string;
   copy?: {
@@ -48,20 +49,44 @@ export async function renderInterventionEmail(options: {
   };
   const date = (value: string) =>
     new Date(value).toLocaleString(options.locale ?? "en", { timeZone: options.timeZone ?? "UTC" });
-  const body = await renderEmail({
-    brand: options.brand,
-    locale: options.locale ?? "en",
-    heading: copy.subject,
-    preview: copy.message,
-    paragraphs: [copy.message],
-    details: [
-      { label: copy.date, value: `${date(event.startsAt)} – ${date(event.endsAt)}` },
-      { label: copy.location, value: event.location },
-      { label: copy.organizer, value: `${event.organizer.name} <${event.organizer.email}>` },
-      ...(event.description ? [{ label: event.title, value: event.description }] : []),
-    ],
-    action: event.url ? { label: copy.open, url: event.url } : undefined,
+  const when = new Intl.DateTimeFormat(options.locale ?? "en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: options.timeZone ?? "UTC",
   });
+  const body = !options.legacyHtml
+    ? {
+        text: [
+          copy.subject,
+          copy.message,
+          copy.date +
+            " · " +
+            when.formatRange(new Date(event.startsAt), new Date(event.endsAt)) +
+            " (" +
+            (options.timeZone ?? "UTC") +
+            ")",
+          event.location && copy.location + " · " + event.location,
+          copy.organizer + " · " + event.organizer.name + " <" + event.organizer.email + ">",
+          event.description,
+          event.url,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      }
+    : await renderEmail({
+        brand: options.brand,
+        locale: options.locale ?? "en",
+        heading: copy.subject,
+        preview: copy.message,
+        paragraphs: [copy.message],
+        details: [
+          { label: copy.date, value: `${date(event.startsAt)} – ${date(event.endsAt)}` },
+          { label: copy.location, value: event.location },
+          { label: copy.organizer, value: `${event.organizer.name} <${event.organizer.email}>` },
+          ...(event.description ? [{ label: event.title, value: event.description }] : []),
+        ],
+        action: event.url ? { label: copy.open, url: event.url } : undefined,
+      });
   return {
     id: options.notificationId,
     to: options.recipient,

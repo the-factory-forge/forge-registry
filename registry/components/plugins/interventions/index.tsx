@@ -3,6 +3,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import {
   InfoIcon,
+  EllipsisIcon,
   CalendarDaysIcon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -42,6 +43,8 @@ import {
   interventionDraftSchema,
   interventionParticipantSchema,
   interventionInvitation,
+  invitationChanges,
+  type SentInvitation,
   type Intervention,
   type InterventionDraft,
 } from "@/components/plugins/interventions/model";
@@ -320,6 +323,9 @@ type InterventionDetailProps = Omit<
   organizer?: { name: string; email: string };
   organizerActions?: ReactNode;
   initialInvitationReview?: boolean;
+  lastInvitation?: SentInvitation;
+  currentResponsibleName?: string;
+  onResend?: (id: string, revision: number) => Promise<void>;
   /** Keep the saved preview available while delivery is blocked. */
   sendDisabledReason?: string;
   onInvite?: (id: string, revision: number) => Promise<void>;
@@ -553,6 +559,9 @@ function InterventionForm({
   onSaved,
   onCreatedForReview,
   initialInvitationReview = false,
+  lastInvitation,
+  currentResponsibleName,
+  onResend,
   onBack,
   onEdit,
   onRequestDelete,
@@ -582,6 +591,10 @@ function InterventionForm({
   const [saved, setSaved] = useState(intervention);
   const current =
     intervention && (!saved || intervention.revision > saved.revision) ? intervention : saved;
+  const changes = current
+    ? invitationChanges({ ...current, responsibleName: currentResponsibleName }, lastInvitation)
+    : { changed: false, removed: [] };
+  const upToDate = !!lastInvitation && !changes.changed;
   const [editTarget, setEditTarget] = useState<keyof InterventionDraft | null>(
     initialEditing ? "title" : null,
   );
@@ -1089,7 +1102,9 @@ function InterventionForm({
                   );
                   const status =
                     delivery &&
-                    (delivery.revision === current?.revision ? delivery.status : "outdated");
+                    ((lastInvitation ? upToDate : delivery.revision === current?.revision)
+                      ? delivery.status
+                      : "outdated");
                   return (
                     <li
                       key={p.id}
@@ -1254,6 +1269,9 @@ function InterventionForm({
         </form>
         {current && (onInvite || sendDisabledReason) && (
           <InterventionInvitation
+            changes={changes}
+            upToDate={upToDate}
+            onResend={onResend}
             key={`${current.id}-${current.revision}-${editing}`}
             initialReview={previewOnOpen}
             saved={current}
@@ -1274,6 +1292,9 @@ function InterventionForm({
 }
 
 function InterventionInvitation({
+  changes,
+  upToDate,
+  onResend,
   initialReview,
   saved,
   organizer,
@@ -1286,6 +1307,9 @@ function InterventionInvitation({
   l,
   locale,
 }: {
+  changes: ReturnType<typeof invitationChanges>;
+  upToDate: boolean;
+  onResend?: InterventionDetailProps["onResend"];
   organizer?: InterventionDetailProps["organizer"];
   organizerActions?: ReactNode;
   initialReview: boolean;
@@ -1309,9 +1333,9 @@ function InterventionInvitation({
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   let invitation: ReturnType<typeof interventionInvitation> | undefined;
-  let unavailable = l.invitationMissing;
+  let unavailable = saved.participants.length ? l.invitationMissing : l.noParticipants;
   try {
-    invitation = interventionInvitation(saved, interventionUrl);
+    invitation = interventionInvitation(saved, interventionUrl, changes.removed.length > 0);
   } catch (cause) {
     if (!(cause instanceof Error) || !cause.message.startsWith("intervention_recipient_"))
       unavailable = l.invitationUnavailable;
@@ -1324,8 +1348,10 @@ function InterventionInvitation({
     setError("");
     setFeedback("");
     try {
-      await onInvite(saved.id, saved.revision);
-      setFeedback(l.invitationSent);
+      const send = upToDate ? onResend : onInvite;
+      if (!send) return;
+      await send(saved.id, saved.revision);
+      setFeedback(saved.participants.length ? l.invitationSent : l.cancellationSent);
       setReviewing(false);
     } catch {
       setError(l.invitationError);
@@ -1338,8 +1364,11 @@ function InterventionInvitation({
   return (
     <section className="space-y-3 border-t border-border pt-5" aria-label={l.invitation}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-semibold">{l.invitation}</h2>
+          {changes.changed && (
+            <output className="text-sm text-muted-foreground">{l.updatePending}</output>
+          )}
           {organizer && !reviewing && !organizerActions && (
             <Popover.Root>
               <Popover.Trigger
@@ -1385,6 +1414,11 @@ function InterventionInvitation({
           </div>
           {!busy && !disabled && organizerActions}
         </div>
+      )}
+      {reviewing && !disabled && changes.removed.length > 0 && (
+        <p className="text-sm wrap-anywhere">
+          {l.cancellationRecipients} · {changes.removed.map((p) => p.email).join(", ")}
+        </p>
       )}
       {disabled || !invitation ? (
         <p className={labelClass}>{disabled ? l.saveBeforeInvite : unavailable}</p>
@@ -1466,15 +1500,44 @@ function InterventionInvitation({
             >
               {l.cancel}
             </Button>
-            <Button
-              variant="primary"
-              aria-describedby={sendDisabledReason ? reasonId : undefined}
-              disabled={busy || !onInvite || !!sendDisabledReason}
-              onClick={() => void invite()}
-            >
-              <SendIcon aria-hidden="true" />
-              {busy ? l.sending : l.sendInvitation}
-            </Button>
+            {upToDate ? (
+              <>
+                <span className={labelClass}>{l.invitationCurrent}</span>
+                {onResend && saved.participants.length > 0 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      type="button"
+                      disabled={busy}
+                      aria-label={l.resendInvitation}
+                      className="inline-flex size-8 items-center justify-center rounded-md border border-border hover:bg-muted"
+                    >
+                      <EllipsisIcon className="size-4" aria-hidden="true" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => void invite()}>
+                        {l.resendInvitation}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </>
+            ) : (
+              <Button
+                variant="primary"
+                aria-describedby={sendDisabledReason ? reasonId : undefined}
+                disabled={busy || !onInvite || !!sendDisabledReason}
+                onClick={() => void invite()}
+              >
+                <SendIcon aria-hidden="true" />
+                {busy
+                  ? l.sending
+                  : changes.changed
+                    ? saved.participants.length
+                      ? l.sendUpdate
+                      : l.sendCancellation
+                    : l.sendInvitation}
+              </Button>
+            )}
           </div>
         </section>
       ) : (
@@ -1485,7 +1548,7 @@ function InterventionInvitation({
           {error}
         </p>
       )}
-      {feedback && <output className="block text-sm">{feedback}</output>}
+      {!changes.changed && feedback && <output className="block text-sm">{feedback}</output>}
     </section>
   );
 }

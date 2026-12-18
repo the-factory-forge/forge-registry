@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Interventions** previews pending calendar changes and removed guests before manual sending. Hosts should pass the last sent snapshot and keep the organizer stable per UID. Use the new personal copy scope once per organizer and send text updates thereafter. Preserve existing technical organizer addresses on older events.
+
 - **Showroom** keeps Blogs and other category previews usable when browser storage is blocked. Edits then last until the page reloads.
 
 - **Blogs and Menus** use the pinnable multilingual layout for posts, menus, categories and dishes.

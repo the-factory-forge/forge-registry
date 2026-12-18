@@ -92,3 +92,22 @@ Sources checked 11 December 2026:
 `tests/interventions-mailing.test.mjs` exercises encoding, input rejection,
 confidentiality, frozen attachment bytes and the transport boundary with a fake
 provider. No real mail is sent by the tests or showroom.
+
+## Manual calendar updates
+
+Inline saves never send email. Pass the last sent public fields in `lastInvitation` for change detection and removed-recipient review. Use `onInvite` for confirmed changes and `onResend` only for explicit repeats. Private fields stay out of the comparison.
+
+For new UIDs use the human organizer and exclude that address from guest deliveries. Preserve any existing calendarOrganizerEmail for the lifetime of its UID. Send the organizer one personal file with interventionCalendar(event, sequence, "REQUEST", stamp, "copy") and MIME text/calendar without a method. Later updates and removal notices for that organizer are plain text. Guest updates keep the UID and increment the sequence. Cancel the old event before changing organizer. Copy imports are manual and RSVP notifications depend on the calendar provider.
+
+### Gmail RSVP limitation
+
+In a two-account Gmail test on 2026-12-18, the guest selected Yes after an
+organizer change. The new organizer received the personal copy but saw no
+response notification. The invitation named the new organizer and requested
+an RSVP. The personal copy contained no attendees. The test did not establish
+whether Google sent or filtered a reply.
+
+Treat participation as unknown until confirmed separately. For attendance
+that matters, ask the guest to confirm directly with the organizer. To retest,
+check the organizer's response notification settings and all mail including
+spam, then compare with an invitation created in Google Calendar itself.
