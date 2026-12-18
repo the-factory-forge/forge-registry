@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Employees.** Install `@forge/employee-picker` independently to use the searchable dialog without the staff directory. Existing Employees imports still work.
+
 ## Releases
 
 - [v0.0.8 — Time tracking, Support notifications and calendar updates](docs/releases/v0.0.8.md)

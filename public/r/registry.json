@@ -2582,11 +2582,13 @@
       "dependencies": ["lucide-react", "@base-ui/react", "qrcode.react@4.2.0"]
     },
     {
-      "name": "employees",
-      "type": "registry:block",
-      "title": "Employees",
-      "description": "Staff directory for administrators to invite employees, edit staff profiles, send verification emails, select team members and delete accounts.",
-      "docs": "Add @forge/employees-server for Better Auth account operations. Guard the directory and profile routes with a fresh administrator session, then supply authorized records, invitation delivery and any photo or retention callbacks.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#employee-ui",
+      "name": "employee-picker",
+      "type": "registry:component",
+      "title": "Employee picker",
+      "description": "Search authorized employees by name or email and select a team member.",
+      "docs": "Pass authorized employees and control search and selection in the host.\nhttps://github.com/the-factory-forge/forge-registry/blob/84238c954ed3d9e56eb0b7fcfa3eea39692b2bc5/docs/employees.md#selecting-an-employee",
+      "dependencies": ["@base-ui/react", "lucide-react"],
+      "registryDependencies": ["@forge/buttons", "@forge/dialog-close-button", "@forge/cn"],
       "files": [
         {
           "path": "registry/components/plugins/employees/employee-avatar.tsx",
@@ -2597,7 +2599,16 @@
           "path": "registry/components/plugins/employees/employee-picker-dialog.tsx",
           "type": "registry:component",
           "target": "@components/plugins/employees/employee-picker-dialog.tsx"
-        },
+        }
+      ]
+    },
+    {
+      "name": "employees",
+      "type": "registry:block",
+      "title": "Employees",
+      "description": "Staff directory for administrators to invite employees, edit staff profiles, send verification emails, select team members and delete accounts.",
+      "docs": "Add @forge/employees-server for Better Auth account operations. Guard the directory and profile routes with a fresh administrator session, then supply authorized records, invitation delivery and any photo or retention callbacks.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#employee-ui",
+      "files": [
         {
           "path": "registry/components/plugins/employees/index.tsx",
           "type": "registry:component",
@@ -2665,6 +2676,7 @@
         }
       ],
       "registryDependencies": [
+        "@forge/employee-picker",
         "@forge/copy-email-button",
         "@forge/social-icons",
         "@forge/child-header",

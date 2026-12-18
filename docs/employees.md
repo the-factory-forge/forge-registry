@@ -4,7 +4,10 @@ The admin-only employee directory remains documented in [Employee UI](./intranet
 
 ## Selecting an employee
 
-Install `@forge/employees` and import `EmployeePickerDialog` from its Employees module.
+Install `@forge/employee-picker` and import `EmployeePickerDialog` from
+`@/components/plugins/employees/employee-picker-dialog`. The same file exports
+`EmployeePickerPopup` for a custom `Dialog.Root`. Pass `onDismiss` to close it after selection.
+`@forge/employees` still re-exports `EmployeePickerDialog`.
 Pass authorized `employees`, `selectedEmployee`, a URL-backed `search` value,
 `onSearchChange` and `onSelect(id)`. Provide `onClear` when the field is optional.
 The picker searches names and email addresses. It shows the current selection, restores focus
