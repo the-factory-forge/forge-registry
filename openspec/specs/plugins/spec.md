@@ -3393,9 +3393,10 @@ calendar transport and relationships to other plugins.
 ### Scenario: Choosing a participant
 
 - GIVEN an editable intervention
-- WHEN staff open the participant menu
-- THEN they can choose an available employee or add an external guest if the host supports guests
-- AND dismissing the menu leaves the current mode and draft unchanged
+- WHEN staff open the Add participant dialog
+- THEN they can search available employees by name or email and choose one
+- AND they can enter a guest’s name and email in the dialog if the host supports guests
+- AND dismissing the dialog without adding a participant leaves the current mode and draft unchanged
 - AND employees appear before guests, preserving the order within each group and the association between guest inputs and their validation errors.
 
 ### Scenario: Directory employees and external guests

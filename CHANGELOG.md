@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Interventions and Menus** use searchable dialogs to add employees or guests, link or create menu categories, and move dishes. Reinstall the affected plugin to include `@forge/picker-dialog`.
+
 - **Time tracking** uses separate dialogs to search, select and create projects and categories for timers and time entries.
 
 - **Support** retries all eligible Pending GitHub tickets across pages on manual

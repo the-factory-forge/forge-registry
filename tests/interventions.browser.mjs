@@ -193,9 +193,11 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByRole("combobox", { name: /Participant/ }).selectOption("many");
   const addParticipant = page.getByRole("button", { name: "Add participant", exact: true });
   await addParticipant.click();
-  assert.ok(await page.getByRole("menuitem", { name: "Employee" }).isDisabled());
+  const picker = page.getByRole("dialog", { name: "Add participant" });
+  await picker.getByText("No matching employees").waitFor();
   await page.keyboard.press("Escape");
-  await page.getByRole("menu").waitFor({ state: "hidden" });
+  await picker.waitFor({ state: "hidden" });
+  await addParticipant.and(page.locator(":focus")).waitFor();
   assert.equal(await page.getByRole("button", { name: "Save", exact: true }).count(), 0);
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: /Remove participant/ }).count(), 20);
@@ -245,8 +247,12 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.keyboard.press("Shift+Tab");
   await addHint.waitFor();
   await addParticipant.press("Enter");
-  await page.getByRole("menuitem", { name: "Employee" }).press("ArrowRight");
-  await page.getByRole("menuitem", { name: /Sam Dubois/ }).press("Enter");
+  const search = picker.getByRole("combobox", { name: "Search employees" });
+  await search.and(page.locator(":focus")).waitFor();
+  await search.fill("sam@");
+  await picker.getByRole("option", { name: /Sam Dubois/ }).waitFor();
+  assert.equal(await picker.getByRole("option").count(), 1);
+  await search.press("Enter");
   await page.getByRole("button", { name: "Remove participant Sam Dubois" }).waitFor();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.getByRole("heading", { name: "Plant room inspection", exact: true }).waitFor();
@@ -448,14 +454,16 @@ await test("a project location is a starting value and external guests stay in t
   await field("Start").fill("2026-12-14T23:30");
   const add = button("Add participant");
   await add.click();
-  await page.getByRole("menuitem", { name: "External guest" }).click();
-  await page.getByRole("menu").waitFor({ state: "hidden" });
+  await button("External guest").click();
+  const guest = page.getByRole("dialog", { name: "External guest" });
+  await guest.waitFor();
   assert.ok(await guestName.evaluate((e) => e === document.activeElement));
   await guestName.fill("Jo Lee");
   await guestEmail.fill("ALEX@example.test");
+  await guest.getByRole("button", { name: "Add participant" }).click();
+  await guest.waitFor({ state: "hidden" });
   await add.click();
-  await page.getByRole("menuitem", { name: "Employee" }).click();
-  await page.getByRole("menuitem", { name: /Alex Martin/ }).click();
+  await page.getByRole("option", { name: /Alex Martin/ }).click();
   const rows = page
     .getByRole("region", { name: "Participants", exact: true })
     .getByRole("listitem");
@@ -513,10 +521,9 @@ await test("a project location is a starting value and external guests stay in t
   await button("Cancel").click();
   assert.equal(await list.getByText("Not sent").count(), 2);
   await add.click();
-  await page.getByRole("menuitem", { name: "Employee" }).click();
-  await page.getByRole("menuitem", { name: /Sam Dubois/ }).waitFor();
-  assert.equal(await page.getByRole("menuitem", { name: /Alex Martin/ }).count(), 0);
-  await page.getByRole("menuitem", { name: /Sam Dubois/ }).click();
+  await page.getByRole("option", { name: /Sam Dubois/ }).waitFor();
+  assert.equal(await page.getByRole("option", { name: /Alex Martin/ }).count(), 0);
+  await page.getByRole("option", { name: /Sam Dubois/ }).click();
   await button("Remove participant Sam Dubois").click();
   await button("Remove participant Jo Lee").click();
   await button("Save").click();
@@ -524,7 +531,7 @@ await test("a project location is a starting value and external guests stay in t
   assert.ok(!(await preview.textContent()).includes(address));
 });
 
-await test("the participant menu stays inside small touch screens", async (t) => {
+await test("the participant dialog stays inside small touch screens", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({
@@ -533,29 +540,31 @@ await test("the participant menu stays inside small touch screens", async (t) =>
     viewport: { width: 390, height: 820 },
   });
   const add = page.getByRole("button", { name: "Add participant" });
-  const employee = page.getByRole("menuitem", { name: "Employee" });
-  const sam = page.getByRole("menuitem", { name: /Sam Dubois/ });
+  const picker = page.getByRole("dialog", { name: "Add participant" });
+  const sam = page.getByRole("option", { name: /Sam Dubois/ });
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 820 });
     await page.goto(base + "/interventions?intervention=20000000-0000-4000-8000-000000000001");
     await add.tap();
-    await employee.tap();
     await sam.waitFor();
-    const submenu = page.getByRole("menu").filter({ has: sam });
-    const { x, width: menuWidth } = await submenu.boundingBox();
-    assert.ok(x >= 0 && x + menuWidth <= width);
+    const { x, width: dialogWidth } = await picker.boundingBox();
+    assert.ok(x >= 0 && x + dialogWidth <= width);
     await sam.tap();
-    await submenu.waitFor({ state: "hidden" });
-    await employee.waitFor({ state: "hidden" });
+    await picker.waitFor({ state: "hidden" });
     await page.getByRole("button", { name: "Remove participant Sam Dubois" }).waitFor();
     await add.tap();
-    await page.getByRole("menuitem", { name: "External guest" }).tap();
-    await employee.waitFor({ state: "hidden" });
-    assert.ok(
-      await page
-        .getByRole("textbox", { name: /Guest name/ })
-        .evaluate((el) => el === document.activeElement),
-    );
+    await picker.getByRole("button", { name: "External guest" }).tap();
+    const guest = page.getByRole("dialog", { name: "External guest" });
+    await guest.getByRole("textbox", { name: /Guest name/ }).fill("Duplicate");
+    await guest.getByRole("textbox", { name: /Guest email/ }).fill("SAM@example.test");
+    await guest.getByRole("button", { name: "Add participant" }).tap();
+    await guest
+      .getByRole("alert")
+      .filter({ hasText: "This email is already on the list." })
+      .waitFor();
+    await guest.getByRole("button", { name: "Cancel" }).tap();
+    await guest.waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("textbox", { name: /Guest name/ }).count(), 0);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await page.getByRole("button", { name: "Discard changes" }).click();
     await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
@@ -580,8 +589,7 @@ await test("creation can open the saved invitation for review without sending", 
   await page.keyboard.press("Escape");
   await page.getByLabel("Title", { exact: true }).fill("Visit to review");
   await button("Add participant").click();
-  await page.getByRole("menuitem", { name: "Employee" }).click();
-  await page.getByRole("menuitem", { name: /Alex Martin/ }).click();
+  await page.getByRole("option", { name: /Alex Martin/ }).click();
   await page.getByLabel("Simulate action failures").check();
   await more.click();
   await preview.click();

@@ -434,6 +434,17 @@ Render the saved projection with `MenuCardPage` or the staff-only
 previews when staff need to see photos on unpublished cards. Existing flat
 integrations can keep their current routes and operations.
 
+## Category and dish pickers
+
+In a standard or set menu, select **Category** to search existing categories or
+create a translated category. **Add** links an existing category and shares its
+dishes. Weekly sections stay with their original menu.
+
+In a dish’s actions, **Move up** and **Move down** reorder it immediately.
+**Move to category** opens a search for eligible destinations in the same menu.
+Select a destination and choose **Move**. Shared destinations are excluded.
+Weekly destinations show the day and course.
+
 ## Unassigned dishes and category deletion
 
 The workspace keeps unassigned dishes below the menus, alongside the existing

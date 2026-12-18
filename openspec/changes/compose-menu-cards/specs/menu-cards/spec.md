@@ -35,6 +35,12 @@ Staff SHALL choose standard, set or weekly at creation. Standard and set menus S
 
 The menu editor SHALL show collapsible category sections with indented dish rows, in-context category/dish creation and aligned row actions. Existing-category choices SHALL display names only. Shared categories SHALL identify their participating menus and direct edits through an explicitly labeled common-category context.
 
+#### Scenario: Add a category to a standard or set menu
+
+- **WHEN** staff open the category dialog
+- **THEN** they can search eligible existing categories or create a translated category in that dialog
+- **AND** existing choices exclude categories already attached to the menu and reserved weekly sections
+
 #### Scenario: Edit a common category
 
 - **WHEN** staff inspect a shared category inside a menu
@@ -99,6 +105,13 @@ All menus SHALL use one common allergen/dietary label catalogue with independent
 ### Requirement: Authorized atomic movement
 
 Category order within a menu and dish order within a category SHALL support pointer/touch dragging and keyboard alternatives. Moving a dish between categories SHALL be explicit, available without dragging and protected by current versions and authorization. Stale or invalid moves SHALL leave all affected data unchanged and retain usable current rows with an error.
+
+#### Scenario: Move a dish without dragging
+
+- **WHEN** staff open a dish’s actions
+- **THEN** Move up and Move down reorder the dish directly
+- **AND** Move to category opens a searchable dialog with eligible destinations in this menu
+- **AND** moving to another category requires a destination and an explicit Move action
 
 #### Scenario: Reorder or move
 

@@ -87,15 +87,15 @@ clear a contact. Omitting the field on update preserves the saved value.
 
 ## Employees and guests
 
-Use the person-plus menu beside **Participants**. **Employee** lists available
-employees. **External guest** adds a name and email to the draft. With an
-employee-only directory, the menu opens the list directly. Employees appear
-before guests in the directory, the form and the preview. Opening or dismissing
-the menu leaves the record unchanged.
+Open **Add participant** beside **Participants** to search available employees by
+name or email. Select an employee to add them to the draft. When the host accepts
+guests, choose **External guest**, enter their name and email and select **Add participant**.
+Closing the dialog without adding anyone leaves the draft unchanged. Employees
+appear before guests in the directory, the form and the preview.
 
 - Pass permitted employees through `people`. Supply `createGuestId` to both the editor
   and the detail when the host accepts guests. Return a stable unique ID for each new row.
-  The action adds inline name and email fields to this visit. It creates no account.
+  Guest details stay editable inline on this visit. Adding a guest creates no account.
 - Guest rows include `external: true`. A guest must have a name and a valid email
   distinct from every other invitee's email, ignoring case. Employee records with
   no email can be saved for planning but block invitations.

@@ -43,6 +43,7 @@ import { IconTooltip } from "@/components/icon-tooltip";
 import { Link as DefaultLink, type LinkProps } from "@/components/link";
 import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
+import { PickerDialog, PickerList } from "@/components/picker-dialog";
 import {
   localized,
   menuCardStatus,
@@ -713,25 +714,12 @@ const emptyMenu: MenuCardInput = {
 const actionMenu =
   "min-w-56 rounded-xl border border-border bg-popover p-1 text-sm text-popover-foreground shadow-lg outline-none [&_[role=menuitem]]:flex [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:cursor-pointer [&_[role=menuitem]]:items-center [&_[role=menuitem]]:gap-2 [&_[role=menuitem]]:rounded-lg [&_[role=menuitem]]:px-3 [&_[role=menuitem][data-disabled]]:cursor-not-allowed [&_[role=menuitem][data-disabled]]:opacity-50 [&_[role=menuitem][data-highlighted]]:bg-accent";
 
-function Actions({
-  label,
-  children,
-  icon = false,
-}: {
-  label: string;
-  children: ReactNode;
-  icon?: boolean;
-}) {
+function Actions({ label, children }: { label: string; children: ReactNode }) {
   const hydrated = useHydrated();
   return (
     <Dropdown.Root>
-      <Dropdown.Trigger
-        disabled={!hydrated}
-        className={icon ? iconButton : outlineButton}
-        aria-label={label}
-      >
-        {icon ? <MoreHorizontalIcon aria-hidden="true" /> : label}
-        {!icon && <ChevronDownIcon aria-hidden="true" className="size-4" />}
+      <Dropdown.Trigger disabled={!hydrated} className={iconButton} aria-label={label}>
+        <MoreHorizontalIcon aria-hidden="true" />
       </Dropdown.Trigger>
       <Dropdown.Portal>
         <Dropdown.Positioner sideOffset={6} align="end" className="z-50">
@@ -1025,10 +1013,12 @@ function MenuSettings({
 
 function CategoryForm({
   category,
+  onPendingChange,
   onSave,
   onCancel,
 }: {
   category?: MenuCategory;
+  onPendingChange?: (pending: boolean) => void;
   onSave: (
     input: Omit<MenuCategory, "id" | "version"> & { id?: string; version?: number },
   ) => Promise<unknown>;
@@ -1040,6 +1030,9 @@ function CategoryForm({
   const [draft, setDraft] = useState<
     Omit<MenuCategory, "id" | "version"> & { id?: string; version?: number }
   >(category ?? { position: 0, translations: { [baseLocale]: "" }, descriptions: {} });
+  useEffect(() => {
+    if (!category) baseNameInput.current?.focus();
+  }, [category]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -1056,7 +1049,7 @@ function CategoryForm({
   useMenuDraftGuard(dirty, pending);
   return (
     <form
-      className="my-4 min-w-0 space-y-4 rounded-xl border border-border p-4"
+      className={cn("min-w-0 space-y-4", category && "my-4 rounded-xl border border-border p-4")}
       onSubmit={(event) => {
         event.preventDefault();
         if (pending || pristine) return;
@@ -1066,11 +1059,15 @@ function CategoryForm({
           return;
         }
         setPending(true);
+        onPendingChange?.(true);
         setError("");
         void onSave(draft)
           .then(onCancel)
           .catch(() => setError(copy("Could not save. Reload if the category has changed.")))
-          .finally(() => setPending(false));
+          .finally(() => {
+            setPending(false);
+            onPendingChange?.(false);
+          });
       }}
     >
       <MenuLanguageTabs value={selectedLocale} onValueChange={setSelectedLocale} disabled={pending}>
@@ -1168,8 +1165,21 @@ function MenuWorkspaceSection({
     setSettings(false);
   }
   const [collapsed, setCollapsed] = useState<string[]>([]);
-  const [adding, setAdding] = useState<"new" | "existing" | null>(null);
-  const [existing, setExisting] = useState("");
+  const [picker, setPicker] = useState<"add" | "create" | MenuItem>();
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const moving = typeof picker === "object" ? picker : undefined;
+  const addTrigger = useRef<HTMLButtonElement>(null);
+  const moveTrigger = useRef<string | null>(null);
+  function openPicker(target: "add" | MenuItem) {
+    moveTrigger.current = target === "add" ? null : target.id;
+    setError("");
+    setSelectedCategory(null);
+    setPicker(target);
+  }
+  function closePicker() {
+    setPicker(undefined);
+    setError("");
+  }
   const [editing, setEditing] = useState<string>();
   const [deletingCategory, setDeletingCategory] = useState<MenuCategory>();
   const [pending, setPending] = useState(false);
@@ -1190,6 +1200,41 @@ function MenuWorkspaceSection({
   const reservedCategories = new Set(
     menus.flatMap((entry) => entry.weeklySections?.map((section) => section.categoryId) ?? []),
   );
+  function categoryLabel(category: MenuCategory) {
+    const weekly = menu.weeklySections?.find((value) => value.categoryId === category.id);
+    return weekly
+      ? `${copy(days[weekly.day])} · ${copy(courses[weekly.course])}`
+      : categoryName(category, locale, baseLocale);
+  }
+  const choices = picker
+    ? categories.filter(({ id }) =>
+        moving
+          ? activeCategories.includes(id) &&
+            id !== moving.categoryId &&
+            menus.filter((root) => root.categoryIds.includes(id)).length === 1
+          : !menu.categoryIds.includes(id) && !reservedCategories.has(id),
+      )
+    : [];
+  const canApply =
+    !pending &&
+    choices.some(({ id }) => id === selectedCategory) &&
+    (!moving ||
+      (!searching &&
+        items.data?.some(
+          (item) =>
+            item.id === moving.id &&
+            item.categoryId === moving.categoryId &&
+            item.version === moving.version,
+        )));
+  async function applyCategory() {
+    if (!canApply || !selectedCategory) return;
+    const saved = moving
+      ? await placeDish(moving.id, selectedCategory)
+      : await run(() =>
+          client.saveCard({ ...menu, categoryIds: [...menu.categoryIds, selectedCategory] }),
+        );
+    if (saved) closePicker();
+  }
   useEffect(() => {
     if (immediate || near || !section.current) return;
     const observer = new IntersectionObserver(
@@ -1252,7 +1297,7 @@ function MenuWorkspaceSection({
       id: item.id,
       version: item.version,
     });
-    void run(() => client.placeItems(groups));
+    return run(() => client.placeItems(groups));
   }
   const drag = useMenuDrag(
     activeCategories,
@@ -1280,6 +1325,7 @@ function MenuWorkspaceSection({
       ref={section}
       id={`factory-menu-${menu.id}`}
       data-menu-workspace-section
+      tabIndex={-1}
       className="min-h-48 scroll-mt-[calc(var(--menu-workspace-top,0px)+1rem)] pb-8"
       aria-label={rootName(menu, locale, baseLocale)}
     >
@@ -1318,16 +1364,15 @@ function MenuWorkspaceSection({
             </Button>
           </IconTooltip>
           {menu.kind !== "weekly" && (
-            <Actions label={copy("+ Category")}>
-              <Dropdown.Item onClick={() => setAdding("new")}>
-                <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
-                {copy("Create a category")}
-              </Dropdown.Item>
-              <Dropdown.Item onClick={() => setAdding("existing")}>
-                <LinkIcon className="size-4 shrink-0" aria-hidden="true" />
-                {copy("Add an existing category")}
-              </Dropdown.Item>
-            </Actions>
+            <Button
+              ref={addTrigger}
+              disabled={!hydrated || pending}
+              aria-haspopup="dialog"
+              onClick={() => openPicker("add")}
+            >
+              <PlusIcon aria-hidden="true" />
+              {copy("Category")}
+            </Button>
           )}
           <StatusToggle
             label={`${copy("Menu publication")} ${rootName(menu, locale, baseLocale)}`}
@@ -1427,53 +1472,82 @@ function MenuWorkspaceSection({
             });
         }}
       />
-      {error && <ErrorBadge className="my-4">{error}</ErrorBadge>}
-      {adding === "new" && (
-        <CategoryForm
-          onCancel={() => setAdding(null)}
-          onSave={(input) =>
-            client.saveCategory({ ...input, menu: { id: menu.id, version: menu.version } })
+      {!picker && error && <ErrorBadge className="my-4">{error}</ErrorBadge>}
+      <Dialog.Root
+        open={!!picker}
+        onOpenChange={(next, details) => {
+          if (pending) details.cancel();
+          else if (!next) closePicker();
+        }}
+      >
+        <PickerDialog
+          title={
+            moving
+              ? `${copy("Move dish")} · ${localized(moving.translations, locale, baseLocale).name}`
+              : picker === "create"
+                ? copy("Create a category")
+                : copy("Add category")
           }
-        />
-      )}
-      {adding === "existing" && (
-        <form
-          className="my-5 flex flex-wrap items-end gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void run(async () => {
-              await client.saveCard({ ...menu, categoryIds: [...menu.categoryIds, existing] });
-              setAdding(null);
-            });
-          }}
+          closeLabel={copy("Close")}
+          pending={pending}
+          finalFocus={() =>
+            moveTrigger.current
+              ? (section.current?.querySelector<HTMLElement>(
+                  `[data-menu-dish="${CSS.escape(moveTrigger.current)}"] [aria-haspopup="menu"]`,
+                ) ?? section.current)
+              : addTrigger.current
+          }
         >
-          <label className="grid min-w-0 flex-1 gap-2 text-sm">
-            {copy("Existing category")}
-            <NativeSelect
-              className={field}
-              required
-              value={existing}
-              onChange={(event) => setExisting(event.target.value)}
+          {picker === "create" ? (
+            <CategoryForm
+              onCancel={closePicker}
+              onPendingChange={setPending}
+              onSave={(input) =>
+                client.saveCategory({ ...input, menu: { id: menu.id, version: menu.version } })
+              }
+            />
+          ) : (
+            <form
+              className="flex min-h-0 flex-col gap-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void applyCategory();
+              }}
             >
-              <option value="">{copy("Choose a category")}</option>
-              {categories
-                .filter(
-                  (category) =>
-                    !menu.categoryIds.includes(category.id) && !reservedCategories.has(category.id),
-                )
-                .map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {categoryName(category, locale, baseLocale)}
-                  </option>
-                ))}
-            </NativeSelect>
-          </label>
-          <Button variant="primary" type="submit" disabled={pending || !existing}>
-            {copy("Add")}
-          </Button>
-          <Button onClick={() => setAdding(null)}>{copy("Cancel")}</Button>
-        </form>
-      )}
+              <PickerList
+                options={choices.map((category) => ({
+                  id: category.id,
+                  name: categoryLabel(category),
+                }))}
+                searchLabel={copy("Search categories")}
+                emptyLabel={copy("No matching categories")}
+                disabled={pending}
+                selectedId={selectedCategory ?? undefined}
+                onSelect={setSelectedCategory}
+              />
+              {error && <ErrorBadge>{error}</ErrorBadge>}
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+                {!moving && (
+                  <Button
+                    className="me-auto"
+                    disabled={pending}
+                    onClick={() => {
+                      setError("");
+                      setPicker("create");
+                    }}
+                  >
+                    <PlusIcon aria-hidden="true" />
+                    {copy("Create a category")}
+                  </Button>
+                )}
+                <Button variant="primary" disabled={!canApply} aria-busy={pending} type="submit">
+                  {pending ? copy("Saving…") : moving ? copy("Move") : copy("Add")}
+                </Button>
+              </div>
+            </form>
+          )}
+        </PickerDialog>
+      </Dialog.Root>
       {items.isError && (
         <div className="flex flex-wrap items-center gap-2">
           <ErrorBadge>{copy("Could not load the dishes.")}</ErrorBadge>
@@ -1502,7 +1576,6 @@ function MenuWorkspaceSection({
                 );
               })
             : categoryDishes;
-          const weekly = (menu.weeklySections ?? []).find((value) => value.categoryId === id);
           return (
             <motion.div
               key={id}
@@ -1549,9 +1622,7 @@ function MenuWorkspaceSection({
                       )}
                     />
                     <span className="min-w-0 text-left font-semibold wrap-anywhere">
-                      {weekly
-                        ? `${copy(days[weekly.day])} · ${copy(courses[weekly.course])}`
-                        : categoryName(category, locale, baseLocale)}{" "}
+                      {categoryLabel(category)}{" "}
                       <span className="ml-1 text-xs font-normal text-muted-foreground">
                         {items.data ? dishes.length : "…"}
                       </span>
@@ -1582,7 +1653,6 @@ function MenuWorkspaceSection({
                   )}
                   <Actions
                     label={`${copy("Actions for")} ${categoryName(category, locale, baseLocale)}`}
-                    icon
                   >
                     <Dropdown.Item
                       disabled={categoryIndex === 0 || pending || searching}
@@ -1743,7 +1813,6 @@ function MenuWorkspaceSection({
                           </Button>
                           <Actions
                             label={`${copy("Dish actions")} ${localized(dish.translations, locale, baseLocale).name}`}
-                            icon
                           >
                             <Dropdown.Item
                               disabled={locked || pending}
@@ -1752,56 +1821,29 @@ function MenuWorkspaceSection({
                               <PencilIcon aria-hidden="true" className="size-4" />
                               {copy("Edit dish")}
                             </Dropdown.Item>
-                            <Dropdown.SubmenuRoot>
-                              <Dropdown.SubmenuTrigger disabled={locked || pending || searching}>
-                                <MoveIcon aria-hidden="true" className="size-4" />
-                                {copy("Move")}
-                                <ChevronRightIcon aria-hidden="true" className="ml-auto size-4" />
-                              </Dropdown.SubmenuTrigger>
-                              <Dropdown.Portal>
-                                <Dropdown.Positioner side="right" sideOffset={6} className="z-50">
-                                  <Dropdown.Popup
-                                    className={cn(
-                                      actionMenu,
-                                      "max-h-[var(--available-height)] max-w-72 overflow-auto",
-                                    )}
-                                  >
-                                    <Dropdown.Item
-                                      disabled={pending || index === 0}
-                                      onClick={() => placeDish(dish.id, id, dishes[index - 1]?.id)}
-                                    >
-                                      <ArrowUpIcon aria-hidden="true" className="size-4" />
-                                      {copy("Move up")}
-                                    </Dropdown.Item>
-                                    <Dropdown.Item
-                                      disabled={pending || index === dishes.length - 1}
-                                      onClick={() => placeDish(dish.id, id, dishes[index + 2]?.id)}
-                                    >
-                                      <ArrowDownIcon aria-hidden="true" className="size-4" />
-                                      {copy("Move down")}
-                                    </Dropdown.Item>
-                                    {categories
-                                      .filter(
-                                        (value) =>
-                                          activeCategories.includes(value.id) &&
-                                          value.id !== id &&
-                                          menus.filter((root) =>
-                                            root.categoryIds.includes(value.id),
-                                          ).length === 1,
-                                      )
-                                      .map((value) => (
-                                        <Dropdown.Item
-                                          key={value.id}
-                                          disabled={pending}
-                                          onClick={() => placeDish(dish.id, value.id)}
-                                        >
-                                          {categoryName(value, locale, baseLocale)}
-                                        </Dropdown.Item>
-                                      ))}
-                                  </Dropdown.Popup>
-                                </Dropdown.Positioner>
-                              </Dropdown.Portal>
-                            </Dropdown.SubmenuRoot>
+                            <Dropdown.Item
+                              disabled={locked || pending || searching || index === 0}
+                              onClick={() => void placeDish(dish.id, id, dishes[index - 1]?.id)}
+                            >
+                              <ArrowUpIcon aria-hidden="true" className="size-4" />
+                              {copy("Move up")}
+                            </Dropdown.Item>
+                            <Dropdown.Item
+                              disabled={
+                                locked || pending || searching || index === dishes.length - 1
+                              }
+                              onClick={() => void placeDish(dish.id, id, dishes[index + 2]?.id)}
+                            >
+                              <ArrowDownIcon aria-hidden="true" className="size-4" />
+                              {copy("Move down")}
+                            </Dropdown.Item>
+                            <Dropdown.Item
+                              disabled={locked || pending || searching}
+                              onClick={() => openPicker(dish)}
+                            >
+                              <MoveIcon aria-hidden="true" className="size-4" />
+                              {copy("Move to category")}
+                            </Dropdown.Item>
                             <Dropdown.Item
                               className="not-data-disabled:text-destructive"
                               disabled={locked || pending}

@@ -1,4 +1,5 @@
 "use client";
+import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import {
   InfoIcon,
@@ -27,19 +28,19 @@ import {
   DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/dropdown-menu";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { LoadingTableRows } from "@/components/loading-indicator";
+import { PickerDialog, PickerList } from "@/components/picker-dialog";
 import {
   interventionsLabels,
+  participantPickerLabels,
   type InterventionsLabels,
 } from "@/components/plugins/interventions/labels";
 import {
   interventionDraftSchema,
+  interventionParticipantSchema,
   interventionInvitation,
   type Intervention,
   type InterventionDraft,
@@ -336,28 +337,149 @@ export function InterventionEditor(props: InterventionEditorProps) {
   return <InterventionForm {...props} initialEditing />;
 }
 
-const employeeMenuClass =
-  "w-60 max-w-(--available-width) max-h-[min(18rem,var(--available-height))]";
-
-function EmployeeChoices({
+function ParticipantPicker({
   people,
-  onChoose,
+  participants,
+  createGuestId,
+  onAdd,
+  busy,
+  l,
 }: {
   people: InterventionEditorProps["people"];
-  onChoose: (person: InterventionEditorProps["people"][number]) => void;
+  participants: InterventionDraft["participants"];
+  createGuestId: InterventionEditorProps["createGuestId"];
+  onAdd: (person: InterventionDraft["participants"][number]) => void;
+  busy: boolean;
+  l: InterventionsLabels;
 }) {
-  return people.map((person) => (
-    <DropdownMenuItem
-      key={person.id}
-      className="grid min-h-10 gap-0.5 rounded-md"
-      onClick={() => onChoose(person)}
+  const [open, setOpen] = useState(false);
+  const [guest, setGuest] = useState(false);
+  const [error, setError] = useState("");
+  const available = people.filter((person) => !participants.some((p) => p.id === person.id));
+  const full = participants.length >= 100;
+  function add(person: InterventionDraft["participants"][number]) {
+    if (busy || full) return;
+    onAdd(person);
+    setOpen(false);
+  }
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          setGuest(false);
+          setError("");
+        }
+        setOpen(next);
+      }}
     >
-      <span className="truncate font-medium">{person.name}</span>
-      {person.email && (
-        <span className="truncate text-xs text-muted-foreground">{person.email}</span>
-      )}
-    </DropdownMenuItem>
-  ));
+      <IconTooltip label={l.add}>
+        <Dialog.Trigger
+          type="button"
+          aria-label={l.add}
+          className={buttonStyles("outline", "icon")}
+          disabled={busy || full || (!createGuestId && !available.length)}
+        >
+          <UserRoundPlusIcon aria-hidden="true" />
+        </Dialog.Trigger>
+      </IconTooltip>
+      <PickerDialog
+        title={guest ? l.externalGuest : l.add}
+        closeLabel={l.close ?? participantPickerLabels.close}
+      >
+        {guest && createGuestId ? (
+          <form
+            className="grid gap-4 text-sm"
+            onSubmit={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              const data = new FormData(event.currentTarget);
+              const result = interventionParticipantSchema.safeParse({
+                id: createGuestId(),
+                external: true,
+                name: data.get("name"),
+                email: data.get("email"),
+              });
+              if (!result.success) {
+                setError(l.guestError);
+                return;
+              }
+              if (
+                participants.some((p) => p.email.toLowerCase() === result.data.email.toLowerCase())
+              ) {
+                setError(l.duplicateEmail);
+                return;
+              }
+              add(result.data);
+            }}
+          >
+            <label className="grid gap-1">
+              <span>
+                {l.guestName} <span aria-hidden="true">*</span>
+              </span>
+              <input
+                ref={focusGuestName}
+                className={inputClass}
+                required
+                name="name"
+                maxLength={160}
+                autoComplete="off"
+              />
+            </label>
+            <label className="grid gap-1">
+              <span>
+                {l.guestEmail} <span aria-hidden="true">*</span>
+              </span>
+              <input
+                className={inputClass}
+                required
+                name="email"
+                type="email"
+                maxLength={254}
+                autoComplete="off"
+              />
+            </label>
+            {error && (
+              <p role="alert" className="text-destructive">
+                {error}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button onClick={() => setOpen(false)}>{l.cancel}</Button>
+              <Button type="submit" variant="primary" disabled={busy || full}>
+                {l.add}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <PickerList
+              options={available.map(({ id, name, email }) => ({ id, name, detail: email }))}
+              disabled={busy || full}
+              searchLabel={l.searchEmployees ?? participantPickerLabels.searchEmployees}
+              emptyLabel={l.noEmployees ?? participantPickerLabels.noEmployees}
+              onSelect={(id) => {
+                const person = available.find((row) => row.id === id);
+                if (person) add(person);
+              }}
+            />
+            {createGuestId && (
+              <div className="border-t border-border pt-3">
+                <Button disabled={busy || full} onClick={() => setGuest(true)}>
+                  <PlusIcon aria-hidden="true" />
+                  {l.externalGuest}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </PickerDialog>
+    </Dialog.Root>
+  );
+}
+
+function focusGuestName(input: HTMLInputElement | null) {
+  input?.focus();
 }
 
 function ParticipantRole({
@@ -482,7 +604,6 @@ function InterventionForm({
     );
   });
   const [dirty, setDirty] = useState(false);
-  const guestFocus = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState("");
@@ -579,9 +700,6 @@ function InterventionForm({
       setBusy(false);
     }
   }
-  const available = onSave
-    ? people.filter((p) => !value.participants.some((item) => item.id === p.id))
-    : [];
   const contact = value.siteContact;
   function addSiteContact() {
     if (!editing) edit("siteContact");
@@ -589,10 +707,8 @@ function InterventionForm({
     change({ ...draftValues(value), siteContact: { name: "", phone: "", email: "" } });
   }
   function addParticipant(person: InterventionDraft["participants"][number]) {
-    if (!editing) edit("participants");
     change({ ...draftValues(value), participants: [...value.participants, person] });
   }
-  const employeeItems = <EmployeeChoices people={available} onChoose={addParticipant} />;
   const reviewCreation = !current && onCreatedForReview;
   const canInvite =
     value.participants.length > 0 && value.participants.every((p) => p.email.trim());
@@ -955,67 +1071,14 @@ function InterventionForm({
                   </span>
                 </h2>
                 {onSave && (
-                  <DropdownMenu
-                    modal={false}
-                    onOpenChange={(open) => {
-                      if (open) guestFocus.current = null;
-                    }}
-                  >
-                    <IconTooltip label={l.add}>
-                      <DropdownMenuTrigger
-                        type="button"
-                        aria-label={l.add}
-                        className={buttonStyles("outline")}
-                        disabled={
-                          busy ||
-                          value.participants.length >= 100 ||
-                          (!createGuestId && !available.length)
-                        }
-                      >
-                        <UserRoundPlusIcon aria-hidden="true" />
-                        <ChevronDownIcon aria-hidden="true" />
-                      </DropdownMenuTrigger>
-                    </IconTooltip>
-                    <DropdownMenuContent
-                      align="end"
-                      className={createGuestId ? "w-max" : employeeMenuClass}
-                      finalFocus={() =>
-                        guestFocus.current ? document.getElementById(guestFocus.current) : true
-                      }
-                    >
-                      {createGuestId ? (
-                        <>
-                          <DropdownMenuSub>
-                            <DropdownMenuSubTrigger
-                              className="min-h-10 rounded-md md:min-h-8"
-                              disabled={!available.length}
-                            >
-                              {l.employee}
-                            </DropdownMenuSubTrigger>
-                            <DropdownMenuSubContent className={employeeMenuClass}>
-                              {employeeItems}
-                            </DropdownMenuSubContent>
-                          </DropdownMenuSub>
-                          <DropdownMenuItem
-                            className="min-h-10 rounded-md md:min-h-8"
-                            onClick={() => {
-                              guestFocus.current = `${prefix}-participants-${value.participants.length}-name`;
-                              addParticipant({
-                                id: createGuestId(),
-                                name: "",
-                                email: "",
-                                external: true,
-                              });
-                            }}
-                          >
-                            {l.externalGuest}
-                          </DropdownMenuItem>
-                        </>
-                      ) : (
-                        employeeItems
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <ParticipantPicker
+                    people={people}
+                    participants={value.participants}
+                    createGuestId={createGuestId}
+                    onAdd={addParticipant}
+                    busy={busy}
+                    l={l}
+                  />
                 )}
               </div>
               <ul className="-mx-1 max-h-64 divide-y divide-border overflow-y-auto px-1">

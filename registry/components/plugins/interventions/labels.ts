@@ -77,4 +77,10 @@ export const interventionsLabels = {
   sending: "Sending…",
   saveHelp: "Saving does not send invitations.",
 };
-export type InterventionsLabels = typeof interventionsLabels;
+export const participantPickerLabels = {
+  searchEmployees: "Search employees",
+  noEmployees: "No matching employees",
+  close: "Close",
+};
+export type InterventionsLabels = typeof interventionsLabels &
+  Partial<typeof participantPickerLabels>;
