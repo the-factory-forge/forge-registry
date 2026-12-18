@@ -309,7 +309,7 @@ fresh membership checks, not inferred from the shared `user`/`admin` roles.
 - **WHEN** staff open or return to a queue with a host refresh callback
 - **THEN** the queue SHALL call it once after tickets are available and loading succeeds
 - **AND** refreshed data, rerenders and changes to list controls SHALL NOT trigger another automatic refresh during that visit
-- **AND** staff can still refresh manually
+- **AND** the callback distinguishes automatic queue entry (`entry`) from a staff refresh (`manual`)
 
 #### Scenario: Viewing and canceling from the queue
 
@@ -3054,6 +3054,14 @@ server methods, persistence, installation and production acceptance boundaries.
 - **THEN** the existing job resumes and delivers one issue and its queued replies in order
 - **AND** an uncertain write remains subject to marker reconciliation and guarded recovery
 
+#### Scenario: Retrying the Pending queue
+
+- **WHEN** authorized staff manually refresh the Support queue
+- **THEN** the connector retries every eligible unsent ticket across pages and filters using the existing job and receipt checks
+- **AND** one failure does not stop other retries and failed tickets remain available for retry
+- **AND** linked tickets, tickets without read or comment permission and historical tickets awaiting export confirmation are skipped
+- **AND** automatic queue entry never initiates outbound delivery
+
 #### Scenario: Retrying an unsent discussion
 
 - **WHEN** an authorized viewer opens the queue or discussion before an issue is confirmed
@@ -3068,7 +3076,7 @@ server methods, persistence, installation and production acceptance boundaries.
 - **WHEN** a host sends a ticket after its local transaction commits
 - **THEN** only that ticket’s eligible outbound jobs run, preserving receipts and queued order
 - **WHEN** the host enables immediate webhook processing or staff refresh the discussion
-- **THEN** accepted remote activity can appear without waiting for scheduled processing, and a refresh never sends queued outbound writes
+- **THEN** accepted remote activity can appear without waiting for scheduled processing, and refreshing a discussion never sends queued outbound writes
 
 #### Scenario: Mapping ticket metadata
 

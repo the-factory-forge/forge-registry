@@ -487,7 +487,10 @@ await test("support status filter reveals the colored label and restores the fil
     await page.getByText(`${total} tickets`, { exact: true }).waitFor();
     const badges = page.locator("tbody tr td:nth-child(2) span");
     const expected = Array(Math.min(total, 20)).fill(name);
-    if (name === "Open") expected[0] = "Pending";
+    if (name === "Open") {
+      expected[0] = "Pending";
+      expected[expected.length - 1] = "Pending";
+    }
     assert.deepEqual(await page.locator("tbody tr td:nth-child(2)").allTextContents(), expected);
     assert.deepEqual(await visibleLabels(), [name]);
     assert.equal(await color(labels.filter({ hasText: name })), await color(badges.first()));
@@ -542,6 +545,38 @@ await test("support status filter reveals the colored label and restores the fil
   await page.getByText("22 tickets", { exact: true }).waitFor();
   assert(!new URL(page.url()).searchParams.has("status"));
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+});
+
+await test("manual Support refresh retries Pending tickets across pages and recovers after failure", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(`${base}/en/intranet/supports`);
+  const pending = page.getByRole("button", { name: /^Pending.*Retry delivery/ });
+  await pending.waitFor();
+  const failures = page.getByLabel("Simulate action failures", { exact: true });
+  await failures.check();
+  await page.getByRole("button", { name: "Refresh tickets", exact: true }).click();
+  const retry = page.getByRole("button", { name: "Error – Try again" });
+  await retry.waitFor();
+  assert(await pending.isVisible());
+  await failures.uncheck();
+  await page.getByLabel("Delay actions", { exact: true }).check();
+  await retry.click();
+  assert(await pending.isDisabled());
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
+  await page
+    .getByRole("row")
+    .filter({ hasText: "Website review 23" })
+    .getByText("Open", { exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "Previous page", exact: true }).click();
+  await page
+    .getByRole("row")
+    .filter({ hasText: "Add opening hours" })
+    .getByText("Open", { exact: true })
+    .waitFor();
+  assert.equal(await pending.count(), 0);
 });
 
 await test("Pending delivery can be retried from the Support queue or discussion", async (t) => {

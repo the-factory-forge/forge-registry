@@ -44,6 +44,7 @@ export function SupportsPreview() {
   const [detail, setDetail] = useState<SupportDetail>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [mode, setMode] = useState("ready");
   const [fail, setFail] = useState(false);
   const [delay, setDelay] = useState(false);
@@ -90,12 +91,26 @@ export function SupportsPreview() {
     return () => controller.abort();
   }, [load]);
   useEffect(() => () => mock.dispose(), [mock]);
+  async function refresh(source: "entry" | "manual") {
+    if (source === "entry") return load();
+    const current = generation.current;
+    setRetrying(true);
+    try {
+      await mock.retryPending();
+      if (current === generation.current) await load();
+    } catch {
+      if (current === generation.current) setError(true);
+    } finally {
+      setRetrying(false);
+    }
+  }
   function pendingBadge(ticketId: string) {
-    if (ticketId !== mock.pendingTicketId) return undefined;
+    if (!mock.pendingTicketIds.has(ticketId)) return undefined;
     return (
       <SupportGithubSendButton
         badge
         failed
+        canWrite={!loading && !retrying}
         ticketId={ticketId}
         client={mock.github}
         action="retry"
@@ -280,10 +295,9 @@ export function SupportsPreview() {
               getTicketHref={(ticket) => `${base}/${ticket.id}${listState}`}
               onCreate={() => setCreating(true)}
               linkComponent={ShowroomLink}
-              loading={loading}
+              loading={loading || retrying}
               error={error}
-              onRefresh={() => void load()}
-              onRetry={() => void load()}
+              onRefresh={(source) => void refresh(source)}
             />
           )}
         </IntranetShell>

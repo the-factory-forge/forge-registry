@@ -351,6 +351,29 @@ export function createSupportsGithub<Context>(options: SupportsGithubOptions<Con
     };
     return actions;
   }
+  /** Manual queue refresh. Historical tickets have no binding and still need confirmed export. */
+  async function retryPending(context: Context) {
+    await supports.authorize(context, "read");
+    const pending = await db
+      .select({ ticketId: bindings.ticketId })
+      .from(bindings)
+      .where(isNull(bindings.issueId));
+    const actions = client(context);
+    let failed = false;
+    for (const { ticketId } of pending) {
+      try {
+        const connection = await actions.get(ticketId);
+        if (connection.issueUrl || !connection.canRetry) continue;
+        const result = await actions.retry(ticketId);
+        if (result?.failure) failed = true;
+      } catch (error) {
+        // A staff member may have access to only part of the queue.
+        if (error instanceof SupportsError && error.code === "FORBIDDEN") continue;
+        failed = true;
+      }
+    }
+    if (failed) throw new SupportsGithubError("DELIVERY");
+  }
   async function verifyIssue(binding: GithubBinding) {
     configured(binding);
     await github.verify();
@@ -1151,6 +1174,7 @@ export function createSupportsGithub<Context>(options: SupportsGithubOptions<Con
         retry: safe((id: string) => actions.retry(id)),
       };
     },
+    retryPending: safe(retryPending),
     receiveWebhook: safe(receiveWebhook),
     send: (id: string) => processTicket(supportIdSchema.parse(id), "outbound"),
     refresh: safe(async (context: Context, id: string) => {

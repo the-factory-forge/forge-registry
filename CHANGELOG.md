@@ -4,7 +4,10 @@
 
 - **Time tracking** uses separate dialogs to search, select and create projects and categories for timers and time entries.
 
-- **Support showroom** shows a Pending badge in the queue and discussion for a ticket whose simulated GitHub delivery can be retried.
+- **Support** retries all eligible Pending GitHub tickets across pages on manual
+  refresh. Update `supports`, `supports-storage` and `supports-github-server`.
+  [Wire the manual refresh](docs/supports-github.md#host-wiring) to `github.retryPending(context)`.
+  The showroom also supports individual retries from the queue and discussion.
 
 - **Showroom search** shows each example’s directory icon before its title.
 

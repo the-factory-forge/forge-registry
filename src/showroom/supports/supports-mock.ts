@@ -78,10 +78,10 @@ export function createSupportsMock() {
       return file;
     });
   }
-  let pendingTicketId: string | undefined = "sample-2";
+  const pendingTicketIds = new Set(["sample-2", "sample-23"]);
   const github: SupportsGithubClient = {
     async get(id) {
-      return id === pendingTicketId
+      return pendingTicketIds.has(id)
         ? { state: "failed", issueUrl: null, failure: "DELIVERY", pending: 1, canRetry: true }
         : {
             state: "synchronized",
@@ -93,7 +93,7 @@ export function createSupportsMock() {
     },
     async retry(id) {
       await before();
-      if (id === pendingTicketId) pendingTicketId = undefined;
+      pendingTicketIds.delete(id);
       return github.get(id);
     },
     async exportTicket(id) {
@@ -269,8 +269,13 @@ export function createSupportsMock() {
   return {
     client,
     github,
-    get pendingTicketId() {
-      return pendingTicketId;
+    pendingTicketIds,
+    async retryPending() {
+      const results = await Promise.allSettled(
+        Array.from(pendingTicketIds, (id) => github.retry(id)),
+      );
+      if (results.some((result) => result.status === "rejected"))
+        throw new SupportsError("STORAGE");
     },
     setFailures: (value: boolean) => {
       settings.fail = value;

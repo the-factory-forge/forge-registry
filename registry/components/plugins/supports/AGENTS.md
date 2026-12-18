@@ -13,9 +13,9 @@ before changing behavior.
   Draft images also use this editor. Only the confirmed PNG enters the selected
   files. Replacing an image cancels any unclaimed upload and starts a new request ID.
   It retains drafts and upload request IDs across retries. The host owns routing,
-  query state and refresh logic. The queue calls the host's `onRefresh` once
-  when tickets are ready on entry and again on manual refresh. `types.ts` is
-  the transport contract.
+  query state and refresh logic. The queue calls `onRefresh("entry")` once
+  when tickets are ready and `onRefresh("manual")` from the button. Only the
+  latter can trigger the host's GitHub queue retry. `types.ts` is the transport contract.
 - `ui.tsx` renders Markdown without raw HTML or remote images. Attachment URLs
   are obtained through authorized reads; signed URLs never become saved content.
 - `server/storage.server.ts` checks fresh staff membership before host permission

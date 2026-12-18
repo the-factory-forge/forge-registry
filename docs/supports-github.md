@@ -4,8 +4,9 @@ Install `@forge/supports-github` and `@forge/supports-github-server` alongside
 Supports. This connector sends staff website requests to one host-configured
 private repository per site. New tickets queue for automatic issue creation.
 If GitHub is unreachable or rejects the first delivery before an issue is created,
-the ticket and subsequent replies stay local until staff select **Send to GitHub**.
-Selecting Pending or Send to GitHub runs the existing delivery job and sends saved replies in order.
+the ticket and subsequent replies stay local until staff retry. Select **Pending**
+or **Send to GitHub** for one ticket, or **Refresh tickets** for all eligible
+Pending tickets. Each retry resumes the existing job and sends saved replies in order.
 If GitHub may already have created the issue, marker reconciliation and operator
 recovery apply. Tickets that predate the connector still require staff to confirm
 their export. Installation performs no repository creation, export, migration or
@@ -84,16 +85,24 @@ labels, assignees, milestones and other automation remain host-owned. See GitHub
 [installation token guide](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-as-a-github-app-installation).
 
 For every browser request, reconstruct `github.client(context)` from the fresh
-session. Expose only `get(ticketId)`, `exportTicket(ticketId)` and `retry(ticketId)`
-through the host's authenticated transport and CSRF protection. To check GitHub
-on [queue entry or manual refresh](supports.md#host-routes-and-navigation), wire
-`SupportsPage.onRefresh` to a staff-authorized endpoint that calls
-`github.refresh(context, ticketId)` for each visible ticket. Reload the queue
-after the checks finish.
-It verifies provider receipts and imports new remote activity. These operations
-check Supports staff membership and host permissions. Historical export requires
-read and comment permission; safe retry requires comment permission. Customers
-and anonymous callers are rejected even if they have the same auth role as staff.
+session. Expose `get(ticketId)`, `exportTicket(ticketId)` and `retry(ticketId)`
+through the host's authenticated transport with CSRF protection. Historical export
+requires read and comment permission. A retry requires comment permission.
+
+For [queue refresh](supports.md#host-routes-and-navigation), update `supports`,
+`supports-storage` and `supports-github-server` together. Wire `SupportsPage.onRefresh`
+to a staff-authorized POST with CSRF protection.
+
+- On `"manual"`, call `github.retryPending(context)` once for the whole queue.
+  It checks queue access, then read and comment permissions per eligible ticket
+  across all pages and filters. It skips linked issues, unconfirmed historical
+  exports and unsafe retries. One failure does not stop other attempts.
+- On both `"entry"` and `"manual"`, call `github.refresh(context, ticketId)` for
+  visible tickets to verify receipts and import remote activity. Keep discussion
+  refreshes on this inbound path.
+- Reload tickets and connection states even after partial failure. Keep rows
+  visible and report `loading` during refresh, then `error` if a retry failed.
+  The toolbar can retry the remaining deliveries on the next manual refresh.
 
 Mount the card through the generic slot, pass host translations through `labels`,
 and refresh `revision` after a local mutation or host polling. Use the same

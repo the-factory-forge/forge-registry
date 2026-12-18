@@ -74,9 +74,9 @@ list after cancellation. After creation,
 `className`, `linkComponent` and `formatDate`; English is the default.
 
 Pass `onRefresh` to show the refresh button beside Search. Each time the queue
-mounts, it calls the same callback once when tickets are available and the list
+mounts, it calls `onRefresh("entry")` once when tickets are available and the list
 has finished loading without an error. Sorting, filtering and loading the refreshed
-data do not repeat that call. Staff can still refresh manually.
+data do not repeat that call. The button calls `onRefresh("manual")`.
 
 When a queue load fails, pass `error`. The toolbar shows **Error** with a
 slashed refresh icon. Selecting it calls `onRetry` if supplied, otherwise
@@ -85,8 +85,9 @@ Use `labels.refreshError` to translate the short button label.
 
 Keep the initial list query in the host. Remove any separate entry effect that
 already calls the same refresh action. For [GitHub delivery](supports-github.md),
-check the visible tickets through the authorized host endpoint, then reload the
-list. Keep existing rows visible and pass `loading` while the check runs.
+use the authorized host endpoint to retry all eligible Pending tickets on manual
+refresh only. Check visible tickets and reload the list on both refresh paths.
+Keep existing rows visible and pass `loading` throughout.
 
 The discussion keeps Close ticket (or Reopen ticket) and Post reply in a sticky
 bottom bar. Closing uses danger styling and requires confirmation; canceling

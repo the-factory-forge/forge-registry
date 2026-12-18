@@ -216,6 +216,10 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
       const { ticket } = await f.linked();
       for (const context of ["customer", "anonymous"]) {
         await assert.rejects(
+          f.connector.retryPending(context),
+          (error) => error.code === "FORBIDDEN",
+        );
+        await assert.rejects(
           f.connector.refresh(context, ticket.id),
           (error) => error.code === "FORBIDDEN",
         );
@@ -367,6 +371,57 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
       });
       await f.drain(2);
       assert.equal(f.remote.issues.length, 1);
+    },
+  );
+  await t.test(
+    "queue refresh retries all unsent tickets and leaves linked replies alone",
+    async () => {
+      const f = await fixture();
+      const { ticket } = await f.linked();
+      await f.comment(ticket.id, "Linked reply");
+      const first = await f.create({ title: "First" });
+      const second = await f.create({ title: "Second" });
+      f.remote.settings.fail = "create";
+      await assert.rejects(f.connector.retryPending("staff"), (error) => error.code === "DELIVERY");
+      for (const { id } of [first, second]) assert.equal((await f.ui.get(id)).state, "failed");
+      await f.comment(first.id, "Saved follow-up");
+      f.remote.settings.fail = null;
+      await f.connector.retryPending("staff");
+      await f.connector.retryPending("staff");
+      assert.equal(f.remote.issues.length, 3);
+      assert.equal(f.remote.comments.get(1).length, 0);
+      for (const { id } of [first, second])
+        assert.equal((await f.ui.get(id)).state, "synchronized");
+      const issue = f.remote.issues.find((item) => item.title.includes("First"));
+      assert.match(f.remote.comments.get(issue.number)[0].body, /Saved follow-up/);
+    },
+  );
+  await t.test(
+    "queue retries require ticket access and never duplicate an uncertain creation",
+    async () => {
+      const f = await fixture();
+      const restricted = await f.create();
+      const uncertain = await f.create();
+      f.remote.settings.lose = "create";
+      f.remote.settings.hideIssueReceipts = true;
+      await f.connector.send(uncertain.id);
+      const allowed = await f.create();
+      const connector = createSupportsGithub({
+        ...f.options,
+        supports: {
+          ...f.options.supports,
+          async authorize(context, permission, id) {
+            if (permission === "comment" && id === restricted.id)
+              return f.options.supports.authorize("customer", permission, id);
+            return f.options.supports.authorize(context, permission, id);
+          },
+        },
+      });
+      await assert.rejects(connector.retryPending("staff"), (error) => error.code === "DELIVERY");
+      assert.equal((await f.ui.get(restricted.id)).state, "pending");
+      assert.equal((await f.ui.get(uncertain.id)).failure, "UNCERTAIN");
+      assert.equal((await f.ui.get(allowed.id)).state, "synchronized");
+      assert.equal(f.remote.issues.length, 2);
     },
   );
   await t.test("a failed first delivery waits for staff to send the saved discussion", async () => {
@@ -530,6 +585,7 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
         });
       await localOnly.setStatus(ticket.id, "canceled");
       await f.comment(ticket.id, "Still local");
+      await f.connector.retryPending("staff");
       await f.drain(2);
       assert.equal(f.remote.issues.length, 0);
       await Promise.all([

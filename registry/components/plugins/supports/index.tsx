@@ -173,7 +173,7 @@ export interface SupportsPageProps extends Appearance {
   loading?: boolean;
   error?: boolean;
   onRetry?: () => void;
-  onRefresh?: () => void;
+  onRefresh?: (source: "entry" | "manual") => void;
 }
 function SupportsContent({
   client,
@@ -228,7 +228,7 @@ function SupportsContent({
   useEffect(() => {
     if (refreshedOnEntry.current || loading || error || !onRefresh || !tickets.length) return;
     refreshedOnEntry.current = true;
-    onRefresh();
+    onRefresh("entry");
   }, [loading, error, onRefresh, tickets.length]);
   useLoadingActivity(Boolean(loading));
   return (
@@ -255,7 +255,7 @@ function SupportsContent({
               errorLabel={labels.refreshError}
               retryLabel={labels.retry}
               onRetry={onRetry}
-              onRefresh={onRefresh}
+              onRefresh={onRefresh ? () => onRefresh("manual") : undefined}
             />
             {onStatusChange && (
               <SupportStatusFilter status={status} onChange={onStatusChange} labels={labels} />
