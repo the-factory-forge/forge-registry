@@ -934,6 +934,7 @@ await suite("Menus browser", async () => {
         .allTextContents(),
       ["Végétalien", "Végétarien"],
     );
+    await openPreviewControls(page);
     await page.getByRole("link", { name: "Item table", exact: true }).click();
     await page.getByRole("link", { name: "Edit item: House pasta", exact: true }).click();
     const editorLabels = page.getByRole("group", { name: "Labels Manage labels", exact: true });
@@ -1155,6 +1156,7 @@ await suite("Menus browser", async () => {
       assert.equal(await spices.getAttribute("aria-valuetext"), text);
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await actionToast(page, "Saved.");
+      await openPreviewControls(page);
       await page.getByRole("link", { name: "Menu page", exact: true }).click();
       const pasta = page
         .locator("article")
@@ -1252,6 +1254,7 @@ await suite("Menus browser", async () => {
     await page.getByRole("checkbox", { name: "Visible on menu", exact: true }).check();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
+    await openPreviewControls(page);
     await page.getByRole("link", { name: "Menu page", exact: true }).click();
     const pizza = page
       .locator("article")
@@ -1407,6 +1410,7 @@ await suite("Menus browser", async () => {
     await page.getByRole("link", { name: "Categories / Labels", exact: true }).click();
     const vegetarian = page.getByRole("listitem").filter({ hasText: "Vegetarian (dietary)" });
     await vegetarian.locator("svg.lucide-leaf").waitFor();
+    await openPreviewControls(page);
     await page.getByText("Simulate action failures").locator("input").check();
     await vegetarian.getByRole("button", { name: "Edit label", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Edit label", exact: true });
