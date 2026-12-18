@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Core notifications** adds [device push settings and Support updates](docs/notifications.md) at `/notifications`. Migrate the two SQLite tables, mount the worker and schedule delivery once per minute.
+
 - **Contributor workflow** moves plugin behavior and acceptance checks into integration guides and tests. Follow the [registry release checks](docs/agent-workflow.md#registry-release-checks) and [shared Forge contracts](docs/agent-workflow.md#shared-forge-contracts).
 
 - **Showroom** labels the pagination demo’s actions column and identifies each post’s action cell for screen readers.

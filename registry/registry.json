@@ -4,6 +4,79 @@
   "homepage": "https://github.com/the-factory-forge/forge-registry",
   "items": [
     {
+      "name": "notifications",
+      "type": "registry:lib",
+      "meta": {
+        "category": "core"
+      },
+      "title": "Notifications",
+      "description": "Queue device notifications for signed-in accounts with SQLite retries and per-device opt-in.",
+      "docs": "Compose createNotificationSchema with the host user table, migrate SQLite and schedule process every minute. Add @forge/web-push for browser delivery.",
+      "dependencies": ["drizzle-orm@1.0.0-rc.6"],
+      "registryDependencies": ["@forge/database"],
+      "files": [
+        {
+          "path": "registry/components/core/notifications/schema.ts",
+          "type": "registry:lib",
+          "target": "@components/core/notifications/schema.ts"
+        },
+        {
+          "path": "registry/components/core/notifications/server.ts",
+          "type": "registry:lib",
+          "target": "@components/core/notifications/server.ts"
+        }
+      ]
+    },
+    {
+      "name": "web-push",
+      "type": "registry:lib",
+      "meta": {
+        "category": "core"
+      },
+      "title": "Web Push",
+      "description": "Enable browser push notifications for a device with VAPID and an isolated service worker.",
+      "docs": "Serve worker.js at /notifications/worker.js over HTTPS. Mount PushSettings with authenticated callbacks. Keep createPushSender on the server.",
+      "dependencies": ["web-push@4.0.0", "zod@4.6.7"],
+      "registryDependencies": ["@forge/buttons", "@forge/loading-indicator"],
+      "files": [
+        {
+          "path": "registry/components/core/web-push/client.tsx",
+          "type": "registry:component",
+          "target": "@components/core/web-push/client.tsx"
+        },
+        {
+          "path": "registry/components/core/web-push/server.ts",
+          "type": "registry:lib",
+          "target": "@components/core/web-push/server.ts"
+        },
+        {
+          "path": "registry/components/core/web-push/worker.js",
+          "type": "registry:lib",
+          "target": "@components/core/web-push/worker.js"
+        }
+      ],
+      "devDependencies": ["@types/web-push@3.6.4"]
+    },
+    {
+      "name": "supports-notifications",
+      "type": "registry:lib",
+      "meta": {
+        "category": "core"
+      },
+      "title": "Support notifications",
+      "description": "Notify ticket authors about support replies and status changes, including imported discussions.",
+      "docs": "Pass onMutation to Support storage and withImports(integration) to the GitHub connector. Supply the host name and localized ticket paths.",
+      "dependencies": ["drizzle-orm@1.0.0-rc.6"],
+      "registryDependencies": ["@forge/notifications", "@forge/supports-storage"],
+      "files": [
+        {
+          "path": "registry/components/core/supports-notifications/server.ts",
+          "type": "registry:lib",
+          "target": "@components/core/supports-notifications/server.ts"
+        }
+      ]
+    },
+    {
       "name": "public-identifier",
       "type": "registry:lib",
       "title": "Public identifiers",

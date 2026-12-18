@@ -93,6 +93,7 @@ declared dependencies and generated output.
 | Components that render their own UI                      | `registry/components/`                | `@components/*`                |
 | Page-building sections; item and file names use `page-*` | `registry/components/pages/`          | `@components/pages/*`          |
 | Layouts whose purpose is arranging other elements        | `registry/components/layouts/`        | `@components/layouts/*`        |
+| Core services shared across the intranet                 | `registry/components/core/{name}/`    | `@components/core/{name}/*`    |
 | Feature UI and its colocated types, labels, and helpers  | `registry/components/plugins/{name}/` | `@components/plugins/{name}/*` |
 | Non-visual helpers, data, hooks, providers, and styles   | `registry/components/utils/`          | `@components/utils/*`          |
 

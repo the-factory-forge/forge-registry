@@ -226,6 +226,12 @@ horizontal swipes, failed images, Escape and focus return.
 | [page-legal](./docs/legal-pages.md)                   | Prose layout for legal pages                                                                                |
 | `page-not-found`                                      | Themed 404: optional logo, icon pastille, badge, dual CTAs, foot line, `ctaClassName`                       |
 
+### Core
+
+[Notifications](docs/notifications.md) includes device registration and queued delivery
+(`@forge/notifications`), browser settings and encrypted delivery (`@forge/web-push`)
+and Support activity (`@forge/supports-notifications`). [Preview the settings](https://registry.the-corner.swiss/notifications).
+
 ### Plugins
 
 See the [plugin definition and guide](./docs/plugins.md) for each feature, its server companion and shared presentation rules.

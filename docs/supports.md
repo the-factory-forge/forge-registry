@@ -181,8 +181,7 @@ Tickets start `open`. All staff may close, cancel or reopen them; comments leave
 the current status unchanged. Canceled uses a neutral gray badge (`bg-muted-foreground/15` and
 `text-muted-foreground`); Open remains orange and Closed remains green. Repeated identical status changes add no duplicate
 event. Submitted content has no edit/delete actions. Author `{id, name}` snapshots
-stay as posted after account renaming or deletion. There are no email notifications
-or per-user unread indicators in this version.
+stay as posted after account renaming or deletion. Hosts can connect [Core push notifications](notifications.md) to notify ticket authors of replies and changes in status. Support sends no email.
 
 Update the UI and storage companion together so server validation accepts
 `canceled`. Existing closed requests keep their status.

@@ -31,6 +31,7 @@ import { Route as LightboxRouteImport } from './routes/lightbox'
 import { Route as MultilingualLayoutRouteImport } from './routes/multilingual-layout'
 import { Route as NativeSelectRouteImport } from './routes/native-select'
 import { Route as NewsletterRouteImport } from './routes/newsletter'
+import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PageHeroRouteImport } from './routes/page-hero'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SectionAnchorRouteImport } from './routes/section-anchor'
@@ -180,6 +181,11 @@ const NativeSelectRoute = NativeSelectRouteImport.update({
 const NewsletterRoute = NewsletterRouteImport.update({
   id: '/newsletter',
   path: '/newsletter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PageHeroRoute = PageHeroRouteImport.update({
@@ -444,6 +450,7 @@ export interface FileRoutesByFullPath {
   '/multilingual-layout': typeof MultilingualLayoutRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
+  '/notifications': typeof NotificationsRoute
   '/page-hero': typeof PageHeroRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
@@ -508,6 +515,7 @@ export interface FileRoutesByTo {
   '/multilingual-layout': typeof MultilingualLayoutRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
+  '/notifications': typeof NotificationsRoute
   '/page-hero': typeof PageHeroRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
@@ -579,6 +587,7 @@ export interface FileRoutesById {
   '/multilingual-layout': typeof MultilingualLayoutRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
+  '/notifications': typeof NotificationsRoute
   '/page-hero': typeof PageHeroRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
@@ -645,6 +654,7 @@ export interface FileRouteTypes {
     | '/multilingual-layout'
     | '/native-select'
     | '/newsletter'
+    | '/notifications'
     | '/page-hero'
     | '/robots.txt'
     | '/section-anchor'
@@ -709,6 +719,7 @@ export interface FileRouteTypes {
     | '/multilingual-layout'
     | '/native-select'
     | '/newsletter'
+    | '/notifications'
     | '/page-hero'
     | '/robots.txt'
     | '/section-anchor'
@@ -779,6 +790,7 @@ export interface FileRouteTypes {
     | '/multilingual-layout'
     | '/native-select'
     | '/newsletter'
+    | '/notifications'
     | '/page-hero'
     | '/robots.txt'
     | '/section-anchor'
@@ -850,6 +862,7 @@ export interface RootRouteChildren {
   MultilingualLayoutRoute: typeof MultilingualLayoutRoute
   NativeSelectRoute: typeof NativeSelectRoute
   NewsletterRoute: typeof NewsletterRoute
+  NotificationsRoute: typeof NotificationsRoute
   PageHeroRoute: typeof PageHeroRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SectionAnchorRoute: typeof SectionAnchorRoute
@@ -1033,6 +1046,13 @@ declare module '@tanstack/react-router' {
       path: '/newsletter'
       fullPath: '/newsletter'
       preLoaderRoute: typeof NewsletterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/page-hero': {
@@ -1490,6 +1510,7 @@ const rootRouteChildren: RootRouteChildren = {
   MultilingualLayoutRoute: MultilingualLayoutRoute,
   NativeSelectRoute: NativeSelectRoute,
   NewsletterRoute: NewsletterRoute,
+  NotificationsRoute: NotificationsRoute,
   PageHeroRoute: PageHeroRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SectionAnchorRoute: SectionAnchorRoute,

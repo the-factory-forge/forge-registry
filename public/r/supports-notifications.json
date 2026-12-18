@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "supports-notifications",
+  "title": "Support notifications",
+  "description": "Notify ticket authors about support replies and status changes, including imported discussions.",
+  "dependencies": [
+    "drizzle-orm@1.0.0-rc.6"
+  ],
+  "registryDependencies": [
+    "@forge/notifications",
+    "@forge/supports-storage"
+  ],
+  "files": [
+    {
+      "path": "registry/components/core/supports-notifications/server.ts",
+      "content": "import { eq } from \"drizzle-orm\";\n\nimport type { createNotifications } from \"@/components/core/notifications/server\";\nimport type {\n  SupportsIntegration,\n  SupportMutation,\n} from \"@/components/plugins/supports/server/integration\";\nimport {\n  supportsActivity as activity,\n  supportsTickets as tickets,\n} from \"@/components/plugins/supports/server/schema\";\nimport type { DatabaseTransaction } from \"@/components/utils/database\";\n\nconst messages = {\n  en: {\n    comment: \"New reply to your support request\",\n    closed: \"Your support request was resolved\",\n    open: \"Your support request was reopened\",\n    canceled: \"Your support request was canceled\",\n  },\n  fr: {\n    comment: \"Nouvelle réponse à votre demande\",\n    closed: \"Votre demande a été résolue\",\n    open: \"Votre demande a été rouverte\",\n    canceled: \"Votre demande a été annulée\",\n  },\n  de: {\n    comment: \"Neue Antwort auf Ihre Anfrage\",\n    closed: \"Ihre Anfrage wurde gelöst\",\n    open: \"Ihre Anfrage wurde wieder geöffnet\",\n    canceled: \"Ihre Anfrage wurde storniert\",\n  },\n  it: {\n    comment: \"Nuova risposta alla tua richiesta\",\n    closed: \"La tua richiesta è stata risolta\",\n    open: \"La tua richiesta è stata riaperta\",\n    canceled: \"La tua richiesta è stata annullata\",\n  },\n};\n\nexport function supportNotifications(options: {\n  enqueue: ReturnType<typeof createNotifications>[\"enqueue\"];\n  siteName: string;\n  ticketPath: (locale: string, id: string) => string;\n}) {\n  async function onMutation(tx: DatabaseTransaction, event: SupportMutation) {\n    if (!(\"activityId\" in event)) return;\n    const [row] = await tx\n      .select({\n        owner: tickets.author,\n        actor: activity.author,\n        kind: activity.kind,\n        status: activity.status,\n        createdAt: activity.createdAt,\n      })\n      .from(activity)\n      .innerJoin(tickets, eq(tickets.id, activity.ticketId))\n      .where(eq(activity.id, event.activityId));\n    if (!row || row.actor.id === row.owner.id) return;\n    const kind = row.kind === \"comment\" ? \"comment\" : row.status;\n    if (!kind) return;\n    await options.enqueue(\n      tx,\n      row.owner.id,\n      `supports:${event.activityId}`,\n      row.createdAt,\n      (locale) => {\n        const copy =\n          locale === \"fr\" || locale === \"it\" || locale === \"de\" ? messages[locale] : messages.en;\n        return {\n          title: options.siteName,\n          body: copy[kind],\n          url: options.ticketPath(locale, event.ticketId),\n          tag: `supports:${event.ticketId}`,\n        };\n      },\n    );\n  }\n  // Remote activity bypasses the local mutation hook to prevent GitHub echoes.\n  function withImports<Context>(\n    integration: SupportsIntegration<Context>,\n  ): SupportsIntegration<Context> {\n    return {\n      ...integration,\n      async apply(tx, ticketId, input) {\n        await integration.apply(tx, ticketId, input);\n        if (input.author.id.startsWith(\"github:\") && input.author.name.endsWith(\"[bot]\")) return;\n        await onMutation(tx, { kind: input.kind, ticketId, activityId: input.id });\n      },\n    };\n  }\n  return { onMutation, withImports };\n}\n",
+      "type": "registry:lib",
+      "target": "@components/core/supports-notifications/server.ts"
+    }
+  ],
+  "meta": {
+    "category": "core"
+  },
+  "docs": "Pass onMutation to Support storage and withImports(integration) to the GitHub connector. Supply the host name and localized ticket paths.",
+  "type": "registry:lib"
+}

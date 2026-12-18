@@ -1,4 +1,6 @@
 import {
+  BellIcon,
+  LayersIcon,
   CableIcon,
   BoxIcon,
   FileTextIcon,
@@ -11,6 +13,7 @@ import { pluginIcons } from "@/components/utils/plugin-icons";
 
 export const categoryIcons = {
   Connector: CableIcon,
+  Core: LayersIcon,
   Page: FileTextIcon,
   Plugin: PlugIcon,
   Component: BoxIcon,
@@ -21,6 +24,14 @@ export type Category = keyof typeof categoryIcons;
 
 export const examples = (
   [
+    {
+      href: "/notifications",
+      category: "Core",
+      title: "Notifications",
+      icon: BellIcon,
+      description: "Turn push notifications on or off for this device.",
+      keywords: ["push", "support", "notifications", "browser"],
+    },
     {
       href: "/settings",
       category: "Plugin",
