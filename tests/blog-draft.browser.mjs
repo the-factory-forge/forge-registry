@@ -721,27 +721,27 @@ void test("Blog list replacement retires a pending publication overlay", async (
 void test("history publication previews status only after confirmation and rolls back on failure", async (t) => {
   const page = await fixture(t, false, true);
   await history(page);
-  const status = page.getByRole("button", { name: "Publication status", exact: true });
-  const before = await status.textContent();
-  await inspect(page, "Draft");
-  await calls(page, "body", 1);
-  await resolve(page, "body", 0);
+  // Publish from the menu so the editor status stays mounted behind the review dialog.
+  const status = page.getByRole("button", {
+    name: "Publication status",
+    exact: true,
+    includeHidden: true,
+  });
+  assert.equal(await status.textContent(), "Draft");
   await page.evaluate(() => window.draftTest.hold("historyPublish", true));
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await panel(page).getByRole("button", { name: "Actions: Draft", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Publish", exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "Review publication", exact: true });
   await confirm.waitFor();
-  const badge = page.locator('button[aria-label="Publication status"]');
-  assert.equal(await badge.textContent(), before);
+  assert.equal(await status.textContent(), "Draft");
+  assert.equal(await page.evaluate(() => window.draftTest.calls.historyPublish.length), 0);
   await confirm.getByLabel("Publish without the missing illustrations", { exact: true }).check();
   await confirm.getByRole("button", { name: "Publish", exact: true }).click();
   await calls(page, "historyPublish", 1);
-  await page.waitForFunction(
-    () =>
-      document.querySelector('button[aria-label="Publication status"]').textContent === "Published",
-  );
+  await status.filter({ hasText: /^Published$/ }).waitFor();
   await reject(page, "historyPublish", 0, "STORAGE");
-  await flush(page);
-  assert.equal(await badge.textContent(), before);
+  await confirm.getByRole("alert").waitFor();
+  assert.equal(await status.textContent(), "Draft");
   assert.equal(await confirm.isVisible(), true);
 });
 
