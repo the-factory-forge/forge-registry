@@ -227,3 +227,26 @@ await test("excluded contacts never enter email or calendar recipients and remov
   assert.deepEqual(invitationChanges(excluded, record).removed, record.participants);
   assert.deepEqual(interventionInvitation(excluded, undefined, true).recipients, []);
 });
+
+await test("copy choices persist but are absent from shared recipients and calendar comparisons", () => {
+  const copies = ["cc", "bcc"].map((invitation) => ({
+    id: invitation,
+    name: invitation,
+    email: invitation + "@example.test",
+    invitation,
+  }));
+  const visit = { ...record, participants: [...record.participants, ...copies] };
+  assert.deepEqual(interventionInvitation(visit), interventionInvitation(record));
+  assert.equal(invitationChanges(visit, record).changed, false);
+  assert.throws(
+    () =>
+      interventionInvitation({
+        ...visit,
+        participants: [
+          ...visit.participants,
+          { id: "dup", name: "Duplicate", email: copies[1].email },
+        ],
+      }),
+    /duplicate/,
+  );
+});

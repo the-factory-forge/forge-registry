@@ -586,6 +586,86 @@ function ParticipantPicker({
   );
 }
 
+function ContactCell({
+  field,
+  value,
+  label,
+  onCommit,
+}: {
+  field: "name" | "phone" | "email";
+  value: string;
+  label: string;
+  onCommit?: (text: string) => void;
+}) {
+  // Keep the revision and row from when this edit started, even if the host refreshes.
+  const [edit, setEdit] = useState<{ original: string; commit: (text: string) => void } | null>(
+    null,
+  );
+  const cancelled = useRef(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const focus = useCallback((input: HTMLInputElement | null) => input?.select(), []);
+  if (edit)
+    return (
+      <input
+        ref={focus}
+        className={cn(inputClass, field === "email" ? "w-56" : "w-40")}
+        type={field === "phone" ? "tel" : field === "email" ? "email" : "text"}
+        aria-label={label}
+        defaultValue={edit.original}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || !["Escape", "Enter"].includes(e.key)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          cancelled.current = e.key === "Escape";
+          e.currentTarget.blur();
+          requestAnimationFrame(() => trigger.current?.focus());
+        }}
+        onBlur={(e) => {
+          const next = e.currentTarget.value.trim();
+          setEdit(null);
+          if (!cancelled.current && next !== edit.original) edit.commit(next);
+        }}
+      />
+    );
+  const href =
+    field === "email"
+      ? "mailto:" + value
+      : field === "phone"
+        ? "tel:" + value.replaceAll(" ", "")
+        : undefined;
+  const action =
+    value && href ? (
+      <a
+        className="inline-flex min-h-9 items-center gap-1 underline underline-offset-2"
+        href={href}
+      >
+        {field === "phone" && <PhoneIcon aria-hidden="true" className="size-3" />}
+        <span>{value}</span>
+      </a>
+    ) : null;
+  if (!onCommit) return action ?? <span>{value || "—"}</span>;
+  return (
+    <span className="inline-flex items-center gap-1">
+      {action}
+      <Button
+        ref={trigger}
+        variant="plain"
+        aria-label={label}
+        className="inline-flex min-h-10 min-w-8 items-center justify-center rounded-md px-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 md:min-h-8"
+        onClick={() => {
+          cancelled.current = false;
+          setEdit({ original: value, commit: onCommit });
+        }}
+      >
+        {action ? (
+          <PencilIcon className="size-3.5" aria-hidden="true" />
+        ) : (
+          <span className="text-foreground hover:underline">{value || "—"}</span>
+        )}
+      </Button>
+    </span>
+  );
+}
 function InterventionForm({
   intervention,
   people = [],
@@ -660,7 +740,8 @@ function InterventionForm({
   const [feedback, setFeedback] = useState("");
   const [leaving, setLeaving] = useState<"back" | "cancel" | null>(null);
   const navigation = useEditorNavigation(dirty, busy, onNavigationStateChange);
-  const value = editing ? draft : (current ?? draft);
+  const [inlineSaving, setInlineSaving] = useState(false);
+  const value = editing || inlineSaving ? draft : (current ?? draft);
   const pageTitle = value.title || l.newTitle;
   function edit(name: keyof InterventionDraft) {
     if (!onSave || busy || !current) return;
@@ -709,9 +790,23 @@ function InterventionForm({
     setError("");
     setInvalidField(null);
   }
-  async function save(afterSave = onSaved) {
-    if (!onSave || inFlight.current || (saved && !dirty)) return;
-    const parsed = interventionDraftSchema.safeParse(draft);
+  function updateRow(next: Partial<InterventionDraft>) {
+    if (editing || !current) {
+      change(next);
+      return;
+    }
+    void save(onSaved, { ...draftValues(current), ...next });
+  }
+  async function save(afterSave = onSaved, inline?: InterventionDraft) {
+    if (!onSave || inFlight.current || (!inline && saved && !dirty)) return;
+    if (inline) {
+      setSaved(current);
+      setDraft(inline);
+      setDirty(true);
+      setFeedback("");
+      setInvalidField(null);
+    }
+    const parsed = interventionDraftSchema.safeParse(inline ?? draft);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
       const invalid = issue.path.join("-");
@@ -731,7 +826,8 @@ function InterventionForm({
                     ? l.dateError
                     : l.error,
       );
-      document.getElementById(`${prefix}-${invalid}`)?.focus();
+      if (inline) setEditTarget("participants");
+      requestAnimationFrame(() => document.getElementById(`${prefix}-${invalid}`)?.focus());
       return;
     }
     inFlight.current = true;
@@ -739,7 +835,8 @@ function InterventionForm({
     setError("");
     setFeedback("");
     try {
-      const next = await onSave(parsed.data, saved?.revision);
+      setInlineSaving(!!inline);
+      const next = await onSave(parsed.data, inline ? current?.revision : saved?.revision);
       setSaved(next);
       setDraft(draftValues(next));
       setDirty(false);
@@ -747,10 +844,12 @@ function InterventionForm({
       setFeedback(l.saved);
       navigation.resume(() => afterSave?.(next));
     } catch (cause) {
+      if (inline) setEditTarget("participants");
       setError(
         cause instanceof Error && cause.message === "intervention_conflict" ? l.conflict : l.error,
       );
     } finally {
+      setInlineSaving(false);
       inFlight.current = false;
       setBusy(false);
     }
@@ -785,6 +884,7 @@ function InterventionForm({
     );
   function status(p: Person) {
     if (isOrganizer(p)) return "—";
+    if (p.invitation === "cc" || p.invitation === "bcc") return l.noCopy;
     if (p.invitation) return l.excluded;
     if (!deliveries) return "—";
     const d = deliveries.find((d) => d.participantId === p.id && d.email === p.email);
@@ -792,24 +892,45 @@ function InterventionForm({
     if (!(lastInvitation ? upToDate : d.revision === current?.revision)) return l.outdated;
     return l[d.status === "not-sent" ? "notSent" : d.status];
   }
+  const deliveryLabel = (p: Person) =>
+    p.invitation === "none" ? l.none : (p.invitation?.toUpperCase() ?? l.to);
   const sortValue = (p: Person) =>
     [
       p.name,
       roles(p).join(),
       kind(p),
-      isOrganizer(p) ? "" : p.invitation ? l.none : l.to,
+      isOrganizer(p) ? "" : deliveryLabel(p),
       p.email,
       p.phone ?? "",
       status(p),
     ][sort.column];
   if (sort.column >= 0)
     rows.sort((a, b) => sort.direction * sortValue(a.person).localeCompare(sortValue(b.person)));
+  function setInvitation(index: number, choice: string) {
+    const invitation =
+      choice === "cc" || choice === "bcc" || choice === "none" ? choice : undefined;
+    patch(index, { invitation });
+  }
+  const canConvert = !!createGuestId && value.participants.length < 100;
   function patch(index: number, fields: Partial<Person>) {
     if (index === -1 && contact) {
-      change({ siteContact: { ...contact, ...fields } });
+      if ("invitation" in fields || "contact" in fields) {
+        if (!createGuestId || !canConvert) return;
+        const guest: Person = {
+          id: createGuestId(),
+          name: contact.name,
+          phone: contact.phone,
+          email: contact.email ?? "",
+          external: true,
+          contact: true,
+          invitation: "none",
+          ...fields,
+        };
+        updateRow({ siteContact: null, participants: [...value.participants, guest] });
+      } else updateRow({ siteContact: { ...contact, ...fields } });
       return;
     }
-    change({
+    updateRow({
       participants: value.participants.map((p, i) =>
         index === i ? { ...p, ...fields } : fields.lead ? { ...p, lead: undefined } : p,
       ),
@@ -1225,17 +1346,22 @@ function InterventionForm({
                             onChange={(e) => patch(index, { [key]: e.target.value })}
                           />
                         );
-                      if (key === "phone" && text)
-                        return (
-                          <a
-                            className="inline-flex items-center gap-1 underline"
-                            href={"tel:" + text.replaceAll(" ", "")}
-                          >
-                            <PhoneIcon className="size-3" />
-                            {text}
-                          </a>
-                        );
-                      return text || "—";
+                      const canEdit =
+                        onSave &&
+                        index !== -2 &&
+                        (index === -1 || key === "phone" || (p.external && createGuestId));
+                      return (
+                        <ContactCell
+                          field={key}
+                          value={text ?? ""}
+                          label={[
+                            l.edit,
+                            p.name,
+                            key === "phone" ? l.phone : key === "email" ? l.email : l.contactName,
+                          ].join(" · ")}
+                          onCommit={canEdit ? (next) => patch(index, { [key]: next }) : undefined}
+                        />
+                      );
                     };
                     return (
                       <tr className={cn(tableRowClass, "last:border-b-0")}>
@@ -1243,7 +1369,9 @@ function InterventionForm({
                         <td className={tableCellClass}>
                           <div className="flex items-center gap-1">
                             {roleAction}
-                            {onSave && index >= 0 ? (
+                            {onSave &&
+                            (index >= 0 ||
+                              (index === -1 && canConvert && !!(p.email || p.phone))) ? (
                               <DropdownMenu>
                                 <DropdownMenuTrigger
                                   type="button"
@@ -1293,26 +1421,26 @@ function InterventionForm({
                         <td className={tableCellClass}>
                           {org ? (
                             "—"
-                          ) : onSave && index >= 0 ? (
+                          ) : onSave && (index >= 0 || canConvert) ? (
                             <select
                               className="min-h-10 rounded-md bg-background px-1 hover:bg-muted"
                               aria-label={l.delivery + " · " + p.name}
                               value={p.invitation ?? "to"}
-                              onChange={(e) =>
-                                patch(index, {
-                                  invitation: e.target.value === "none" ? "none" : undefined,
-                                })
-                              }
+                              onChange={(e) => setInvitation(index, e.target.value)}
                             >
                               <option value="to" disabled={!p.email}>
                                 {l.to}
                               </option>
+                              <option value="cc" disabled={!p.email}>
+                                CC
+                              </option>
+                              <option value="bcc" disabled={!p.email}>
+                                BCC
+                              </option>
                               <option value="none">{l.none}</option>
                             </select>
-                          ) : p.invitation ? (
-                            l.none
                           ) : (
-                            l.to
+                            deliveryLabel(p)
                           )}
                         </td>
                         <td className={tableCellClass}>{field("email")}</td>
@@ -1357,6 +1485,9 @@ function InterventionForm({
                   }}
                 </DataTable>
               </div>
+              {value.participants.some((p) => p.invitation === "cc" || p.invitation === "bcc") && (
+                <p className={labelClass}>{l.copiesPending}</p>
+              )}
               {!rows.length && <p className={labelClass}>{l.noParticipants}</p>}
             </section>
           </fieldset>
@@ -1383,7 +1514,7 @@ function InterventionForm({
             sendDisabledReason={sendDisabledReason}
             onInvite={onInvite}
             interventionUrl={getInterventionUrl?.(current)}
-            disabled={editing}
+            disabled={editing || inlineSaving}
             onBusyChange={setBusy}
             l={l}
             locale={locale}
@@ -1425,10 +1556,12 @@ function InterventionInvitation({
 }) {
   const reasonId = `factory-invitation-reason-${useId()}`;
   const [reviewing, setReviewing] = useState(initialReview);
-  const focusPreview = useCallback((preview: HTMLElement | null) => {
-    preview?.focus({ preventScroll: true });
-    preview?.scrollIntoView({ block: "nearest" });
-  }, []);
+  const focusPreview = useCallback(
+    (preview: HTMLElement | null) => {
+      if (initialReview) preview?.scrollIntoView({ block: "nearest" });
+    },
+    [initialReview],
+  );
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState("");
@@ -1472,7 +1605,7 @@ function InterventionInvitation({
           {changes.changed && (
             <output className="text-sm text-muted-foreground">{l.updatePending}</output>
           )}
-          {organizer && !reviewing && (
+          {organizer && (
             <Popover.Root>
               <Popover.Trigger
                 openOnHover
@@ -1496,6 +1629,7 @@ function InterventionInvitation({
         </div>
         {reviewing ? (
           <Button
+            className="min-w-36"
             disabled={busy}
             onClick={() => {
               setReviewing(false);
@@ -1506,6 +1640,7 @@ function InterventionInvitation({
           </Button>
         ) : (
           <Button
+            className="min-w-36"
             disabled={disabled || busy || !invitation}
             onClick={() => {
               setFeedback("");

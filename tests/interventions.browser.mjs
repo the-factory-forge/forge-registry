@@ -707,23 +707,26 @@ await test("phone-only guests are contacts excluded from invitations", async (t)
 await test("a badge changes the saved lead without adding a participant", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(base + "/interventions?intervention=20000000-0000-4000-8000-000000000001");
   const button = (name) => page.getByRole("button", { name, exact: true });
   const promote = async () => {
     await button("Camille Laurent · Employee").click();
     await page.getByRole("menuitemcheckbox", { name: "Lead" }).click();
   };
+  await page.getByLabel("Simulate action failures").check();
   await promote();
+  await page.getByRole("alert").filter({ hasText: "Could not save" }).waitFor();
   await button("Alex Martin · Employee").waitFor();
   await button("Cancel").click();
   await button("Discard changes").click();
   await button("Alex Martin · Lead").waitFor();
+  await page.getByLabel("Simulate action failures").uncheck();
+  await page.setViewportSize({ width: 390, height: 900 });
   await promote();
   await button("Camille Laurent · Lead").click();
   await page.getByRole("menuitemcheckbox", { name: "On-site contact" }).click();
-  await button("Save").click();
-  await button("Edit").waitFor();
+  await button("Camille Laurent · Lead, On-site contact").waitFor();
   await button("Interventions").click();
   await page.getByRole("button", { name: /^Technical visit/ }).click();
   await button("Camille Laurent · Lead, On-site contact").waitFor();
@@ -764,4 +767,46 @@ await test("only editable visits offer confirmed deletion and failures allow ret
   await confirm.click();
   await page.getByRole("button", { name: "Create", exact: true }).waitFor();
   assert.equal(await visit.count(), 0);
+});
+
+await test("inline contacts, calendar copies and the preview toggle stay independent", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page.setDefaultTimeout(6000);
+  await page.goto(base + "/interventions?intervention=20000000-0000-4000-8000-000000000001");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const row = page.getByRole("row").filter({ hasText: "Robin Lee" });
+  const select = row.getByRole("combobox");
+  const preview = page.getByRole("region", { name: "Invitation email" });
+  const open = button("Preview email");
+  await row.locator('a[href="mailto:robin@example.test"]').waitFor();
+  await button("Edit · Robin Lee · Phone").click();
+  const phone = row.getByRole("textbox");
+  await phone.fill("+41 21 555 22 33");
+  await phone.press("Enter");
+  await row.locator('a[href="tel:+41215552233"]').waitFor();
+  await select.selectOption("to");
+  await open.click();
+  await preview.getByText(/robin@example.test/).waitFor();
+  await button("Cancel").click();
+  for (const mode of ["bcc", "cc", "none"]) {
+    await select.selectOption(mode);
+    await open.click();
+    await preview.waitFor();
+    assert.doesNotMatch(await preview.innerText(), /robin@example.test/);
+    await button("Cancel").click();
+    assert.equal(await select.inputValue(), mode);
+  }
+  await button("Edit · Robin Lee · Email").click();
+  await row.getByRole("textbox").fill("draft@example.test");
+  await row.getByRole("textbox").press("Escape");
+  await row.locator('a[href="mailto:robin@example.test"]').waitFor();
+  await open.scrollIntoViewIfNeeded();
+  await open.focus();
+  const before = await open.boundingBox();
+  await open.press("Enter");
+  const after = await button("Cancel").boundingBox();
+  assert.equal(before.x, after.x);
+  assert.equal(before.y, after.y);
 });

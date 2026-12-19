@@ -66,7 +66,11 @@ Open **Add participants**. Select employees and customers across tabs and search
 Use **Guests** and **Add guest to selection** for each manual entry. Confirm the
 selection once to update the draft. Cancel discards the pending selection.
 The sortable table scrolls independently. **Expand table** increases the height
-for teams over five rows. Save persists all edits without sending mail.
+for teams over five rows. Role and invitation changes save immediately on the detail page. Select a guest name
+or the pencil beside an address or number to edit it. Enter or leaving the field
+saves, Escape cancels. The email and phone links open mail and call actions.
+Failed saves retain the changes in the editor for retry. In a full draft these
+changes wait for Save. Saving never sends invitations.
 
 - Pass authorized `people` and optional `customers` with ID, name, email and optional
   phone. Pass `createGuestId` to both editor and detail to enable external rows.
@@ -77,16 +81,20 @@ for teams over five rows. Save persists all edits without sending mail.
   the previous one. **On-site contact** can coexist with other roles. Neither
   grants permissions. **Organizer** manages calendar replies. Supply authorized
   organizer actions for the saved visit and confirm changes after sending.
-- Choose **To** or **None** independently of the contact badge. Phone-only guests
+  Use `organizerRole` with `<OrganizerMenu badge="Organizer" ... />` for a badge
+  trigger, or `organizerActions` to place a custom action beside Add participants.
+- Choose **To**, **CC**, **BCC** or **None** independently of the contact badge. Phone-only guests
   start as contacts with **None**. A guest needs a name and either an email or,
   when excluded, a phone. Existing `siteContact` records remain separate in
-  storage and appear as editable excluded rows. Keep the nullable `site_contact`
+  storage until promoted. Changing their invitation or removing the contact badge
+  moves the contact into the participants JSON as a guest with a host-generated
+  ID and clears the old field in the same save. Keep the nullable `site_contact`
   JSON column. Use `initialSiteContact` only on creation.
 - Refresh UI, storage resolver and delivery code together. Optional `contact`,
-  `customerId`, `phone` and `invitation: "none"` use existing participant JSON.
+  `customerId`, `phone` and `invitation` (none, cc or bcc) use existing participant JSON.
   Missing invitation means **To**. Build delivery from `interventionInvitation`
   recipients. Never send to raw participant rows. Removing a previous invitee
-  still needs a cancellation. CC/BCC remain undecided. Never put a BCC address
+  still needs a cancellation. CC and BCC are planning choices only. They receive no copies and are excluded from the preview and shared calendar. Never put a BCC address
   into a shared ICS attendee list, visible headers or shared message body.
 - The host must authorize guests again before saving and sending. The shared
   calendar attachment includes all attendee addresses and the saved notes.

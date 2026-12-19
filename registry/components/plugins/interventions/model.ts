@@ -8,7 +8,7 @@ export const interventionParticipantSchema = z
     external: z.literal(true).optional(),
     lead: z.literal(true).optional(),
     contact: z.literal(true).optional(),
-    invitation: z.literal("none").optional(),
+    invitation: z.enum(["none", "cc", "bcc"]).optional(),
     customerId: z.string().trim().min(1).max(200).optional(),
     phone: z
       .string()
@@ -138,6 +138,11 @@ export function interventionInvitation(
     participants: intervention.participants,
     notes: intervention.notes,
   });
+  const hidden = new Set(
+    all.filter((p) => p.invitation === "bcc").map((p) => p.email.toLowerCase()),
+  );
+  if (all.some((p) => !p.invitation && hidden.has(p.email.toLowerCase())))
+    throw new Error("intervention_recipient_duplicate");
   const participants = all.filter((p) => !p.invitation);
   if ((!participants.length && !allowEmpty) || participants.some((person) => !person.email))
     throw new Error("intervention_recipient_missing");
@@ -160,7 +165,7 @@ export type SentInvitation = Pick<
   Intervention,
   "title" | "startsAt" | "endsAt" | "location" | "notes"
 > & {
-  participants: readonly { name: string; email: string; invitation?: "none" }[];
+  participants: readonly { name: string; email: string; invitation?: "none" | "cc" | "bcc" }[];
   responsibleName?: string;
 };
 

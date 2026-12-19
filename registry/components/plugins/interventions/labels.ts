@@ -100,6 +100,8 @@ export const participantPickerLabels = {
   status: "Status",
   to: "To",
   none: "None",
+  copiesPending: "CC and BCC are saved for planning only. No copies will be sent.",
+  noCopy: "Not sent",
   expand: "Expand table",
   collapse: "Compact table",
   excluded: "Excluded",
