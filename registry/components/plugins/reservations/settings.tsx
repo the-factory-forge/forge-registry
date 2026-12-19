@@ -1,5 +1,5 @@
 "use client";
-import { PencilIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { ComponentType } from "react";
 
@@ -8,7 +8,7 @@ import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
-import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
+import { LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import {
   getReservationLabels,
@@ -34,6 +34,7 @@ import {
   panelClass,
   Field,
   ErrorNotice,
+  ReservationRefresh,
   Modal,
   useReservationAction,
   useReservationLoad,
@@ -143,16 +144,9 @@ function ReservationSettingsPageContent({
             : labels.settings}
         </h1>
       </PageBreadcrumb>
-      <ErrorNotice error={data.error} labels={labels} />
-      {data.error ? (
-        <IconButton label={labels.refresh} onClick={data.reload}>
-          <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-        </IconButton>
-      ) : !config ? (
+      <ReservationRefresh data={data} labels={labels} />
+      {data.error ? null : !config ? (
         <div aria-busy="true" className="space-y-6">
-          <div className="flex justify-end">
-            <LoadingBadge label={labels.loading} />
-          </div>
           {editor ? (
             <section className={cn(panelClass, "space-y-4")}>
               {[labels.name, labels.description].map((label) => (

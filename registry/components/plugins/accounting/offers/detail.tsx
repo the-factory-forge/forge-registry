@@ -289,6 +289,7 @@ function OfferDetailContent({
                   sent={sent}
                   pending={pending || !!draft}
                   primarySend={primarySend}
+                  sendBlocked={!recipient.email ? l.emailHint : undefined}
                   afterSend={
                     <>
                       {!showDecision && decisions}
@@ -368,7 +369,7 @@ export function useDocumentEditor({
   const saveAction = useCustomerAction(l.failed, customer.id);
   const pending = blocked || saveAction.pending;
   const canEdit = !!onSave;
-  const titleId = useId();
+  const titleId = `factory-accounting-title-${useId()}`;
   const { digits } = moneyFormatter(currency, locale);
   const [draft, setDraft] = useState<DraftSession | null>(null);
 
@@ -457,6 +458,7 @@ export function useDocumentEditor({
         </h1>
         <div className="flex min-w-0 items-center gap-2">
           <RecipientDialog
+            version={draft?.version ?? version}
             customer={customer}
             customers={customers}
             labels={l}
@@ -486,6 +488,7 @@ export function useDocumentEditor({
       )}
       <AccountingLineTable
         rows={values.lines}
+        version={draft?.version ?? version}
         locale={locale}
         labels={l}
         currency={currency}

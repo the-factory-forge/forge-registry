@@ -115,8 +115,15 @@ to `article.shared` for older documents. The article's designated management
 author stays in `article.shared.author`; captured language signatures are separate.
 Publishing one language leaves the other drafts and live translations unchanged.
 
-Creation and editing use language tabs, matching the back-office menu editor.
-Save drafts explicitly before switching language or publishing. Failed saves and
+Pin the active language to open another translation alongside it. Creating a post
+requires at least one title. The client sends the first filled language in `locale`
+and `title` and the others in `additionalTitles`, keyed by language code. Forward
+these together to the updated Blogs storage so all titles are created in one write.
+No database migration is needed.
+
+Each open editor saves and publishes its own language. A save advances the other
+editor’s article version without clearing its draft. Before leaving, resolve each
+unsaved language separately. Failed saves and
 ordinary prop rerenders preserve local values. Switching articles resets the
 form. Connect the host router to the editor’s navigation guard as described below
 for browser Back/Forward and other route changes.
@@ -644,7 +651,8 @@ the timeline scrolls inside its card. On narrow screens the panel sits between
 the header and the editor.
 
 The showroom restores the editor view from its URL. It records `lang` for a
-non-default article language, `history=true` for the open panel, `version` for
+non-default article language, `pinned` for a distinct pinned language,
+`history=true` for the open panel, `version` for
 a retained snapshot UUID, and `compare=true` for comparison. Comparison without
 a version uses the working draft. The default URL opens the editable draft in
 the route's default article language. History starts closed on the first visit.
@@ -654,7 +662,10 @@ clears the version and comparison and keeps the panel state.
 
 Hosts can bind their router through `BlogEditPage.view` using a validated
 `state: BlogEditorView` and an `onChange` callback that merges the supplied
-partial state into the current view. Omit defaults and preserve unrelated
+partial state into the current view. Validate both `locale` and `pinned` against
+the configured languages and guard changes to either. The version and comparison
+apply to the active tab. The pinned editor manages its history locally.
+Omit defaults and preserve unrelated
 search, the hash and scroll position when updating the URL. To restore History
 on entry, read `blogHistoryPreferenceKey` from the editor module and use a saved
 `open` choice only when the URL has no explicit visibility. Replace the current

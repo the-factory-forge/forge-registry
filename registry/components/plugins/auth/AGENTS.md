@@ -1,8 +1,7 @@
 # Auth
 
 Auth supplies account and credential UI over host callbacks. Read the
-[integration guide](../../../../docs/intranet-auth.md) and
-[Auth requirements](../../../../openspec/specs/plugins/spec.md#requirement-auth-plugin)
+[integration guide](../../../../docs/intranet-auth.md)
 before changing authentication flows.
 
 ## Logic and ownership
@@ -10,6 +9,7 @@ before changing authentication flows.
 - `index.tsx` owns login and the browser exports. `auth-controls.tsx` shares the
   pending/failure guard between password, Google sign-in and sign-out. Success
   keeps controls disabled until the host finishes navigation or unmounts them.
+- `factors.tsx` keeps setup secrets local and renders verification and passkey controls. The host enforces MFA on every session.
 - `password-forms.tsx` owns recovery, reset and signed-in changes. Hydration guards
   and POST forms prevent credentials entering native submission URLs. Reset and
   change accept one new password; signed-in changes also require the current one.

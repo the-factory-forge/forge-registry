@@ -1,12 +1,12 @@
 export const labels = {
   fr: {
     title: "Facturation",
-    issuer: "Émetteur",
+    issuer: "Émetteur·rice",
     terms: "Conditions de paiement",
-    check: "J’ai vérifié le bénéficiaire et l’IBAN.",
+    check: "J’ai vérifié le·la bénéficiaire et l’IBAN.",
     confirmed: "Bénéficiaire et IBAN confirmés.",
     invalid: "Vérifiez le format et les chiffres de l’IBAN.",
-    review: "Vérifiez le bénéficiaire et l’IBAN avant émission.",
+    review: "Vérifiez le·la bénéficiaire et l’IBAN avant émission.",
   },
   en: {
     title: "Billing",
@@ -19,12 +19,12 @@ export const labels = {
   },
   de: {
     title: "Abrechnung",
-    issuer: "Rechnungssteller",
+    issuer: "Rechnungssteller·in",
     terms: "Zahlungsbedingungen",
-    check: "Ich habe Empfänger und IBAN geprüft.",
-    confirmed: "Empfänger und IBAN bestätigt.",
+    check: "Ich habe Empfänger·in und IBAN geprüft.",
+    confirmed: "Empfänger·in und IBAN bestätigt.",
     invalid: "Format und Ziffern der IBAN prüfen.",
-    review: "Empfänger und IBAN vor Rechnungsstellung prüfen.",
+    review: "Empfänger·in und IBAN vor Rechnungsstellung prüfen.",
   },
   it: {
     title: "Fatturazione",

@@ -9,7 +9,7 @@ Before extending the library or its demos, follow the
 
 ## Shared color contract
 
-For theme, color or status changes, read the shared [UI contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md).
+For theme, color or status changes, read the shared [UI contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui).
 The host stylesheet owns palette values; components consume semantic roles.
 Verify light/dark modes, saved choices, system preferences and portaled dialogs.
 Keep typography, spacing and radii independent of color changes.
@@ -93,6 +93,7 @@ declared dependencies and generated output.
 | Components that render their own UI                      | `registry/components/`                | `@components/*`                |
 | Page-building sections; item and file names use `page-*` | `registry/components/pages/`          | `@components/pages/*`          |
 | Layouts whose purpose is arranging other elements        | `registry/components/layouts/`        | `@components/layouts/*`        |
+| Core services shared across the intranet                 | `registry/components/core/{name}/`    | `@components/core/{name}/*`    |
 | Feature UI and its colocated types, labels, and helpers  | `registry/components/plugins/{name}/` | `@components/plugins/{name}/*` |
 | Non-visual helpers, data, hooks, providers, and styles   | `registry/components/utils/`          | `@components/utils/*`          |
 
@@ -123,7 +124,7 @@ with the resulting IDs. Host adapters supplying a DOM ID to a transparent shim o
 field component must also use this prefix; supplied values pass through unchanged.
 Database/entity IDs, provider tracking IDs, and IDs generated internally by third-party
 libraries retain their own contracts. The shared rule lives in Forge home's
-[Shared UI contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md).
+[Shared UI contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui).
 
 The website screenshot CLI hides `#factory-cookie-banner` only during capture,
 without accepting cookies or changing saved consent. Render one cookie banner per
@@ -169,11 +170,12 @@ Prefer Server Components. Add `"use client"` only when the component uses:
 
 Build actions with the shared [Buttons](./docs/buttons.md) component.
 
-Follow the shared [action icon contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-consistent-action-icons)
+Follow the shared [action icon contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui)
 when creating or modifying action toolbars. Refresh/reload uses `RefreshCwIcon`,
 settings/configuration uses `SettingsIcon`, and new/create/add entry points use
-`PlusIcon`, all from Lucide. Refresh controls are icon-only with a translated accessible name
-and `IconTooltip`. Settings and create controls keep their translated visible
+`PlusIcon`, all from Lucide. Use [RefreshButton](./docs/status.md) for data refresh.
+It is icon-only with a translated accessible name and `IconTooltip` until a
+read fails, when it shows `RefreshCwOffIcon` and a translated **Error** label. Settings and create controls keep their translated visible
 label, with the icon before it; omit tooltips on buttons and action links with visible text, numbers or keyboard shortcuts. Apply the same rule at each responsive breakpoint and in each toggle state.
 Use `size-4 shrink-0`, inherit the control's text color, and set `aria-hidden="true"`.
 Keep existing button/link variants, focus styles and responsive wrapping.
@@ -192,7 +194,7 @@ Declare `@forge/back-link` in the importing registry item.
 
 ### Button spacing
 
-Follow the shared [button spacing contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-spacing-between-action-buttons).
+Follow the shared [button spacing contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui).
 Always leave at least `gap-1` between adjacent action buttons and button-styled
 links. Prefer `gap-2` in toolbars and form actions. Use container gaps in both
 directions so wrapped rows keep their spacing on mobile. Apply the same rule to
@@ -201,7 +203,7 @@ join controls with touching borders or negative margins.
 
 ### Interaction requirements
 
-Follow the shared [active-state contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-persistent-active-control-states).
+Follow the shared [active-state contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui).
 Selected, pressed, current and expanded controls need a persistent visual state
 distinct from inactive, including after hover/focus leaves. Reuse semantic tokens
 and existing variants; keep focus visible, dimensions stable and the appropriate
@@ -209,12 +211,12 @@ native/ARIA state synchronized with the actual selection or panel visibility.
 Ship this styling with the component and verify both themes and every reset/close path.
 
 Place the primary status badge at the top right of a card or detail summary,
-opposite its title, following the shared [status placement contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-status-badge-placement).
+opposite its title, following the shared [status placement contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui).
 Allow long titles and translated labels to wrap without overlap. Table statuses
 remain in their status column. When the host supplies a binary status action, use
 the [status toggle](./docs/status-toggle.md) on the badge and exercise the badge itself in the interaction test.
 
-Follow the shared [button cursor contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-button-pointer-cursors).
+Follow the shared [button cursor contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui).
 Enabled buttons use `cursor-pointer`; disabled controls use `cursor-not-allowed`.
 Cover icon buttons, date cells and third-party controls, including their native,
 ARIA and library-disabled states. Include cursor styles in the shipped component
@@ -313,10 +315,10 @@ Storage companions use a separate `plugins/{name}/server` entrypoint and registr
 
 ## Plugin contracts
 
-Use the [plugin guide](./docs/plugins.md) and registry-owned [Plugins specification](openspec/specs/plugins/spec.md)
-for the feature definition, module capabilities and host boundaries. Keep them
-aligned with exported contracts, the manifest and each integration guide when
-adding or changing a plugin. [Plugin maintenance](registry/components/plugins/AGENTS.md)
+Use the [plugin guide](./docs/plugins.md) to find the affected integration guide.
+Keep its behavior, exports, optional companions, host responsibilities, authorization
+and migration steps current. Cover changed outcomes and failures in tests and
+update the manifest, index and showroom as needed. [Plugin maintenance](registry/components/plugins/AGENTS.md)
 and each plugin's colocated `AGENTS.md` explain code flow and relevant checks.
 
 ## Migrations and compatibility

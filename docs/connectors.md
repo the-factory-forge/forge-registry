@@ -47,7 +47,8 @@ repeatable failures; they do not implement production authorization or access
 live Bexio/GitHub/S3 services. Demo controls remain showroom code.
 
 The connectors' reusable behavior belongs to this repository. WebMCP also follows
-Forge Specs' shared agent-access guarantees; its [guide](./webmcp.md) describes
+[Forge's agent access rules](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#agent-access).
+Its [guide](./webmcp.md) describes
 the host integration. Installation changes no Template configuration, existing
 TC Bexio connection or deployed project's storage.
 

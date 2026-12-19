@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <main></main>
+    <script type="module">
+      import { createElement } from "react";
+      import { createRoot } from "react-dom/client";
+
+      import {
+        PushSettings,
+        revokePushSubscription,
+      } from "../../registry/components/core/web-push/client.tsx";
+
+      const query = new URLSearchParams(location.search);
+      window.events = [];
+      const unsubscribe = async (endpoint) => window.events.push(["unsubscribe", endpoint]);
+      window.logout = () => revokePushSubscription(unsubscribe);
+      createRoot(document.querySelector("main")).render(
+        createElement(PushSettings, {
+          locale: query.get("locale") || "en",
+          publicKey: "BAEC",
+          isRegistered: async (endpoint) => {
+            window.events.push(["check", endpoint]);
+            return query.has("mine");
+          },
+          subscribe: async (subscription) => window.events.push(["subscribe", subscription]),
+          unsubscribe,
+        }),
+      );
+    </script>
+  </body>
+</html>

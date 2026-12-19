@@ -134,9 +134,12 @@ for (const kind of ["spaces", "folder", "trash"]) {
     assert.equal(await row.isVisible(), true);
     await reject(page, 1, "STORAGE");
     const retry = page
-      .getByRole("button", { name: kind === "trash" ? "Refresh listing" : "Retry", exact: true })
+      .getByRole("button", { name: "Error – Refresh listing", exact: true })
       .first();
     await retry.waitFor();
+    assert.equal(await retry.textContent(), "Error");
+    assert.equal(await retry.locator("svg.lucide-refresh-cw-off").isVisible(), true);
+    assert.equal(await page.locator("table [role=alert]").count(), 0);
     assert.equal(await row.isVisible(), true);
     assert.equal(
       await page.getByRole("button", { name: "Next page", exact: true }).isDisabled(),
@@ -146,6 +149,9 @@ for (const kind of ["spaces", "folder", "trash"]) {
       assert.equal(await button.isDisabled(), true);
     await retry.click();
     await calls(page, 3);
+    const refresh = page.getByRole("button", { name: "Refresh listing", exact: true });
+    assert.equal(await refresh.getAttribute("aria-busy"), "true");
+    assert.equal(await refresh.isDisabled(), true);
     await resolve(page, 2, "Recovered row");
     await page.getByRole("row").filter({ hasText: "Recovered row" }).waitFor();
     assert.equal(await row.count(), 0);
@@ -175,7 +181,7 @@ void test("restore destinations retain disabled options and recover without movi
     await dialog.getByRole("button", { name: "Next page", exact: true }).click();
     await calls(page, 3);
     await reject(page, 2, "STORAGE");
-    const retry = dialog.getByRole("button", { name: "Retry", exact: true });
+    const retry = dialog.getByRole("button", { name: "Error – Retry", exact: true });
     await retry.waitFor();
     assert.equal(await picker.isDisabled(), true);
     assert.equal(await picker.getByRole("option", { name: "Destination", exact: true }).count(), 1);

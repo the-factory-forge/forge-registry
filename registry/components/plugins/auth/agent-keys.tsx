@@ -1,13 +1,13 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { CopyIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { CopyIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { Button, IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { DialogCloseButton } from "@/components/dialog-close-button";
-import { useLoadingActivity, LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingSkeleton } from "@/components/loading-indicator";
 import { securityLabels, type SecurityLabels } from "@/components/plugins/auth/account-labels";
 import {
   accountCardClass,
@@ -15,7 +15,7 @@ import {
   accountDialogClass,
   accountDate,
 } from "@/components/plugins/auth/account-styles";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { statusBadgeClass } from "@/components/status-toggle";
 import { useTableSelection, type TableDeletionOptions } from "@/components/table-selection";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
@@ -230,19 +230,17 @@ function AgentKeysContent({
         </div>
       </div>
       <div className="mt-5 min-h-24 min-w-0" aria-busy={loading}>
-        {error && (
-          <div className="flex flex-wrap items-center gap-2">
-            <ErrorBadge>{labels.keysError}</ErrorBadge>
-            <Button className="md:min-h-10" disabled={loading} onClick={onRetry}>
-              <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-              {labels.retry}
-            </Button>
-          </div>
-        )}
+        <RefreshButton
+          label={labels.retry}
+          loadingLabel={labels.loadingKeys}
+          loading={loading}
+          error={error ? labels.keysError : undefined}
+          errorLabel={labels.refreshError}
+          onRetry={onRetry}
+        />
         {!keys ? (
           !error && (
             <div className="space-y-3">
-              <LoadingBadge label={labels.loadingKeys} />
               <LoadingSkeleton className="h-12 w-full" />
               <LoadingSkeleton className="h-12 w-full" />
             </div>

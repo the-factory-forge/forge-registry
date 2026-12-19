@@ -80,7 +80,7 @@ export const PRIVACY_SECTIONS: Record<PrivacyLocale, PrivacySection[]> = {
   ],
   de: [
     {
-      title: "Verantwortlicher",
+      title: "Verantwortliche Stelle",
       content: "{businessName}\n{address}\nSchweiz\nE-Mail: {email}",
     },
     {

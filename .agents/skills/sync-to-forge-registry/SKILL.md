@@ -31,9 +31,9 @@ all dirty files or a commit containing unrelated work.
 ## Trace ownership before editing
 
 Locate the source site and registry by their verified paths or remotes. Read their
-agent instructions, the affected item's guide, and its registry-owned plugin spec.
-Load the applicable Forge distribution, host or UI requirement when an interface
-crosses repositories.
+agent instructions, the affected item's guide, implementation and focused tests.
+Check the [shared Forge contracts](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md)
+when the change affects distribution, host integration or UI across repositories.
 
 Inspect staged, unstaged and untracked changes. Follow the
 registry's isolated-worktree and transfer procedure, recording any copied baseline.
@@ -77,8 +77,9 @@ Declare every shipped file, package and registry dependency in
 `registry/registry.json`. Format source, then generate `public/r/` with the
 repository's `registry:sync` script; never patch generated JSON. Use the actual
 package scripts (`vpr` where configured), not retired `registry:pull` commands.
-Reconcile shared behavioral contracts in Forge Spec when they change, using its
-OpenSpec workflow. Keep customer-only decisions in the site.
+Document registry behavior and migrations in the owning integration guide.
+Update the relevant contract in Forge home only if shared expectations change.
+Keep customer-only decisions in the site.
 
 Verify distribution through a real shadcn install of the affected named items.
 For unpublished changes, serve local generated output and temporarily point the

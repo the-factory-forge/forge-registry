@@ -1,8 +1,7 @@
 # Blogs
 
 Blogs manages multilingual articles from private drafts to public snapshots. Read
-the [integration guide](../../../../docs/blogs.md),
-[Blogs requirements](../../../../openspec/specs/blogs/spec.md)
+the [integration guide](../../../../docs/blogs.md)
 and [storage decision](../../../../concepts/adr/0009-blog-content-and-image-storage.md)
 for the affected flow.
 
@@ -34,6 +33,10 @@ for the affected flow.
 ## Change boundaries
 
 History starts closed because reviewing revisions is optional while editing. Remember the choice across articles and languages. An explicit History URL state takes precedence. Follow the [content sidebar guidance](../../layouts/content-sidebar-layout/AGENTS.md).
+
+Keep one draft session per visible language in `MultilingualLayout`. Only a
+confirmed sibling write against the same revision can advance a draft's base
+automatically. Guard both sessions on exit.
 
 Article/language changes start a different draft session. Replacing a client
 invalidates old asynchronous completions while preserving unsaved inputs. Follow

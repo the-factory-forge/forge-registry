@@ -83,6 +83,7 @@ await test("replacement and moves update current references across plugins while
   await db.insert(project).values({ id: "project" });
   await db.insert(time.timeEntries).values({
     id: "entry",
+    categoryId: source.id,
     employeeId: "staff",
     projectId: "project",
     start: 120000,
@@ -90,10 +91,6 @@ await test("replacement and moves update current references across plugins while
     taskName: "Review",
     billable: true,
   });
-  await db.insert(time.timeEntryCategories).values([
-    { entryId: "entry", categoryId: source.id },
-    { entryId: "entry", categoryId: target.id },
-  ]);
   const blogs = createBlogsStorage({
     db,
     categoryAdapters: adapters,
@@ -140,6 +137,7 @@ await test("replacement and moves update current references across plugins while
   const [entry] = await db.select().from(time.timeEntries);
   assert.deepEqual(entry, {
     id: "entry",
+    categoryId: target.id,
     employeeId: "staff",
     projectId: "project",
     start: 120000,
@@ -147,9 +145,6 @@ await test("replacement and moves update current references across plugins while
     taskName: "Review",
     billable: true,
   });
-  assert.deepEqual(await db.select().from(time.timeEntryCategories), [
-    { entryId: "entry", categoryId: target.id },
-  ]);
   const updated = await editor.get(article.id);
   assert.deepEqual(
     new Set(updated.translations.en.shared.categoryIds),

@@ -194,7 +194,8 @@ await suite("Login browser", async () => {
         input.form.requestSubmit();
       });
       assert.equal(await visibility.isDisabled(), true);
-      await page.getByRole("alert").filter({ hasText: "Could not" }).waitFor();
+      const failure = page.getByRole("alert").filter({ hasText: "Could not" });
+      await failure.waitFor();
       assert.equal(await visibility.isDisabled(), false);
       assert.equal(await password.getAttribute("type"), "text");
       assert.equal(await page.getByTestId("callback-count").textContent(), "1");
@@ -202,11 +203,9 @@ await suite("Login browser", async () => {
       if (view === "account") assert.equal(await current.inputValue(), "old-password");
       assert.deepEqual(await password.boundingBox(), initialPosition);
       assert.equal(
-        await password.evaluate((input) =>
-          input
-            .getAttribute("aria-describedby")
-            .split(" ")
-            .some((id) => document.getElementById(id)?.getAttribute("role") === "alert"),
+        await password.evaluate(
+          (input, alert) => input.ariaDescribedByElements.some((node) => node.contains(alert)),
+          await failure.elementHandle(),
         ),
         true,
       );

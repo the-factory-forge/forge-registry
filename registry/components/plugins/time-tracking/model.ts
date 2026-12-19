@@ -1,12 +1,8 @@
 import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
-export const entryDetails = z.object({
-  categoryIds: z
-    .array(z.uuid())
-    .max(100)
-    .transform((ids) => [...new Set(ids)].sort())
-    .optional(),
+export const entryDetails = z.strictObject({
+  categoryId: z.uuid().nullable().optional(),
   taskName: z.string().max(250).optional(),
   billable: z.boolean().optional(),
 });
@@ -38,6 +34,7 @@ export const entryInput = entryDetails
     start: instant,
     end: instant,
     original: entryDetails
+      .strip()
       .extend({ id: z.string(), projectId: z.string().nullable(), start: instant, end: instant })
       .optional(),
   })
@@ -70,7 +67,7 @@ export function entryVersion(row: TimeEntry) {
     row.end,
     row.taskName ?? "",
     !!row.billable,
-    [...(row.categoryIds ?? [])].sort(),
+    row.categoryId ?? null,
   ]);
 }
 
@@ -93,7 +90,8 @@ export function planEntry(
     .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id));
   const taskName = value.taskName ?? previous?.taskName ?? "";
   const billable = value.billable ?? (previous ? !!previous.billable : projectId !== null);
-  const categoryIds = value.categoryIds ?? previous?.categoryIds ?? [];
+  const categoryId =
+    value.categoryId === undefined ? (previous?.categoryId ?? null) : value.categoryId;
   const token = JSON.stringify([
     start,
     end,
@@ -102,7 +100,7 @@ export function planEntry(
     billable,
     original?.id,
     conflicts.map(entryVersion),
-    categoryIds,
+    categoryId,
   ]);
   if (conflicts.length && token !== confirmation)
     return { saved: false as const, conflicts, token };
@@ -119,7 +117,7 @@ export function planEntry(
     projectId,
     taskName,
     billable,
-    categoryIds,
+    categoryId,
   });
   return {
     saved: true as const,

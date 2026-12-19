@@ -143,7 +143,7 @@ void test("canonical saves stay visible while refresh gates the next write and r
   );
   await reject(page, 3);
   await resolve(page, 4);
-  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await page.getByRole("button", { name: "Error – Retry", exact: true }).click();
   await calls(page, 7);
   await resolve(page, 5);
   await resolve(page, 6);

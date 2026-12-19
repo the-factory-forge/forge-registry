@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 import { z } from "zod";
 
 import {
@@ -16,14 +14,12 @@ import type { createTimeTrackingService } from "@/components/plugins/time-tracki
 
 const storeOrigin = `chrome-extension://${storeExtensionId}`;
 const unpackedOrigin = `chrome-extension://${unpackedExtensionId}`;
-// Older extension builds require a nonempty project ID and revisions under 4 KB.
-function extensionVersion(entry: TimeEntry) {
-  const version = entryVersion(entry);
-  return version.length <= 4000
-    ? version
-    : "sha256:" + createHash("sha256").update(version).digest("hex");
-}
-
+// Published v2 popups send an array, even for a single category.
+const extensionDetails = {
+  taskName: entryDetails.shape.taskName,
+  billable: entryDetails.shape.billable,
+  categoryIds: z.array(z.uuid()).max(1).optional(),
+};
 const identity = z.string().min(1).max(250);
 const version = z.string().min(1).max(8192);
 const command = z.discriminatedUnion("action", [
@@ -50,7 +46,7 @@ const command = z.discriminatedUnion("action", [
     actorId: identity,
     expected: version.nullable(),
     projectId: identity.nullable(),
-    ...entryDetails.shape,
+    ...extensionDetails,
     taskName: entryDetails.shape.taskName.unwrap().default(""),
   }),
   z.strictObject({
@@ -58,7 +54,7 @@ const command = z.discriminatedUnion("action", [
     actorId: identity,
     expected: version,
     projectId: identity.nullable(),
-    ...entryDetails.shape,
+    ...extensionDetails,
   }),
   z.strictObject({
     action: z.literal("createProject"),
@@ -76,7 +72,7 @@ const command = z.discriminatedUnion("action", [
     actorId: identity,
     expected: version,
     projectId: identity.nullable().optional(),
-    ...entryDetails.shape,
+    ...extensionDetails,
   }),
 ]);
 
@@ -210,9 +206,9 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
                     projectId: entry.projectId,
                     start: entry.start,
                     taskName: entry.taskName ?? "",
-                    categoryIds: entry.categoryIds ?? [],
+                    categoryIds: entry.categoryId ? [entry.categoryId] : [],
                     billable: !!entry.billable,
-                    version: extensionVersion(entry),
+                    version: entryVersion(entry),
                   }
                 : null,
             },
@@ -233,7 +229,7 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
               ? {
                   projectId: entry.projectId ?? "__unassigned__",
                   taskName: entry.taskName ?? "",
-                  version: extensionVersion(entry),
+                  version: entryVersion(entry),
                 }
               : null,
           },
@@ -258,12 +254,7 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
         const { id, name } = await categories.create(actor, data.name);
         return Response.json({ ok: true, category: { id, name } }, { headers });
       }
-      let expected = data.expected;
-      if (expected?.startsWith("sha256:")) {
-        const entry = await running(actor);
-        if (!entry || extensionVersion(entry) !== expected) return fail(409, "STALE_ENTRY");
-        expected = entryVersion(entry);
-      }
+      const expected = data.expected;
       if (data.action === "createAndStart") {
         if (!projectCreation || !(await projectCreation.canCreate(actor)))
           return fail(403, "FORBIDDEN");
@@ -281,7 +272,7 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
           expected,
           {
             taskName: data.taskName,
-            ...(data.categoryIds !== undefined && { categoryIds: data.categoryIds }),
+            ...(data.categoryIds !== undefined && { categoryId: data.categoryIds[0] ?? null }),
             ...(data.billable !== undefined && { billable: data.billable }),
           },
           data.projectId === null ? "start" : "new-entry",
@@ -297,7 +288,7 @@ export function createTimeTrackingExtensionHandler<TEmployee extends { id: strin
           expected,
           {
             ...(taskName !== undefined && { taskName }),
-            ...(categoryIds !== undefined && { categoryIds }),
+            ...(categoryIds !== undefined && { categoryId: categoryIds[0] ?? null }),
             ...(billable !== undefined && { billable }),
           },
           data.action,

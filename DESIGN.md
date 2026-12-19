@@ -200,7 +200,7 @@ disabled and keep verification disabled for an already verified employee. Retain
 semantics, non-clickable cursors, confirmation flows and server authorization.
 Features absent from the whole table or hidden by the host's access policy may
 remain omitted. Verify mixed eligible/ineligible rows and pending states at desktop
-and mobile widths. See the shared [table action contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-stable-table-row-actions).
+and mobile widths. See the shared [table action contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui).
 
 ## Elevation & Depth
 
@@ -249,8 +249,9 @@ empty states. Keep controls 8px from both edges. For grouped actions, use
 ### Loading feedback
 
 Render the destination’s known containers, headings, field labels and navigation
-immediately. Use the existing gray `LoadingBadge` in its status position and
-`LoadingSkeleton` only for unknown values. Keep authorized content visible during
+immediately. Show pending reads in the region’s [RefreshButton](docs/status.md)
+when available. Otherwise use the gray `LoadingBadge`. Reserve `LoadingSkeleton`
+for unknown values. Keep authorized content visible during
 refreshes; independently available sections remain usable. Reserve unknown access
 without exposing restricted content or actions. Follow
 [progressive loading](docs/loading-indicator.md#progressive-loading).
@@ -265,7 +266,7 @@ Keep errors and recovery beside their controls.
 
 Controls that stay selected, pressed, current or expanded must visibly differ
 from their inactive state after hover and focus leave. Follow the shared
-[active-state contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md#requirement-persistent-active-control-states).
+[active-state contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui).
 Reuse semantic tokens and existing variants; panel toggles such as Blog History
 use the primary background/foreground pair while open and an outline when closed.
 Keep the active treatment recognizable on hover, preserve a separate focus ring,
@@ -371,7 +372,7 @@ independent.
 - Do use semantic color roles and their matching foregrounds.
 - Do reuse the shared preview frame and the relevant plugin styles.
 - Do retain translated labels, keyboard focus, reduced motion, and responsive wrapping.
-- Do use icon-only refresh/reload controls with translated accessible names and tooltips; preserve visible text on other actions.
+- Do keep refresh and reload controls icon-only with translated accessible names and tooltips until a failure. Then show the slashed refresh icon and translated **Error** label on the retry button.
 - Don't introduce customer-specific colors into reusable components.
 - Don't use showroom-only CSS as an undeclared consumer dependency.
 - Don't rename semantic roles when changing a customer theme.
@@ -382,4 +383,4 @@ Source references: [showroom styles](./src/styles/globals.css),
 [employee styles](./registry/components/plugins/employees/styles.ts),
 [customer styles](./registry/components/plugins/customers/ui.tsx),
 [CTA links](./registry/components/cta-button.tsx), and
-[shared UI contract](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/shared-ui/spec.md).
+[shared UI contract](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#shared-ui).

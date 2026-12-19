@@ -11,7 +11,6 @@ import {
   PanelLeftIcon,
   PaperclipIcon,
   PlusIcon,
-  RefreshCwIcon,
   SendHorizontalIcon,
   SettingsIcon,
   SquareIcon,
@@ -60,7 +59,7 @@ import type {
   AgentsSettingsClient,
 } from "@/components/plugins/agents/types";
 import { safeAgentResultHref } from "@/components/plugins/agents/types";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
@@ -826,15 +825,29 @@ function AgentsContent({
   const [loadError, setLoadError] = useState<unknown>(null);
   const reply =
     externalGeneration?.conversationId === conversationId ? externalGeneration : undefined;
-  const errorText =
-    error ||
-    (loadError ? failure(loadError, labels) : "") ||
-    (reply?.error ? failure({ code: reply.error }, labels) : "");
+  const errorText = error || (reply?.error ? failure({ code: reply.error }, labels) : "");
   const [localStreaming, setStreaming] = useState(false);
   const [localStream, setStream] = useState("");
   const streaming = localStreaming || !!reply?.running;
   const stream = reply?.running ? reply.text : localStream;
   const [revision, setRevision] = useState(0);
+  function refresh() {
+    setLoading(true);
+    setLoadError(null);
+    setError("");
+    setRevision((value) => value + 1);
+  }
+  const refreshButton = (
+    <RefreshButton
+      label={labels.refresh}
+      loadingLabel={labels.loading}
+      loading={loading}
+      error={loadError ? failure(loadError, labels) : undefined}
+      errorLabel={labels.refreshError}
+      disabled={busy}
+      onRefresh={refresh}
+    />
+  );
   const [deleting, setDeleting] = useState<AgentConversationSummary | null>(null);
   const deleteTrigger = useRef<HTMLButtonElement | null>(null);
   const composer = useRef<HTMLTextAreaElement | null>(null);
@@ -913,6 +926,7 @@ function AgentsContent({
           setLoadError({ code: "NOT_FOUND" });
           return;
         }
+        setLoadError(null);
         setConversation(chat);
       })
       .catch((error) => {
@@ -1113,18 +1127,7 @@ function AgentsContent({
         >
           <div className="flex shrink-0 items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">{labels.conversations}</h2>
-            <IconButton
-              label={labels.refresh}
-              disabled={busy || loading}
-              onClick={() => {
-                setLoading(true);
-                setLoadError(null);
-                setError("");
-                setRevision((value) => value + 1);
-              }}
-            >
-              <RefreshCwIcon aria-hidden="true" className="size-4" />
-            </IconButton>
+            {refreshButton}
           </div>
           <Button
             className={"w-full shrink-0 py-2"}
@@ -1195,21 +1198,12 @@ function AgentsContent({
             historyOpen ? "hidden" : "flex",
           )}
         >
-          {errorText && (
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <ErrorBadge>{errorText}</ErrorBadge>
-              <IconButton
-                label={labels.refresh}
-                disabled={busy}
-                onClick={() => {
-                  setLoading(true);
-                  setLoadError(null);
-                  setError("");
-                  setRevision((value) => value + 1);
-                }}
-              >
-                <RefreshCwIcon aria-hidden="true" />
-              </IconButton>
+          {(errorText || !!loadError || loading) && (
+            <div
+              className={cn("mt-4 flex flex-wrap items-center gap-2", !errorText && "md:hidden")}
+            >
+              {errorText && <ErrorBadge>{errorText}</ErrorBadge>}
+              {refreshButton}
             </div>
           )}
           <div
@@ -1226,9 +1220,8 @@ function AgentsContent({
               started && "[&>*]:mx-auto [&>*]:w-full [&>*]:max-w-5xl",
             )}
           >
-            {loading ? (
+            {loading && !started ? (
               <div className="space-y-3">
-                <LoadingBadge label={labels.loading} />
                 <LoadingSkeleton className="h-20 w-3/4" />
                 <LoadingSkeleton className="h-20 w-3/4" />
               </div>

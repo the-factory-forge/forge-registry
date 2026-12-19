@@ -1,17 +1,17 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { buttonStyles, Button, IconButton } from "@/components/buttons";
+import { buttonStyles, Button } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
-import { useLoadingActivity, LoadingBadge } from "@/components/loading-indicator";
+import { useLoadingActivity } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import { employeeLabels, type EmployeeLabels } from "@/components/plugins/employees/labels";
 import { outlineButtonClass, dialogClass, inputClass } from "@/components/plugins/employees/styles";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 export interface EmployeeDeletionGroup {
@@ -135,8 +135,6 @@ export function EmployeeDeleteDialog({
               targets.map((employee) => employee.name).join(", "),
             )}
           </Dialog.Description>
-          {status === "loading" && <LoadingBadge label={labels.loadingRelatedData} />}
-          {status === "error" && <ErrorBadge>{labels.deleteError}</ErrorBadge>}
           {preview?.groups.map((group) => (
             <fieldset
               key={group.id}
@@ -222,11 +220,14 @@ export function EmployeeDeleteDialog({
             <Dialog.Close className={outlineButtonClass} disabled={status === "saving"}>
               {labels.cancel}
             </Dialog.Close>
-            {status === "error" && (
-              <IconButton label={labels.reloadRelatedData} onClick={() => void load()}>
-                <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-              </IconButton>
-            )}
+            <RefreshButton
+              label={labels.reloadRelatedData}
+              loadingLabel={labels.loadingRelatedData}
+              loading={status === "loading"}
+              error={status === "error" ? labels.deleteError : undefined}
+              errorLabel={labels.refreshError}
+              onRetry={() => void load()}
+            />
             <Button
               variant="destructive"
               disabled={pending || !ready || status === "error"}

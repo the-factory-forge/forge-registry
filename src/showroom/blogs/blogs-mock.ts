@@ -567,6 +567,7 @@ export function createBlogsMock(shared?: SharedPreviewCategories) {
             input.locale,
             config.editor,
             new Date().toISOString(),
+            input.additionalTitles,
           );
           articles = [article, ...articles];
           return article;

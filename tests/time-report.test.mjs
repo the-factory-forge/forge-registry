@@ -7,18 +7,18 @@ const { readTimeDraft, writeTimeDraft, timeDraftKey, storedTimeDraftSchema } =
 const { filterTimeEntries, timeReportRows, timeReportCsv } =
   await import("../registry/components/plugins/time-tracking/report.ts");
 
-await test("category filters intersect without duplicating multi-category entries and clip exports to the report", () => {
+await test("category filters intersect and clip exports to the report", () => {
   const rows = [
     {
       id: "a",
       projectId: null,
       taskName: "No project",
-      categoryIds: ["a", "b"],
+      categoryId: "a",
       billable: false,
       start: 0,
       end: 90000,
     },
-    { id: "b", projectId: "project", categoryIds: ["a"], billable: true, start: 60000, end: null },
+    { id: "b", projectId: "project", categoryId: "a", billable: true, start: 60000, end: null },
   ];
   const filtered = filterTimeEntries(rows, {
     timeCategory: "a",
@@ -44,7 +44,7 @@ await test("CSV quotes user text, neutralizes spreadsheet formulas and preserves
         start: 0,
         end: 250,
         taskName: '  =HYPERLINK("x")\nnext',
-        categoryIds: ["a"],
+        categoryId: "a",
       },
     ],
     {
@@ -73,9 +73,9 @@ await test("draft keys isolate employees and corrupt or denied storage cannot cr
   try {
     const key = timeDraftKey("employee:a", "timer");
     assert.notEqual(key, timeDraftKey("employee:b", "timer"));
-    const draft = { projectId: null, taskName: "  exact  ", categoryIds: [], billable: false };
+    const draft = { projectId: null, taskName: "  exact  ", categoryId: null, billable: false };
     assert.equal(writeTimeDraft(key, { draft, paused: 250 }), true);
-    assert.deepEqual(readTimeDraft(key, storedTimeDraftSchema), { draft, paused: 250 });
+    assert.deepEqual(readTimeDraft(key, storedTimeDraftSchema), { draft });
     map.set(key, "{broken");
     assert.equal(readTimeDraft(key, storedTimeDraftSchema), undefined);
     map.set(key, JSON.stringify({ draft: { ...draft, taskName: "x".repeat(251) } }));

@@ -19,3 +19,14 @@ selection, long labels and disabled fields. The homepage lists it under Componen
 Employees, Projects, Drive, Blogs, Menus and Reservations use the same item;
 refresh their source installs to receive it. Existing deployed sites need their
 own reviewed installation and deployment.
+
+## Searchable picker dialog
+
+Use `@forge/picker-dialog` for complex choices. Inside a Base UI `Dialog.Root`,
+render `PickerDialog` with a title and close label. Pass `PickerList` the available
+options with an ID, name and optional detail. The list searches both text fields.
+The caller can apply a choice immediately or keep a `selectedId` for confirmation.
+Typing a new search clears a pending selection through `onSelect(null)`.
+
+See **Add participant** in [Interventions](https://registry.the-corner.swiss/interventions?intervention=new)
+and **Category** in [Menus](https://registry.the-corner.swiss/en/admin/menus).

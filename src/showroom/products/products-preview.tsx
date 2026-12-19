@@ -196,7 +196,15 @@ export function ProductsPreview({ staff = false }: { staff?: boolean }) {
     >
       {isEditor ? (
         <ProductForm
-          labels={locale === "fr" ? { slugLink: frenchSlugLinkLabels } : undefined}
+          labels={
+            locale === "fr"
+              ? {
+                  slugLink: frenchSlugLinkLabels,
+                  pinLanguage: (name) => `Épingler ${name}`,
+                  unpinLanguage: (name) => `Détacher ${name}`,
+                }
+              : undefined
+          }
           getPublicPath={(language, record) => publicRecordPath(`/${language}/products`, record)}
           categories={categories}
           product={record}

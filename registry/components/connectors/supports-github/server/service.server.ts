@@ -149,16 +149,42 @@ export function createSupportsGithub<Context>(options: SupportsGithubOptions<Con
     // Keep the receipt so later sends preserve a maintainer's reclassification or removal.
     if (!existing) await add(tx, id, key, "outbound", "type", {}, issue?.type ? "done" : "pending");
   }
-  function outbound(
-    body: string,
-    author: string,
-    source: string,
-    attachments: readonly { name: string }[],
-  ) {
-    const images = attachments.length
-      ? `\n\nImages were not copied. View the originals in Supports:\n${attachments.map((file) => `- [${markdownText(file.name)}](${source})`).join("\n")}`
-      : "";
-    return `${markdownText(author)} wrote in [Supports](${source}):\n\n${sourceMarkdown(body, source)}${images}`;
+  // Domain separation prevents an image signature from authenticating a webhook.
+  const imageKey = createHmac("sha256", secret).update("forge/supports/github-image/v1").digest();
+  function imageSignature(ticketId: string, attachmentId: string) {
+    return createHmac("sha256", imageKey)
+      .update(JSON.stringify([repository.id, repository.installationId, ticketId, attachmentId]))
+      .digest();
+  }
+  async function serveImage(request: Request): Promise<Response> {
+    const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
+    const missing = () => new Response(null, { status: 404, headers });
+    const params = new URL(request.url).searchParams;
+    const ticketId = params.get("ticket");
+    const attachmentId = params.get("attachment");
+    const signature = params.get("signature");
+    if (
+      !ticketId ||
+      !attachmentId ||
+      !signature ||
+      !/^[a-f0-9]{64}$/.test(signature) ||
+      !timingSafeEqual(imageSignature(ticketId, attachmentId), Buffer.from(signature, "hex"))
+    )
+      return missing();
+    try {
+      const [binding] = await db.select().from(bindings).where(eq(bindings.ticketId, ticketId));
+      if (!binding) return missing();
+      configured(binding);
+      const file = await supports.readAttachment(ticketId, attachmentId);
+      return new Response(new Uint8Array(file.bytes), {
+        headers: { ...headers, "Content-Type": file.contentType },
+      });
+    } catch {
+      return missing();
+    }
+  }
+  function outbound(body: string, author: string, source: string) {
+    return `${markdownText(author)} wrote in [Supports](${source}):\n\n${sourceMarkdown(body, source)}`;
   }
   async function createBinding(tx: DatabaseTransaction, id: string) {
     await tx.insert(bindings).values({
@@ -171,7 +197,8 @@ export function createSupportsGithub<Context>(options: SupportsGithubOptions<Con
     await add(tx, id, `local:create:${id}`, "outbound", "create", {
       title: ticket.title,
       type: ticket.type,
-      body: `Type: ${ticket.type}\n\n${outbound(ticket.description, ticket.author.name, source, ticket.attachments)}`,
+      body: `Type: ${ticket.type}\n\n${outbound(ticket.description, ticket.author.name, source)}`,
+      attachments: ticket.attachments.map(({ id, name }) => ({ id, name })),
     });
     if (field && ticket.priority != null)
       await add(tx, id, `local:initial-priority:${id}`, "outbound", "priority", {
@@ -183,8 +210,8 @@ export function createSupportsGithub<Context>(options: SupportsGithubOptions<Con
           entry.kind === "comment" ? entry.body : `Changed status to ${entry.status}.`,
           entry.author.name,
           source,
-          entry.attachments,
         ),
+        attachments: entry.attachments.map(({ id, name }) => ({ id, name })),
       });
     }
     if (ticket.status !== "open")
@@ -234,12 +261,8 @@ export function createSupportsGithub<Context>(options: SupportsGithubOptions<Con
       entry.kind,
       entry.kind === "comment"
         ? {
-            body: outbound(
-              entry.body,
-              entry.author.name,
-              localUrl(event.ticketId),
-              entry.attachments,
-            ),
+            body: outbound(entry.body, entry.author.name, localUrl(event.ticketId)),
+            attachments: entry.attachments.map(({ id, name }) => ({ id, name })),
           }
         : { status: entry.status!, baseRevision: binding.externalRevision },
     );
@@ -350,6 +373,29 @@ export function createSupportsGithub<Context>(options: SupportsGithubOptions<Con
       },
     };
     return actions;
+  }
+  /** Manual queue refresh. Historical tickets have no binding and still need confirmed export. */
+  async function retryPending(context: Context) {
+    await supports.authorize(context, "read");
+    const pending = await db
+      .select({ ticketId: bindings.ticketId })
+      .from(bindings)
+      .where(isNull(bindings.issueId));
+    const actions = client(context);
+    let failed = false;
+    for (const { ticketId } of pending) {
+      try {
+        const connection = await actions.get(ticketId);
+        if (connection.issueUrl || !connection.canRetry) continue;
+        const result = await actions.retry(ticketId);
+        if (result?.failure) failed = true;
+      } catch (error) {
+        // A staff member may have access to only part of the queue.
+        if (error instanceof SupportsError && error.code === "FORBIDDEN") continue;
+        failed = true;
+      }
+    }
+    if (failed) throw new SupportsGithubError("DELIVERY");
   }
   async function verifyIssue(binding: GithubBinding) {
     configured(binding);
@@ -814,6 +860,16 @@ export function createSupportsGithub<Context>(options: SupportsGithubOptions<Con
       });
       if (!allowed) return;
     }
+    let body = job.payload.body;
+    for (const { id, name } of job.payload.attachments ?? []) {
+      const url = new URL("/api/supports/github-image", localUrl(job.ticketId));
+      url.search = new URLSearchParams({
+        ticket: job.ticketId,
+        attachment: id,
+        signature: imageSignature(job.ticketId, id).toString("hex"),
+      }).toString();
+      body += `\n\n![${markdownText(name)}](${url.href})`;
+    }
     // Commit intent before contacting GitHub; a crashed worker leaves recoverable uncertainty.
     await fenced(binding, async (tx) => {
       await tx
@@ -826,16 +882,13 @@ export function createSupportsGithub<Context>(options: SupportsGithubOptions<Con
       if (job.kind === "create") {
         const issue = await github.create(
           job.payload.title!,
-          `${job.payload.body}\n\n${marker(job.id)}`,
+          `${body}\n\n${marker(job.id)}`,
           await issueType(binding, job),
         );
         written = true;
         await completeCreate(binding, job, issue);
       } else if (job.kind === "comment") {
-        const comment = await github.comment(
-          binding.issueNumber!,
-          `${job.payload.body}\n\n${marker(job.id)}`,
-        );
+        const comment = await github.comment(binding.issueNumber!, `${body}\n\n${marker(job.id)}`);
         written = true;
         await completeComment(binding, job, comment);
       } else if (job.kind === "type") {
@@ -1151,6 +1204,8 @@ export function createSupportsGithub<Context>(options: SupportsGithubOptions<Con
         retry: safe((id: string) => actions.retry(id)),
       };
     },
+    retryPending: safe(retryPending),
+    serveImage,
     receiveWebhook: safe(receiveWebhook),
     send: (id: string) => processTicket(supportIdSchema.parse(id), "outbound"),
     refresh: safe(async (context: Context, id: string) => {

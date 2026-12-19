@@ -21,6 +21,16 @@ await test("every registry item ships complete portable source and current gener
   await assertRegistryDistribution(new URL("../", import.meta.url));
 });
 
+await test("notification items install as core services", async () => {
+  for (const name of ["notifications", "web-push", "supports-notifications"]) {
+    const item = JSON.parse(
+      await readFile(new URL(`../public/r/${name}.json`, import.meta.url), "utf8"),
+    );
+    assert.equal(item.meta.category, "core");
+    assert.ok(item.files.every((file) => file.target.startsWith(`@components/core/${name}/`)));
+  }
+});
+
 await test("shadcn finds registry items by customer task", async (t) => {
   const catalog = await readFile(new URL("../public/r/registry.json", import.meta.url), "utf8");
   t.mock.method(globalThis, "fetch", async () => new Response(catalog));
@@ -49,6 +59,7 @@ await test("shadcn finds registry items by customer task", async (t) => {
     "agents-webmcp": "browser assistant",
     "agents-webmcp-server": "review browser actions",
     auth: "forgot password",
+    calendar: "event calendar",
     blogs: "company news",
     "blogs-drive": "blog image picker",
     "blogs-drive-server": "shared blog media library",
@@ -65,6 +76,9 @@ await test("shadcn finds registry items by customer task", async (t) => {
     "employees-server": "staff account provisioning",
     "image-with-fallback": "labeled placeholder",
     mailing: "send email",
+    notifications: "device notifications",
+    "web-push": "browser push notifications",
+    "supports-notifications": "support replies",
     menus: "restaurant menu",
     "menus-storage": "save restaurant dishes",
     "page-contact": "dedicated contact page",

@@ -41,7 +41,7 @@ await test("the shared manager replaces used categories across Blogs, Products a
             projectId: "website",
             start: 0,
             end: 60000,
-            categoryId: id,
+            categoryIds: ["90000000-0000-4000-8000-000000000002", id],
           },
         ],
       }),
@@ -73,9 +73,9 @@ await test("the shared manager replaces used categories across Blogs, Products a
   assert.equal(await category("Ideas & practice-1").count(), 0);
   assert.deepEqual(
     await page.evaluate(
-      () => JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries[0].categoryIds,
+      () => JSON.parse(localStorage.getItem("forge-demo-time-v1")).entries[0].categoryId,
     ),
-    [studio],
+    studio,
   );
 
   await page.goto(base + "/en/blogs?category=ideas-practice&search=work");
@@ -287,4 +287,33 @@ await test("the category manager creates at the selected level and persists drag
   await page.goto(base + "/en/products/linen-notebook");
   await page.getByText(/Testing.*Notebooks|Notebooks.*Testing/).waitFor();
   assert.equal(await page.getByText(/Stationery.*Notebooks|Notebooks.*Stationery/).count(), 0);
+});
+
+await test("category edits survive navigation within the page when storage is blocked", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(8000);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Blocked", "SecurityError");
+      },
+    });
+  });
+  await page.goto(base + "/categories/new");
+  const tree = page.getByRole("navigation", { name: "Categories", exact: true });
+  const name = page.getByRole("textbox", { name: "Name (English)" });
+  const created = tree.getByRole("button", { name: "Temporary category", exact: true });
+  await name.fill("Temporary category");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await created.waitFor();
+  const existing = tree.getByRole("button", { name: "Inside the studio", exact: true });
+  await existing.click();
+  await created.click();
+  assert.equal(await name.inputValue(), "Temporary category");
+  await existing.click();
+  await page.reload();
+  await existing.waitFor();
+  assert.equal(await created.count(), 0);
 });

@@ -151,7 +151,7 @@ void test("account retries loading, resets credential passwords, and revokes onl
     .getByRole("button", { name: "Create", exact: true })
     .isDisabled()
     .then((value) => assert.equal(value, true));
-  await page.getByRole("button", { name: "Try again", exact: true }).first().click();
+  await page.getByRole("button", { name: "Error – Try again", exact: true }).first().click();
   await page.getByText("Current session", { exact: true }).waitFor();
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -310,7 +310,7 @@ void test("key selection clears when metadata becomes unavailable", async (t) =>
   await page.getByRole("tab", { name: "Security", exact: true }).click();
   await page.getByRole("checkbox", { name: "Select all keys", exact: true }).check();
   await page.getByLabel("Simulate load failure").check();
-  await page.getByRole("button", { name: "Try again", exact: true }).first().click();
+  await page.getByRole("button", { name: "Error – Try again", exact: true }).first().click();
   const all = page.getByRole("checkbox", { name: "Select all keys", exact: true });
   await all.waitFor();
   assert.deepEqual(await all.evaluate((input) => [input.checked, input.indeterminate]), [

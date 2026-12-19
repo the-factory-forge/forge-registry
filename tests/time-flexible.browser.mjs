@@ -49,28 +49,30 @@ for (const width of [390, 1280])
       () => rows(page),
       (rows) => rows.find((e) => e.id === first.id)?.taskName === "  Exact text & spaces  ",
     );
-    await timer.getByRole("combobox", { name: "Project: No project" }).click();
+    await timer.getByRole("button", { name: "Project: No project" }).click();
     await page.getByRole("listbox").getByRole("option", { name: "Studio website" }).click();
     await until(
       () => rows(page),
       (rows) => rows.find((e) => e.id === first.id)?.projectId === "website",
     );
-    await timer.getByRole("button", { name: /^Categories:/ }).click();
-    await page.getByRole("menuitemcheckbox", { name: "Client work", exact: true }).click();
-    await until(
-      () => rows(page),
-      (rows) => rows.find((e) => e.id === first.id)?.categoryIds?.length === 1,
-    );
-    await page
-      .getByRole("menuitemcheckbox", { name: "Client work / Planning", exact: true })
-      .click();
-    await page.keyboard.press("Escape");
-    const saved = (
-      await until(
-        () => rows(page),
-        (rows) => rows.find((e) => e.id === first.id)?.categoryIds?.length === 2,
-      )
-    ).find((e) => e.id === first.id);
+    await timer.getByRole("button", { name: /^Category:/ }).click();
+    const categories = page.getByRole("dialog", { name: "Category", exact: true });
+    const search = categories.getByRole("combobox", { name: "Search categories" });
+    await search.and(page.locator(":focus")).waitFor();
+    await search.fill("no such category");
+    await categories.getByText("No matching categories").waitFor();
+    await search.fill("");
+    const client = categories.getByRole("option", { name: "Client work", exact: true });
+    await client.click();
+    const selectedCategory = async () =>
+      (await rows(page)).find((e) => e.id === first.id)?.categoryId;
+    const clientId = await until(selectedCategory, (id) => !!id);
+    await timer.getByRole("button", { name: "Category: Client work", exact: true }).click();
+    await search.fill("planning");
+    await categories.getByRole("option", { name: "Client work / Planning" }).waitFor();
+    await search.press("Enter");
+    const planningId = await until(selectedCategory, (id) => !!id && id !== clientId);
+    const saved = (await rows(page)).find((e) => e.id === first.id);
     assert.equal(saved.start, first.start);
     await page.reload();
     await page.locator('[data-preview-ready="true"]').waitFor();
@@ -94,21 +96,26 @@ for (const width of [390, 1280])
       () => rows(page),
       (rows) => rows.find((e) => e.id === first.id)?.taskName === "Keep this failed edit",
     );
-    await timer.getByRole("combobox", { name: "Project: Studio website" }).click();
+    await timer.getByRole("button", { name: "Project: Studio website" }).click();
     await page.getByRole("textbox", { name: "Create project" }).fill("Internal research");
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await until(
       () => rows(page),
       (rows) => rows.find((e) => e.id === first.id)?.projectId !== "website",
     );
-    await timer.getByRole("button", { name: /^Categories:/ }).click();
-    await page.getByRole("textbox", { name: "Create category" }).fill("Exploration");
-    await page.getByRole("button", { name: "Create", exact: true }).click();
-    await page.keyboard.press("Escape");
-    await until(
-      () => rows(page),
-      (rows) => rows.find((e) => e.id === first.id)?.categoryIds?.length === 3,
-    );
+    await timer.getByRole("button", { name: /^Category:/ }).click();
+    const categoryName = categories.getByRole("textbox", { name: "Create category" });
+    await categoryName.fill("Client work");
+    await categoryName.press("Enter");
+    await categories.getByRole("alert").waitFor();
+    assert.equal(await categoryName.inputValue(), "Client work");
+    assert.equal(await categories.getByRole("option", { selected: true }).count(), 1);
+    await categoryName.fill("Exploration");
+    await categories.getByRole("button", { name: "Create", exact: true }).click();
+    await until(selectedCategory, (id) => !!id && id !== planningId);
+    await timer.getByRole("button", { name: "Category: Exploration", exact: true }).click();
+    await categories.getByRole("button", { name: "Uncategorized" }).click();
+    await until(selectedCategory, (id) => id === null);
     await page.screenshot({ path: `/private/tmp/time-tracker-${width}.png`, fullPage: true });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await timer.getByRole("button", { name: "Stop timer", exact: true }).click();
@@ -158,7 +165,7 @@ for (const width of [390, 1280])
     }, clicking.id);
     await page.reload();
     await page.locator('[data-preview-ready="true"]').waitFor();
-    await timer.getByRole("combobox", { name: "Project: No project" }).click();
+    await timer.getByRole("button", { name: "Project: No project" }).click();
     await page.getByRole("listbox").getByRole("option", { name: "Studio website" }).click();
     await timer.getByRole("button", { name: "Stop timer", exact: true }).click();
     const stopped = (

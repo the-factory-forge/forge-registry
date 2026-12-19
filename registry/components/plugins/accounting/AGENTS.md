@@ -1,6 +1,6 @@
 # Accounting
 
-Read the [integration guide](../../../../docs/accounting.md) and the [Offers requirement](../../../../openspec/specs/plugins/spec.md#requirement-accounting-plugin).
+Read the [integration guide](../../../../docs/accounting.md).
 
 The model owns minor-unit pricing, issued snapshots and directory projections. The creation editor and detail inline draft share line parsing, ordering and table presentation. The detail captures the starting version when staff first change the draft. The editor and detail share address blocks. The host supplies the sender address and the PDF renderer takes the host’s print logo. Keep the issued commercial terms and sender. Offers use an issued recipient override or read the current recipient on demand. Invoices freeze the recipient, monetary totals and optional validated payment metadata at issue. The detail and directory share status presentation. The SQLite companion takes the writer lock before reading the offer and authorizes against its stored owner. Keep PDF generation out of list, detail, save and issue operations. Draft changes preserve the issued state until reissue. Delivery verifies the issue token, uses one current customer read for both the attachment and the destination and records acceptance after transport success.
 

@@ -35,6 +35,7 @@ import {
   formatOfferNumber,
   lineAmounts,
   moneyFormatter,
+  offerAddressee,
   offerInputSchema,
   accountingLineSchema,
   pricingPolicySchema,
@@ -228,6 +229,10 @@ export function changeDefaultTax(rows: Row[], prior: number, next: number) {
 }
 export type Collaborator = { id: string; name: string };
 type Row = ReturnType<typeof editLine>;
+type LineEdit = Row & {
+  version?: number;
+  otherMode?: Pick<Row, "billableMinutes" | "quantityMilli" | "unit" | "collaboratorId">;
+};
 function GroupPicker({
   labels: l,
   sections,
@@ -387,7 +392,7 @@ function UnitField({
   );
 }
 type LineLabels = typeof offerLabels &
-  Pick<typeof offerEditorLabels, "cancel" | "reorderLine" | "close">;
+  Pick<typeof offerEditorLabels, "cancel" | "reorderLine" | "close" | "dialogConflict">;
 function Person({
   people,
   value,
@@ -425,6 +430,7 @@ function Person({
 }
 export function AccountingLineTable({
   rows,
+  version,
   labels: l,
   locale,
   currency,
@@ -440,6 +446,7 @@ export function AccountingLineTable({
   onTax,
 }: {
   rows: Row[];
+  version?: number;
   labels: LineLabels;
   locale: string;
   currency: string;
@@ -457,7 +464,8 @@ export function AccountingLineTable({
   const { digits, format: money, formatAmount } = moneyFormatter(currency, locale);
   const descriptionInput = useRef<HTMLTextAreaElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
-  const [editing, setEditing] = useState<Row | null>(null);
+  const [editing, setEditing] = useState<LineEdit | null>(null);
+  const stale = !!editing && editing.version !== version;
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const order = useAccountingLineOrder(rows, (change) => update?.(change), !!disabled || !update);
   const parsed = rows.map((row) => readLine(row, digits));
@@ -537,20 +545,10 @@ export function AccountingLineTable({
     "mL",
     "L",
   ];
-  const manual = (line?: AccountingLine) =>
-    setEditing(
-      editLine(
-        {
-          ...emptyLine(),
-          unit: unitChoices[0],
-
-          ...line,
-          taxBps: line?.taxBps ?? defaultTax,
-        },
-        digits,
-        crypto.randomUUID(),
-      ),
-    );
+  function manual() {
+    const line = { ...emptyLine(), unit: unitChoices[0], taxBps: defaultTax };
+    setEditing({ ...editLine(line, digits, crypto.randomUUID()), version });
+  }
   const sections = Array.from(new Set(rows.map((r) => r.section).filter((v): v is string => !!v)));
   const existing = editing && rows.some((row) => row.key === editing.key);
   const timed = editing?.billableMinutes !== undefined;
@@ -677,7 +675,7 @@ export function AccountingLineTable({
                 );
               }
               return (
-                <Fragment key={row.key}>
+                <Fragment key={`${version ?? ""}-${row.key}`}>
                   {section && group && rows[i - 1]?.section !== section && (
                     <tr
                       data-group-key={row.key}
@@ -765,7 +763,7 @@ export function AccountingLineTable({
                               className="border-b border-dashed border-primary/50 text-primary"
                               onClick={(e) => {
                                 opener.current = e.currentTarget;
-                                setEditing(row);
+                                setEditing({ ...row, version });
                               }}
                               aria-label={l.billingMode + " " + (i + 1)}
                             >
@@ -833,7 +831,7 @@ export function AccountingLineTable({
                           disabled={disabled}
                           onClick={(e) => {
                             opener.current = e.currentTarget;
-                            setEditing(row);
+                            setEditing({ ...row, version });
                           }}
                         >
                           <PencilIcon />
@@ -888,6 +886,11 @@ export function AccountingLineTable({
                   step=".01"
                   value={taxText ?? defaultTax / 100}
                   onChange={(e) => setTaxText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                  }}
                   onBlur={(e) => {
                     const next = scaled(e.target.value, 2);
                     if (e.target.validity.valid && Number.isFinite(next) && next !== defaultTax)
@@ -944,7 +947,7 @@ export function AccountingLineTable({
                 onSubmit={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  if (!editable || !validated?.success) return;
+                  if (!editable || stale || !validated?.success) return;
                   const next = editLine(validated.data, digits, editing.key);
                   update((lines) => {
                     const others = lines.filter((r) => r.key !== next.key);
@@ -970,10 +973,16 @@ export function AccountingLineTable({
                     <XIcon />
                   </Dialog.Close>
                 </div>
-                {!existing && productPicker && (
+                {stale && (
+                  <p role="alert" className="col-span-2 text-destructive">
+                    {l.dialogConflict}
+                  </p>
+                )}
+                {!existing && !stale && productPicker && (
                   <div className="col-span-2">
                     {productPicker(
-                      (line) => setEditing(editLine(line, digits, crypto.randomUUID())),
+                      (line) =>
+                        setEditing({ ...editLine(line, digits, crypto.randomUUID()), version }),
                       defaultTax,
                     )}
                   </div>
@@ -989,14 +998,18 @@ export function AccountingLineTable({
                         className={timed === hourly ? "font-semibold" : "text-foreground"}
                         aria-pressed={timed === hourly}
                         onClick={() => {
-                          if (hourly !== timed)
-                            setEditing({
-                              ...editing,
+                          if (hourly === timed) return;
+                          const { billableMinutes, quantityMilli, unit, collaboratorId } = editing;
+                          setEditing({
+                            ...editing,
+                            ...(editing.otherMode ?? {
                               billableMinutes: hourly ? "60" : undefined,
                               quantityMilli: "1",
                               unit: hourly ? "h" : unitChoices[0],
                               collaboratorId: undefined,
-                            });
+                            }),
+                            otherMode: { billableMinutes, quantityMilli, unit, collaboratorId },
+                          });
                         }}
                       >
                         {hourly ? l.service : l.units}
@@ -1108,7 +1121,7 @@ export function AccountingLineTable({
                       label={l.remove}
                       variant="destructive"
                       className="me-auto"
-                      disabled={!editable}
+                      disabled={!editable || stale}
                       onClick={() => {
                         update?.((lines) => lines.filter((r) => r.key !== editing.key));
                         setEditing(null);
@@ -1123,7 +1136,7 @@ export function AccountingLineTable({
                   <Button
                     variant="primary"
                     type="submit"
-                    disabled={!editable || !validated?.success}
+                    disabled={!editable || stale || !validated?.success}
                   >
                     {l.applyLine}
                   </Button>
@@ -1160,7 +1173,7 @@ export function DocumentEditor({
   sender,
   customerId,
   customers,
-  currency,
+  currency: defaultCurrency,
   locale,
 
   backHref,
@@ -1177,7 +1190,8 @@ export function DocumentEditor({
   formatNumber: (value: number) => string;
 }) {
   const l = { ...offerLabels, ...offerEditorLabels, ...labels };
-  const { digits } = moneyFormatter(record?.currency ?? currency, locale);
+  const currency = record?.currency ?? defaultCurrency;
+  const { digits } = moneyFormatter(currency, locale);
   const [base] = useState(() => ({
     version: record?.version,
     values: defaultValues,
@@ -1248,8 +1262,8 @@ export function DocumentEditor({
         <fieldset disabled={pending} className="min-w-0 space-y-5">
           <DocumentAddresses
             sender={sender}
-            recipient={customer}
-            customerHref={customer && getCustomerHref(customer.id)}
+            recipient={customer && offerAddressee(customer, values.address)}
+            customerHref={customer && !values.address ? getCustomerHref(customer.id) : undefined}
             labels={l}
             linkComponent={A}
             customerPicker={
@@ -1308,7 +1322,7 @@ export function DocumentEditor({
             rows={lines}
             labels={l}
             locale={locale}
-            currency={record?.currency ?? currency}
+            currency={currency}
             people={collaborators}
             update={setLines}
             disabled={pending}
@@ -1323,7 +1337,7 @@ export function DocumentEditor({
             totals={
               parsed.every((line) => accountingLineSchema.safeParse(line).success) &&
               pricingPolicySchema.safeParse(pricing).success
-                ? documentTotals(parsed, record?.currency ?? currency, pricing)
+                ? documentTotals(parsed, currency, pricing)
                 : undefined
             }
             terms={

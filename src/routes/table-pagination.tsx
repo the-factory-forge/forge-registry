@@ -227,9 +227,8 @@ function TablePaginationExample() {
                     ),
                     tableColumn(
                       "actions",
-                      <th scope="col" className={tableActionHeaderClass}>
+                      <th scope="col" className={tableActionHeaderClass} aria-label="Actions">
                         <div className={tableActionsClass}>
-                          <span className="sr-only">Actions</span>
                           <IconButton label="Create post" disabled>
                             <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
                           </IconButton>
@@ -281,7 +280,7 @@ function TablePaginationExample() {
                       <td className={cn(tableCellClass, "whitespace-nowrap")}>
                         <time dateTime={post.updatedAt}>{post.updatedAt.slice(0, 10)}</time>
                       </td>
-                      <td className={tableActionCellClass}>
+                      <td className={tableActionCellClass} aria-label={`Actions for ${post.title}`}>
                         <div className={tableActionsClass}>
                           <IconButton label={`Edit ${post.title}`} disabled>
                             <PencilIcon className="size-4 shrink-0" aria-hidden="true" />

@@ -59,11 +59,11 @@ await suite("Reservations browser", async () => {
       await page.getByRole("tab", { name: "Month", exact: true }).click();
       await page.waitForURL((url) => url.searchParams.get("view") === "reservationsMonth");
       await page.reload();
-      await page.locator("[data-reservation-month]").waitFor();
+      await page.locator("[data-calendar-month]").waitFor();
       await list.click();
       await page.waitForURL((url) => !url.searchParams.has("view"));
       await page.goBack();
-      await page.locator("[data-reservation-month]").waitFor();
+      await page.locator("[data-calendar-month]").waitFor();
       await page.goForward();
       await page.getByRole("region", { name: "List", exact: true }).waitFor();
       assert.equal(await list.getAttribute("aria-selected"), "true");
@@ -429,7 +429,7 @@ await suite("Reservations browser", async () => {
       t,
       "/en/admin/reservations?view=reservationsMonth&ref=shared#factory-preview",
     );
-    const grid = page.locator("[data-reservation-month]");
+    const grid = page.locator("[data-calendar-month]");
     await grid.waitFor();
     assert.equal(
       await page.getByRole("tab", { name: "Month", exact: true }).getAttribute("aria-selected"),

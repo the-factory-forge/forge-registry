@@ -148,3 +148,29 @@ void test("confirmed article deletion returns to the list without a stale-draft 
     0,
   );
 });
+
+void test("Back resolves both pinned drafts before leaving the split view", async (t) => {
+  const page = await editor(t);
+  await page.getByRole("button", { name: "Pin English", exact: true }).click();
+  const english = page.getByRole("region", { name: "English", exact: true });
+  const french = page.getByRole("tabpanel", { name: "Français", exact: true });
+  await french.waitFor();
+  await page.reload();
+  await title(english).fill("Edited in English");
+  await title(french).fill("Brouillon");
+  await page.shell.evaluate(() => history.back());
+  await page
+    .getByRole("dialog", { name: /Français/ })
+    .getByRole("button", { name: "Discard changes" })
+    .click();
+  await page
+    .getByRole("dialog", { name: /English/ })
+    .getByRole("button", { name: "Save draft" })
+    .click();
+  await english.waitFor({ state: "hidden" });
+  await page.waitForURL((url) => !url.searchParams.has("pinned"));
+  assert.equal(await title(page).inputValue(), "Edited in English");
+  await page.shell.evaluate(() => history.forward());
+  await french.waitFor();
+  assert.equal(await title(french).inputValue(), "Faire de la place aux idées");
+});

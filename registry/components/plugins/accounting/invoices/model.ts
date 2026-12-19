@@ -153,9 +153,16 @@ export function reviseInvoice(
     if (!content.lines.length || issue.customer.id !== invoice.customerId)
       throw new Error("INVALID");
     const { customer, ...metadata } = issue;
+    const recipient = recipientSnapshot(offerAddressee(customer, content.address));
+    if (issue.payment) {
+      const debtor = invoice.issued?.recipient ?? customer;
+      const fields = ["name", "companyName", "street", "addressComplement", "city"] as const;
+      if (fields.some((field) => (recipient[field] ?? "") !== (debtor[field] ?? "")))
+        throw new Error("RECIPIENT_PAYMENT_MISMATCH");
+    }
     issued = {
       ...metadata,
-      recipient: recipientSnapshot(offerAddressee(customer, content.address)),
+      recipient,
       content,
       currency: invoice.currency,
       number: invoice.number,

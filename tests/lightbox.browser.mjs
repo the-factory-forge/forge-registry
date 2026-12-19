@@ -341,3 +341,31 @@ void test("attachment errors sit beside the alt text or empty label", async (t) 
     }
   }
 });
+
+void test("attachment crop previews the selection, preserves it on cancel and resets", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  t.after(() => page.close());
+  await page.goto(`${baseURL}/attachments#factory-attachment-crop`);
+  const demo = page.getByRole("figure", { name: "Attachment crop" });
+  const image = demo.getByRole("img");
+  const edit = demo.getByRole("button", { name: "Crop and annotate" });
+  const editor = page.getByRole("dialog", { name: "Edit image" });
+  const width = () =>
+    image.evaluate(async (photo) => {
+      await photo.decode();
+      return photo.naturalWidth;
+    });
+  const original = await width();
+  await edit.click();
+  await editor.getByRole("button", { name: "Crop", exact: true }).click();
+  await editor.getByRole("button", { name: "Attach selection" }).click();
+  await editor.waitFor({ state: "hidden" });
+  const cropped = await width();
+  assert.ok(cropped > 0 && cropped < original);
+
+  await edit.click();
+  await editor.getByRole("button", { name: "Cancel" }).click();
+  assert.equal(await width(), cropped);
+  await demo.getByRole("button", { name: "Reset image" }).click();
+  assert.equal(await width(), original);
+});

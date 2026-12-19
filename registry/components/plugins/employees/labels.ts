@@ -111,7 +111,10 @@ type OptionalEmployeeLabel =
   | "copyEmail"
   | "emailCopied"
   | "copyEmailError";
-export type EmployeeLabels = Omit<typeof employeeLabels, OptionalEmployeeLabel> &
+export type EmployeeLabels = { refreshError?: string } & Omit<
+  typeof employeeLabels,
+  OptionalEmployeeLabel
+> &
   Partial<Pick<typeof employeeLabels, OptionalEmployeeLabel>>;
 
 export function getEmployeeRoleLabel(role: Employee["role"], labels: EmployeeLabels) {

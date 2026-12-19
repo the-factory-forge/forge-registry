@@ -279,10 +279,14 @@ await suite("Menus browser", async () => {
     await stage.getByRole("radio", { name: "Weekly menu", exact: true }).waitFor();
     await stage.getByRole("radio", { name: "Set menu", exact: true }).check();
     await selectLanguage(stage, "Français");
-    await stage.getByRole("textbox", { name: "Name", exact: true }).fill("Dîner pour deux");
-    await stage
+    await stage.getByRole("button", { name: "Pin Français", exact: true }).click();
+    const pinned = stage.getByRole("region", { name: "Français", exact: true });
+    await stage.getByRole("tabpanel", { name: "English", exact: true }).waitFor();
+    await pinned.getByRole("textbox", { name: "Name", exact: true }).fill("Dîner pour deux");
+    await pinned
       .getByRole("textbox", { name: "Description", exact: true })
       .fill("88 CHF par personne");
+    await stage.getByRole("button", { name: "Unpin Français", exact: true }).click();
     await stage.getByRole("button", { name: "Save", exact: true }).click();
     await stage
       .getByRole("alert")
@@ -353,25 +357,106 @@ await suite("Menus browser", async () => {
     );
   });
 
+  await test("link an existing category by keyboard without offering assigned categories", async (t) => {
+    const page = await preview(t, "/en/admin/menus");
+    await page.setViewportSize({ width: 320, height: 700 });
+    const seasonal = page.getByRole("region", { name: "Seasonal menu", exact: true });
+    const add = seasonal.getByRole("button", { name: "Category", exact: true });
+    await add.click();
+    const dialog = page.getByRole("dialog", { name: "Add category" });
+    const search = dialog.getByRole("combobox", { name: "Search categories" });
+    await search.and(page.locator(":focus")).waitFor();
+    assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    assert.equal(await dialog.getByRole("option", { name: "Main courses" }).count(), 0);
+    await search.fill("unknown");
+    await dialog.getByText("No matching categories").waitFor();
+    await search.fill("soft");
+    await search.press("Enter");
+    await dialog.getByRole("option", { name: "Soft drinks", selected: true }).waitFor();
+    const confirm = dialog.getByRole("button", { name: "Add", exact: true });
+    await search.fill("unknown");
+    assert.ok(await confirm.isDisabled());
+    await search.fill("soft");
+    await dialog.getByRole("option", { name: "Soft drinks" }).click();
+    await confirm.click();
+    await dialog.waitFor({ state: "hidden" });
+    await seasonal.getByRole("region", { name: "Soft drinks", exact: true }).waitFor();
+    await add.click();
+    await dialog.getByRole("option", { name: "Lunch plates" }).waitFor();
+    assert.equal(await dialog.getByRole("option", { name: "Soft drinks" }).count(), 0);
+    await page.keyboard.press("Escape");
+    await add.and(page.locator(":focus")).waitFor();
+  });
+
+  await test("dish actions reorder directly and move through eligible categories", async (t) => {
+    const page = await preview(t, "/en/admin/menus");
+    const lunch = page.getByRole("region", { name: "Lunch menu", exact: true });
+    const origin = lunch.getByRole("region", { name: "Small plates", exact: true });
+    const destination = lunch.getByRole("region", { name: "Lunch plates", exact: true });
+    const actions = origin.getByRole("button", { name: "Dish actions Tomato soup" });
+    await actions.click();
+    assert.ok(await page.getByRole("menuitem", { name: "Move up" }).isDisabled());
+    await page.getByRole("menuitem", { name: "Move down" }).click();
+    await origin
+      .locator("[data-menu-dish]")
+      .nth(1)
+      .getByText("Tomato soup", { exact: true })
+      .waitFor();
+    const failures = page.getByText("Simulate action failures").locator("input");
+    await failures.check();
+    const openMove = async () => {
+      await actions.click();
+      await page.getByRole("menuitem", { name: "Move to category" }).click();
+    };
+    await openMove();
+    const dialog = page.getByRole("dialog", { name: /Move dish.*Tomato soup/ });
+    const search = dialog.getByRole("combobox");
+    await search.and(page.locator(":focus")).waitFor();
+    assert.equal(await dialog.getByRole("option").count(), 1);
+    const move = dialog.getByRole("button", { name: "Move", exact: true });
+    assert.ok(await move.isDisabled());
+    await search.fill("lunch");
+    await dialog.getByRole("option", { name: "Lunch plates" }).click();
+    await move.click();
+    await dialog.getByRole("alert").waitFor();
+    await dialog.getByRole("option", { name: "Lunch plates", selected: true }).waitFor();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await actions.and(page.locator(":focus")).waitFor();
+    await failures.uncheck();
+    await openMove();
+    await dialog.getByRole("option", { name: "Lunch plates" }).click();
+    await move.click();
+    await dialog.waitFor({ state: "hidden" });
+    await destination
+      .getByRole("button", { name: "Dish actions Tomato soup" })
+      .and(page.locator(":focus"))
+      .waitFor();
+    await destination.getByText("Tomato soup", { exact: true }).waitFor();
+    assert.equal(await actions.count(), 0);
+  });
+
   await test("category language tabs keep translations and require the base name", async (t) => {
     const page = await preview(t, "/en/admin/menus");
     const seasonal = page.getByRole("region", { name: "Seasonal menu", exact: true });
-    await seasonal.getByRole("button", { name: "+ Category", exact: true }).click();
-    for (const name of ["Create a category", "Add an existing category"]) {
-      await page.getByRole("menuitem", { name, exact: true }).waitFor();
-      assert.equal(
-        await page
-          .getByRole("menuitem", { name, exact: true })
-          .locator('svg[aria-hidden="true"]')
-          .count(),
-        1,
-      );
-    }
-    await page.getByRole("menuitem", { name: "Create a category", exact: true }).click();
-    const form = seasonal.locator("form");
+    await seasonal.getByRole("button", { name: "Category", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Add category" })
+      .getByRole("button", { name: "Create a category" })
+      .click();
+    const form = page.getByRole("dialog", { name: "Create a category" });
     await selectLanguage(form, "Français");
-    await form.getByRole("textbox", { name: "Name", exact: true }).fill("Suggestions");
-    await form.getByRole("textbox", { name: "Description", exact: true }).fill("Selon la saison.");
+    await form.getByRole("button", { name: "Pin Français", exact: true }).click();
+    const pinned = form.getByRole("region", { name: "Français", exact: true });
+    const active = form.getByRole("tabpanel", { name: "English", exact: true });
+    await active.waitFor();
+    const left = await pinned.boundingBox();
+    const right = await active.boundingBox();
+    assert.ok(left.x + left.width <= right.x);
+    await pinned.getByRole("textbox", { name: "Name", exact: true }).fill("Suggestions");
+    await pinned
+      .getByRole("textbox", { name: "Description", exact: true })
+      .fill("Selon la saison.");
+    await form.getByRole("button", { name: "Unpin Français", exact: true }).click();
     await form.getByRole("button", { name: "Save", exact: true }).click();
     await form
       .getByRole("alert")
@@ -863,6 +948,7 @@ await suite("Menus browser", async () => {
         .allTextContents(),
       ["Végétalien", "Végétarien"],
     );
+    await openPreviewControls(page);
     await page.getByRole("link", { name: "Item table", exact: true }).click();
     await page.getByRole("link", { name: "Edit item: House pasta", exact: true }).click();
     const editorLabels = page.getByRole("group", { name: "Labels Manage labels", exact: true });
@@ -1084,6 +1170,7 @@ await suite("Menus browser", async () => {
       assert.equal(await spices.getAttribute("aria-valuetext"), text);
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await actionToast(page, "Saved.");
+      await openPreviewControls(page);
       await page.getByRole("link", { name: "Menu page", exact: true }).click();
       const pasta = page
         .locator("article")
@@ -1141,13 +1228,24 @@ await suite("Menus browser", async () => {
     await addSize.click();
     await addSize.click();
     assert.equal(await page.getByRole("textbox", { name: "Price (CHF)", exact: true }).count(), 0);
-    await page.getByRole("tab", { name: "Français", exact: true }).click();
+    await page.getByRole("button", { name: "Pin English", exact: true }).click();
+    await page.getByRole("textbox", { name: "Size name (en) 1", exact: true }).waitFor();
+    assert.equal(
+      await page.getByRole("textbox", { name: "Price (CHF) 1", exact: true }).count(),
+      1,
+    );
     await page
       .getByRole("textbox", { name: "Size name (fr) 1", exact: true })
       .fill("Petite · 30 cm");
     await page
       .getByRole("textbox", { name: "Size name (fr) 2", exact: true })
       .fill("Familiale · 40 cm");
+    await page.getByRole("button", { name: "Unpin English", exact: true }).click();
+    await selectLanguage(page, "Français");
+    assert.equal(
+      await page.getByRole("textbox", { name: "Size name (fr) 2", exact: true }).inputValue(),
+      "Familiale · 40 cm",
+    );
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page
       .getByRole("alert")
@@ -1181,6 +1279,7 @@ await suite("Menus browser", async () => {
     await page.getByRole("checkbox", { name: "Visible on menu", exact: true }).check();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await actionToast(page, "Saved.");
+    await openPreviewControls(page);
     await page.getByRole("link", { name: "Menu page", exact: true }).click();
     const pizza = page
       .locator("article")
@@ -1336,6 +1435,7 @@ await suite("Menus browser", async () => {
     await page.getByRole("link", { name: "Categories / Labels", exact: true }).click();
     const vegetarian = page.getByRole("listitem").filter({ hasText: "Vegetarian (dietary)" });
     await vegetarian.locator("svg.lucide-leaf").waitFor();
+    await openPreviewControls(page);
     await page.getByText("Simulate action failures").locator("input").check();
     await vegetarian.getByRole("button", { name: "Edit label", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Edit label", exact: true });

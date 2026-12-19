@@ -55,7 +55,7 @@ type ClosedEntry = TimeEntry & { end: number };
 const emptyDraft = {
   id: "",
   taskName: "",
-  categoryIds: [] as string[],
+  categoryId: null as string | null,
   billable: true,
   from: "",
   until: "",
@@ -120,7 +120,7 @@ export function TimeEntries({
     id: string;
     taskName: string;
     billable: boolean;
-    categoryIds: string[];
+    categoryId: string | null;
     from: string;
     until: string;
     startDate: string;
@@ -156,7 +156,7 @@ export function TimeEntries({
     (draft.id || null) === original.projectId &&
     draft.taskName === (original.taskName ?? "") &&
     billable === !!original.billable &&
-    JSON.stringify(draft.categoryIds) === JSON.stringify(original.categoryIds ?? []) &&
+    draft.categoryId === (original.categoryId ?? null) &&
     `${startDate}T${normalizeClock(draft.from)}` === localTime(original.start, zone) &&
     `${endDate}T${normalizeClock(draft.until)}` === localTime(original.end, zone);
   const stamp = (n: number) =>
@@ -285,7 +285,7 @@ export function TimeEntries({
             projectId: draft.id || null,
             taskName: draft.taskName,
             billable,
-            categoryIds: draft.categoryIds,
+            categoryId: draft.categoryId,
             start,
             end,
             original: draft.original,
@@ -437,12 +437,9 @@ export function TimeEntries({
                         <strong className="me-3 font-medium break-words">{row.taskName}</strong>
                       )}
                       <span className="text-muted-foreground">{name(row.projectId)}</span>
-                      {!!row.categoryIds?.length && (
+                      {row.categoryId && (
                         <span className="ms-2 text-xs text-muted-foreground">
-                          {categories
-                            .filter((c) => row.categoryIds?.includes(c.id))
-                            .map((c) => c.name)
-                            .join(", ")}
+                          {categories.find((c) => c.id === row.categoryId)?.name}
                         </span>
                       )}
                     </div>
@@ -476,7 +473,7 @@ export function TimeEntries({
                                 id: row.projectId ?? "",
                                 taskName: row.taskName ?? "",
                                 billable: !!row.billable,
-                                categoryIds: row.categoryIds ?? [],
+                                categoryId: row.categoryId ?? null,
                                 startDate: start.slice(0, 10),
                                 endDate: end.slice(0, 10),
                                 from: start.slice(11),
@@ -580,9 +577,9 @@ export function TimeEntries({
                     categories={categories}
                     labels={l}
                     disabled={entryAction.pending}
-                    value={draft.categoryIds}
+                    value={draft.categoryId}
                     onCreate={onCreateCategory}
-                    onChange={(categoryIds) => changeDraft({ categoryIds })}
+                    onChange={(categoryId) => changeDraft({ categoryId })}
                   />
                   <BillableButton
                     labels={l}

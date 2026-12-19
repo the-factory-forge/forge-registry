@@ -1,4 +1,6 @@
 import {
+  BellIcon,
+  LayersIcon,
   CableIcon,
   BoxIcon,
   FileTextIcon,
@@ -11,6 +13,7 @@ import { pluginIcons } from "@/components/utils/plugin-icons";
 
 export const categoryIcons = {
   Connector: CableIcon,
+  Core: LayersIcon,
   Page: FileTextIcon,
   Plugin: PlugIcon,
   Component: BoxIcon,
@@ -21,6 +24,14 @@ export type Category = keyof typeof categoryIcons;
 
 export const examples = (
   [
+    {
+      href: "/notifications",
+      category: "Core",
+      title: "Notifications",
+      icon: BellIcon,
+      description: "Turn push notifications on or off for this device.",
+      keywords: ["push", "support", "notifications", "browser"],
+    },
     {
       href: "/settings",
       category: "Plugin",
@@ -147,6 +158,13 @@ export const examples = (
       ],
     },
     {
+      href: "/multilingual-layout",
+      category: "Layout",
+      title: "Multilingual layout",
+      description: "Pin one language and edit another translation beside it.",
+      keywords: ["translations", "language tabs", "locales", "side by side"],
+    },
+    {
       href: "/content-sidebar-layout",
       category: "Layout",
       title: "Content sidebar layout",
@@ -176,8 +194,18 @@ export const examples = (
       title: "Attachments",
       description:
         "Preview file and audio actions, image uploads, alternative text and the lightbox.",
-      tags: ["Library", "Upload", "Audio note", "Alt text", "Lightbox"],
-      keywords: ["attachment", "file", "image", "photo", "gallery", "media", "preview", "fallback"],
+      tags: ["Library", "Upload", "Audio note", "Alt text", "Crop and annotate", "Lightbox"],
+      keywords: [
+        "attachment",
+        "attachment-crop",
+        "file",
+        "image",
+        "photo",
+        "gallery",
+        "media",
+        "preview",
+        "fallback",
+      ],
     },
     {
       href: "/mailing",
@@ -196,6 +224,15 @@ export const examples = (
       description: "Grouped and nested page navigation with active links and a mobile drawer.",
       tags: ["Navigation", "Nested pages", "Mobile drawer"],
       keywords: ["sidebar", "sidenav", "subpages", "folders"],
+    },
+    {
+      href: "/calendar",
+      category: "Plugin",
+      title: "Calendar",
+      icon: pluginIcons.calendar,
+      description: "Browse events by year, month, week or day, or scan the full list.",
+      tags: ["Event calendar", "Schedule", "Day counts"],
+      keywords: ["agenda", "time grid", "meetings"],
     },
     {
       href: "/en/reservations",
@@ -497,4 +534,6 @@ export const examples = (
     tags?: string[];
     keywords: string[];
   }[]
-).sort((a, b) => a.title.localeCompare(b.title, "en"));
+)
+  .map((example) => ({ ...example, icon: example.icon ?? categoryIcons[example.category] }))
+  .sort((a, b) => a.title.localeCompare(b.title, "en"));

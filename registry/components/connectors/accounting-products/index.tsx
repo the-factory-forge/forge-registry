@@ -28,7 +28,7 @@ export function AccountingProductPicker({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
-  const listId = useId();
+  const listId = `factory-accounting-products-${useId()}`;
   function leave(e: FocusEvent<HTMLElement>) {
     if (!e.currentTarget.closest("fieldset")?.contains(e.relatedTarget)) setOpen(false);
   }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { chromium } from "./showroom-browser.mjs";
+import { openPreviewControls } from "./showroom-helpers.mjs";
 
 const baseURL = process.env.TEST_BASE_URL ?? "http://localhost:3000";
 
@@ -132,6 +133,9 @@ void test("combined table demo supports discovery, search, pagination and stable
   assert.equal(await cursor.locator("[aria-live]").innerText(), "2");
   await cursor.getByRole("button", { name: "Previous page" }).click();
   assert.equal(await cursor.getByRole("button", { name: "Previous page" }).isDisabled(), true);
+  // Explicitly open settings so the mobile breakpoint cannot collapse them mid-check.
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openPreviewControls(page);
   for (const dark of [false, true]) {
     const theme = page.shell.getByRole("button", { name: "Dark mode", exact: true });
     if ((await theme.getAttribute("aria-pressed")) !== String(dark)) await theme.click();

@@ -579,19 +579,11 @@ export function previewReservationMove(
   };
 }
 
-export function reservationDayCounts(reservations: Reservation[], timeZone: string) {
-  const days = new Map<string, number>();
-  for (const reservation of reservations) {
-    let date = Temporal.PlainDate.from(localDate(reservation.startsAt, timeZone));
-    const last =
-      reservation.mode === "stay"
-        ? localDate(new Date(Date.parse(reservation.endsAt) - 1).toISOString(), timeZone)
-        : date.toString();
-    while (date.toString() <= last) {
-      const key = date.toString();
-      days.set(key, (days.get(key) ?? 0) + 1);
-      date = date.add({ days: 1 });
-    }
-  }
-  return days;
+export function reservationEvent(reservation: Reservation) {
+  return {
+    id: reservation.id,
+    start: reservation.startsAt,
+    end: reservation.endsAt,
+    startDayOnly: reservation.mode !== "stay",
+  };
 }

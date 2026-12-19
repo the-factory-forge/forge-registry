@@ -13,11 +13,12 @@ export type SupportMutation =
 
 /** Trusted server composition only; never expose this port through browser transport. */
 export interface SupportsIntegration<Context> {
-  authorize(
-    context: Context,
-    permission: "read" | "comment",
+  authorize(context: Context, permission: "read", ticketId?: string): Promise<SupportAuthor>;
+  authorize(context: Context, permission: "comment", ticketId: string): Promise<SupportAuthor>;
+  readAttachment(
     ticketId: string,
-  ): Promise<SupportAuthor>;
+    attachmentId: string,
+  ): Promise<{ contentType: string; bytes: Uint8Array }>;
   snapshot(
     tx: DatabaseTransaction,
     ticketId: string,

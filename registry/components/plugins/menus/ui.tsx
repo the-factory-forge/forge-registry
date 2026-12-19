@@ -6,9 +6,37 @@ import { useRef, useState, type ReactNode } from "react";
 import { Button, buttonStyles } from "@/components/buttons";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
+import type { MultilingualSelection } from "@/components/layouts/multilingual-layout";
 import { ErrorBadge } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 import { editorInvalidClass } from "@/components/utils/editor-form";
+
+export const editorLocales = (
+  locales: readonly { code: string; name: string }[],
+  baseLocale: string,
+) =>
+  locales.some((locale) => locale.code === baseLocale)
+    ? locales
+    : [{ code: baseLocale, name: baseLocale }, ...locales];
+
+export function useMenuLanguages(
+  locales: readonly { code: string; name: string }[],
+  baseLocale: string,
+) {
+  const [selection, setSelection] = useState<MultilingualSelection>({ active: baseLocale });
+  const baseVisible = selection.active === baseLocale || selection.pinned === baseLocale;
+  return {
+    tabs: {
+      locales: editorLocales(locales, baseLocale),
+      value: selection,
+      onValueChange: setSelection,
+    },
+    baseVisible,
+    showBase: () => {
+      if (!baseVisible) setSelection({ ...selection, active: baseLocale });
+    },
+  };
+}
 
 export const field = cn(
   "min-h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 aria-invalid:ring-2 aria-invalid:ring-destructive md:text-sm",

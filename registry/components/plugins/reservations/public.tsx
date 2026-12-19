@@ -1,12 +1,12 @@
 "use client";
-import { RefreshCwIcon } from "lucide-react";
+
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Temporal } from "temporal-polyfill";
 
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
-import { Button, IconButton } from "@/components/buttons";
+import { Button } from "@/components/buttons";
 import { Link, type LinkProps } from "@/components/link";
-import { LoadingBadge, LoadingSkeleton } from "@/components/loading-indicator";
+import { LoadingSkeleton } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
 import {
   getReservationLabels,
@@ -33,6 +33,7 @@ import {
   DatePicker,
   StayDatePicker,
   ErrorNotice,
+  ReservationRefresh,
   formatDateTime,
   Modal,
   ReservationSummary,
@@ -68,12 +69,8 @@ export function ReservationBookingPage({
   return (
     <section className={cn(pageClass, className)}>
       <h1 className="font-serif text-3xl font-semibold">{labels.booking}</h1>
-      <ErrorNotice error={data.error} labels={labels} />
-      {data.error ? (
-        <IconButton label={labels.refresh} onClick={data.reload}>
-          <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-        </IconButton>
-      ) : !data.value ? (
+      <ReservationRefresh data={data} labels={labels} />
+      {data.error ? null : !data.value ? (
         <BookingFormSkeleton labels={labels} />
       ) : receipt ? (
         <div className={cn(panelClass, "space-y-5")}>
@@ -103,9 +100,6 @@ export function ReservationBookingPage({
 export function BookingFormSkeleton({ labels }: { labels: ReservationLabels }) {
   return (
     <div aria-busy="true" className="space-y-5">
-      <div className="flex justify-end">
-        <LoadingBadge label={labels.loading} />
-      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {[labels.service, labels.resource].map((label) => (
           <Field key={label} label={label}>
@@ -323,14 +317,9 @@ export function BookingForm({
               </div>
             )}
             <div className={cn(panelClass, "space-y-4")}>
-              <ErrorNotice error={slots.error} labels={labels} />
-              {slots.error ? (
-                <IconButton label={labels.refresh} onClick={slots.reload}>
-                  <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                </IconButton>
-              ) : !slots.value ? (
+              <ReservationRefresh data={slots} labels={labels} />
+              {slots.error ? null : !slots.value ? (
                 <div aria-busy="true" className="space-y-4">
-                  <LoadingBadge label={labels.loading} />
                   <LoadingSkeleton className="h-10 w-full" />
                   <LoadingSkeleton className="h-10 w-full" />
                 </div>
@@ -492,16 +481,10 @@ export function ReservationManagePage({
       >
         <h1 className="font-serif text-3xl font-semibold">{labels.manage}</h1>
       </PageBreadcrumb>
-      <ErrorNotice error={data.error ?? action.error} labels={labels} />
-      {data.error ? (
-        <IconButton label={labels.refresh} onClick={data.reload}>
-          <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-        </IconButton>
-      ) : !r ? (
+      <ErrorNotice error={action.error} labels={labels} />
+      <ReservationRefresh data={data} labels={labels} />
+      {data.error ? null : !r ? (
         <div aria-busy="true" className={cn(panelClass, "space-y-5")}>
-          <div className="flex justify-end">
-            <LoadingBadge label={labels.loading} />
-          </div>
           <dl className="grid gap-4 sm:grid-cols-2">
             {[
               labels.service,
@@ -708,7 +691,7 @@ export function RescheduleDialog({
         }}
       >
         <fieldset disabled={action.busy} className="contents space-y-4">
-          <ErrorNotice error={action.error ?? slots.error} labels={labels} />
+          <ErrorNotice error={action.error} labels={labels} />
           <Field label={labels.resource}>
             <NativeSelect
               value={resourceId}
@@ -770,12 +753,7 @@ export function RescheduleDialog({
               zone={timeZone}
             />
           ) : (
-            !slots.error && <LoadingBadge label={labels.loading} />
-          )}
-          {!!slots.error && (
-            <IconButton label={labels.refresh} onClick={slots.reload}>
-              <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-            </IconButton>
+            <ReservationRefresh data={slots} labels={labels} />
           )}
           <div
             data-dialog-footer

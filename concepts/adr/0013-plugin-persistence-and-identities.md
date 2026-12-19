@@ -3,7 +3,7 @@
 ## Status
 
 Accepted on 2026-10-23. Registry implementation decisions split from
-[shared ADR-0013](https://github.com/the-factory-forge/home/blob/main/specs/concepts/adr/0013-project-owned-drizzle-persistence.md)
+[shared ADR-0013](https://github.com/the-factory-forge/home/blob/main/docs/adr/0013-project-owned-drizzle-persistence.md)
 on 2026-10-26. The shared decision retains project schema and migration ownership.
 
 ## Context
@@ -56,14 +56,11 @@ Installing source never migrates data or updates a running consumer.
 
 ## Evidence and verification
 
-See [typed persistence](../../openspec/specs/plugins/spec.md#requirement-typed-plugin-persistence),
-[customer transactions](../../openspec/specs/plugins/spec.md#requirement-customer-identity-and-profile-transactions),
-[bounded directories](../../openspec/specs/plugins/spec.md#requirement-bounded-customer-and-project-directories)
-and the [persistence guide](../../docs/persistence.md).
+See [persistence](../../docs/persistence.md), [customer transactions](../../docs/customers.md#optional-persistence-companion)
+and [project integration](../../docs/projects.md).
 The [customer/project integration suite](../../tests/persistence/customers-projects.integration.mjs)
 records executable transaction and membership cases. This split was reviewed
 against Registry `9a36e9b`; no database integration suite was rerun for it.
 
-The original [change](https://github.com/the-factory-forge/home/blob/main/specs/openspec/changes/archive/2026-10-23-standardize-drizzle-persistence/proposal.md)
-remains in Forge home under `specs/`. Source and fixture evidence do not certify production
+Source and fixture evidence do not certify production
 migration or customer adoption.

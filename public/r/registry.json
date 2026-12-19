@@ -4,6 +4,79 @@
   "homepage": "https://github.com/the-factory-forge/forge-registry",
   "items": [
     {
+      "name": "notifications",
+      "type": "registry:lib",
+      "meta": {
+        "category": "core"
+      },
+      "title": "Notifications",
+      "description": "Queue device notifications for signed-in accounts with SQLite retries and per-device opt-in.",
+      "docs": "Compose createNotificationSchema with the host user table, migrate SQLite and schedule process every minute. Add @forge/web-push for browser delivery.",
+      "dependencies": ["drizzle-orm@1.0.0-rc.6"],
+      "registryDependencies": ["@forge/database"],
+      "files": [
+        {
+          "path": "registry/components/core/notifications/schema.ts",
+          "type": "registry:lib",
+          "target": "@components/core/notifications/schema.ts"
+        },
+        {
+          "path": "registry/components/core/notifications/server.ts",
+          "type": "registry:lib",
+          "target": "@components/core/notifications/server.ts"
+        }
+      ]
+    },
+    {
+      "name": "web-push",
+      "type": "registry:lib",
+      "meta": {
+        "category": "core"
+      },
+      "title": "Web Push",
+      "description": "Enable browser push notifications for a device with VAPID and an isolated service worker.",
+      "docs": "Serve worker.js at /notifications/worker.js over HTTPS. Mount PushSettings with authenticated callbacks. Keep createPushSender on the server.",
+      "dependencies": ["web-push@4.0.0", "zod@4.6.7"],
+      "registryDependencies": ["@forge/buttons", "@forge/loading-indicator"],
+      "files": [
+        {
+          "path": "registry/components/core/web-push/client.tsx",
+          "type": "registry:component",
+          "target": "@components/core/web-push/client.tsx"
+        },
+        {
+          "path": "registry/components/core/web-push/server.ts",
+          "type": "registry:lib",
+          "target": "@components/core/web-push/server.ts"
+        },
+        {
+          "path": "registry/components/core/web-push/worker.js",
+          "type": "registry:lib",
+          "target": "@components/core/web-push/worker.js"
+        }
+      ],
+      "devDependencies": ["@types/web-push@3.6.4"]
+    },
+    {
+      "name": "supports-notifications",
+      "type": "registry:lib",
+      "meta": {
+        "category": "core"
+      },
+      "title": "Support notifications",
+      "description": "Notify ticket authors about support replies and status changes, including imported discussions.",
+      "docs": "Pass onMutation to Support storage and withImports(integration) to the GitHub connector. Supply the host name and localized ticket paths.",
+      "dependencies": ["drizzle-orm@1.0.0-rc.6"],
+      "registryDependencies": ["@forge/notifications", "@forge/supports-storage"],
+      "files": [
+        {
+          "path": "registry/components/core/supports-notifications/server.ts",
+          "type": "registry:lib",
+          "target": "@components/core/supports-notifications/server.ts"
+        }
+      ]
+    },
+    {
       "name": "public-identifier",
       "type": "registry:lib",
       "title": "Public identifiers",
@@ -74,6 +147,21 @@
           "path": "registry/components/split-button.tsx",
           "type": "registry:component",
           "target": "@components/split-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "picker-dialog",
+      "type": "registry:component",
+      "title": "Picker dialog",
+      "description": "Search a list of choices in a modal with room for related actions and forms.",
+      "dependencies": ["@base-ui/react", "lucide-react"],
+      "registryDependencies": ["@forge/dialog-close-button", "@forge/dialog-submit", "@forge/cn"],
+      "files": [
+        {
+          "path": "registry/components/picker-dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/picker-dialog.tsx"
         }
       ]
     },
@@ -1341,6 +1429,21 @@
       ]
     },
     {
+      "name": "multilingual-layout",
+      "type": "registry:block",
+      "title": "Multilingual Layout",
+      "description": "Pin a language tab and edit translations side by side in multilingual forms.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@forge/buttons", "@forge/cn", "@forge/tabs"],
+      "files": [
+        {
+          "path": "registry/components/layouts/multilingual-layout.tsx",
+          "type": "registry:component",
+          "target": "@components/layouts/multilingual-layout.tsx"
+        }
+      ]
+    },
+    {
       "name": "intranet-shell",
       "type": "registry:block",
       "title": "Intranet Shell",
@@ -1935,7 +2038,7 @@
         "@forge/buttons",
         "@forge/dialog-close-button",
         "@forge/status",
-        "@forge/tabs",
+        "@forge/multilingual-layout",
         "@forge/editor-navigation"
       ],
       "files": [
@@ -2108,7 +2211,7 @@
         "@forge/record-deletion",
         "@forge/buttons",
         "@forge/status",
-        "@forge/tabs"
+        "@forge/multilingual-layout"
       ],
       "files": [
         {
@@ -2194,6 +2297,7 @@
         "@tanstack/react-table@9.3.1"
       ],
       "registryDependencies": [
+        "@forge/picker-dialog",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/destructive-action",
@@ -2220,6 +2324,7 @@
         "@forge/buttons",
         "@forge/dialog-close-button",
         "@forge/status",
+        "@forge/multilingual-layout",
         "@forge/tabs"
       ],
       "files": [
@@ -2380,9 +2485,14 @@
       "name": "auth",
       "type": "registry:block",
       "title": "Auth",
-      "description": "Login form, Google sign-in, forgot password and reset password forms, sign-out and access-denied pages. Account settings cover profiles, sessions, sign-in methods and agent keys.",
+      "description": "Login form, passkeys, authenticator setup, recovery codes, Google sign-in, forgot password and reset password forms, sign-out and access-denied pages. Account settings cover profiles, sessions, sign-in methods and agent keys.",
       "docs": "Connect the login and account callbacks to your authentication provider, protect routes with server sessions, and handle recovery tokens and email delivery. Add @forge/mailing for branded verification and password reset emails.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#host-integration",
       "files": [
+        {
+          "path": "registry/components/plugins/auth/factors.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/auth/factors.tsx"
+        },
         {
           "path": "registry/components/plugins/auth/index.tsx",
           "type": "registry:component",
@@ -2475,14 +2585,16 @@
         "@forge/tabs",
         "@forge/native-select"
       ],
-      "dependencies": ["lucide-react", "@base-ui/react"]
+      "dependencies": ["lucide-react", "@base-ui/react", "qrcode.react@4.2.0"]
     },
     {
-      "name": "employees",
-      "type": "registry:block",
-      "title": "Employees",
-      "description": "Staff directory for administrators to invite employees, edit staff profiles, send verification emails, select team members and delete accounts.",
-      "docs": "Add @forge/employees-server for Better Auth account operations. Guard the directory and profile routes with a fresh administrator session, then supply authorized records, invitation delivery and any photo or retention callbacks.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#employee-ui",
+      "name": "employee-picker",
+      "type": "registry:component",
+      "title": "Employee picker",
+      "description": "Search authorized employees by name or email and select a team member.",
+      "docs": "Pass authorized employees and control search and selection in the host.\nhttps://github.com/the-factory-forge/forge-registry/blob/84238c954ed3d9e56eb0b7fcfa3eea39692b2bc5/docs/employees.md#selecting-an-employee",
+      "dependencies": ["@base-ui/react", "lucide-react"],
+      "registryDependencies": ["@forge/buttons", "@forge/dialog-close-button", "@forge/cn"],
       "files": [
         {
           "path": "registry/components/plugins/employees/employee-avatar.tsx",
@@ -2493,7 +2605,16 @@
           "path": "registry/components/plugins/employees/employee-picker-dialog.tsx",
           "type": "registry:component",
           "target": "@components/plugins/employees/employee-picker-dialog.tsx"
-        },
+        }
+      ]
+    },
+    {
+      "name": "employees",
+      "type": "registry:block",
+      "title": "Employees",
+      "description": "Staff directory for administrators to invite employees, edit staff profiles, send verification emails, select team members and delete accounts.",
+      "docs": "Add @forge/employees-server for Better Auth account operations. Guard the directory and profile routes with a fresh administrator session, then supply authorized records, invitation delivery and any photo or retention callbacks.\nhttps://github.com/the-factory-forge/forge-registry/blob/a4d3c012e02af85e324bfc3f46f416c92dc4dfab/docs/intranet-auth.md#employee-ui",
+      "files": [
         {
           "path": "registry/components/plugins/employees/index.tsx",
           "type": "registry:component",
@@ -2561,6 +2682,7 @@
         }
       ],
       "registryDependencies": [
+        "@forge/employee-picker",
         "@forge/copy-email-button",
         "@forge/social-icons",
         "@forge/child-header",
@@ -2648,6 +2770,54 @@
       ]
     },
     {
+      "name": "calendar",
+      "type": "registry:block",
+      "title": "Calendar",
+      "description": "Display an event calendar with year, month, week, day and list views, local dates and keyboard navigation.",
+      "docs": "Supply dated events, a time zone, controlled view and date, and selection callbacks. See the shared plugin host guidance.\nhttps://github.com/the-factory-forge/forge-registry/blob/460fa7614b10a1a7af3f6fc230bd744537c14a3d/docs/plugins.md",
+      "dependencies": [
+        "@fullcalendar/react@7.1.5",
+        "temporal-polyfill@1.0.9",
+        "lucide-react@1.91.0",
+        "@tanstack/react-table@9.3.1"
+      ],
+      "registryDependencies": [
+        "@forge/buttons",
+        "@forge/cn",
+        "@forge/loading-indicator",
+        "@forge/status",
+        "@forge/table-styles",
+        "@forge/tabs"
+      ],
+      "files": [
+        {
+          "path": "registry/components/plugins/calendar/calendar.css",
+          "type": "registry:file",
+          "target": "@components/plugins/calendar/calendar.css"
+        },
+        {
+          "path": "registry/components/plugins/calendar/index.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/calendar/index.tsx"
+        },
+        {
+          "path": "registry/components/plugins/calendar/model.ts",
+          "type": "registry:component",
+          "target": "@components/plugins/calendar/model.ts"
+        },
+        {
+          "path": "registry/components/plugins/calendar/month.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/calendar/month.tsx"
+        },
+        {
+          "path": "registry/components/plugins/calendar/year.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/calendar/year.tsx"
+        }
+      ]
+    },
+    {
       "name": "reservations",
       "type": "registry:block",
       "title": "Reservations",
@@ -2655,13 +2825,12 @@
       "docs": "For the optional SQLite backend, install @forge/reservations-storage. Follow the Reservations integration guide to configure migrations, host routes, staff authorization and email delivery.\nhttps://github.com/the-factory-forge/forge-registry/blob/89f1aaa09239a4de5ab217cefc28813b39e361c1/docs/reservations.md",
       "dependencies": [
         "@base-ui/react@1.9.0",
-        "@fullcalendar/react@7.1.5",
         "temporal-polyfill@1.0.9",
         "lucide-react@1.91.0",
-        "zod@4.6.7",
-        "@tanstack/react-table@9.3.1"
+        "zod@4.6.7"
       ],
       "registryDependencies": [
+        "@forge/calendar",
         "@forge/table-status-filter",
         "@forge/destructive-action",
         "@forge/back-link",
@@ -2670,15 +2839,13 @@
         "@forge/ui-shims",
         "@forge/dialog-submit",
         "@forge/native-select",
-        "@forge/table-styles",
         "@forge/action-toast",
         "@forge/optimistic-action",
         "@forge/icon-tooltip",
         "@forge/loading-indicator",
         "@forge/buttons",
         "@forge/dialog-close-button",
-        "@forge/status",
-        "@forge/tabs"
+        "@forge/status"
       ],
       "files": [
         {
@@ -2725,11 +2892,6 @@
           "path": "registry/components/plugins/reservations/ui.tsx",
           "type": "registry:component",
           "target": "@components/plugins/reservations/ui.tsx"
-        },
-        {
-          "path": "registry/components/plugins/reservations/year.tsx",
-          "type": "registry:component",
-          "target": "@components/plugins/reservations/year.tsx"
         }
       ]
     },
@@ -2860,6 +3022,26 @@
           "type": "registry:component",
           "target": "@components/attachments/lightbox.tsx"
         }
+      ]
+    },
+    {
+      "name": "attachment-crop",
+      "type": "registry:ui",
+      "title": "Attachment crop",
+      "description": "Select a screenshot region, draw red lines and export the marked area as a PNG attachment.",
+      "files": [
+        {
+          "path": "registry/components/attachments/attachment-crop.tsx",
+          "type": "registry:component",
+          "target": "@components/attachments/attachment-crop.tsx"
+        }
+      ],
+      "dependencies": ["@base-ui/react", "lucide-react", "react-image-crop@11.1.2"],
+      "registryDependencies": [
+        "@forge/buttons",
+        "@forge/cn",
+        "@forge/dialog-close-button",
+        "@forge/status"
       ]
     },
     {
@@ -3502,6 +3684,7 @@
       ],
       "registryDependencies": [
         "@forge/attachments",
+        "@forge/attachment-crop",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/back-link",
@@ -3523,7 +3706,13 @@
         "@forge/dialog-close-button",
         "@forge/status"
       ],
-      "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7", "@tanstack/markdown@1.2.2"]
+      "dependencies": [
+        "@base-ui/react",
+        "lucide-react",
+        "zod@4.6.7",
+        "@tanstack/markdown@1.2.2",
+        "html2canvas-pro@2.6.5"
+      ]
     },
     {
       "name": "supports-storage",
@@ -3743,7 +3932,6 @@
       "registryDependencies": [
         "@forge/dialog-close-button",
         "@forge/dialog-submit",
-        "@forge/dropdown-menu",
         "@forge/buttons",
         "@forge/table-styles",
         "@forge/status-toggle",
@@ -4031,6 +4219,9 @@
       "description": "Plan field visits with an optional on-site contact and review invitations for employees and external guests.",
       "dependencies": ["@base-ui/react", "zod", "lucide-react"],
       "registryDependencies": [
+        "@forge/employee-picker",
+        "@forge/tabs",
+        "@forge/picker-dialog",
         "@forge/record-deletion",
         "@forge/back-link",
         "@forge/cn",

@@ -2,25 +2,13 @@ import type { ImageCropLabels } from "@/components/image-crop";
 import { blogsLabels, type BlogsLabels } from "@/components/plugins/blogs/labels";
 import type { Locale } from "@/lib/i18n/config";
 import { frenchSlugLinkLabels } from "@/showroom/slug-link-labels";
+import { frenchTableSelectionLabels } from "@/showroom/table-selection-labels";
 
 // Complete dictionaries make newly added labels a type-check error until translated.
 export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
   en: blogsLabels,
   fr: {
-    selectRow: "Sélectionner la ligne",
-    selectAllRows: "Sélectionner toutes les lignes",
-    deleteSelected: "Supprimer la sélection",
-    bulkDeleteTitle: "Supprimer les éléments sélectionnés ?",
-    bulkDeleteDescription: "Cette action est irréversible.",
-    bulkDeleteError:
-      "Certains éléments n’ont pas pu être supprimés. Seuls ceux à réessayer restent affichés.",
-    bulkPrepareError: "Impossible de préparer la suppression. Réessayez avant de confirmer.",
-    bulkDeleted: "Éléments sélectionnés supprimés",
-    bulkPending: "Veuillez patienter…",
-    bulkCancel: "Annuler",
-    bulkClose: "Fermer",
-    bulkConfirm: "Supprimer",
-    bulkRetry: "Réessayer",
+    ...frenchTableSelectionLabels,
     clearSearch: "Effacer la recherche",
     blogs: "Articles du blog",
     publicTitle: "Notre blog",
@@ -46,11 +34,13 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
     slugLink: frenchSlugLinkLabels,
     summary: "Résumé",
     language: "Langue",
+    pinLanguage: (name) => `Épingler ${name}`,
+    unpinLanguage: (name) => `Détacher ${name}`,
     languages: "Langues",
-    author: "Auteur",
-    selectAuthor: "Choisir un auteur",
+    author: "Auteur·rice",
+    selectAuthor: "Choisir un·e auteur·rice",
     AUTHOR_REQUIRED:
-      "Un administrateur doit choisir et enregistrer un auteur confirmé avant de publier cet ancien article.",
+      "Avant de publier cet ancien article, un·e administrateur·rice doit confirmer et enregistrer le choix de l’auteur·rice.",
     HISTORY_CONFIRMATION_REQUIRED: "Vérifiez la publication avant de continuer.",
     editor: "Dernière modification par",
     modified: "Modifié le",
@@ -161,7 +151,7 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
     drafts: "Brouillons",
     signature: "Signature de l’article",
     savedBy: "Enregistré par",
-    unknownAuthor: "Auteur non confirmé",
+    unknownAuthor: "Auteur·rice à confirmer",
     sourceUnavailable: "Source indisponible",
     newReprise: "Reprendre comme brouillon",
     continueDraft: "Modifier ce brouillon",
@@ -188,6 +178,7 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
     removed: "Supprimé",
     added: "Ajouté",
     unchanged: "Inchangé",
+    refreshError: "Erreur",
     refreshArticle: "Actualiser l’article",
     noCategories: "Aucune catégorie",
     refreshPlan: "Actualiser la confirmation",
@@ -198,7 +189,7 @@ export const blogsPreviewLabels: Record<Locale, BlogsLabels> = {
       "Enregistrez ce brouillon ou abandonnez ses modifications avant de continuer.",
     discardChanges: "Abandonner les modifications",
     comparedFields:
-      "Le titre, le slug, le résumé, l’auteur, les catégories et les illustrations sont comparés. Les champs inchangés sont masqués.",
+      "Le titre, le slug, le résumé, l’auteur·rice, les catégories et les illustrations sont comparés. Les champs inchangés sont masqués.",
     versionLabel: blogsLabels.versionLabel,
     categoryCount: blogsLabels.categoryCount,
     historyCounts: (publications, drafts) =>

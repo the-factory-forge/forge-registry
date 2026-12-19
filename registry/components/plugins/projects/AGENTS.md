@@ -1,8 +1,7 @@
 # Projects
 
 Projects supplies customer-owned project lists and basic editing. Read the
-[integration guide](../../../../docs/projects.md) and
-[Projects requirements](../../../../openspec/specs/plugins/spec.md#requirement-projects-plugin).
+[integration guide](../../../../docs/projects.md).
 
 ## Logic and ownership
 

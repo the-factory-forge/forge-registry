@@ -10,8 +10,8 @@ The UI uses Base UI primitives, props-driven content, and framework shims. The r
 
 See the [changelog](CHANGELOG.md) for unreleased changes and links to release notes.
 
-Follow the [shared release procedure](https://github.com/the-factory-forge/home/blob/main/specs/concepts/workflows/release-source.md)
-for version choice, required checks, publication and recovery.
+Follow the [shared release procedure](https://github.com/the-factory-forge/home/blob/main/docs/workflows/release-source.md)
+for version choice, publication and recovery. Run the [registry release checks](docs/agent-workflow.md#registry-release-checks) against the exact candidate.
 
 Use the shared [release skill](https://github.com/the-factory-forge/forge-skills/blob/main/skills/release/SKILL.md)
 to prepare the version in `package.json`, [release notes](docs/releases/), and a local
@@ -37,17 +37,12 @@ installed from this repository. Common maintenance lives in `forge-skills`:
 
 Start with [AGENTS.md](./AGENTS.md) for project boundaries, source locations, the extraction workflow, and current limitations. [CONTRIBUTING.md](./CONTRIBUTING.md) covers component conventions.
 
-Registry-owned specs cover [Plugins](openspec/specs/plugins/spec.md),
-[Blogs](openspec/specs/blogs/spec.md), [Reservations](openspec/specs/reservations/spec.md),
-[showroom discovery](openspec/specs/registry-showroom/spec.md) and
-[registry releases](openspec/specs/registry-releases/spec.md). Their changes live in
-this repository's `openspec/changes/`. Shared contracts and template specs and
-change history live in Forge home under `specs/`; consumer installation alone does not move
-plugin spec ownership.
-
-Changes that also modify a shared contract keep one root in Forge home under `specs/` and
-name each delta's destination. Relocated archives retain their original repository
-labels and verification history; their current location determines ownership.
+Use the [plugin index](docs/plugins.md) for integration guides, including
+[Blogs](docs/blogs.md) and [Reservations](docs/reservations.md). Each guide and
+its tests describe the behavior consumers can rely on. See the
+[showroom guide](docs/showroom.md) for demos and
+[shared contracts](docs/agent-workflow.md#shared-forge-contracts) for changes
+that affect both registry source and hosts.
 
 The attached sibling project `../tc-website` is a reference, a source of components for extraction, and a consumer of the shared intranet sidebar. It uses TanStack Start/Router, React, Tailwind CSS, and shadcn Base UI. Extract selected components into this registry with reusable props, theme tokens, and declared dependencies; keep website-specific content and integrations in the consuming project. Attaching it does not initiate further migrations.
 
@@ -164,6 +159,7 @@ rewrite other helpers or remove the old dependency.
 | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | [image-crop](./docs/image-crop.md)               | Required crop confirmation and WebP preparation at host-supplied dimensions         |
 | [tabs](./docs/tabs.md)                           | Underlined section links with optional counts and progress dots                     |
+| [picker-dialog](./docs/native-select.md)         | Searchable choices and related forms in a modal                                     |
 | [native-select](./docs/native-select.md)         | Native dropdown with consistent chevron spacing and standard form behavior          |
 | [data-table](registry/components/data-table.tsx) | TanStack Table with custom row markup and host-supplied pages                       |
 | [table-pagination](./docs/table-pagination.md)   | Shared table footer for numbered and cursor pagination                              |
@@ -179,6 +175,8 @@ rewrite other helpers or remove the old dependency.
 | [section-anchor](./docs/section-anchor.md)       | Clickable titles with shareable section URLs                                        |
 | `section-heading`                                | Eyebrow + title + subtitle, alignment and inverted variants                         |
 | `image-with-fallback`                            | Image (shim) with error placeholder                                                 |
+| `attachment-action`                              | File or audio button with a host-supplied action and optional description           |
+| `attachment-crop`                                | [Select an area and draw red lines](./docs/supports.md#screenshot-editor)           |
 | `attachments`                                    | Image card with library selection, inline alt text, download and lightbox preview   |
 | `cta-button`                                     | CtaLink + CtaExternal, 4 variants, 2 sizes                                          |
 | `breadcrumb`                                     | Semantic breadcrumb navigation                                                      |
@@ -189,7 +187,19 @@ rewrite other helpers or remove the old dependency.
 | `language-switcher`                              | Language selector dropdown                                                          |
 | `manage-cookies-button`                          | Client-side button to reopen cookie banner                                          |
 
+Use [AttachmentAction](registry/components/attachment-action.tsx) for a file
+picker or audio action. Set `kind` to `file` or `audio` and pass native button
+handlers for activation and drag and drop. The host owns upload and recording.
+Verify keyboard activation and focus return from the picker.
+
 The attachment card opens its selected image with **Click to enlarge**. Pass `previewImages` for an ordered gallery. Existing `@forge/lightbox` consumers can install `@forge/attachments` and import `Lightbox` from `@/components/attachments`.
+
+For a filtered gallery, pass only the visible collection as `images` with stable
+IDs and keep filtering and routing in the host. With controlled `selection`,
+clear or replace the selected ID when it leaves the collection. Keep single-image
+thumbnails usable without navigation arrows. Check [gallery navigation](tests/lightbox.browser.mjs)
+and the installed host's filtered gallery separately, including wraparound,
+horizontal swipes, failed images, Escape and focus return.
 
 ### Blocks (19)
 
@@ -216,12 +226,19 @@ The attachment card opens its selected image with **Click to enlarge**. Pass `pr
 | [page-legal](./docs/legal-pages.md)                   | Prose layout for legal pages                                                                                |
 | `page-not-found`                                      | Themed 404: optional logo, icon pastille, badge, dual CTAs, foot line, `ctaClassName`                       |
 
+### Core
+
+[Notifications](docs/notifications.md) includes device registration and queued delivery
+(`@forge/notifications`), browser settings and encrypted delivery (`@forge/web-push`)
+and Support activity (`@forge/supports-notifications`). [Preview the settings](https://registry.the-corner.swiss/notifications).
+
 ### Plugins
 
 See the [plugin definition and guide](./docs/plugins.md) for each feature, its server companion and shared presentation rules.
 
 | Name                                                          | Description                                                                                         |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [calendar](./docs/calendar.md)                                | Event schedules with year, month, week, day and list views                                          |
 | [reservations / reservations-storage](./docs/reservations.md) | Guest appointments and overnight stays, staff calendars, private links, and SQLite persistence      |
 | [blogs / blogs-storage](./docs/blogs.md)                      | Multilingual Markdown articles, categories, publishing, and optional S3/SQLite persistence          |
 | [products / products-storage](./docs/products.md)             | Staff product management, publication and a public catalog with optional prices                     |
@@ -258,6 +275,7 @@ with provider and host adapters. They appear under **Connector** in the showroom
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `child-header`                                             | Detail page breadcrumbs and actions, with optional leading media, subtitle and trailing metadata |
 | [content-sidebar-layout](./docs/content-sidebar-layout.md) | Content beside an optional sticky supporting panel, with persistent toolbar and mobile stacking  |
+| `multilingual-layout`                                      | Pin one language and edit another translation beside it                                          |
 
 ### Intranet (1)
 

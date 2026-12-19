@@ -1,12 +1,12 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { Toast } from "@base-ui/react/toast";
-import { EyeIcon, PlusIcon, RefreshCwIcon, XIcon } from "lucide-react";
-import { useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { EyeIcon, PlusIcon, XIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { ActionToastProvider, useActionToast } from "@/components/action-toast";
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
-import { Button, IconButton } from "@/components/buttons";
+import { Button } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { DialogCloseButton } from "@/components/dialog-close-button";
 import { IconTooltip } from "@/components/icon-tooltip";
@@ -50,7 +50,7 @@ import {
   primaryClass,
   supportError,
 } from "@/components/plugins/supports/ui";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton, ErrorBadge } from "@/components/status";
 import { TablePagination } from "@/components/table-pagination";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, useTableSort, type TableSortProps } from "@/components/table-sort";
@@ -78,38 +78,54 @@ interface Appearance {
   formatDate?: (iso: string) => string;
 }
 const formatDateDefault = (iso: string) =>
-  new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(iso));
+  new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  }).format(new Date(iso));
 export interface SupportCreateDialogProps extends Appearance {
   client: SupportsClient;
   onCreated?: (ticket: SupportTicket) => void;
   disabled?: boolean;
+  /** An external trigger controls the panel instead of the built-in button. */
+  panel?: { open: boolean; onOpenChange: (open: boolean) => void };
 }
 export function SupportCreateDialog({
   client,
   onCreated,
   disabled,
+  panel,
   labels: overrides,
   className,
 }: SupportCreateDialogProps) {
   const labels = { ...supportsLabels, ...overrides };
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = panel?.open ?? localOpen;
+  const setOpen = panel?.onOpenChange ?? setLocalOpen;
   const [pending, setPending] = useState(false);
   return (
     <ActionToastProvider closeLabel={labels.close}>
       <Dialog.Root
+        modal={false}
+        disablePointerDismissal
         open={open}
         onOpenChange={(value) => {
           if (!pending) setOpen(value);
         }}
       >
-        <Dialog.Trigger disabled={disabled} className={cn(primaryClass, className)}>
-          <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
-          {labels.add}
-        </Dialog.Trigger>
+        {!panel && (
+          <Dialog.Trigger disabled={disabled} className={cn(primaryClass, className)}>
+            <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
+            {labels.add}
+          </Dialog.Trigger>
+        )}
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30" />
-          <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background px-6 text-foreground shadow-lg">
-            <div className="sticky top-0 z-10 -mx-6 space-y-2 bg-background px-6 pt-5 pb-4 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80">
+          <Dialog.Popup
+            data-html2canvas-ignore=""
+            className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-lg flex-col border-l border-border bg-background text-foreground shadow-xl data-ending-style:translate-x-full data-starting-style:translate-x-full motion-safe:transition-transform motion-safe:duration-200"
+          >
+            <div className="shrink-0 space-y-2 border-b border-border px-4 py-4 sm:px-6">
               <div className="flex items-start justify-between gap-3">
                 <Dialog.Title className="text-lg font-semibold">{labels.createTitle}</Dialog.Title>
                 <DialogCloseButton label={labels.close} disabled={pending} />
@@ -118,19 +134,17 @@ export function SupportCreateDialog({
                 {labels.instructions}
               </Dialog.Description>
             </div>
-            <div className="pb-5">
-              <SupportComposer
-                client={client}
-                labels={labels}
-                onPendingChange={setPending}
-                onCancel={() => setOpen(false)}
-                onCreated={(ticket) => {
-                  setPending(false);
-                  setOpen(false);
-                  onCreated?.(ticket);
-                }}
-              />
-            </div>
+            <SupportComposer
+              client={client}
+              labels={labels}
+              onPendingChange={setPending}
+              onCancel={() => setOpen(false)}
+              onCreated={(ticket) => {
+                setPending(false);
+                setOpen(false);
+                onCreated?.(ticket);
+              }}
+            />
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
@@ -153,11 +167,13 @@ export interface SupportsPageProps extends Appearance {
   onPageChange: (page: number) => void;
   getTicketHref: (ticket: SupportTicket) => string;
   onChanged?: () => void;
+  /** Open the same creation panel as the host's sidebar shortcut. */
+  onCreate?: () => void;
   onCreated?: (ticket: SupportTicket) => void;
   loading?: boolean;
   error?: boolean;
   onRetry?: () => void;
-  onRefresh?: () => void;
+  onRefresh?: (source: "entry" | "manual") => void;
 }
 function SupportsContent({
   client,
@@ -175,6 +191,7 @@ function SupportsContent({
   onPageChange,
   getTicketHref,
   onChanged,
+  onCreate,
   onCreated,
   loading,
   error,
@@ -207,6 +224,12 @@ function SupportsContent({
     [client, search, status, page, field, direction],
   );
   const cancellation = useOptimisticAction(tickets, scope);
+  const refreshedOnEntry = useRef(false);
+  useEffect(() => {
+    if (refreshedOnEntry.current || loading || error || !onRefresh || !tickets.length) return;
+    refreshedOnEntry.current = true;
+    onRefresh("entry");
+  }, [loading, error, onRefresh, tickets.length]);
   useLoadingActivity(Boolean(loading));
   return (
     <section className={cn("min-w-0 text-foreground", className)}>
@@ -214,7 +237,6 @@ function SupportsContent({
         <header className="flex flex-wrap items-center gap-x-2 gap-y-4">
           <div className="flex min-w-0 flex-1 basis-64 items-center justify-between gap-4">
             <h1 className="font-sans text-base font-semibold wrap-anywhere">{labels.title}</h1>
-            {loading && <LoadingBadge label={labels.loading} />}
             <TableSearch
               className="min-w-10 shrink md:min-w-8"
               value={search}
@@ -225,15 +247,27 @@ function SupportsContent({
             />
           </div>
           <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-            {onRefresh && (
-              <IconButton label={labels.refresh} disabled={loading} onClick={onRefresh}>
-                <RefreshCwIcon className="size-4" aria-hidden="true" />
-              </IconButton>
-            )}
+            <RefreshButton
+              label={labels.refresh}
+              loadingLabel={labels.loading}
+              loading={loading}
+              error={error ? labels.loadError : undefined}
+              errorLabel={labels.refreshError}
+              retryLabel={labels.retry}
+              onRetry={onRetry}
+              onRefresh={onRefresh ? () => onRefresh("manual") : undefined}
+            />
             {onStatusChange && (
               <SupportStatusFilter status={status} onChange={onStatusChange} labels={labels} />
             )}
-            <SupportCreateDialog client={client} labels={labels} onCreated={onCreated} />
+            {onCreate ? (
+              <Button variant="primary" className={primaryClass} onClick={onCreate}>
+                <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
+                {labels.add}
+              </Button>
+            ) : (
+              <SupportCreateDialog client={client} labels={labels} onCreated={onCreated} />
+            )}
           </div>
         </header>
         <div className="overflow-x-auto">
@@ -294,18 +328,8 @@ function SupportsContent({
                     </td>
                   </tr>
                 )}
-                {error && (
-                  <tr>
-                    <td colSpan={client.setPriority ? 6 : 5} className="p-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <ErrorBadge>{labels.loadError}</ErrorBadge>
-                        {onRetry && <Button onClick={onRetry}>{labels.retry}</Button>}
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                {loading && !tickets.length && !error ? (
-                  <LoadingTableRows columns={client.setPriority ? 6 : 5} label={labels.loading} />
+                {loading && !tickets.length ? (
+                  <LoadingTableRows columns={client.setPriority ? 6 : 5} />
                 ) : (
                   !tickets.length &&
                   !error && (
@@ -314,11 +338,7 @@ function SupportsContent({
                         colSpan={client.setPriority ? 6 : 5}
                         className="p-8 text-center text-muted-foreground"
                       >
-                        {loading ? (
-                          <LoadingBadge label={labels.loading} />
-                        ) : (
-                          <output>{labels.empty}</output>
-                        )}
+                        <output>{labels.empty}</output>
                       </td>
                     </tr>
                   )

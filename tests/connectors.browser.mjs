@@ -25,10 +25,19 @@ await suite("Connector showcase", async () => {
   }
 
   await test("connectors are discoverable in the directory and adapter search", async (t) => {
-    const page = await open(t, "/?category=Connector");
+    const page = await open(t, "/");
     const examples = page.getByRole("region", { name: "Examples", exact: true });
-    assert.equal(await examples.getByRole("link").count(), 7);
+    const paths = () =>
+      examples.getByRole("link").evaluateAll((links) => links.map((link) => link.pathname).sort());
+    const connectors = (await paths()).filter((path) => path.startsWith("/connectors/"));
+    await page.getByRole("button", { name: "Connector", exact: true }).click();
+    await page.waitForURL((url) => url.searchParams.get("category") === "Connector");
+    assert.deepEqual(await paths(), connectors);
     for (const [name, slug] of [
+      ["Accounting–Mailing", "accounting-mailing"],
+      ["Accounting–Products", "accounting-products"],
+      ["Accounting–Settings", "accounting-settings"],
+      ["Accounting–Swiss QR", "accounting-swiss-qr"],
       ["Customers–Bexio", "customers-bexio"],
       ["Projects–Drive", "projects-drive"],
       ["Drive–Transcription", "drive-transcription"],
@@ -40,9 +49,14 @@ await suite("Connector showcase", async () => {
       );
     }
     await page.reload();
-    assert.equal(await examples.getByRole("link").count(), 7);
+    assert.deepEqual(await paths(), connectors);
     await page.getByRole("searchbox", { name: "Search examples" }).fill("adapter");
-    assert.equal(await examples.getByRole("link").count(), 3);
+    await page.waitForURL((url) => url.searchParams.get("search") === "adapter");
+    assert.deepEqual(await paths(), [
+      "/connectors/customers-bexio",
+      "/connectors/projects-drive",
+      "/connectors/supports-github",
+    ]);
     await examples.getByRole("link", { name: /Customers–Bexio/ }).click();
     await page.getByRole("heading", { name: "Bexio contacts" }).waitFor();
     await page.getByText("Adapters and installation", { exact: true }).click();

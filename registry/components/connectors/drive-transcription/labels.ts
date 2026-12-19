@@ -28,4 +28,4 @@ export const driveTranscriptionLabels = {
   limit: "The audio exceeds the supported size or duration.",
   converter: "Audio conversion is unavailable. Ask an administrator to check the converter.",
 };
-export type DriveTranscriptionLabels = typeof driveTranscriptionLabels;
+export type DriveTranscriptionLabels = typeof driveTranscriptionLabels & { refreshError?: string };

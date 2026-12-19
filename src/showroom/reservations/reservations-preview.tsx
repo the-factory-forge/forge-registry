@@ -50,14 +50,14 @@ const french: ReservationLabels = {
   stayYearHelp:
     "Sélectionnez une date pour ouvrir ses réservations. Les comptes incluent chaque jour occupé, y compris le jour du départ.",
   modeMismatch:
-    "Le mode de réservation du site ne correspond pas à cette installation. Contactez l’administrateur.",
+    "Le mode de réservation du site ne correspond pas à cette installation. Contactez l’administrateur·rice.",
   booking: "Réserver un rendez-vous",
   manage: "Gérer la réservation",
   calendar: "Réservations",
   settings: "Paramètres des réservations",
   settingsAction: "Paramètres",
   service: "Prestation",
-  resource: "Praticien ou ressource",
+  resource: "Praticien·ne ou ressource",
   anyResource: "Sans préférence",
   date: "Date",
   time: "Heure",
@@ -117,6 +117,7 @@ const french: ReservationLabels = {
   invalidLink:
     "Ce lien privé est invalide ou a expiré. Contactez l'établissement pour en recevoir un nouveau.",
   refresh: "Actualiser",
+  refreshError: "Erreur",
   save: "Enregistrer",
   saved: "Enregistré.",
   saving: "Enregistrement…",

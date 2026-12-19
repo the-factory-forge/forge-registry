@@ -138,6 +138,11 @@
   --showroom-category-foreground: var(--showroom-connector-foreground);
 }
 
+[data-showroom-category="Core"] {
+  --showroom-category: var(--secondary);
+  --showroom-category-foreground: var(--secondary-foreground);
+}
+
 [data-showroom-category="Layout"] {
   --showroom-category: var(--showroom-layout);
   --showroom-category-foreground: var(--showroom-layout-foreground);

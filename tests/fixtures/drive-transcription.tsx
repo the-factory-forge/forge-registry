@@ -9,7 +9,7 @@ import {
 } from "@/components/connectors/drive-transcription";
 
 import "../../src/styles/globals.css";
-const reads: { resolve(value: DriveTranscript | null): void }[] = [];
+const reads: { resolve(value: DriveTranscript | null): void; reject(): void }[] = [];
 declare global {
   interface Window {
     transcriptTestReads: typeof reads;
@@ -17,7 +17,10 @@ declare global {
 }
 window.transcriptTestReads = reads;
 const client: DriveTranscriptionClient = {
-  get: () => new Promise((resolve) => reads.push({ resolve })),
+  get: () =>
+    new Promise((resolve, reject) =>
+      reads.push({ resolve, reject: () => reject(new Error("Read failed")) }),
+    ),
   transcribe: async () => {
     throw new Error("No paid call expected");
   },

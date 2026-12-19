@@ -31,7 +31,8 @@ await suite("Showroom browser", async () => {
     await link.press("Enter");
     await page.locator("h2[data-copied]").waitFor();
     assert.equal(await heading.getAttribute("data-copy-label"), "copied");
-    assert.equal(await page.getByRole("status").textContent(), "Section link copied.");
+    const announcement = page.locator('#factory-showroom-preview > [role="status"]');
+    assert.equal(await announcement.textContent(), "Section link copied.");
     assert.equal(
       await page.getByRole("dialog").filter({ hasText: "Section link copied." }).count(),
       0,
@@ -55,7 +56,7 @@ await suite("Showroom browser", async () => {
     const hidden = await heading.boundingBox();
     assert.equal(hidden.width, shown.width);
     assert.equal(hidden.height, shown.height);
-    assert.equal(await page.getByRole("status").textContent(), "");
+    assert.equal(await announcement.textContent(), "");
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await link.press("Enter");
@@ -70,7 +71,7 @@ await suite("Showroom browser", async () => {
     assert.deepEqual(feedback, { opacity: "1", transform: "none" });
     await page.goto(baseURL + "/buttons");
     assert.equal(await page.locator("h2[data-copied]").count(), 0);
-    assert.equal(await page.getByRole("status").textContent(), "");
+    assert.equal(await announcement.textContent(), "");
   });
 
   await test("H2 links copy the section URL and restore asynchronously rendered headings", async (t) => {
@@ -271,6 +272,41 @@ await suite("Showroom browser", async () => {
     }
   });
 
+  await test("standalone calendar restores the team schedule and date from history", async (t) => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    page.setDefaultTimeout(8000);
+    await page.goto(baseURL);
+    const link = page.locator('main a[href="/calendar"]');
+    await link.waitFor();
+    await page.getByRole("button", { name: "Plugin", exact: true }).click();
+    await link.click();
+    const tab = (name) => page.getByRole("tab", { name, exact: true });
+    await page.getByText("Team meeting", { exact: true }).waitFor();
+    assert.equal(await tab("Week").getAttribute("aria-selected"), "true");
+    await page.goto(baseURL + "/calendar?view=month&date=2028-02-29&ref=team#factory-preview");
+    const leap = page.locator('button[data-date="2028-02-29"][aria-pressed="true"]');
+    await leap.waitFor();
+    await tab("Day").click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.waitForURL((url) => url.searchParams.get("date") === "2028-03-01");
+    await page.reload();
+    await page.getByRole("heading", { name: "March 1, 2028" }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("ref"), "team");
+    assert.equal(new URL(page.url()).hash, "#factory-preview");
+    await page.goBack();
+    await page.getByRole("heading", { name: "February 29, 2028" }).waitFor();
+    await page.goBack();
+    await leap.waitFor();
+    await page.goForward();
+    await page.getByRole("heading", { name: "February 29, 2028" }).waitFor();
+    await tab("List").click();
+    await page.getByText("Design review", { exact: true }).waitFor();
+    await page.goto(baseURL + "/calendar?view=bad&date=2028-02-31");
+    await page.getByText("Team meeting", { exact: true }).waitFor();
+    assert.equal(await tab("Week").getAttribute("aria-selected"), "true");
+  });
+
   await test("intranet groups all plugins and preserves Drive badge navigation", async (t) => {
     const context = await browser.newContext();
     t.after(() => context.close());
@@ -281,7 +317,13 @@ await suite("Showroom browser", async () => {
       if (width < 768) await page.getByRole("button", { name: "Toggle side navigation" }).click();
       const navigation = page.getByRole("navigation", { name: "Side navigation", exact: true });
       const expectedGroups = {
-        Workspace: ["Overview", "Documents", "Drive 3 unreviewed changes", "Time tracking"],
+        Workspace: [
+          "Overview",
+          "Documents",
+          "Drive 3 unreviewed changes",
+          "Calendar",
+          "Time tracking",
+        ],
         Business: ["Customers", "Projects", "Interventions", "Accounting", "Reservations"],
         Website: ["Blogs", "Menus", "Products"],
         Administration: ["Employees", "Auth", "Categories", "Mailing"],
@@ -294,6 +336,7 @@ await suite("Showroom browser", async () => {
         }
       }
       for (const [name, href] of Object.entries({
+        Calendar: "/calendar",
         "Time tracking": "/en/time/dashboard",
         Interventions: "/interventions",
         Categories: "/categories",
@@ -675,7 +718,7 @@ await suite("Showroom browser", async () => {
     const descriptions = new Set();
     for (const href of destinations) {
       await page.locator(`main a[href="${href}"]`).click();
-      await page.waitForURL(baseURL + href);
+      await page.waitForURL(baseURL + (href === "/categories" ? "/categories/new" : href));
       await page
         .locator(`link[rel="canonical"][href="https://registry.the-corner.swiss${href}"]`)
         .waitFor({ state: "attached", timeout: 5000 });
@@ -947,6 +990,7 @@ await suite("Showroom browser", async () => {
         await reload;
         await page.unrouteAll({ behavior: "wait" });
       }
+      await page.locator('.showroom-frame[data-preview-ready="true"]').waitFor();
       assert.equal(await toggle.getAttribute("aria-expanded"), String(defaultOpen));
       assert.equal(await panel.isVisible(), defaultOpen);
       assert.deepEqual(await heading.boundingBox(), initialHeading);
@@ -1038,7 +1082,7 @@ await suite("Showroom browser", async () => {
     assert.deepEqual(errors, []);
   });
 
-  await test("collapsed smartphone settings share the blog editor back row", async (t) => {
+  await test("collapsed smartphone settings share the blog editor language row", async (t) => {
     const context = await browser.newContext();
     t.after(() => context.close());
     const page = await context.newPage();
@@ -1052,8 +1096,14 @@ await suite("Showroom browser", async () => {
       const back = page.getByRole("link", { name: "Posts", exact: true });
       const backBox = await back.boundingBox();
       const toggleBox = await toggle.boundingBox();
-      assert.equal(toggleBox.y, backBox.y);
-      assert.ok(backBox.x + backBox.width < toggleBox.x);
+      const languages = page.getByRole("tab", { name: /^(English|Français)$/ });
+      assert.equal(await languages.count(), 2);
+      for (const tab of await languages.all()) {
+        const box = await tab.boundingBox();
+        assert.ok(box.y < toggleBox.y + toggleBox.height && toggleBox.y < box.y + box.height);
+        assert.ok(box.x + box.width < toggleBox.x);
+      }
+      assert.ok(backBox.y >= toggleBox.y + toggleBox.height);
       assert.equal((await page.locator("#factory-showroom-preview").boundingBox()).y, 56);
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

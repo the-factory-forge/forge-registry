@@ -296,3 +296,34 @@ await test("Customer invoice on mobile supports issue, correction, explicit rese
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   await page.waitForURL("**/accounting/invoices");
 });
+
+await test("A converted offer keeps its recipient until edited and cannot send without email", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(base + "/en/accounting/offers/studio");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: /^Recipient / }).click();
+  await button("Manual entry").click();
+  await dialog.getByLabel(/Name or company/).fill("Quoted contact");
+  await dialog.getByLabel(/Street/).fill("Test Street");
+  await dialog.getByLabel(/City/).fill("Sion");
+  await button("Apply recipient").click();
+  await button("Save draft").click();
+  await button("Reissue").click();
+  await button("Actions").click();
+  await button("Accept").click();
+  await button("Create invoice").click();
+  await page.getByRole("heading", { name: "INV-00002", exact: true }).waitFor();
+  await button("Recipient Quoted contact").click();
+  await dialog.getByLabel(/Name or company/).fill("Billed contact");
+  await dialog.getByLabel("Email", { exact: true }).fill("");
+  await button("Apply recipient").click();
+  await button("Save changes").click();
+  await button("Issue").click();
+  await button("Recipient Billed contact").waitFor();
+  await button("Send").waitFor();
+  assert.ok(await button("Send").isDisabled());
+  assert.equal(await page.locator("article footer").getByText("Sent", { exact: true }).count(), 0);
+});

@@ -103,11 +103,14 @@ void test("failed batches retry without daily fallback; old months cannot replac
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await requests(page, 3);
   await page.evaluate(() => window.monthTest.requests[2].reject());
-  await page.getByRole("button", { name: "Refresh", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Error – Refresh", exact: true }).waitFor();
   assert.equal(await page.locator("button[aria-pressed][aria-label]:disabled").count(), 42);
   assert.equal(await page.evaluate(() => window.monthTest.daily.length), 1);
-  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await page.getByRole("button", { name: "Error – Refresh", exact: true }).click();
   await requests(page, 4);
+  const refreshing = page.getByRole("button", { name: "Refresh", exact: true });
+  assert.equal(await refreshing.getAttribute("aria-busy"), "true");
+  assert.equal(await refreshing.isDisabled(), true);
   await resolve(page, 3, true);
   await ready(page);
   assert.equal(await page.locator("button[aria-pressed][aria-label]:enabled").count(), 42);

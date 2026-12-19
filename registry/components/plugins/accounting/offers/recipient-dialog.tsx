@@ -30,6 +30,7 @@ function copy(c: OfferRecipient): OfferAddress {
   };
 }
 export function RecipientDialog({
+  version,
   customer,
   customers = [],
   address,
@@ -37,6 +38,7 @@ export function RecipientDialog({
   onChange,
   disabled,
 }: {
+  version: number;
   customer: OfferRecipient;
   customers?: readonly OfferRecipient[];
   address?: OfferAddress;
@@ -44,7 +46,8 @@ export function RecipientDialog({
   onChange?: (value?: OfferAddress) => void;
   disabled: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const stale = openedAt !== null && openedAt !== version;
   const [mode, setMode] = useState<"owner" | "search" | "manual">("owner");
   const [form, setForm] = useState<OfferAddress>(() => copy(customer));
   const [query, setQuery] = useState("");
@@ -64,7 +67,7 @@ export function RecipientDialog({
   const title = address?.name || customer.companyName || customer.name;
   return (
     <Dialog.Root
-      open={open}
+      open={openedAt !== null}
       onOpenChange={(next) => {
         if (next) {
           setForm(address ?? copy(customer));
@@ -74,7 +77,7 @@ export function RecipientDialog({
           setQuery("");
           setError(false);
         }
-        setOpen(next);
+        setOpenedAt(next ? version : null);
       }}
     >
       <Dialog.Trigger
@@ -94,17 +97,23 @@ export function RecipientDialog({
               <XIcon />
             </Dialog.Close>
           </header>
+          {stale && (
+            <p role="alert" className="text-destructive">
+              {l.dialogConflict}
+            </p>
+          )}
           {onChange && (
             <div className="flex flex-wrap gap-1">
               {(["owner", "search", "manual"] as const).map((key) => (
                 <Button
                   key={key}
+                  disabled={stale || disabled}
                   variant={mode === key ? "primary" : "outline"}
                   aria-pressed={mode === key}
                   onClick={() => {
                     if (key === "owner") {
                       onChange(undefined);
-                      setOpen(false);
+                      setOpenedAt(null);
                       return;
                     }
                     setMode(key);
@@ -137,18 +146,19 @@ export function RecipientDialog({
                   <button
                     type="button"
                     key={c.id}
+                    disabled={stale || disabled}
                     aria-pressed={selected === c.id}
                     className="flex w-full items-center gap-3 rounded-lg border border-border p-3 text-start hover:bg-accent aria-pressed:border-primary aria-pressed:bg-primary/5"
                     onClick={() => {
                       if (c.id === customer.id) {
                         onChange?.(undefined);
-                        setOpen(false);
+                        setOpenedAt(null);
                         return;
                       }
                       const result = addressSchema.safeParse(copy(c));
                       if (result.success) {
                         onChange?.(result.data);
-                        setOpen(false);
+                        setOpenedAt(null);
                         return;
                       }
                       setForm(copy(c));
@@ -180,14 +190,14 @@ export function RecipientDialog({
               className="grid grid-cols-2 gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!onChange || disabled) return;
+                if (!onChange || disabled || stale) return;
                 const result = addressSchema.safeParse(form);
                 if (mode === "manual" && !result.success) {
                   setError(true);
                   return;
                 }
                 onChange(mode === "owner" ? undefined : result.data);
-                setOpen(false);
+                setOpenedAt(null);
               }}
             >
               {mode === "owner" ? (
@@ -243,7 +253,7 @@ export function RecipientDialog({
               {onChange && (
                 <Button
                   type="submit"
-                  disabled={disabled}
+                  disabled={disabled || stale}
                   variant="primary"
                   className="col-span-2 justify-self-end"
                 >

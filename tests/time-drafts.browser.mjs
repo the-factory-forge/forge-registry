@@ -19,7 +19,7 @@ const rows = (page) =>
       (e) => e.employeeId === "user",
     ),
   );
-await test("drafts survive reload and failures; pause/resume excludes the break and preserves short work", async (t) => {
+await test("drafts survive reload and failures and stopping preserves short work", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
@@ -46,34 +46,34 @@ await test("drafts survive reload and failures; pause/resume excludes the break 
       (r) => r.some((e) => e.end === null),
     )
   ).find((e) => e.end === null);
-  await timer.getByRole("button", { name: "Pause timer", exact: true }).click();
-  const paused = (
+  assert.equal(await timer.getByRole("button", { name: "Pause timer" }).count(), 0);
+  await timer.getByRole("button", { name: "Stop timer", exact: true }).click();
+  const completed = (
     await until(
       () => rows(page),
       (r) => r.find((e) => e.id === first.id)?.end !== null,
     )
   ).find((e) => e.id === first.id);
-  assert.ok(paused.end - paused.start < 60000);
-  assert.equal(paused.taskName, "  Unstarted draft  ");
+  assert.ok(completed.end - completed.start < 60000);
+  assert.equal(completed.taskName, "  Unstarted draft  ");
   await page.reload();
   await page.locator('[data-preview-ready="true"]').waitFor();
-  await timer.getByRole("button", { name: "Resume timer", exact: true }).waitFor();
-  assert.equal(await task.inputValue(), "  Unstarted draft  ");
-  assert.equal((await rows(page)).filter((e) => e.end === null).length, 0);
-  const resume = timer.getByRole("button", { name: "Resume timer", exact: true });
-  await task.clear();
-  assert.equal(await resume.isDisabled(), false);
+  const start = timer.getByRole("button", { name: "Start timer", exact: true });
+  await start.waitFor();
+  assert.equal(await task.inputValue(), "");
+  assert.equal(await timer.getByRole("timer").textContent(), "00:00:00");
+  assert.equal(await timer.getByRole("button", { name: "Resume timer" }).count(), 0);
   await task.fill(first.taskName);
-  await resume.click();
-  const resumed = (
+  await start.click();
+  const second = (
     await until(
       () => rows(page),
       (r) => r.some((e) => e.end === null),
     )
   ).find((e) => e.end === null);
-  assert.notEqual(resumed.id, first.id);
-  assert.ok(resumed.start > paused.end);
-  assert.equal(resumed.taskName, first.taskName);
+  assert.notEqual(second.id, first.id);
+  assert.ok(second.start > completed.end);
+  assert.equal(second.taskName, first.taskName);
   await openPreviewControls(page);
   await page.getByRole("checkbox", { name: "Simulate action failures" }).check();
   await task.fill("  Failed edit survives  ");
@@ -90,11 +90,11 @@ await test("drafts survive reload and failures; pause/resume excludes the break 
     (v) => v === "  Failed edit survives  ",
   );
   await timer.getByText("Recovered draft. Review before saving.").waitFor();
-  assert.equal((await rows(page)).find((e) => e.id === resumed.id).taskName, first.taskName);
+  assert.equal((await rows(page)).find((e) => e.id === second.id).taskName, first.taskName);
   await timer.getByRole("button", { name: "Save", exact: true }).click();
   await until(
     () => rows(page),
-    (r) => r.find((e) => e.id === resumed.id).taskName === "  Failed edit survives  ",
+    (r) => r.find((e) => e.id === second.id).taskName === "  Failed edit survives  ",
   );
   await timer.getByRole("button", { name: "Stop timer", exact: true }).click();
   await until(

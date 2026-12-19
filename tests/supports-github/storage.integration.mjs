@@ -20,6 +20,7 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
   const pool = await sqliteFixture(t);
   const db = drizzle({ client: pool.client });
   await initializeStorage(pool);
+  const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, ...Array(16).fill(0)]);
   const secret = "disposable-webhook-secret-only";
   async function fixture(mappings = {}) {
     for (const table of [
@@ -38,6 +39,8 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
     let denied = false;
     const storage = createSupportsStorage({
       db,
+      bucket: "private",
+      s3: { send: async () => ({ Body: { transformToByteArray: async () => png } }) },
       keyPrefix: "test-site/supports/",
       resolveActor: async (context) =>
         context === "staff"
@@ -216,6 +219,10 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
       const { ticket } = await f.linked();
       for (const context of ["customer", "anonymous"]) {
         await assert.rejects(
+          f.connector.retryPending(context),
+          (error) => error.code === "FORBIDDEN",
+        );
+        await assert.rejects(
           f.connector.refresh(context, ticket.id),
           (error) => error.code === "FORBIDDEN",
         );
@@ -369,6 +376,57 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
       assert.equal(f.remote.issues.length, 1);
     },
   );
+  await t.test(
+    "queue refresh retries all unsent tickets and leaves linked replies alone",
+    async () => {
+      const f = await fixture();
+      const { ticket } = await f.linked();
+      await f.comment(ticket.id, "Linked reply");
+      const first = await f.create({ title: "First" });
+      const second = await f.create({ title: "Second" });
+      f.remote.settings.fail = "create";
+      await assert.rejects(f.connector.retryPending("staff"), (error) => error.code === "DELIVERY");
+      for (const { id } of [first, second]) assert.equal((await f.ui.get(id)).state, "failed");
+      await f.comment(first.id, "Saved follow-up");
+      f.remote.settings.fail = null;
+      await f.connector.retryPending("staff");
+      await f.connector.retryPending("staff");
+      assert.equal(f.remote.issues.length, 3);
+      assert.equal(f.remote.comments.get(1).length, 0);
+      for (const { id } of [first, second])
+        assert.equal((await f.ui.get(id)).state, "synchronized");
+      const issue = f.remote.issues.find((item) => item.title.includes("First"));
+      assert.match(f.remote.comments.get(issue.number)[0].body, /Saved follow-up/);
+    },
+  );
+  await t.test(
+    "queue retries require ticket access and never duplicate an uncertain creation",
+    async () => {
+      const f = await fixture();
+      const restricted = await f.create();
+      const uncertain = await f.create();
+      f.remote.settings.lose = "create";
+      f.remote.settings.hideIssueReceipts = true;
+      await f.connector.send(uncertain.id);
+      const allowed = await f.create();
+      const connector = createSupportsGithub({
+        ...f.options,
+        supports: {
+          ...f.options.supports,
+          async authorize(context, permission, id) {
+            if (permission === "comment" && id === restricted.id)
+              return f.options.supports.authorize("customer", permission, id);
+            return f.options.supports.authorize(context, permission, id);
+          },
+        },
+      });
+      await assert.rejects(connector.retryPending("staff"), (error) => error.code === "DELIVERY");
+      assert.equal((await f.ui.get(restricted.id)).state, "pending");
+      assert.equal((await f.ui.get(uncertain.id)).failure, "UNCERTAIN");
+      assert.equal((await f.ui.get(allowed.id)).state, "synchronized");
+      assert.equal(f.remote.issues.length, 2);
+    },
+  );
   await t.test("a failed first delivery waits for staff to send the saved discussion", async () => {
     const f = await fixture();
     const ticket = await f.create();
@@ -510,6 +568,8 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
       const f = await fixture();
       const localOnly = createSupportsStorage({
         db,
+        bucket: "private",
+        s3: { send: async () => ({ Body: { transformToByteArray: async () => png } }) },
         keyPrefix: "test-site/supports/",
         resolveActor: async () => ({ id: "staff", name: "Alex", kind: "staff" }),
         authorize: async () => true,
@@ -530,6 +590,7 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
         });
       await localOnly.setStatus(ticket.id, "canceled");
       await f.comment(ticket.id, "Still local");
+      await f.connector.retryPending("staff");
       await f.drain(2);
       assert.equal(f.remote.issues.length, 0);
       await Promise.all([
@@ -575,30 +636,59 @@ await test("Supports–GitHub transactional delivery and recovery", async (t) =>
     },
   );
   await t.test(
-    "private local attachment metadata is forwarded as filenames and ticket links only",
+    "issues and image-only replies embed signed links scoped to one attached S3 image",
     async () => {
       const f = await fixture();
-      const { ticket } = await f.linked();
-      const id = randomUUID();
-      await db.insert(core.supportsAttachments).values({
-        id,
-        actorId: "staff",
-        requestId: randomUUID(),
-        fingerprint: "fixture",
-        name: "Screen.png",
-        contentType: "image/png",
-        size: 100,
-        key: `test-site/supports/${id}/screen.png`,
-        state: "ready",
-        expiresAt: new Date(Date.now() + 60000),
-      });
-      await f.comment(ticket.id, "", { attachmentIds: [id] });
+      async function upload() {
+        const id = randomUUID();
+        await db.insert(core.supportsAttachments).values({
+          id,
+          actorId: "staff",
+          requestId: randomUUID(),
+          fingerprint: "fixture",
+          name: "Screen.png",
+          contentType: "image/png",
+          size: png.length,
+          key: `test-site/supports/${id}/screen.png`,
+          state: "ready",
+          expiresAt: new Date(Date.now() + 60000),
+        });
+        return id;
+      }
+      const id = await upload();
+      await assert.rejects(f.storage.integration.readAttachment(randomUUID(), id));
+      const ticket = await f.create({ attachmentIds: [id] });
       await f.drain();
-      const body = f.remote.comments.get(1)[0].body;
-      assert.match(body, /Images were not copied/);
-      assert.match(body, /Screen.png/);
-      assert.match(body, /https:\/\/site.example\/intranet\/supports\//);
-      assert.doesNotMatch(body, /test-site\/supports|X-Amz|!\[/);
+      await assert.rejects(f.storage.integration.readAttachment(randomUUID(), id));
+      const second = await upload();
+      await f.comment(ticket.id, "", { attachmentIds: [second] });
+      await f.drain();
+      assert.ok(
+        !f.remote.calls.some((call) => call.method === "PUT" || call.path.includes("/contents/")),
+      );
+      for (const [body, expected] of [
+        [f.remote.issues[0].body, id],
+        [f.remote.comments.get(1)[0].body, second],
+      ]) {
+        assert.doesNotMatch(body, /test-site\/supports|X-Amz/);
+        const url = new URL(body.match(/!\[Screen\.png\]\(([^)]+)\)/)[1]);
+        assert.equal(url.origin + url.pathname, "https://site.example/api/supports/github-image");
+        assert.equal(url.searchParams.get("attachment"), expected);
+        const response = await f.connector.serveImage(new Request(url));
+        assert.equal(response.headers.get("Content-Type"), "image/png");
+        assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+        assert.deepEqual(new Uint8Array(await response.arrayBuffer()), png);
+        for (const key of ["ticket", "attachment", "signature"]) {
+          const tampered = new URL(url);
+          tampered.searchParams.set(
+            key,
+            key === "signature" ? "0".repeat(64) : second === expected ? id : second,
+          );
+          assert.equal((await f.connector.serveImage(new Request(tampered))).status, 404);
+        }
+        await db.delete(core.supportsAttachments).where(eq(core.supportsAttachments.id, expected));
+        assert.equal((await f.connector.serveImage(new Request(url))).status, 404);
+      }
     },
   );
   await t.test(

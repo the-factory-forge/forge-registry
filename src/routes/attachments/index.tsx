@@ -7,7 +7,9 @@ import {
   Attachments,
   type AttachmentLibrary,
 } from "@/components/attachments";
+import { AttachmentCrop } from "@/components/attachments/attachment-crop";
 import { Button } from "@/components/buttons";
+import { ErrorBadge } from "@/components/status";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomItemPreview } from "@/showroom/showroom-item-preview";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
@@ -189,6 +191,61 @@ function AttachmentActionExample() {
   );
 }
 
+function AttachmentCropExample() {
+  const image = useRef<HTMLImageElement>(null);
+  const [source, setSource] = useState<HTMLCanvasElement>();
+  const [result, setResult] = useState<string>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (result) URL.revokeObjectURL(result);
+    };
+  }, [result]);
+
+  function edit() {
+    const photo = image.current;
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!photo?.naturalWidth || !context) {
+      setFailed(true);
+      return;
+    }
+    canvas.width = photo.naturalWidth;
+    canvas.height = photo.naturalHeight;
+    context.drawImage(photo, 0, 0);
+    setFailed(false);
+    setSource(canvas);
+  }
+
+  return (
+    <div className="grid items-center gap-6 px-4 py-6 sm:grid-cols-2 sm:px-8 sm:py-8">
+      <img
+        ref={image}
+        src={result ?? photos[1].src}
+        alt={result ? "Edited maple ruler" : photos[1].alt}
+        loading="lazy"
+        className="aspect-video max-h-48 w-full rounded-lg bg-muted object-contain"
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button onClick={edit}>Crop and annotate</Button>
+        {result && <Button onClick={() => setResult(undefined)}>Reset image</Button>}
+        {failed && <ErrorBadge>Could not open the image. Try again.</ErrorBadge>}
+      </div>
+      {source && (
+        <AttachmentCrop
+          source={source}
+          onCancel={() => setSource(undefined)}
+          onConfirm={(png) => {
+            setResult(URL.createObjectURL(png));
+            setSource(undefined);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 function GalleryPickerExample() {
   const [selectedName, setSelectedName] = useState("");
 
@@ -211,7 +268,7 @@ function AttachmentsPage() {
   return (
     <ShowroomPreview>
       <ShowroomIntro title="Attachments">
-        Choose files, try the audio note action, or open an image for a full-size preview.
+        Choose files, try the audio note action, or preview, crop and annotate an image.
       </ShowroomIntro>
       <div className="clear-both max-w-4xl space-y-10">
         <ShowroomItemPreview
@@ -230,6 +287,13 @@ function AttachmentsPage() {
             <AttachmentExample />
             <AttachmentExample empty />
           </div>
+        </ShowroomItemPreview>
+        <ShowroomItemPreview
+          id="factory-attachment-crop"
+          title="Attachment crop"
+          item="@forge/attachment-crop"
+        >
+          <AttachmentCropExample />
         </ShowroomItemPreview>
         <ShowroomItemPreview
           id="factory-gallery-picker"
@@ -251,7 +315,7 @@ export const Route = createFileRoute("/attachments/")({
     showroomHead({
       title: "Attachments",
       description:
-        "File and audio action tiles and image attachment cards with a library picker and lightbox.",
+        "Try file and audio actions, crop and annotate images, or explore the library picker and lightbox.",
       path: "/attachments",
     }),
   component: AttachmentsPage,

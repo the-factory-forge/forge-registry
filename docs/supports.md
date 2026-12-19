@@ -1,7 +1,7 @@
 # Support tickets
 
 `supports` provides a shared staff queue for website maintenance with a sortable, searchable,
-paginated table, short creation dialog and a ticket discussion page. All staff
+paginated table, right-side creation panel and a ticket discussion page. All staff
 can view every ticket, post replies and close, cancel or reopen it. Customer and anonymous
 accounts are excluded. The companion `supports-storage` persists records in
 SQLite and images in private S3-compatible storage.
@@ -28,19 +28,43 @@ host's existing locale routing. Add the footer item only when this capability is
 installed and the current viewer is authorized:
 
 ```tsx
-footerItems={[
-  {
-    id: "supports",
-    label: labels.support,
-    href: supportHref,
-    icon: <pluginIcons.supports />,
-  },
-]}
+const [creating, setCreating] = useState(false);
+const openTicket = () => setCreating(true);
+
+<IntranetShell
+  {...shellProps}
+  footerItems={[
+    {
+      id: "supports",
+      label: labels.title,
+      href: supportHref,
+      icon: <pluginIcons.supports />,
+      action: {
+        label: labels.createTitle,
+        icon: <PlusIcon aria-hidden="true" />,
+        onClick: openTicket,
+      },
+    },
+  ]}
+>
+  {children}
+  <SupportCreateDialog
+    client={client}
+    labels={labels}
+    panel={{ open: creating, onOpenChange: setCreating }}
+    onCreated={refreshTickets}
+  />
+</IntranetShell>;
 ```
 
 `footerItems` uses existing sidebar navigation semantics and sits above the
 profile section. `IntranetShell` passes it through. The host supplies localized
 labels, paths, the link adapter and the active pathname.
+
+Keep the panel mounted outside the mobile drawer. The + button closes the drawer
+and opens the panel on the current page, preserving the URL and scroll position.
+Pass `onCreate={openTicket}` to `SupportsPage` to share that panel with the queue
+button. In this setup handle creation success on the shell's `SupportCreateDialog`.
 
 Use `SupportsPage` with `client`, `tickets`, `total`, controlled `search`, `sort` and `page`,
 their change callbacks, `getTicketHref`, `onCreated` and `onChanged` to refresh the
@@ -49,7 +73,21 @@ list after cancellation. After creation,
 `ticket`, `activity`, `client`, `backHref` and `onChanged`. Both expose `labels`,
 `className`, `linkComponent` and `formatDate`; English is the default.
 
-Pass `onRefresh` to show a localized refresh button beside the queue search. The host decides which displayed tickets to recheck.
+Pass `onRefresh` to show the refresh button beside Search. Each time the queue
+mounts, it calls `onRefresh("entry")` once when tickets are available and the list
+has finished loading without an error. Sorting, filtering and loading the refreshed
+data do not repeat that call. The button calls `onRefresh("manual")`.
+
+When a queue load fails, pass `error`. The toolbar shows **Error** with a
+slashed refresh icon. Selecting it calls `onRetry` if supplied, otherwise
+`onRefresh`. Without either callback, the toolbar displays the failure message.
+Use `labels.refreshError` to translate the short button label.
+
+Keep the initial list query in the host. Remove any separate entry effect that
+already calls the same refresh action. For [GitHub delivery](supports-github.md),
+use the authorized host endpoint to retry all eligible Pending tickets on manual
+refresh only. Check visible tickets and reload the list on both refresh paths.
+Keep existing rows visible and pass `loading` throughout.
 
 The discussion keeps Close ticket (or Reopen ticket) and Post reply in a sticky
 bottom bar. Closing uses danger styling and requires confirmation; canceling
@@ -99,10 +137,20 @@ a background refresh.
 
 ## Forms and discussion
 
+`SupportCreateDialog` opens a nonmodal panel on the right. Hosts can also mount
+this trigger on other authorized pages to let staff capture the page they are on.
+The camera beside Images renders the current viewport locally with a lazy import
+of `html2canvas-pro`. It excludes the ticket panel, tooltips and password inputs.
+Mark other sensitive regions with `data-html2canvas-ignore`. Cross-origin assets
+without CORS permission may be missing. Choose an area in the [screenshot editor](#screenshot-editor)
+and review the PNG before submitting. Only submission uploads the selected files.
+
 Creation requires a title (200 characters), Markdown description (5,000) and an
 explicit `bug`, `feature` or `support` selection. Replies accept up to 5,000
 characters and require text or at least one image. Each submission accepts up to
-five PNG/JPEG/WebP/GIF images of 10 MiB each. Each selected image has an attachment card with its filename, size, preview and remove action. Saved tickets and replies show the same card with the authorized image. Images are not cropped.
+five PNG/JPEG/WebP/GIF images of 10 MiB each. Each selected image has an attachment card
+with its filename, size, preview and Edit and Remove actions. Saved tickets and
+replies show the authorized image without editing controls.
 
 Hosts that expose `client.setPriority(id, value)` enable priority on creation, in
 the queue and on the discussion. The selector shows No priority, Urgent, High,
@@ -133,11 +181,34 @@ Tickets start `open`. All staff may close, cancel or reopen them; comments leave
 the current status unchanged. Canceled uses a neutral gray badge (`bg-muted-foreground/15` and
 `text-muted-foreground`); Open remains orange and Closed remains green. Repeated identical status changes add no duplicate
 event. Submitted content has no edit/delete actions. Author `{id, name}` snapshots
-stay as posted after account renaming or deletion. There are no email notifications
-or per-user unread indicators in this version.
+stay as posted after account renaming or deletion. Hosts can connect [Core push notifications](notifications.md) to notify ticket authors of replies and changes in status. Support sends no email.
 
 Update the UI and storage companion together so server validation accepts
 `canceled`. Existing closed requests keep their status.
+
+### Screenshot editor
+
+Use the pencil beside Remove on any draft ticket or reply image. Crop and draw
+red lines, then choose **Save changes** to replace that file in place with a
+static PNG. Animated images become stills. Cancel keeps the original file.
+The editor accepts uploads up to 40 megapixels. The same 10 MiB limit applies
+to edited files.
+
+Try the camera beside Images in a [new Support ticket](https://registry.the-corner.swiss/en/intranet/supports).
+Drag to select an area or choose **Crop** to start with a rectangle and use the
+arrow keys on its handles. **Red pen** enlarges the selected region for drawing.
+Undo removes the last line. Return to Crop to adjust the selection with marks
+in place. Cancel discards the capture and keeps the ticket draft.
+
+The optional `@forge/attachment-crop` item installs with Support. Import
+`AttachmentCrop` from `@/components/attachments/attachment-crop` to use it elsewhere.
+Mount it with a canvas or decoded `ImageBitmap` as `source`, then unmount it on `onCancel` or
+`onConfirm(png)`. The callback receives a PNG Blob at the selection's original
+resolution. Reject the confirmation promise to keep the editor open for retry.
+An export above `maxBytes` keeps the editor open for a smaller crop.
+[React Image Crop](https://github.com/dominictobias/react-image-crop) handles
+selection. Override editor labels and handle descriptions through `labels.crop`
+on Support or `labels` on the standalone editor.
 
 ## Server wiring and authorization
 

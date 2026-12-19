@@ -2,15 +2,18 @@
 
 Supports is a staff-shared website maintenance queue. Read the
 [integration guide](../../../../docs/supports.md) before changing authorization,
-transport, uploads or cleanup, and the
-[Supports requirements](../../../../openspec/specs/plugins/spec.md#requirement-supports-plugin)
-before changing behavior.
+transport, uploads, cleanup or queue behavior.
 
 ## Flow and boundaries
 
-- `index.tsx` composes the table, create dialog and discussion page. `composer.tsx`
-  retains drafts and upload request IDs across retries. The host owns routing,
-  query state and refresh; `types.ts` is the transport contract.
+- `index.tsx` composes the table, nonmodal creation panel and discussion page. `composer.tsx`
+  captures the viewport without the panel and passes it to `AttachmentCrop`.
+  Draft images also use this editor. Only the confirmed PNG enters the selected
+  files. Replacing an image cancels any unclaimed upload and starts a new request ID.
+  It retains drafts and upload request IDs across retries. The host owns routing,
+  query state and refresh logic. The queue calls `onRefresh("entry")` once
+  when tickets are ready and `onRefresh("manual")` from the button. Only the
+  latter can trigger the host's GitHub queue retry. `types.ts` is the transport contract.
 - `ui.tsx` renders Markdown without raw HTML or remote images. Attachment URLs
   are obtained through authorized reads; signed URLs never become saved content.
 - `server/storage.server.ts` checks fresh staff membership before host permission
@@ -23,7 +26,7 @@ before changing behavior.
   locks and rechecks each record, retains failed work and reservation tombstones,
   and never removes committed attachments.
 
-Keep author signatures after account deletion. Do not add edit/delete actions,
+Keep author signatures after account deletion. Do not add edit/delete actions to posted content,
 provider fields, delivery queues, notifications or connector dependencies here.
 The generic transaction hook and trusted import port are documented in the guide.
 For GitHub delivery and recovery, read [Supports–GitHub](../../../../docs/supports-github.md);

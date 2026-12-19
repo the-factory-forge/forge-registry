@@ -7,13 +7,23 @@ export const interventionParticipantSchema = z
     email: z.union([z.email().max(254), z.literal("")]),
     external: z.literal(true).optional(),
     lead: z.literal(true).optional(),
+    contact: z.literal(true).optional(),
+    invitation: z.enum(["none", "cc", "bcc"]).optional(),
+    customerId: z.string().trim().min(1).max(200).optional(),
+    phone: z
+      .string()
+      .trim()
+      .max(40)
+      .refine((v) => !v || (/^\+?[\d ().-]+$/.test(v) && /\d/.test(v)))
+      .optional(),
   })
   .strict()
   .refine((p) => !p.external || !p.lead, {
     path: ["lead"],
     error: "Guests cannot lead an intervention.",
   })
-  .refine((p) => !p.external || !!p.email, {
+  .refine((p) => !p.customerId || p.external, { path: ["customerId"] })
+  .refine((p) => !p.external || !!p.email || (p.invitation === "none" && !!p.phone), {
     path: ["email"],
     message: "A guest needs an email address.",
   });
@@ -90,7 +100,11 @@ export function reviseIntervention(
 }
 
 /** Only the saved notes and an optional trusted host link are shared with participants. */
-export function interventionInvitation(intervention: Intervention, interventionUrl?: string) {
+export function interventionInvitation(
+  intervention: Intervention,
+  interventionUrl?: string,
+  allowEmpty = false,
+) {
   const url = z
     .string()
     .max(2048)
@@ -109,7 +123,14 @@ export function interventionInvitation(intervention: Intervention, interventionU
     })
     .optional()
     .parse(interventionUrl);
-  const { title, location, startsAt, endsAt, participants, notes } = interventionDraftSchema.parse({
+  const {
+    title,
+    location,
+    startsAt,
+    endsAt,
+    participants: all,
+    notes,
+  } = interventionDraftSchema.parse({
     title: intervention.title,
     location: intervention.location,
     startsAt: intervention.startsAt,
@@ -117,7 +138,13 @@ export function interventionInvitation(intervention: Intervention, interventionU
     participants: intervention.participants,
     notes: intervention.notes,
   });
-  if (!participants.length || participants.some((person) => !person.email))
+  const hidden = new Set(
+    all.filter((p) => p.invitation === "bcc").map((p) => p.email.toLowerCase()),
+  );
+  if (all.some((p) => !p.invitation && hidden.has(p.email.toLowerCase())))
+    throw new Error("intervention_recipient_duplicate");
+  const participants = all.filter((p) => !p.invitation);
+  if ((!participants.length && !allowEmpty) || participants.some((person) => !person.email))
     throw new Error("intervention_recipient_missing");
   const emails = participants.map((person) => person.email.toLowerCase());
   if (new Set(emails).size !== emails.length) throw new Error("intervention_recipient_duplicate");
@@ -132,4 +159,83 @@ export function interventionInvitation(intervention: Intervention, interventionU
     url,
     recipients: participants.map(({ name, email }) => ({ name, email })),
   };
+}
+
+/** Keep private delivery choices outside the calendar and public review snapshot. */
+export function interventionMailing(
+  saved: Intervention,
+  organizer: { name: string; email: string },
+  url?: string,
+  allowEmpty = false,
+) {
+  const copies = saved.participants.flatMap(({ email, invitation }) =>
+    invitation === "cc" || invitation === "bcc" ? [{ email, invitation }] : [],
+  );
+  const hidden = copies.filter((p) => p.invitation === "bcc");
+  const { recipients, sequence, ...snapshot } = interventionInvitation(
+    saved,
+    hidden.length ? undefined : url,
+    allowEmpty || copies.length > 0,
+  );
+  const used = new Set([
+    organizer.email.toLowerCase(),
+    ...recipients.map((p) => p.email.toLowerCase()),
+  ]);
+  for (const { email } of copies) {
+    if (!email) throw new Error("intervention_recipient_missing");
+    if (used.has(email.toLowerCase())) throw new Error("intervention_recipient_duplicate");
+    used.add(email.toLowerCase());
+  }
+  const event = {
+    ...snapshot,
+    organizer: { name: organizer.name, email: organizer.email },
+    participants: recipients,
+  };
+  const shared = JSON.stringify(event).toLowerCase();
+  if (hidden.some((p) => shared.includes(p.email.toLowerCase())))
+    throw new Error("intervention_private_address");
+  return { event, sequence, copies };
+}
+
+export type SentInvitation = Pick<
+  Intervention,
+  "title" | "startsAt" | "endsAt" | "location" | "notes"
+> & {
+  participants: readonly { name: string; email: string; invitation?: "none" | "cc" | "bcc" }[];
+  responsibleName?: string;
+};
+
+export function invitationChanges(
+  saved: SentInvitation,
+  previous?: SentInvitation,
+  includeCopies = false,
+) {
+  const copyList = (v: SentInvitation) =>
+    v.participants
+      .filter((p) => p.invitation === "cc" || p.invitation === "bcc")
+      .map((p) => p.invitation + ":" + p.email.toLowerCase())
+      .sort();
+  const copies = includeCopies ? copyList(saved) : [];
+  const copiesChanged =
+    includeCopies && previous && JSON.stringify(copies) !== JSON.stringify(copyList(previous));
+  saved = { ...saved, participants: saved.participants.filter((p) => !p.invitation) };
+  if (previous)
+    previous = { ...previous, participants: previous.participants.filter((p) => !p.invitation) };
+  if (!previous || (!previous.participants.length && !saved.participants.length && !copies.length))
+    return { changed: false, removed: [] };
+  const addresses = new Set(saved.participants.map((p) => p.email.toLowerCase()));
+  const removed = previous.participants.filter((p) => !addresses.has(p.email.toLowerCase()));
+  const publicFields = (v: SentInvitation) =>
+    JSON.stringify([
+      v.title,
+      Date.parse(v.startsAt),
+      Date.parse(v.endsAt),
+      v.location,
+      v.notes || "",
+      v.responsibleName || "",
+      v.participants
+        .map((p) => [p.email.toLowerCase(), p.name])
+        .sort(([a], [b]) => a.localeCompare(b)),
+    ]);
+  return { changed: !!copiesChanged || publicFields(saved) !== publicFields(previous), removed };
 }

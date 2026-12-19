@@ -123,6 +123,32 @@ await test("Accounting applies one final adjustment and preserves historical iss
   assert.equal(redirected.customerId, recipient.id);
   assert.equal(redirected.issued.recipient.street, "Rue du Parc 8");
   assert.equal(issued.issued.recipient.email, recipient.email);
+  await t.test("Changing only the email keeps the company and its QR billing contact", () => {
+    const customer = {
+      ...recipient,
+      companyName: address.name,
+      street: "Rue du Parc 8",
+      city: "1950 Sion",
+      addressComplement: null,
+    };
+    const issue = {
+      customer,
+      payment: { debtor: { name: customer.companyName } },
+      issuer: "Studio",
+      locale: "fr-CH",
+      token: "company",
+      issuedAt: "2026-12-20T00:00:00Z",
+    };
+    const original = reviseInvoice(initial, draft, issue);
+    const correction = { ...issue, token: "company-updated" };
+    const updated = reviseInvoice(original, { ...draft, address }, correction);
+    assert.deepEqual(updated.issued.recipient, { ...customer, email: address.email });
+    assert.deepEqual(updated.issued.payment, issue.payment);
+    assert.throws(
+      () => reviseInvoice(original, { ...draft, address: { ...address, number: "9" } }, correction),
+      /RECIPIENT_PAYMENT_MISMATCH/,
+    );
+  });
   const partial = changeInvoicePayment(
     issued,
     "first",

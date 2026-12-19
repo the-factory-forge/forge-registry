@@ -62,6 +62,7 @@ export interface MenusLabels extends TableSelectionLabels {
   error: string;
   loading: string;
   retry: string;
+  refreshError?: string;
   name: string;
   description: string;
   category: string;
@@ -100,6 +101,8 @@ export interface MenusLabels extends TableSelectionLabels {
   photoSettings?: string;
   photoCrop?: Partial<ImageCropLabels>;
   language: string;
+  pinLanguage?: (name: string) => string;
+  unpinLanguage?: (name: string) => string;
   baseNameRequired: string;
   priceInvalid?: string;
   back: string;

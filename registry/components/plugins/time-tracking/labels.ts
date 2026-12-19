@@ -1,6 +1,6 @@
 export const timeLabels = {
   title: "Time tracking",
-  category: "Categories",
+  category: "Category",
   filterProject: "Filter by project",
   filterCategory: "Filter by category",
   filterBillable: "Filter by billability",
@@ -21,9 +21,6 @@ export const timeLabels = {
   recoveredDraft: "Recovered draft. Review before saving.",
   discardDraft: "Discard draft",
   draftStorageError: "Local recovery is unavailable. Save before closing this page.",
-  pause: "Pause timer",
-  resume: "Resume timer",
-  paused: "Paused",
 
   uncategorized: "Uncategorized",
   task: "Task name",
@@ -79,4 +76,9 @@ export const extensionLabels = {
   extensionUnavailable: "Install or update Forge Time Tracking in Chrome, then try again.",
   extensionStore: "Open Chrome Web Store",
 };
-export type TimeLabels = typeof timeLabels & Partial<typeof extensionLabels>;
+export const categoryPickerLabels = {
+  searchCategories: "Search categories",
+  noCategories: "No matching categories",
+};
+export type TimeLabels = typeof timeLabels &
+  Partial<typeof extensionLabels & typeof categoryPickerLabels>;

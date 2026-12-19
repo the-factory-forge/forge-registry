@@ -100,9 +100,12 @@ void test("failed refresh ends shared activity while retaining inline recovery",
   const bar = page.locator('[data-slot="loading-indicator"]');
   await bar.waitFor({ state: "hidden" });
   await page.getByRole("alert").waitFor();
-  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await page.getByRole("button", { name: "Error – Refresh", exact: true }).click();
   await bar.waitFor();
   await bar.waitFor({ state: "hidden" });
   assert.equal(await page.getByRole("alert").isVisible(), true);
-  assert.equal(await page.getByRole("button", { name: "Refresh", exact: true }).isEnabled(), true);
+  assert.equal(
+    await page.getByRole("button", { name: "Error – Refresh", exact: true }).isEnabled(),
+    true,
+  );
 });

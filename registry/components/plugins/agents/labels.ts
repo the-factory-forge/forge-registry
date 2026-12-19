@@ -107,4 +107,7 @@ export const agentsLabels = {
   refresh: "Refresh",
   noOperations: "No operations are available for your account.",
 };
-export type AgentsLabels = Omit<typeof agentsLabels, "conversation"> & { conversation?: string };
+export type AgentsLabels = Omit<typeof agentsLabels, "conversation"> & {
+  refreshError?: string;
+  conversation?: string;
+};

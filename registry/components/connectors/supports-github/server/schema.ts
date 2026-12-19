@@ -13,6 +13,7 @@ import type {
 export interface GithubJobPayload {
   title?: string;
   body?: string;
+  attachments?: { id: string; name: string }[];
   type?: SupportType;
   status?: SupportStatus;
   priority?: SupportPriority | null;

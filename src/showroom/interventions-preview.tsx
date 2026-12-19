@@ -1,19 +1,19 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
+import { personalInterventionCalendar } from "@/components/connectors/interventions-mailing/calendar";
 import { NativeSelect } from "@/components/native-select";
 import {
   InterventionDetail,
   InterventionEditor,
   InterventionsList,
   interventionDraftSchema,
-  interventionInvitation,
+  interventionMailing,
   reviseIntervention,
   type Intervention,
   type InterventionDraft,
   type InterventionDelivery,
 } from "@/components/plugins/interventions";
-import { OrganizerMenu } from "@/components/plugins/interventions/organizer-menu";
 import { useRecordDeletion } from "@/components/record-deletion";
 import { TablePagination } from "@/components/table-pagination";
 import { sortTableRows } from "@/components/utils/table-sort-state";
@@ -28,6 +28,10 @@ import { ShowroomPreview } from "@/showroom/showroom-preview";
 
 const project = { address: "12 Riverside Road, Lausanne" };
 const createGuestId = () => crypto.randomUUID();
+const customers = [
+  { id: "customer-1", name: "Robin Lee", email: "robin@example.test" },
+  { id: "customer-2", name: "Morgan Park", email: "morgan@example.test" },
+];
 const people = [
   { id: "10000000-0000-4000-8000-000000000001", name: "Alex Martin", email: "alex@example.test" },
   {
@@ -42,7 +46,14 @@ const people = [
     email: `member${i + 4}@example.test`,
   })),
 ];
-const organizers = [{ name: "Taylor Smith", email: "taylor@example.test" }, ...people.slice(0, 3)];
+const organizers = [
+  {
+    id: "10000000-0000-4000-8000-000000000021",
+    name: "Taylor Smith",
+    email: "taylor@example.test",
+  },
+  ...people.slice(0, 3),
+];
 const initial: Intervention[] = [
   {
     id: "20000000-0000-4000-8000-000000000001",
@@ -143,12 +154,14 @@ function PreviewContent() {
     return next;
   };
   const sampleDelivery = (saved: Intervention, status: InterventionDelivery["status"]) =>
-    saved.participants.map((p) => ({
-      participantId: p.id,
-      email: p.email,
-      revision: saved.revision,
-      status,
-    }));
+    saved.participants
+      .filter((p) => p.invitation !== "none")
+      .map((p) => ({
+        participantId: p.id,
+        email: p.email,
+        revision: saved.revision,
+        status,
+      }));
   const rows = sortTableRows(
     mode === "empty"
       ? []
@@ -161,6 +174,20 @@ function PreviewContent() {
     (item, field) => item[field],
     (item) => item.id,
   );
+  const [sent, setSent] = useState<Record<string, Intervention>>({});
+  const send = async (id: string, revision: number) => {
+    await beforeAction();
+    const saved = current.current.find((item) => item.id === id);
+    if (!saved || saved.revision !== revision) throw new Error("intervention_conflict");
+    interventionMailing(
+      saved,
+      organizer,
+      undefined,
+      !!sent[id]?.participants.some((p) => !p.invitation),
+    );
+    setSent((prev) => ({ ...prev, [id]: saved }));
+    setDeliveries((value) => ({ ...value, [id]: sampleDelivery(saved, "sent") }));
+  };
   return (
     <ShowroomPreview
       notice="Local example. Data resets on reload; no email is sent."
@@ -246,6 +273,7 @@ function PreviewContent() {
             <InterventionEditor
               initialLocation={project.address}
               createGuestId={createGuestId}
+              customers={customers}
               people={people}
               {...guard}
               onSaved={(next) => open(next.id)}
@@ -256,10 +284,11 @@ function PreviewContent() {
           ) : record ? (
             <InterventionDetail
               createGuestId={createGuestId}
+              customers={customers}
               key={`${record.id}-${readOnly}`}
               intervention={record}
               initialInvitationReview={record.id === reviewId}
-              people={people}
+              people={organizer === organizers[0] ? people : [...people, organizers[0]]}
               {...guard}
               onBack={back}
               getInterventionUrl={(saved) =>
@@ -281,14 +310,30 @@ function PreviewContent() {
                 invitationSent: "Invitation simulated · no email sent",
               }}
               organizer={organizer}
-              organizerActions={
-                !readOnly && (
-                  <OrganizerMenu
-                    label="Change organizer"
-                    organizer={organizer}
-                    people={organizers}
-                    confirmation={
-                      deliveries[record.id]?.some((d) => d.status !== "not-sent")
+              onDownloadCalendarCopy={(saved) => {
+                const { event, sequence } = interventionMailing(saved, organizer);
+                const content = personalInterventionCalendar(event, sequence, new Date());
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(
+                  new Blob([content], { type: "text/calendar;charset=utf-8" }),
+                );
+                link.download = "intervention.ics";
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+              }}
+              organizerSelection={
+                readOnly
+                  ? undefined
+                  : {
+                      label: "Change organizer",
+                      employeeIds: organizers
+                        .filter((p) =>
+                          record.participants.some(
+                            (r) => !r.external && !r.invitation && r.id === p.id,
+                          ),
+                        )
+                        .map((p) => p.id),
+                      confirmation: deliveries[record.id]?.some((d) => d.status !== "not-sent")
                         ? {
                             description:
                               "Simulate cancelling the old event and inviting everyone to a new one. No email will be sent.",
@@ -296,33 +341,23 @@ function PreviewContent() {
                             confirm: "Cancel & re-invite",
                             error: "Could not change organizer. Try again.",
                           }
-                        : undefined
-                    }
-                    onSelect={async ({ email }) => {
-                      if (deliveries[record.id]?.some((d) => d.status !== "not-sent")) {
-                        await beforeAction();
-                        setDeliveries((prev) => ({
-                          ...prev,
-                          [record.id]: sampleDelivery(record, "sent"),
-                        }));
-                      }
-                      setOrganizerEmails((prev) => ({ ...prev, [record.id]: email }));
-                    }}
-                  />
-                )
-              }
-              onInvite={
-                !invitations || readOnly
-                  ? undefined
-                  : async (id, revision) => {
-                      await beforeAction();
-                      const saved = current.current.find((item) => item.id === id);
-                      if (!saved || saved.revision !== revision)
-                        throw new Error("intervention_conflict");
-                      interventionInvitation(saved);
-                      setDeliveries((value) => ({ ...value, [id]: sampleDelivery(saved, "sent") }));
+                        : undefined,
+                      onSelect: async ({ email }) => {
+                        if (deliveries[record.id]?.some((d) => d.status !== "not-sent")) {
+                          await beforeAction();
+                          setSent((prev) => ({ ...prev, [record.id]: record }));
+                          setDeliveries((prev) => ({
+                            ...prev,
+                            [record.id]: sampleDelivery(record, "sent"),
+                          }));
+                        }
+                        setOrganizerEmails((prev) => ({ ...prev, [record.id]: email }));
+                      },
                     }
               }
+              lastInvitation={sent[record.id]}
+              onInvite={!invitations || readOnly ? undefined : send}
+              onResend={!invitations || readOnly ? undefined : send}
             />
           ) : (
             <p>Intervention not found.</p>

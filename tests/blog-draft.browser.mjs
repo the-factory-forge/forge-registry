@@ -187,11 +187,18 @@ void test("explicit refresh rebases a resumed dirty draft without replacing its 
   await save(page).click();
   await calls(page, "save", 1);
   await reject(page, "save", 0, "CONFLICT");
-  await page.getByRole("button", { name: "Refresh article", exact: true }).click();
+  await page.evaluate(() => window.draftTest.hold("article", true));
+  const refresh = page.getByRole("button", { name: "Refresh article", exact: true });
+  await refresh.click();
   await calls(page, "article", 1);
-  await page
-    .getByRole("button", { name: "Refresh article", exact: true })
-    .waitFor({ state: "hidden" });
+  assert.equal(await refresh.isDisabled(), true);
+  assert.equal(await refresh.getAttribute("aria-busy"), "true");
+  await reject(page, "article", 0, "STORAGE");
+  const retry = page.getByRole("button", { name: "Error – Refresh article", exact: true });
+  await retry.click();
+  await calls(page, "article", 2);
+  await resolve(page, "article", 1);
+  await refresh.waitFor({ state: "hidden" });
   await save(page).click();
   await page
     .getByRole("dialog", { name: "Replace the current draft?", exact: true })
@@ -714,27 +721,27 @@ void test("Blog list replacement retires a pending publication overlay", async (
 void test("history publication previews status only after confirmation and rolls back on failure", async (t) => {
   const page = await fixture(t, false, true);
   await history(page);
-  const status = page.getByRole("button", { name: "Publication status", exact: true });
-  const before = await status.textContent();
-  await inspect(page, "Draft");
-  await calls(page, "body", 1);
-  await resolve(page, "body", 0);
+  // Publish from the menu so the editor status stays mounted behind the review dialog.
+  const status = page.getByRole("button", {
+    name: "Publication status",
+    exact: true,
+    includeHidden: true,
+  });
+  assert.equal(await status.textContent(), "Draft");
   await page.evaluate(() => window.draftTest.hold("historyPublish", true));
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await panel(page).getByRole("button", { name: "Actions: Draft", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Publish", exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "Review publication", exact: true });
   await confirm.waitFor();
-  const badge = page.locator('button[aria-label="Publication status"]');
-  assert.equal(await badge.textContent(), before);
+  assert.equal(await status.textContent(), "Draft");
+  assert.equal(await page.evaluate(() => window.draftTest.calls.historyPublish.length), 0);
   await confirm.getByLabel("Publish without the missing illustrations", { exact: true }).check();
   await confirm.getByRole("button", { name: "Publish", exact: true }).click();
   await calls(page, "historyPublish", 1);
-  await page.waitForFunction(
-    () =>
-      document.querySelector('button[aria-label="Publication status"]').textContent === "Published",
-  );
+  await status.filter({ hasText: /^Published$/ }).waitFor();
   await reject(page, "historyPublish", 0, "STORAGE");
-  await flush(page);
-  assert.equal(await badge.textContent(), before);
+  await confirm.getByRole("alert").waitFor();
+  assert.equal(await status.textContent(), "Draft");
   assert.equal(await confirm.isVisible(), true);
 });
 

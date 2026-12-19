@@ -260,7 +260,7 @@ export function createOffersService<C>({
             row,
             renderPdf,
           );
-          if (!document.recipient.email) throw new Error("RECIPIENT_EMAIL_REQUIRED");
+          if (!document.recipient.email?.trim()) throw new Error("RECIPIENT_EMAIL_REQUIRED");
           await sendEmail(document, bytes);
           const [updated] = await tx
             .update(offers)

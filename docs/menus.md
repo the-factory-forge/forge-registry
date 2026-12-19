@@ -6,6 +6,10 @@ adds Drizzle tables and typed server operations. It
 also installs Drive storage for private image uploads. No restaurant routes,
 sessions, database migration, or bucket configuration are installed automatically.
 
+Menu settings, category forms and dishes use `@forge/multilingual-layout`.
+Pin a language to edit two translations together, including dish size names.
+Prices and other shared settings appear once. A single save includes all translations.
+
 The item action bar stays visible while editing. Invalid base-language names,
 size names and prices are highlighted inline and focused when saving.
 
@@ -400,6 +404,12 @@ toggle and Drive's upload flow. Run `pnpm test`, `pnpm typecheck`, `pnpm check`,
 before publishing. Test the storage companion against disposable SQLite and
 S3 services; do not point it at a restaurant or TC database during development.
 
+The 2026-11-12 composition review covered 26 menu, photo and print journeys,
+PostgreSQL/MinIO persistence, and a disposable install including Agents Menus.
+Terminal60 tested its own adapter separately without reinstalling this source.
+Its dish-media prefix is host-owned. These checks predate SQLite and didn't
+cover physical printers, Google integration or production.
+
 ## Action confirmations
 
 Successful updates use the shared [action toast](./action-toast.md). Errors stay
@@ -433,6 +443,35 @@ Render the saved projection with `MenuCardPage` or the staff-only
 `MenuCardPreview` component. Pass a host-authorized image URL to private
 previews when staff need to see photos on unpublished cards. Existing flat
 integrations can keep their current routes and operations.
+
+A standard or set menu orders references to categories. Editing a shared
+category changes every menu that uses it. Detaching it preserves the dishes
+and files. Use separate categories for offers with different prices or copy.
+Put a set price in the translated description. Keep absent prices distinct from
+zero and treat the currency label as display text only.
+
+Weekly menus group courses by day. Starting next week copies the structure
+and selected weekdays into new empty categories on an unpublished menu.
+A retry with the same request ID must reuse that copy. Check that changing the
+new week leaves the original unchanged.
+
+Test public menus and photos against the same restaurant date. Only published
+menus within their inclusive dates expose visible dishes. A shared dish remains
+available through any other eligible menu. A staff Web or Paper preview reads
+saved content without publishing it. Paper omits photos and guest filters.
+When adopting an existing media adapter, preserve its object keys. Moving bytes
+is a separate [storage migration](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#object-storage).
+
+## Category and dish pickers
+
+In a standard or set menu, select **Category** to search existing categories or
+create a translated category. **Add** links an existing category and shares its
+dishes. Weekly sections stay with their original menu.
+
+In a dish’s actions, **Move up** and **Move down** reorder it immediately.
+**Move to category** opens a search for eligible destinations in the same menu.
+Select a destination and choose **Move**. Shared destinations are excluded.
+Weekly destinations show the day and course.
 
 ## Unassigned dishes and category deletion
 

@@ -1,9 +1,10 @@
 "use client";
-import { Trash2Icon } from "lucide-react";
+import { CameraIcon, LoaderCircleIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { useActionToast } from "@/components/action-toast";
 import { Attachment, AttachmentMetadata } from "@/components/attachments";
+import { AttachmentCrop } from "@/components/attachments/attachment-crop";
 import { Button, IconButton } from "@/components/buttons";
 import { NativeSelect } from "@/components/native-select";
 import type { SupportsLabels } from "@/components/plugins/supports/labels";
@@ -27,7 +28,29 @@ import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { editorActionsClass } from "@/components/utils/editor-form";
 import { useMutationAction } from "@/components/utils/use-optimistic-action";
 
+async function captureViewport() {
+  const { default: html2canvas } = await import("html2canvas-pro");
+  return html2canvas(document.documentElement, {
+    x: window.scrollX,
+    y: window.scrollY,
+    width: window.innerWidth,
+    height: window.innerHeight,
+    scale: 1,
+    logging: false,
+    useCORS: true,
+    ignoreElements: (element) => element.matches('[role="tooltip"], input[type="password"]'),
+  });
+}
+
 type SelectedFile = { file: File; requestId: string; url: string; attachmentId?: string };
+type ImageEdit =
+  | { source: HTMLCanvasElement; entry?: undefined }
+  | { source: ImageBitmap; entry: SelectedFile };
+
+function selectFile(file: File): SelectedFile {
+  return { file, requestId: crypto.randomUUID(), url: URL.createObjectURL(file) };
+}
+
 export function SupportComposer({
   client,
   ticketId,
@@ -56,12 +79,23 @@ export function SupportComposer({
   const [body, setBody] = useState("");
   const [type, setType] = useState<SupportType | "">("");
   const [priority, setPriority] = useState<SupportPriority | null>(null);
+  const [editor, setEditor] = useState<ImageEdit>();
+  const [preparing, setPreparing] = useState<"screenshot" | SelectedFile>();
+  useEffect(
+    () => () => {
+      if (editor?.entry) editor.source.close();
+    },
+    [editor],
+  );
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [error, setError] = useState("");
+  const previews = useRef<HTMLUListElement>(null);
   const selected = useRef(files);
   useLayoutEffect(() => {
+    if (!ticketId && files.length > selected.current.length)
+      previews.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
     selected.current = files;
-  }, [files]);
+  }, [files, ticketId]);
   const attempt = useRef<{ fingerprint: string; requestId: string } | null>(null);
   useEffect(
     () => () => {
@@ -72,21 +106,81 @@ export function SupportComposer({
     },
     [client],
   );
-  async function remove(entry: SelectedFile) {
+  function addImages(additions: File[]) {
+    if (
+      additions.length + files.length > SUPPORT_MAX_IMAGES ||
+      additions.some(
+        (file) =>
+          !SUPPORT_IMAGE_TYPES.includes(file.type) ||
+          !file.size ||
+          file.size > SUPPORT_MAX_IMAGE_BYTES,
+      )
+    ) {
+      setError(labels.invalidImages);
+      return;
+    }
     setError("");
-    const accepted = await mutation.run(
+    const entries = additions.map(selectFile);
+    setFiles((current) => [...current, ...entries]);
+  }
+
+  async function openEditor(entry?: SelectedFile) {
+    setPreparing(entry ?? "screenshot");
+    setError("");
+    try {
+      if (entry) {
+        const source = await createImageBitmap(entry.file);
+        if (!mutation.isCurrent() || source.width * source.height > 40_000_000) {
+          source.close();
+          if (mutation.isCurrent()) setError(labels.imageError);
+          return;
+        }
+        setEditor({ source, entry });
+      } else {
+        const source = await captureViewport();
+        if (mutation.isCurrent()) setEditor({ source });
+      }
+    } catch {
+      if (mutation.isCurrent()) setError(entry ? labels.imageError : labels.screenshotError);
+    } finally {
+      if (mutation.isCurrent()) setPreparing(undefined);
+    }
+  }
+
+  async function changeImage(entry: SelectedFile, replacement?: File) {
+    setError("");
+    // A failed submission may have already uploaded the original bytes.
+    return mutation.run(
       async () => {
         if (entry.attachmentId) await client.cancelUpload(entry.attachmentId);
       },
       () => {
+        const next = replacement && selectFile(replacement);
         URL.revokeObjectURL(entry.url);
-        setFiles((values) => values.filter((value) => value !== entry));
+        setFiles((values) =>
+          next
+            ? values.map((value) => (value === entry ? next : value))
+            : values.filter((value) => value !== entry),
+        );
       },
     );
-    if (!accepted && mutation.isCurrent()) setError(labels.saveError);
   }
+
+  async function confirmImage(blob: Blob) {
+    if (!editor || !mutation.isCurrent()) return;
+    const entry = editor.entry;
+    const name = entry ? entry.file.name.replace(/\.[^.]+$/, "") || "image" : "screenshot";
+    const file = new File([blob], name + ".png", { type: blob.type });
+    if (entry) {
+      if (!(await changeImage(entry, file))) throw new Error("Could not replace the attachment");
+    } else {
+      addImages([file]);
+    }
+    if (mutation.isCurrent()) setEditor(undefined);
+  }
+
   async function submit() {
-    if (mutation.pending) return;
+    if (mutation.pending || preparing || editor) return;
     setError("");
     const value = {
       title,
@@ -157,17 +251,26 @@ export function SupportComposer({
   }
   const failure = mutation.error ? supportError(mutation.error, labels) : error;
   return (
-    <div onKeyDownCapture={submitFormOnShortcut}>
+    <div
+      className={ticketId ? undefined : "min-h-0 flex-1"}
+      onKeyDownCapture={submitFormOnShortcut}
+    >
       <form
-        className={ticketId ? "space-y-6" : "space-y-4"}
+        className={ticketId ? "space-y-6" : "flex h-full flex-col"}
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
-        aria-busy={mutation.pending}
+        aria-busy={mutation.pending || !!preparing}
       >
         {children}
-        <fieldset disabled={mutation.pending} className="min-w-0 space-y-4">
+        <fieldset
+          disabled={mutation.pending}
+          className={cn(
+            "min-w-0 space-y-4",
+            !ticketId && "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6",
+          )}
+        >
           {!ticketId && (
             <>
               <div className="space-y-2">
@@ -236,48 +339,44 @@ export function SupportComposer({
             <label htmlFor={`${id}-images`} className="text-sm font-medium">
               {labels.images}
             </label>
-            <input
-              id={`${id}-images`}
-              type="file"
-              multiple
-              accept={SUPPORT_IMAGE_TYPES.join(",")}
-              className={cn(
-                inputClass,
-                "cursor-pointer file:mr-3 file:cursor-pointer file:border-0 file:bg-transparent file:text-sm file:text-foreground",
+            <div className="flex items-center gap-2">
+              <input
+                id={`${id}-images`}
+                type="file"
+                multiple
+                accept={SUPPORT_IMAGE_TYPES.join(",")}
+                className={cn(
+                  inputClass,
+                  "cursor-pointer file:mr-3 file:cursor-pointer file:border-0 file:bg-transparent file:text-sm file:text-foreground",
+                )}
+                aria-describedby={`${id}-limits`}
+                disabled={!!preparing}
+                onChange={(event) => {
+                  addImages(Array.from(event.target.files ?? []));
+                  event.target.value = "";
+                }}
+              />
+              {!ticketId && (
+                <IconButton
+                  className="md:size-10"
+                  label={preparing === "screenshot" ? labels.capturing : labels.screenshot}
+                  disabled={!!preparing || files.length >= SUPPORT_MAX_IMAGES}
+                  onClick={() => void openEditor()}
+                >
+                  {preparing === "screenshot" ? (
+                    <LoaderCircleIcon aria-hidden="true" className="motion-safe:animate-spin" />
+                  ) : (
+                    <CameraIcon aria-hidden="true" />
+                  )}
+                </IconButton>
               )}
-              aria-describedby={`${id}-limits`}
-              onChange={(event) => {
-                const additions = Array.from(event.target.files ?? []);
-                event.target.value = "";
-                if (
-                  additions.length + files.length > SUPPORT_MAX_IMAGES ||
-                  additions.some(
-                    (file) =>
-                      !SUPPORT_IMAGE_TYPES.includes(file.type) ||
-                      !file.size ||
-                      file.size > SUPPORT_MAX_IMAGE_BYTES,
-                  )
-                ) {
-                  setError(labels.invalidImages);
-                  return;
-                }
-                setError("");
-                setFiles((current) => [
-                  ...current,
-                  ...additions.map((file) => ({
-                    file,
-                    requestId: crypto.randomUUID(),
-                    url: URL.createObjectURL(file),
-                  })),
-                ]);
-              }}
-            />
+            </div>
             <p id={`${id}-limits`} className="text-xs text-muted-foreground">
               {labels.imagesHint}
             </p>
           </div>
           {files.length > 0 && (
-            <ul className="flex flex-wrap gap-3">
+            <ul ref={previews} aria-live="polite" className="flex flex-wrap gap-3">
               {files.map((entry) => (
                 <li key={entry.requestId} className="w-48 max-w-full">
                   <Attachment
@@ -292,11 +391,28 @@ export function SupportComposer({
                         className="size-full object-contain"
                       />
                     }
+                    actions={
+                      <IconButton
+                        label={`${labels.editImage}: ${entry.file.name}`}
+                        disabled={!!preparing}
+                        onClick={() => void openEditor(entry)}
+                      >
+                        {preparing === entry ? (
+                          <LoaderCircleIcon
+                            aria-hidden="true"
+                            className="motion-safe:animate-spin"
+                          />
+                        ) : (
+                          <PencilIcon aria-hidden="true" />
+                        )}
+                      </IconButton>
+                    }
                     removeAction={
                       <IconButton
                         variant="destructive"
                         label={`${labels.remove}: ${entry.file.name}`}
-                        onClick={() => void remove(entry)}
+                        disabled={!!preparing}
+                        onClick={() => void changeImage(entry)}
                       >
                         <Trash2Icon aria-hidden="true" />
                       </IconButton>
@@ -307,19 +423,49 @@ export function SupportComposer({
             </ul>
           )}
         </fieldset>
-        {failure && <ErrorBadge>{failure}</ErrorBadge>}
-        <div className={cn("flex flex-wrap justify-end gap-2", ticketId && editorActionsClass)}>
+        {failure && (
+          <div className={ticketId ? undefined : "px-4 pb-3 sm:px-6"}>
+            <ErrorBadge>{failure}</ErrorBadge>
+          </div>
+        )}
+        <div
+          className={cn(
+            "flex flex-wrap justify-end gap-2",
+            ticketId
+              ? editorActionsClass
+              : "shrink-0 border-t border-border px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6",
+          )}
+        >
           {actions}
           {onCancel && (
             <Button disabled={mutation.pending} onClick={onCancel}>
               {labels.cancel}
             </Button>
           )}
-          <Button variant="primary" type="submit" disabled={mutation.pending}>
+          <Button variant="primary" type="submit" disabled={mutation.pending || !!preparing}>
             {mutation.pending ? labels.saving : ticketId ? labels.post : labels.create}
           </Button>
         </div>
       </form>
+      {editor && (
+        <AttachmentCrop
+          source={editor.source}
+          labels={{
+            title: editor.entry ? labels.editImage : labels.editScreenshot,
+            close: labels.close,
+            cancel: labels.cancel,
+            ...labels.crop,
+            ...(editor.entry && {
+              confirm: labels.saveImage,
+              confirmFull: labels.saveImage,
+              error: labels.editImageError,
+            }),
+          }}
+          maxBytes={SUPPORT_MAX_IMAGE_BYTES}
+          onCancel={() => setEditor(undefined)}
+          onConfirm={confirmImage}
+        />
+      )}
     </div>
   );
 }

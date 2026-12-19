@@ -4,7 +4,10 @@ The admin-only employee directory remains documented in [Employee UI](./intranet
 
 ## Selecting an employee
 
-Install `@forge/employees` and import `EmployeePickerDialog` from its Employees module.
+Install `@forge/employee-picker` and import `EmployeePickerDialog` from
+`@/components/plugins/employees/employee-picker-dialog`. The same file exports
+`EmployeePickerPopup` for a custom `Dialog.Root`. Pass `onDismiss` to close it after selection.
+`@forge/employees` still re-exports `EmployeePickerDialog`.
 Pass authorized `employees`, `selectedEmployee`, a URL-backed `search` value,
 `onSearchChange` and `onSelect(id)`. Provide `onClear` when the field is optional.
 The picker searches names and email addresses. It shows the current selection, restores focus
@@ -44,7 +47,7 @@ public team-profile database.
 
 The host stores uploaded photo bytes in private S3-compatible storage. SQLite
 keeps asset metadata and durable object references, not file bytes or signed URLs.
-Use [site/module-scoped keys](https://github.com/the-factory-forge/home/blob/main/specs/openspec/specs/host-integration/spec.md#requirement-site-and-plugin-scoped-object-storage)
+Use [site/module-scoped keys](https://github.com/the-factory-forge/home/blob/main/docs/contracts.md#object-storage)
 and authorize reads on the server before exposing a photo.
 
 Photo uploads follow the same filename convention as Drive and Blogs:

@@ -12,7 +12,7 @@ const {
   resourceSchema,
   bookingSchema,
   loadReservationCalendar,
-  reservationDayCounts,
+  reservationEvent,
   rangeSchema,
   serviceSchema,
   reservationPolicyDefaults,
@@ -629,6 +629,14 @@ void test("optimistic moves use the supplied slot and preserve authority and the
   assert.equal(movedStay.resourceId, "room");
   assert.equal(movedStay.departureDate, "2026-10-26");
 });
+
+const { indexCalendarDays } = await import("../registry/components/plugins/calendar/model.ts");
+function reservationDayCounts(rows, zone) {
+  return Array.from(indexCalendarDays(rows.map(reservationEvent), zone), ([date, items]) => [
+    date,
+    items.length,
+  ]);
+}
 
 await test("month and year counts share local stay boundaries, leap days and midnight checkout", () => {
   const stay = {

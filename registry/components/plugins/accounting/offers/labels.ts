@@ -73,6 +73,7 @@ export const documentLabels = {
 };
 export const offerLabels = {
   ...documentLabels,
+  offer: "Offer",
   offers: "Offers",
   newOffer: "New offer",
   validUntil: "Valid until",
@@ -87,8 +88,9 @@ export const offerLabels = {
 };
 export type OfferLabels = Omit<
   typeof offerLabels,
-  "position" | "preparingPdf" | "entry" | "product" | "filterByStatus" | "globalDiscount"
+  "offer" | "position" | "preparingPdf" | "entry" | "product" | "filterByStatus" | "globalDiscount"
 > & {
+  offer?: string;
   globalDiscount?: string;
   position?: string;
   filterByStatus?: string;
@@ -124,4 +126,5 @@ export const offerEditorLabels = {
   deleted: "Offer deleted.",
   deleting: "Deleting…",
   reorderLine: "Reorder line",
+  dialogConflict: "This document changed. Copy your edits, then close and reopen this dialog.",
 };

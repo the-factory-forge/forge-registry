@@ -375,8 +375,10 @@ export function BlogsPreviewProvider({ children }: { children: ReactNode }) {
 const historyVersionId = z.uuid();
 
 function readEditorView(search: Record<string, unknown>, defaultLocale: string): BlogEditorView {
+  const locale = blogLocales.find(({ code }) => code === search.lang)?.code ?? defaultLocale;
   return {
-    locale: blogLocales.find(({ code }) => code === search.lang)?.code ?? defaultLocale,
+    locale,
+    pinned: blogLocales.find(({ code }) => code === search.pinned && code !== locale)?.code,
     historyOpen: search.history === true,
     versionId: historyVersionId.safeParse(search.version).data ?? null,
     compare: search.compare === true,
@@ -393,7 +395,11 @@ export function BlogsAdminPreview() {
   const { onNavigationStateChange, blockedNavigation } = useShowroomEditorGuard((current, next) => {
     const from = readEditorView(current, locale);
     const to = readEditorView(next, locale);
-    return from.locale !== to.locale || (to.versionId !== null && from.versionId !== to.versionId);
+    return (
+      from.locale !== to.locale ||
+      from.pinned !== to.pinned ||
+      (to.versionId !== null && from.versionId !== to.versionId)
+    );
   });
   function changeView(change: Partial<BlogEditorView>) {
     void navigate({
@@ -403,6 +409,7 @@ export function BlogsAdminPreview() {
         return {
           ...previous,
           lang: next.locale === locale ? undefined : next.locale,
+          pinned: next.pinned,
           history: next.historyOpen || undefined,
           version: next.versionId ?? undefined,
           compare: next.compare || undefined,
@@ -462,7 +469,12 @@ export function BlogsAdminPreview() {
         locales={blogLocales}
         defaultLocale={locale}
         backHref={root}
-        onCreated={(article) => navigate({ href: `${root}/${article.id}` })}
+        onCreated={(article) => {
+          const lang = article.translations[locale]
+            ? ""
+            : `?lang=${Object.keys(article.translations)[0]}`;
+          return navigate({ href: `${root}/${article.id}${lang}` });
+        }}
       />
     );
   if (segments[0]) {

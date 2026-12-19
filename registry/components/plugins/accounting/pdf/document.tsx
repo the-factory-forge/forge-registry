@@ -137,7 +137,8 @@ function AccountingDocument({
           </View>
         </View>
         <Text style={style.title}>
-          {draft ? l.draft : l.issued + " " + formatNumber(document.number)}
+          {l.issued}
+          {draft ? " · " + l.draft : " " + formatNumber(document.number)}
         </Text>
         <Text style={style.heading}>{c.title}</Text>
         <Text>
@@ -292,7 +293,7 @@ export function OfferDocument({
     <AccountingDocument
       draft={draft}
       document={offer}
-      labels={labels}
+      labels={draft ? { ...labels, issued: labels?.offer ?? offerLabels.offer } : labels}
       logo={logo}
       formatNumber={formatOfferNumber}
     />

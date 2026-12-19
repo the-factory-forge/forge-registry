@@ -1,7 +1,10 @@
 "use client";
+import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import {
+  CheckIcon,
   InfoIcon,
+  EllipsisIcon,
   CalendarDaysIcon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -15,7 +18,7 @@ import {
   Trash2Icon,
   UserRoundPlusIcon,
 } from "lucide-react";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { BackArrow, breadcrumbLinkClass } from "@/components/back-link";
@@ -25,30 +28,38 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
+  DropdownMenuCheckboxItem,
   DropdownMenuTrigger,
 } from "@/components/dropdown-menu";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { LoadingTableRows } from "@/components/loading-indicator";
+import { PickerDialog } from "@/components/picker-dialog";
+import { EmployeeAvatar } from "@/components/plugins/employees/employee-avatar";
 import {
   interventionsLabels,
+  participantPickerLabels,
   type InterventionsLabels,
 } from "@/components/plugins/interventions/labels";
 import {
   interventionDraftSchema,
+  interventionParticipantSchema,
   interventionInvitation,
+  interventionMailing,
+  invitationChanges,
+  type SentInvitation,
   type Intervention,
   type InterventionDraft,
 } from "@/components/plugins/interventions/model";
+import {
+  useOrganizerChange,
+  type OrganizerSelection,
+} from "@/components/plugins/interventions/organizer-menu";
 import { RecordActionsMenu } from "@/components/record-deletion";
 import { SplitButton } from "@/components/split-button";
 import { StatusBadge } from "@/components/status";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, type TableSort } from "@/components/table-sort";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import {
   EditorLeaveDialog,
@@ -73,6 +84,7 @@ export type { InterventionsLabels } from "@/components/plugins/interventions/lab
 export {
   interventionDraftSchema,
   interventionInvitation,
+  interventionMailing,
   reviseIntervention,
 } from "@/components/plugins/interventions/model";
 export type { Intervention, InterventionDraft } from "@/components/plugins/interventions/model";
@@ -138,7 +150,7 @@ export function InterventionsList({
   onSortChange?: (value: TableSort<"title" | "startsAt" | "location">) => void;
   pagination?: ReactNode;
 }) {
-  const l = { ...interventionsLabels, ...overrides };
+  const l = { ...interventionsLabels, ...participantPickerLabels, ...overrides };
   const date = (value: string) =>
     new Date(value).toLocaleString(locale, {
       dateStyle: "medium",
@@ -295,8 +307,9 @@ type InterventionEditorProps = {
   initialLocation?: string;
   initialSiteContact?: InterventionDraft["siteContact"];
   createGuestId?: () => string;
+  customers?: readonly { id: string; name: string; email: string; phone?: string }[];
   intervention?: Intervention;
-  people: { id: string; name: string; email: string }[];
+  people: { id: string; name: string; email: string; phone?: string }[];
   onSave: (draft: InterventionDraft, expectedRevision?: number) => Promise<Intervention>;
   onBack: () => void;
   onSaved?: (value: Intervention) => void;
@@ -317,8 +330,15 @@ type InterventionDetailProps = Omit<
   /** The host opens confirmation and owns deletion and calendar cancellation. */
   onRequestDelete?: (saved: Intervention, trigger: HTMLButtonElement) => void;
   organizer?: { name: string; email: string };
+  /** Opt in only when the delivery host handles CC and BCC. */
+  onDownloadCalendarCopy?: (saved: Intervention) => void;
   organizerActions?: ReactNode;
+  organizerRole?: ReactNode;
+  organizerSelection?: OrganizerSelection;
   initialInvitationReview?: boolean;
+  lastInvitation?: SentInvitation;
+  currentResponsibleName?: string;
+  onResend?: (id: string, revision: number) => Promise<void>;
   /** Keep the saved preview available while delivery is blocked. */
   sendDisabledReason?: string;
   onInvite?: (id: string, revision: number) => Promise<void>;
@@ -336,94 +356,390 @@ export function InterventionEditor(props: InterventionEditorProps) {
   return <InterventionForm {...props} initialEditing />;
 }
 
-const employeeMenuClass =
-  "w-60 max-w-(--available-width) max-h-[min(18rem,var(--available-height))]";
-
-function EmployeeChoices({
+function ParticipantPicker({
   people,
-  onChoose,
-}: {
-  people: InterventionEditorProps["people"];
-  onChoose: (person: InterventionEditorProps["people"][number]) => void;
-}) {
-  return people.map((person) => (
-    <DropdownMenuItem
-      key={person.id}
-      className="grid min-h-10 gap-0.5 rounded-md"
-      onClick={() => onChoose(person)}
-    >
-      <span className="truncate font-medium">{person.name}</span>
-      {person.email && (
-        <span className="truncate text-xs text-muted-foreground">{person.email}</span>
-      )}
-    </DropdownMenuItem>
-  ));
-}
-
-function ParticipantRole({
-  name,
-  external,
-  lead,
+  participants,
+  createGuestId,
+  customers,
+  onAdd,
   busy,
-  onChange,
   l,
 }: {
-  name: string;
-  external?: boolean;
-  lead: boolean;
+  people: InterventionEditorProps["people"];
+  participants: InterventionDraft["participants"];
+  customers: InterventionEditorProps["customers"];
+  createGuestId: InterventionEditorProps["createGuestId"];
+  onAdd: (person: InterventionDraft["participants"]) => void;
   busy: boolean;
-  onChange?: (lead: boolean) => void;
   l: InterventionsLabels;
 }) {
-  const role = external ? l.externalGuest : lead ? l.responsible : l.employee;
-  const editable = !external && !!onChange;
-  const badge = (
-    <StatusBadge
-      withDot
-      tone="info"
-      className={
-        external
-          ? "bg-[light-dark(#fef3c7,#451a03)] text-[color:light-dark(#92400e,#fcd34d)]"
-          : lead
-            ? undefined
-            : "bg-[light-dark(#cffafe,#083344)] text-[color:light-dark(#155e75,#67e8f9)]"
-      }
-    >
-      {role}
-      {editable && <ChevronDownIcon className="size-3" aria-hidden="true" />}
-    </StatusBadge>
-  );
-  if (!editable) return badge;
+  const [open, setOpen] = useState(false);
+  const labels = { ...participantPickerLabels, ...l };
+  type Source = "employees" | "customers" | "guests";
+  type Person = InterventionDraft["participants"][number];
+  const [tab, setTab] = useState<Source>("employees");
+  const [search, setSearch] = useState({ employees: "", customers: "", guests: "" });
+  const [selected, setSelected] = useState<Person[]>([]);
+  const [guest, setGuest] = useState({ name: "", email: "", phone: "" });
+  const [error, setError] = useState("");
+  const tabs: Source[] = ["employees"];
+  if (createGuestId && customers) tabs.push("customers");
+  if (createGuestId) tabs.push("guests");
+  const source = (p: Person) => (p.customerId ? "customers" : p.external ? "guests" : "employees");
+  const term = search[tab].trim().toLowerCase();
+  const directory = tab === "customers" ? (customers ?? []) : people;
+  const results = directory
+    .filter((p) => [p.name, p.email].some((v) => v.toLowerCase().includes(term)))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const full = participants.length + selected.length >= 100;
+  const pending = Object.values(guest).some(Boolean);
+  function remove(id: string) {
+    setSelected(selected.filter((p) => p.id !== id));
+    setError("");
+  }
+  function addGuest() {
+    if (!createGuestId || full) return;
+    const email = guest.email.trim();
+    const parsed = interventionParticipantSchema.safeParse({
+      ...guest,
+      email,
+      id: createGuestId(),
+      external: true,
+      ...(!email && { invitation: "none", contact: true }),
+    });
+    if (!parsed.success) return setError(l.guestError);
+    if (
+      email &&
+      [...participants, ...selected].some((p) => p.email.toLowerCase() === email.toLowerCase())
+    )
+      return setError(l.duplicateEmail);
+    setSelected([...selected, parsed.data]);
+    setGuest({ name: "", email: "", phone: "" });
+    setError("");
+  }
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        type="button"
-        disabled={busy}
-        aria-label={`${name} · ${role}`}
-        className="inline-flex min-h-11 w-fit max-w-full items-center rounded-full hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"
-      >
-        {badge}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-max">
-        <DropdownMenuRadioGroup
-          aria-label={name}
-          value={lead ? "lead" : "employee"}
-          onValueChange={(v) => {
-            if ((v === "lead") !== lead) onChange(v === "lead");
-          }}
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          setTab("employees");
+          setSelected([]);
+          setGuest({ name: "", email: "", phone: "" });
+          setSearch({ employees: "", customers: "", guests: "" });
+          setError("");
+        }
+        setOpen(next);
+      }}
+    >
+      <IconTooltip label={l.add}>
+        <Dialog.Trigger
+          type="button"
+          aria-label={l.add}
+          disabled={busy || participants.length >= 100 || (!createGuestId && !people.length)}
+          className={buttonStyles("outline", "icon")}
         >
-          <DropdownMenuRadioItem closeOnClick value="employee" className="min-h-11 md:min-h-8">
-            {l.employee}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem closeOnClick value="lead" className="min-h-11 md:min-h-8">
-            {l.responsible}
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <UserRoundPlusIcon aria-hidden="true" />
+        </Dialog.Trigger>
+      </IconTooltip>
+      <PickerDialog title={l.add} closeLabel={labels.close} className="max-w-xl p-4 sm:p-6">
+        <Tabs.Root
+          value={tab}
+          onValueChange={(next) => setTab(next as Source)}
+          className="flex min-h-0 flex-col gap-3"
+        >
+          <Tabs.List
+            aria-label={l.participants}
+            className="justify-between gap-1 [&_button]:gap-1 [&_button]:px-0 max-sm:[&_button]:text-xs"
+          >
+            {tabs.map((t) => (
+              <Tabs.Tab key={t} value={t}>
+                {labels[t]}{" "}
+                <span className="text-muted-foreground">
+                  {selected.filter((p) => source(p) === t).length}
+                </span>
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+          <Tabs.Panel value={tab} key={tab} className="min-h-0 overflow-auto p-1">
+            {tab === "guests" ? (
+              <div className="grid gap-3">
+                {(["name", "email", "phone"] as const).map((k) => (
+                  <label key={k} className="grid gap-1">
+                    {k === "name" ? l.guestName : k === "email" ? l.guestEmail : l.contactPhone}
+                    <input
+                      className={inputClass}
+                      type={k === "email" ? "email" : k === "phone" ? "tel" : "text"}
+                      value={guest[k]}
+                      onChange={(e) => {
+                        setGuest({ ...guest, [k]: e.target.value });
+                        setError("");
+                      }}
+                    />
+                  </label>
+                ))}
+                {error && (
+                  <p role="alert" className="text-destructive">
+                    {error}
+                  </p>
+                )}
+                <Button disabled={busy || full} onClick={addGuest}>
+                  <PlusIcon />
+                  {labels.addGuest}
+                </Button>
+                {selected
+                  .filter((p) => source(p) === "guests")
+                  .map((p) => (
+                    <div className="flex items-center justify-between gap-2" key={p.id}>
+                      <span className="min-w-0 truncate">
+                        {p.name} · {p.email || p.phone}
+                      </span>
+                      <IconButton
+                        variant="destructive"
+                        label={l.remove + " " + p.name}
+                        onClick={() => remove(p.id)}
+                      >
+                        <Trash2Icon />
+                      </IconButton>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <>
+                <input
+                  type="search"
+                  className={inputClass}
+                  aria-label={tab === "customers" ? labels.searchCustomers : labels.searchEmployees}
+                  placeholder={
+                    tab === "customers" ? labels.searchCustomers : labels.searchEmployees
+                  }
+                  value={search[tab]}
+                  onChange={(e) => setSearch({ ...search, [tab]: e.target.value })}
+                />
+                <p className="my-3 text-xs text-muted-foreground">
+                  {results.length
+                    ? (tab === "customers" ? labels.customerCount : labels.employeeCount)
+                        .replace("{shown}", String(results.length))
+                        .replace("{total}", String(directory.length))
+                    : tab === "customers"
+                      ? labels.noCustomers
+                      : labels.noEmployees}
+                </p>
+                <div className="grid max-h-[38dvh] gap-2 overflow-auto p-1">
+                  {results.map(({ id, name, email, phone }) => {
+                    const customer = tab === "customers";
+                    const match = (p: Person) =>
+                      customer ? p.customerId === id : !p.external && p.id === id;
+                    const chosen = selected.find(match);
+                    const taken = [...participants, ...selected].some(
+                      (p) => match(p) || (!!email && p.email.toLowerCase() === email.toLowerCase()),
+                    );
+                    return (
+                      <label
+                        key={id}
+                        className="flex cursor-pointer items-center gap-3 rounded-md border border-border p-3 hover:border-primary has-checked:border-primary has-checked:bg-accent has-disabled:cursor-default has-disabled:opacity-60"
+                      >
+                        <EmployeeAvatar employee={{ name }} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold">{name}</span>
+                          <span className="block truncate text-muted-foreground">
+                            {email || phone || labels.noContact}
+                          </span>
+                        </span>
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          checked={!!chosen || participants.some(match)}
+                          disabled={busy || (!chosen && (full || taken || (customer && !email)))}
+                          onChange={() => {
+                            if (chosen) return remove(chosen.id);
+                            setSelected([
+                              ...selected,
+                              {
+                                id: customer && createGuestId ? createGuestId() : id,
+                                name,
+                                email,
+                                phone,
+                                ...(customer && { customerId: id, external: true as const }),
+                              },
+                            ]);
+                          }}
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </Tabs.Panel>
+        </Tabs.Root>
+        {pending && <p className="text-xs text-muted-foreground">{labels.pendingGuest}</p>}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <span aria-live="polite" className="mr-auto text-xs">
+            {selected.length} {labels.selected}
+          </span>
+          <Button onClick={() => setOpen(false)}>{l.cancel}</Button>
+          <Button
+            variant="primary"
+            disabled={
+              busy || pending || !selected.length || selected.length + participants.length > 100
+            }
+            onClick={() => {
+              onAdd(selected);
+              setOpen(false);
+            }}
+          >
+            {l.add}
+          </Button>
+        </div>
+      </PickerDialog>
+    </Dialog.Root>
   );
 }
 
+function ContactValue({
+  value,
+  href,
+  labels,
+}: {
+  value: string;
+  href?: string;
+  labels: typeof interventionsLabels;
+}) {
+  const [result, setResult] = useState<{ ok: boolean } | null>(null);
+  useEffect(() => {
+    if (!result) return;
+    const timer = window.setTimeout(() => setResult(null), result.ok ? 2000 : 5000);
+    return () => window.clearTimeout(timer);
+  }, [result]);
+  const phone = href?.startsWith("tel:");
+  const Icon = phone ? PhoneIcon : MailIcon;
+  return (
+    <span className="relative z-[1] inline-flex items-center">
+      {href && (
+        <a
+          href={href}
+          aria-label={(phone ? labels.call : labels.compose) + " · " + value}
+          className="inline-flex min-h-9 min-w-6 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-2"
+        >
+          <Icon className="size-3.5" aria-hidden="true" />
+        </a>
+      )}
+      <Button
+        variant="plain"
+        aria-label={labels.copy + " · " + value}
+        className="inline-flex min-h-9 items-center rounded select-text hover:underline focus-visible:ring-2"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            setResult({ ok: true });
+          } catch {
+            setResult({ ok: false });
+          }
+        }}
+      >
+        <span>{value}</span>
+      </Button>
+      <output
+        className={
+          result?.ok === false ? "max-w-40 text-xs whitespace-normal text-destructive" : "sr-only"
+        }
+      >
+        {result && (result.ok ? labels.copied : labels.copyFailed)}
+      </output>
+      {result?.ok && (
+        <CheckIcon
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none size-4 bg-card text-status-success-foreground",
+            href && "absolute left-0",
+          )}
+        />
+      )}
+    </span>
+  );
+}
+
+function ContactCell({
+  labels,
+  field,
+  value,
+  label,
+  onCommit,
+}: {
+  labels: typeof interventionsLabels;
+  field: "name" | "phone" | "email";
+  value: string;
+  label: string;
+  onCommit?: (text: string) => void;
+}) {
+  // Keep the revision and row from when this edit started, even if the host refreshes.
+  const [edit, setEdit] = useState<{ original: string; commit: (text: string) => void } | null>(
+    null,
+  );
+  const cancelled = useRef(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const focus = useCallback((input: HTMLInputElement | null) => {
+    input?.focus();
+    input?.select();
+  }, []);
+  if (edit)
+    return (
+      <input
+        ref={focus}
+        className={cn(inputClass, field === "email" ? "w-56" : "w-40")}
+        type={field === "phone" ? "tel" : field === "email" ? "email" : "text"}
+        aria-label={label}
+        defaultValue={edit.original}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || !["Escape", "Enter"].includes(e.key)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          cancelled.current = e.key === "Escape";
+          e.currentTarget.blur();
+          requestAnimationFrame(() => trigger.current?.focus());
+        }}
+        onBlur={(e) => {
+          const next = e.currentTarget.value.trim();
+          setEdit(null);
+          if (!cancelled.current && next !== edit.original) edit.commit(next);
+        }}
+      />
+    );
+  const href =
+    field === "email"
+      ? "mailto:" + value
+      : field === "phone"
+        ? "tel:" + value.replaceAll(" ", "")
+        : undefined;
+  const action = value ? (
+    <ContactValue key={value} value={value} href={href} labels={labels} />
+  ) : null;
+  if (!onCommit) return action ?? <span>{value || "—"}</span>;
+  return (
+    <span className="inline-flex items-center gap-1">
+      {action}
+      <Button
+        ref={trigger}
+        variant="plain"
+        aria-label={label}
+        className={cn(
+          "inline-flex min-h-10 min-w-8 items-center justify-center rounded-md px-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 md:min-h-8",
+          "static after:absolute after:inset-0",
+        )}
+        onClick={() => {
+          cancelled.current = false;
+          setEdit({ original: value, commit: onCommit });
+        }}
+      >
+        {action ? (
+          <PencilIcon className="size-3.5" aria-hidden="true" />
+        ) : (
+          <span className="text-foreground hover:underline">{value || "—"}</span>
+        )}
+      </Button>
+    </span>
+  );
+}
 function InterventionForm({
   intervention,
   people = [],
@@ -431,11 +747,17 @@ function InterventionForm({
   onSaved,
   onCreatedForReview,
   initialInvitationReview = false,
+  lastInvitation,
+  currentResponsibleName,
+  onResend,
   onBack,
   onEdit,
   onRequestDelete,
   organizer,
+  onDownloadCalendarCopy,
   organizerActions,
+  organizerRole,
+  organizerSelection,
   sendDisabledReason,
   onInvite,
   getInterventionUrl,
@@ -448,18 +770,27 @@ function InterventionForm({
   initialLocation = "",
   initialSiteContact = null,
   createGuestId,
+  customers,
 }: Omit<InterventionDetailProps, "intervention"> & {
   intervention?: Intervention;
   initialEditing?: boolean;
   initialLocation?: string;
   initialSiteContact?: InterventionDraft["siteContact"];
 }) {
-  const l = { ...interventionsLabels, ...overrides };
+  const l = { ...interventionsLabels, ...participantPickerLabels, ...overrides };
   const prefix = `factory-intervention-${useId()}`;
   const [previewOnOpen, setPreviewOnOpen] = useState(initialInvitationReview);
   const [saved, setSaved] = useState(intervention);
   const current =
     intervention && (!saved || intervention.revision > saved.revision) ? intervention : saved;
+  const changes = current
+    ? invitationChanges(
+        { ...current, responsibleName: currentResponsibleName },
+        lastInvitation,
+        !!onDownloadCalendarCopy,
+      )
+    : { changed: false, removed: [] };
+  const upToDate = !!lastInvitation && !changes.changed;
   const [editTarget, setEditTarget] = useState<keyof InterventionDraft | null>(
     initialEditing ? "title" : null,
   );
@@ -482,7 +813,6 @@ function InterventionForm({
     );
   });
   const [dirty, setDirty] = useState(false);
-  const guestFocus = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState("");
@@ -490,7 +820,8 @@ function InterventionForm({
   const [feedback, setFeedback] = useState("");
   const [leaving, setLeaving] = useState<"back" | "cancel" | null>(null);
   const navigation = useEditorNavigation(dirty, busy, onNavigationStateChange);
-  const value = editing ? draft : (current ?? draft);
+  const [inlineSaving, setInlineSaving] = useState(false);
+  const value = editing || inlineSaving ? draft : (current ?? draft);
   const pageTitle = value.title || l.newTitle;
   function edit(name: keyof InterventionDraft) {
     if (!onSave || busy || !current) return;
@@ -539,9 +870,23 @@ function InterventionForm({
     setError("");
     setInvalidField(null);
   }
-  async function save(afterSave = onSaved) {
-    if (!onSave || inFlight.current || (saved && !dirty)) return;
-    const parsed = interventionDraftSchema.safeParse(draft);
+  function updateRow(next: Partial<InterventionDraft>) {
+    if (editing || !current) {
+      change(next);
+      return;
+    }
+    void save(onSaved, { ...draftValues(current), ...next });
+  }
+  async function save(afterSave = onSaved, inline?: InterventionDraft) {
+    if (!onSave || inFlight.current || (!inline && saved && !dirty)) return;
+    if (inline) {
+      setSaved(current);
+      setDraft(inline);
+      setDirty(true);
+      setFeedback("");
+      setInvalidField(null);
+    }
+    const parsed = interventionDraftSchema.safeParse(inline ?? draft);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
       const invalid = issue.path.join("-");
@@ -549,13 +894,20 @@ function InterventionForm({
       setError(
         issue.message === "intervention_recipient_duplicate"
           ? l.duplicateEmail
-          : invalid.startsWith("participants-")
-            ? l.guestError
-            : invalid === "endsAt" && Date.parse(draft.endsAt) <= Date.parse(draft.startsAt)
-              ? l.dateError
-              : l.error,
+          : invalid.endsWith("-phone")
+            ? l.contactPhoneError
+            : invalid.endsWith("-name")
+              ? l.contactNameError
+              : invalid.endsWith("-email")
+                ? l.contactEmailError
+                : invalid.startsWith("participants-")
+                  ? l.guestError
+                  : invalid === "endsAt" && Date.parse(draft.endsAt) <= Date.parse(draft.startsAt)
+                    ? l.dateError
+                    : l.error,
       );
-      document.getElementById(`${prefix}-${invalid}`)?.focus();
+      if (inline) setEditTarget("participants");
+      requestAnimationFrame(() => document.getElementById(`${prefix}-${invalid}`)?.focus());
       return;
     }
     inFlight.current = true;
@@ -563,7 +915,8 @@ function InterventionForm({
     setError("");
     setFeedback("");
     try {
-      const next = await onSave(parsed.data, saved?.revision);
+      setInlineSaving(!!inline);
+      const next = await onSave(parsed.data, inline ? current?.revision : saved?.revision);
       setSaved(next);
       setDraft(draftValues(next));
       setDirty(false);
@@ -571,31 +924,106 @@ function InterventionForm({
       setFeedback(l.saved);
       navigation.resume(() => afterSave?.(next));
     } catch (cause) {
+      if (inline) setEditTarget("participants");
       setError(
         cause instanceof Error && cause.message === "intervention_conflict" ? l.conflict : l.error,
       );
     } finally {
+      setInlineSaving(false);
       inFlight.current = false;
       setBusy(false);
     }
   }
-  const available = onSave
-    ? people.filter((p) => !value.participants.some((item) => item.id === p.id))
-    : [];
+  const transfer = useOrganizerChange(organizer, organizerSelection);
   const contact = value.siteContact;
-  function addSiteContact() {
-    if (!editing) edit("siteContact");
-    else setEditTarget("siteContact");
-    change({ ...draftValues(value), siteContact: { name: "", phone: "", email: "" } });
+  const [expanded, expand] = useState(false);
+  const [sort, order] = useState({ column: -1, direction: 1 });
+  type Person = InterventionDraft["participants"][number];
+  const isOrganizer = (p: Person) =>
+    !p.external && !!organizer && p.email.toLowerCase() === organizer.email.toLowerCase();
+  const rows = participantRows(value.participants);
+  if (contact)
+    rows.push({
+      index: -1,
+      person: {
+        ...contact,
+        id: "",
+        email: contact.email ?? "",
+        external: true,
+        contact: true,
+        invitation: "none",
+      },
+    });
+  if (organizer && !rows.some(({ person }) => isOrganizer(person)))
+    rows.push({ index: -2, person: { ...organizer, id: "" } });
+  const columns = [l.contactName, l.role, l.type, l.delivery, l.email, l.phone, l.status];
+  const kind = (p: Person) =>
+    p.customerId ? l.customer : p.external ? l.externalGuest : l.employee;
+  const roles = (p: Person) =>
+    [p.lead && l.responsible, isOrganizer(p) && l.organizer, p.contact && l.siteContact].filter(
+      (v): v is string => !!v,
+    );
+  function status(p: Person) {
+    if (isOrganizer(p)) return "—";
+    if (p.invitation === "none") return l.excluded;
+    if (p.invitation && !onDownloadCalendarCopy) return l.noCopy;
+    if (!deliveries) return "—";
+    const d = deliveries.find((d) => d.participantId === p.id && d.email === p.email);
+    if (!d) return l.untracked;
+    if (!(lastInvitation ? upToDate : d.revision === current?.revision)) return l.outdated;
+    return l[d.status === "not-sent" ? "notSent" : d.status];
   }
-  function addParticipant(person: InterventionDraft["participants"][number]) {
-    if (!editing) edit("participants");
-    change({ ...draftValues(value), participants: [...value.participants, person] });
+  const deliveryLabel = (p: Person) =>
+    p.invitation === "none" ? l.none : (p.invitation?.toUpperCase() ?? l.to);
+  const sortValue = (p: Person) =>
+    [
+      p.name,
+      roles(p).join(),
+      kind(p),
+      isOrganizer(p) ? "" : deliveryLabel(p),
+      p.email,
+      p.phone ?? "",
+      status(p),
+    ][sort.column];
+  if (sort.column >= 0)
+    rows.sort((a, b) => sort.direction * sortValue(a.person).localeCompare(sortValue(b.person)));
+  function setInvitation(index: number, choice: string) {
+    const invitation =
+      choice === "cc" || choice === "bcc" || choice === "none" ? choice : undefined;
+    patch(index, { invitation });
   }
-  const employeeItems = <EmployeeChoices people={available} onChoose={addParticipant} />;
+  const canConvert = !!createGuestId && value.participants.length < 100;
+  function patch(index: number, fields: Partial<Person>) {
+    if (index === -1 && contact) {
+      if ("invitation" in fields || "contact" in fields) {
+        if (!createGuestId || !canConvert) return;
+        const guest: Person = {
+          id: createGuestId(),
+          name: contact.name,
+          phone: contact.phone,
+          email: contact.email ?? "",
+          external: true,
+          contact: true,
+          invitation: "none",
+          ...fields,
+        };
+        updateRow({ siteContact: null, participants: [...value.participants, guest] });
+      } else updateRow({ siteContact: { ...contact, ...fields } });
+      return;
+    }
+    updateRow({
+      participants: value.participants.map((p, i) =>
+        index === i ? { ...p, ...fields } : fields.lead ? { ...p, lead: undefined } : p,
+      ),
+    });
+  }
+  function addParticipant(person: InterventionDraft["participants"]) {
+    change({ ...draftValues(value), participants: [...value.participants, ...person] });
+  }
   const reviewCreation = !current && onCreatedForReview;
   const canInvite =
-    value.participants.length > 0 && value.participants.every((p) => p.email.trim());
+    value.participants.some((p) => !p.invitation) &&
+    value.participants.every((p) => p.invitation || p.email.trim());
   const actionButtons = editing ? (
     <div className="flex shrink-0 justify-end gap-2 self-end sm:self-auto">
       <Button
@@ -726,6 +1154,7 @@ function InterventionForm({
         </p>
       )}
       <div className={cn(tablePanelClass, "space-y-6")}>
+        {transfer.dialog}
         <EditorLeaveDialog
           open={Boolean(leaving || blockedNavigation)}
           pending={busy}
@@ -754,7 +1183,7 @@ function InterventionForm({
           }}
           className="space-y-6"
         >
-          <fieldset disabled={busy} className="grid min-w-0 gap-6">
+          <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-6">
             <div className="grid gap-2">
               {(["startsAt", "endsAt"] as const).map((name) => (
                 <div key={name} className={detailRowClass}>
@@ -853,307 +1282,7 @@ function InterventionForm({
                   editable("location", l.location, value.location || "—")
                 )}
               </div>
-              {contact ? (
-                <section aria-label={l.siteContact} className="min-w-0 space-y-2 pt-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <h2 className="text-sm font-medium">{l.siteContact}</h2>
-                      <span className="text-xs text-muted-foreground">{l.siteContactHelp}</span>
-                    </div>
-                    {editing && (
-                      <IconButton
-                        variant="destructive"
-                        label={l.removeSiteContact}
-                        onClick={() => change({ siteContact: null })}
-                      >
-                        <Trash2Icon aria-hidden="true" />
-                      </IconButton>
-                    )}
-                  </div>
-                  {editing ? (
-                    <div className="grid min-w-0 gap-3 sm:grid-cols-3">
-                      {(
-                        [
-                          ["name", l.contactName, "text", 160, l.contactNameError],
-                          ["phone", l.contactPhone, "tel", 40, l.contactPhoneError],
-                          ["email", l.contactEmail, "email", 254, l.contactEmailError],
-                        ] as const
-                      ).map(([key, label, type, maxLength, message]) => {
-                        const field = `siteContact-${key}`;
-                        const invalid = invalidField === field;
-                        return (
-                          <label key={key} className="grid min-w-0 content-start gap-1.5">
-                            <span className={labelClass}>
-                              {label}
-                              {key === "name" && <span aria-hidden="true"> *</span>}
-                            </span>
-                            <input
-                              ref={
-                                key === "name" && editTarget === "siteContact" ? focus : undefined
-                              }
-                              id={`${prefix}-${field}`}
-                              type={type}
-                              autoComplete="off"
-                              className={inputClass}
-                              maxLength={maxLength}
-                              required={key === "name"}
-                              aria-invalid={invalid || undefined}
-                              aria-describedby={invalid ? `${prefix}-error` : undefined}
-                              value={contact[key] ?? ""}
-                              onChange={(e) =>
-                                change({ siteContact: { ...contact, [key]: e.target.value } })
-                              }
-                            />
-                            {invalid && (
-                              <span
-                                id={`${prefix}-error`}
-                                role="alert"
-                                className="text-sm text-destructive"
-                              >
-                                {message}
-                              </span>
-                            )}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
-                      {editable("siteContact", l.siteContact, contact.name)}
-                      {contact.phone && (
-                        <a
-                          className="inline-flex min-h-10 items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"
-                          href={`tel:${contact.phone.replace(/[^+0-9]/g, "")}`}
-                        >
-                          <PhoneIcon aria-hidden="true" className="size-4 shrink-0" />
-                          {contact.phone}
-                        </a>
-                      )}
-                      {contact.email && <span className={labelClass}>{contact.email}</span>}
-                    </div>
-                  )}
-                </section>
-              ) : (
-                onSave && (
-                  <Button
-                    variant="link"
-                    className="w-fit max-w-full justify-start px-0 min-[380px]:ms-[5.5rem]"
-                    onClick={addSiteContact}
-                  >
-                    <PhoneIcon aria-hidden="true" />
-                    {l.addSiteContact}
-                  </Button>
-                )
-              )}
             </div>
-            <section className="space-y-3 border-t border-border pt-5" aria-label={l.participants}>
-              <div className="flex items-center justify-between gap-3">
-                <h2 className={labelClass}>
-                  {l.participants}{" "}
-                  <span className="font-normal text-muted-foreground">
-                    ({value.participants.length})
-                  </span>
-                </h2>
-                {onSave && (
-                  <DropdownMenu
-                    modal={false}
-                    onOpenChange={(open) => {
-                      if (open) guestFocus.current = null;
-                    }}
-                  >
-                    <IconTooltip label={l.add}>
-                      <DropdownMenuTrigger
-                        type="button"
-                        aria-label={l.add}
-                        className={buttonStyles("outline")}
-                        disabled={
-                          busy ||
-                          value.participants.length >= 100 ||
-                          (!createGuestId && !available.length)
-                        }
-                      >
-                        <UserRoundPlusIcon aria-hidden="true" />
-                        <ChevronDownIcon aria-hidden="true" />
-                      </DropdownMenuTrigger>
-                    </IconTooltip>
-                    <DropdownMenuContent
-                      align="end"
-                      className={createGuestId ? "w-max" : employeeMenuClass}
-                      finalFocus={() =>
-                        guestFocus.current ? document.getElementById(guestFocus.current) : true
-                      }
-                    >
-                      {createGuestId ? (
-                        <>
-                          <DropdownMenuSub>
-                            <DropdownMenuSubTrigger
-                              className="min-h-10 rounded-md md:min-h-8"
-                              disabled={!available.length}
-                            >
-                              {l.employee}
-                            </DropdownMenuSubTrigger>
-                            <DropdownMenuSubContent className={employeeMenuClass}>
-                              {employeeItems}
-                            </DropdownMenuSubContent>
-                          </DropdownMenuSub>
-                          <DropdownMenuItem
-                            className="min-h-10 rounded-md md:min-h-8"
-                            onClick={() => {
-                              guestFocus.current = `${prefix}-participants-${value.participants.length}-name`;
-                              addParticipant({
-                                id: createGuestId(),
-                                name: "",
-                                email: "",
-                                external: true,
-                              });
-                            }}
-                          >
-                            {l.externalGuest}
-                          </DropdownMenuItem>
-                        </>
-                      ) : (
-                        employeeItems
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </div>
-              <ul className="-mx-1 max-h-64 divide-y divide-border overflow-y-auto px-1">
-                {participantRows(value.participants).map(({ person: p, index }) => {
-                  const guestError = invalidField?.startsWith(`participants-${index}-`);
-                  const delivery = deliveries?.find(
-                    (d) => d.participantId === p.id && d.email === p.email,
-                  );
-                  const status =
-                    delivery &&
-                    (delivery.revision === current?.revision ? delivery.status : "outdated");
-                  return (
-                    <li
-                      key={p.id}
-                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2 first:pt-0 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
-                    >
-                      {editing && p.external && createGuestId ? (
-                        <div className="grid min-w-0 flex-1 gap-2 py-1 sm:grid-cols-2">
-                          {(["name", "email"] as const).map((key) => {
-                            const field = `participants-${index}-${key}`;
-                            const label = key === "name" ? l.guestName : l.guestEmail;
-                            return (
-                              <label key={key} className="grid min-w-0 gap-1">
-                                <span className={labelClass}>
-                                  {label}
-                                  <span aria-hidden="true"> *</span>
-                                </span>
-                                <input
-                                  id={`${prefix}-${field}`}
-                                  aria-label={`${label} ${index + 1}`}
-                                  aria-invalid={invalidField === field || undefined}
-                                  aria-describedby={
-                                    invalidField === field ? `${prefix}-error` : undefined
-                                  }
-                                  className={inputClass}
-                                  type={key === "email" ? "email" : "text"}
-                                  maxLength={key === "email" ? 254 : 160}
-                                  autoComplete="off"
-                                  required
-                                  value={p[key]}
-                                  onChange={(e) =>
-                                    change({
-                                      participants: draft.participants.map((person) =>
-                                        person.id === p.id
-                                          ? { ...person, [key]: e.target.value }
-                                          : person,
-                                      ),
-                                    })
-                                  }
-                                />
-                              </label>
-                            );
-                          })}
-                          {guestError && error && (
-                            <p
-                              role="alert"
-                              id={`${prefix}-error`}
-                              className="text-sm text-destructive sm:col-span-2"
-                            >
-                              {error}
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-                          <span className="font-medium">{p.name}</span>
-                          {p.email && (
-                            <span className="text-sm text-muted-foreground italic max-sm:order-last max-sm:basis-full">
-                              {p.email}
-                            </span>
-                          )}
-                        </div>
-                      )}
-
-                      <div className="max-sm:col-start-1 max-sm:row-start-2">
-                        <ParticipantRole
-                          name={p.name}
-                          external={p.external}
-                          l={l}
-                          busy={busy}
-                          lead={!!p.lead}
-                          onChange={
-                            onSave
-                              ? (lead) =>
-                                  change({
-                                    participants: value.participants.map(
-                                      ({ lead: _previous, ...person }) =>
-                                        lead && person.id === p.id
-                                          ? { ...person, lead: true }
-                                          : person,
-                                    ),
-                                  })
-                              : undefined
-                          }
-                        />
-                      </div>
-                      <div className="flex justify-end max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1">
-                        {editing ? (
-                          <IconButton
-                            variant="destructive"
-                            label={`${l.remove} ${p.name || p.email || l.externalGuest}`}
-                            onClick={() =>
-                              change({
-                                participants: draft.participants.filter((item) => item.id !== p.id),
-                              })
-                            }
-                          >
-                            <Trash2Icon aria-hidden="true" />
-                          </IconButton>
-                        ) : (
-                          deliveries && (
-                            <StatusBadge
-                              className="max-w-28"
-                              tone={
-                                status === "delivered"
-                                  ? "success"
-                                  : status === "failed"
-                                    ? "error"
-                                    : status === "pending" || status === "outdated"
-                                      ? "pending"
-                                      : status === "sent"
-                                        ? "info"
-                                        : "neutral"
-                              }
-                            >
-                              {l[status === "not-sent" ? "notSent" : (status ?? "untracked")]}
-                            </StatusBadge>
-                          )
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {!value.participants.length && (
-                <p className="text-sm text-muted-foreground">{l.noParticipants}</p>
-              )}
-            </section>
             <div className="grid gap-2 border-t border-border pt-5">
               <h2 className={labelClass}>{l.notes}</h2>
               {editing ? (
@@ -1175,10 +1304,298 @@ function InterventionForm({
                 )
               )}
             </div>
+            <section
+              className="min-w-0 space-y-3 border-t border-border pt-5"
+              aria-label={l.participants}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="mr-auto text-base font-semibold">
+                  {l.participants}{" "}
+                  <span className="font-normal text-muted-foreground">({rows.length})</span>
+                </h2>
+                {rows.length > 5 && (
+                  <Button
+                    className="ml-auto"
+                    aria-pressed={expanded}
+                    onClick={() => expand(!expanded)}
+                  >
+                    {expanded ? l.collapse : l.expand}
+                  </Button>
+                )}
+                {!editing && !busy && organizerActions}
+                {onSave && (
+                  <ParticipantPicker
+                    people={people}
+                    participants={value.participants}
+                    createGuestId={createGuestId}
+                    customers={customers}
+                    onAdd={addParticipant}
+                    busy={busy}
+                    l={l}
+                  />
+                )}
+              </div>
+              <div className={cn("overflow-auto", expanded ? "max-h-[75dvh]" : "max-h-80")}>
+                <DataTable
+                  aria-label={l.participants}
+                  className={tableClass}
+                  data={rows}
+                  getRowId={(r) => (r.index < 0 ? String(r.index) : "p-" + r.person.id)}
+                  headClassName="sticky top-0 z-20 bg-card"
+                  columns={[
+                    ...columns.map((name, i) =>
+                      tableColumn(
+                        String(i),
+                        <th
+                          className={tableHeaderClass}
+                          aria-sort={
+                            sort.column === i
+                              ? sort.direction === 1
+                                ? "ascending"
+                                : "descending"
+                              : undefined
+                          }
+                        >
+                          <button
+                            type="button"
+                            className="cursor-pointer text-muted-foreground hover:underline"
+                            onClick={() =>
+                              order({
+                                column: i,
+                                direction: sort.column === i ? -sort.direction : 1,
+                              })
+                            }
+                          >
+                            {name}
+                            {sort.column === i ? (sort.direction === 1 ? " ↑" : " ↓") : ""}
+                          </button>
+                        </th>,
+                      ),
+                    ),
+                    tableColumn(
+                      "actions",
+                      onSave && (
+                        <th className={tableActionHeaderClass}>
+                          <span className="sr-only">{l.actions}</span>
+                        </th>
+                      ),
+                    ),
+                  ]}
+                >
+                  {({ person: p, index }) => {
+                    const org = isOrganizer(p);
+                    const roleNames = roles(p);
+                    const roleAction = org && !editing && !organizerSelection && organizerRole;
+                    const eligible = !p.external && organizerSelection?.employeeIds.includes(p.id);
+                    const badges = roleNames
+                      .filter((name) => !roleAction || name !== l.organizer)
+                      .map((name) => (
+                        <StatusBadge key={name} tone={name === l.siteContact ? "pending" : "info"}>
+                          {name}
+                        </StatusBadge>
+                      ));
+                    const title = p.name + " · " + (roleNames.join(", ") || kind(p));
+                    const field = (key: "name" | "email" | "phone") => {
+                      const id =
+                        (index === -1 ? "siteContact" : "participants-" + index) + "-" + key;
+                      const text = p[key];
+                      if (
+                        editing &&
+                        index !== -2 &&
+                        (index === -1 || key === "phone" || (p.external && createGuestId))
+                      )
+                        return (
+                          <input
+                            className={cn(inputClass, key === "email" ? "w-56" : "w-40")}
+                            aria-label={
+                              index === -1
+                                ? l.siteContact +
+                                  " · " +
+                                  (key === "name"
+                                    ? l.contactName
+                                    : key === "phone"
+                                      ? l.contactPhone
+                                      : l.contactEmail)
+                                : key === "phone"
+                                  ? l.contactPhone
+                                  : key === "name"
+                                    ? l.guestName
+                                    : l.guestEmail
+                            }
+                            id={prefix + "-" + id}
+                            aria-invalid={invalidField === id}
+                            type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
+                            value={text ?? ""}
+                            onChange={(e) => patch(index, { [key]: e.target.value })}
+                          />
+                        );
+                      const canEdit =
+                        onSave &&
+                        index !== -2 &&
+                        (index === -1 || key === "phone" || (p.external && createGuestId));
+                      return (
+                        <ContactCell
+                          labels={l}
+                          field={key}
+                          value={text ?? ""}
+                          label={[
+                            l.edit,
+                            p.name,
+                            key === "phone" ? l.phone : key === "email" ? l.email : l.contactName,
+                          ].join(" · ")}
+                          onCommit={canEdit ? (next) => patch(index, { [key]: next }) : undefined}
+                        />
+                      );
+                    };
+                    return (
+                      <tr className={cn(tableRowClass, "last:border-b-0")}>
+                        <td className={cn(tableCellClass, "relative font-semibold")}>
+                          {field("name")}
+                        </td>
+                        <td className={tableCellClass}>
+                          <div className="flex items-center gap-1">
+                            {roleAction}
+                            {onSave &&
+                            (index >= 0 ||
+                              (index === -1 && canConvert && !!(p.email || p.phone))) ? (
+                              <DropdownMenu>
+                                <DropdownMenuTrigger
+                                  type="button"
+                                  aria-label={title}
+                                  className="inline-flex min-h-10 items-center gap-1 hover:underline"
+                                >
+                                  {badges.length ? badges : "—"}
+                                  <ChevronDownIcon className="size-3" />
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                  {!p.external && (
+                                    <DropdownMenuCheckboxItem
+                                      checked={!!p.lead}
+                                      closeOnClick
+                                      onCheckedChange={(v) =>
+                                        patch(index, { lead: v ? true : undefined })
+                                      }
+                                    >
+                                      {l.responsible}
+                                    </DropdownMenuCheckboxItem>
+                                  )}
+                                  {organizerSelection && !p.external && (
+                                    <DropdownMenuCheckboxItem
+                                      checked={org}
+                                      disabled={
+                                        org ||
+                                        !eligible ||
+                                        editing ||
+                                        busy ||
+                                        organizerSelection.disabled
+                                      }
+                                      closeOnClick
+                                      onCheckedChange={() => transfer.select(p)}
+                                    >
+                                      {l.organizer}
+                                    </DropdownMenuCheckboxItem>
+                                  )}
+                                  <DropdownMenuCheckboxItem
+                                    checked={!!p.contact}
+                                    closeOnClick
+                                    onCheckedChange={(v) =>
+                                      patch(index, { contact: v ? true : undefined })
+                                    }
+                                  >
+                                    {l.siteContact}
+                                  </DropdownMenuCheckboxItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            ) : roleAction && !badges.length ? null : badges.length ? (
+                              badges
+                            ) : (
+                              "—"
+                            )}
+                          </div>
+                        </td>
+                        <td className={tableCellClass}>
+                          <StatusBadge
+                            tone={p.external ? (p.customerId ? "success" : "neutral") : "info"}
+                          >
+                            {kind(p)}
+                          </StatusBadge>
+                        </td>
+                        <td className={tableCellClass}>
+                          {org ? (
+                            "—"
+                          ) : onSave && (index >= 0 || canConvert) ? (
+                            <select
+                              className="min-h-10 rounded-md bg-background px-1 hover:bg-muted"
+                              aria-label={l.delivery + " · " + p.name}
+                              value={p.invitation ?? "to"}
+                              onChange={(e) => setInvitation(index, e.target.value)}
+                            >
+                              <option value="to" disabled={!p.email}>
+                                {l.to}
+                              </option>
+                              <option value="cc" disabled={!p.email}>
+                                CC
+                              </option>
+                              <option value="bcc" disabled={!p.email}>
+                                BCC
+                              </option>
+                              <option value="none">{l.none}</option>
+                            </select>
+                          ) : (
+                            deliveryLabel(p)
+                          )}
+                        </td>
+                        <td className={cn(tableCellClass, "relative")}>{field("email")}</td>
+                        <td className={cn(tableCellClass, "relative")}>{field("phone")}</td>
+                        <td className={tableCellClass}>
+                          <StatusBadge
+                            tone={
+                              status(p) === l.failed
+                                ? "error"
+                                : status(p) === l.delivered
+                                  ? "success"
+                                  : "neutral"
+                            }
+                          >
+                            {status(p)}
+                          </StatusBadge>
+                        </td>
+                        {onSave && (
+                          <td className={tableActionCellClass}>
+                            <IconButton
+                              disabled={org}
+                              variant="destructive"
+                              label={l.remove + " " + p.name}
+                              onClick={() =>
+                                change(
+                                  index === -1
+                                    ? { siteContact: null }
+                                    : {
+                                        participants: value.participants.filter(
+                                          (_, i) => index !== i,
+                                        ),
+                                      },
+                                )
+                              }
+                            >
+                              <Trash2Icon />
+                            </IconButton>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  }}
+                </DataTable>
+              </div>
+              {value.participants.some((p) => p.invitation === "cc" || p.invitation === "bcc") && (
+                <p className={labelClass}>
+                  {onDownloadCalendarCopy ? l.copyNotice : l.copiesPending}
+                </p>
+              )}
+              {!rows.length && <p className={labelClass}>{l.noParticipants}</p>}
+            </section>
           </fieldset>
           {error &&
-            !invalidField?.startsWith("participants-") &&
-            !invalidField?.startsWith("siteContact-") &&
             invalidField !== "title" &&
             invalidField !== "startsAt" &&
             invalidField !== "endsAt" && (
@@ -1191,15 +1608,18 @@ function InterventionForm({
         </form>
         {current && (onInvite || sendDisabledReason) && (
           <InterventionInvitation
+            onDownloadCalendarCopy={onDownloadCalendarCopy}
+            changes={changes}
+            upToDate={upToDate}
+            onResend={onResend}
             key={`${current.id}-${current.revision}-${editing}`}
             initialReview={previewOnOpen}
             saved={current}
             organizer={organizer}
-            organizerActions={organizerActions}
             sendDisabledReason={sendDisabledReason}
             onInvite={onInvite}
             interventionUrl={getInterventionUrl?.(current)}
-            disabled={editing}
+            disabled={editing || inlineSaving}
             onBusyChange={setBusy}
             l={l}
             locale={locale}
@@ -1211,10 +1631,13 @@ function InterventionForm({
 }
 
 function InterventionInvitation({
+  onDownloadCalendarCopy,
+  changes,
+  upToDate,
+  onResend,
   initialReview,
   saved,
   organizer,
-  organizerActions,
   sendDisabledReason,
   onInvite,
   interventionUrl,
@@ -1223,8 +1646,11 @@ function InterventionInvitation({
   l,
   locale,
 }: {
+  onDownloadCalendarCopy?: InterventionDetailProps["onDownloadCalendarCopy"];
+  changes: ReturnType<typeof invitationChanges>;
+  upToDate: boolean;
+  onResend?: InterventionDetailProps["onResend"];
   organizer?: InterventionDetailProps["organizer"];
-  organizerActions?: ReactNode;
   initialReview: boolean;
   saved: Intervention;
   onInvite?: InterventionDetailProps["onInvite"];
@@ -1237,18 +1663,35 @@ function InterventionInvitation({
 }) {
   const reasonId = `factory-invitation-reason-${useId()}`;
   const [reviewing, setReviewing] = useState(initialReview);
-  const focusPreview = useCallback((preview: HTMLElement | null) => {
-    preview?.focus({ preventScroll: true });
-    preview?.scrollIntoView({ block: "nearest" });
-  }, []);
+  const focusPreview = useCallback(
+    (preview: HTMLElement | null) => {
+      if (initialReview) preview?.scrollIntoView({ block: "nearest" });
+    },
+    [initialReview],
+  );
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   let invitation: ReturnType<typeof interventionInvitation> | undefined;
-  let unavailable = l.invitationMissing;
+  const invited = saved.participants.filter((p) => !p.invitation);
+  const attendees = invited.filter((p) => p.email.toLowerCase() !== organizer?.email.toLowerCase());
+  const cc = onDownloadCalendarCopy ? saved.participants.filter((p) => p.invitation === "cc") : [];
+  const bcc = onDownloadCalendarCopy
+    ? saved.participants.filter((p) => p.invitation === "bcc")
+    : [];
+  const hasCopies = cc.length + bcc.length > 0;
+  const hasMail = invited.length > 0 || hasCopies;
+  let unavailable = hasMail ? l.invitationMissing : l.noParticipants;
   try {
-    invitation = interventionInvitation(saved, interventionUrl);
+    if (hasCopies) {
+      if (!organizer) throw new Error("intervention_organizer_missing");
+      const {
+        event: { participants, organizer: _organizer, ...snapshot },
+        sequence,
+      } = interventionMailing(saved, organizer, interventionUrl);
+      invitation = { ...snapshot, sequence, recipients: participants };
+    } else invitation = interventionInvitation(saved, interventionUrl, changes.removed.length > 0);
   } catch (cause) {
     if (!(cause instanceof Error) || !cause.message.startsWith("intervention_recipient_"))
       unavailable = l.invitationUnavailable;
@@ -1261,8 +1704,10 @@ function InterventionInvitation({
     setError("");
     setFeedback("");
     try {
-      await onInvite(saved.id, saved.revision);
-      setFeedback(l.invitationSent);
+      const send = upToDate ? onResend : onInvite;
+      if (!send) return;
+      await send(saved.id, saved.revision);
+      setFeedback(hasMail ? l.invitationSent : l.cancellationSent);
       setReviewing(false);
     } catch {
       setError(l.invitationError);
@@ -1275,9 +1720,12 @@ function InterventionInvitation({
   return (
     <section className="space-y-3 border-t border-border pt-5" aria-label={l.invitation}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-semibold">{l.invitation}</h2>
-          {organizer && !reviewing && !organizerActions && (
+          {changes.changed && (
+            <output className="text-sm text-muted-foreground">{l.updatePending}</output>
+          )}
+          {organizer && (
             <Popover.Root>
               <Popover.Trigger
                 openOnHover
@@ -1299,8 +1747,20 @@ function InterventionInvitation({
             </Popover.Root>
           )}
         </div>
-        {!reviewing && (
+        {reviewing ? (
           <Button
+            className="min-w-36"
+            disabled={busy}
+            onClick={() => {
+              setReviewing(false);
+              setError("");
+            }}
+          >
+            {l.cancel}
+          </Button>
+        ) : (
+          <Button
+            className="min-w-36"
             disabled={disabled || busy || !invitation}
             onClick={() => {
               setFeedback("");
@@ -1312,7 +1772,7 @@ function InterventionInvitation({
           </Button>
         )}
       </div>
-      {organizer && (reviewing || organizerActions) && (
+      {organizer && reviewing && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
           <div className="grid min-w-0 gap-1 sm:grid-cols-[9rem_minmax(0,1fr)]">
             <span className={labelClass}>{l.organizer}</span>
@@ -1320,8 +1780,12 @@ function InterventionInvitation({
               {organizer.name} <span className="text-muted-foreground">{organizer.email}</span>
             </span>
           </div>
-          {!busy && !disabled && organizerActions}
         </div>
+      )}
+      {reviewing && !disabled && changes.removed.length > 0 && (
+        <p className="text-sm wrap-anywhere">
+          {l.cancellationRecipients} · {changes.removed.map((p) => p.email).join(", ")}
+        </p>
       )}
       {disabled || !invitation ? (
         <p className={labelClass}>{disabled ? l.saveBeforeInvite : unavailable}</p>
@@ -1334,23 +1798,36 @@ function InterventionInvitation({
         >
           <div className="grid gap-1.5 sm:grid-cols-[9rem_minmax(0,1fr)]">
             <span className={labelClass}>
-              {l.recipients} ({invitation.recipients.length})
+              {l.recipients} ({attendees.length})
             </span>
             <ul className="flex max-h-32 min-w-0 flex-wrap gap-x-4 gap-y-1 overflow-y-auto text-sm wrap-anywhere">
-              {participantRows(saved.participants).map(({ person, index }) => (
+              {participantRows(attendees).map(({ person }) => (
                 <li key={person.id} className="min-w-0">
-                  {invitation.recipients[index].email}
+                  {person.email}
                   {person.external && (
-                    <span className="text-muted-foreground"> ({l.externalGuest})</span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      ({person.customerId ? l.customer : l.externalGuest})
+                    </span>
                   )}
                 </li>
               ))}
             </ul>
           </div>
-          {saved.participants.some((person) => person.external) && (
+          {cc.length > 0 && (
+            <p className="text-sm wrap-anywhere">
+              CC ({cc.length}) · {cc.map((p) => p.email).join(", ")}
+            </p>
+          )}
+          {bcc.length > 0 && (
+            <p className="text-sm">
+              BCC ({bcc.length}) · {l.hiddenCopies}
+            </p>
+          )}
+          {attendees.some((person) => person.external) && (
             <p className={labelClass}>{l.guestNotice}</p>
           )}
-          <article className="space-y-2 rounded-lg border border-border bg-secondary/30 p-4 wrap-anywhere">
+          <article className="space-y-3 rounded-lg border border-border bg-secondary/30 p-4 wrap-anywhere sm:p-5">
             <h3 className="font-semibold">{invitation.title}</h3>
             <p className="flex items-start gap-2 text-sm tabular-nums">
               <CalendarDaysIcon
@@ -1383,10 +1860,21 @@ function InterventionInvitation({
                 {l.openIntervention}
               </a>
             )}
-            <p className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
-              <PaperclipIcon className="size-4 shrink-0" aria-hidden="true" />
-              {l.previewHelp}
-            </p>
+            {attendees.length > 0 && (
+              <p className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
+                <PaperclipIcon className="size-4 shrink-0" aria-hidden="true" />
+                {l.previewHelp}
+              </p>
+            )}
+            {hasCopies && onDownloadCalendarCopy && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                <span className={labelClass}>{l.copyImport}</span>
+                <Button onClick={() => onDownloadCalendarCopy(saved)}>
+                  <CalendarDaysIcon aria-hidden="true" />
+                  {l.addCalendar}
+                </Button>
+              </div>
+            )}
           </article>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {sendDisabledReason && (
@@ -1394,24 +1882,44 @@ function InterventionInvitation({
                 {sendDisabledReason}
               </p>
             )}
-            <Button
-              disabled={busy}
-              onClick={() => {
-                setReviewing(false);
-                setError("");
-              }}
-            >
-              {l.cancel}
-            </Button>
-            <Button
-              variant="primary"
-              aria-describedby={sendDisabledReason ? reasonId : undefined}
-              disabled={busy || !onInvite || !!sendDisabledReason}
-              onClick={() => void invite()}
-            >
-              <SendIcon aria-hidden="true" />
-              {busy ? l.sending : l.sendInvitation}
-            </Button>
+            {upToDate ? (
+              <>
+                <span className={labelClass}>{l.invitationCurrent}</span>
+                {onResend && hasMail && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      type="button"
+                      disabled={busy}
+                      aria-label={l.resendInvitation}
+                      className="inline-flex size-8 items-center justify-center rounded-md border border-border hover:bg-muted"
+                    >
+                      <EllipsisIcon className="size-4" aria-hidden="true" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => void invite()}>
+                        {l.resendInvitation}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </>
+            ) : (
+              <Button
+                variant="primary"
+                aria-describedby={sendDisabledReason ? reasonId : undefined}
+                disabled={busy || !onInvite || !!sendDisabledReason}
+                onClick={() => void invite()}
+              >
+                <SendIcon aria-hidden="true" />
+                {busy
+                  ? l.sending
+                  : changes.changed
+                    ? hasMail
+                      ? l.sendUpdate
+                      : l.sendCancellation
+                    : l.sendInvitation}
+              </Button>
+            )}
           </div>
         </section>
       ) : (
@@ -1422,7 +1930,7 @@ function InterventionInvitation({
           {error}
         </p>
       )}
-      {feedback && <output className="block text-sm">{feedback}</output>}
+      {!changes.changed && feedback && <output className="block text-sm">{feedback}</output>}
     </section>
   );
 }

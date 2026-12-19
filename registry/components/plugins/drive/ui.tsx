@@ -569,7 +569,7 @@ export function EntryDialog({
                 />
               </div>
             )}
-            <div className={deleting ? "min-h-5" : undefined}>
+            <div className={deleting ? "flex min-h-5 items-center" : undefined}>
               {deleting && (previewLoading || pending) && !feedback ? (
                 <LoadingBadge label={pending ? labels.pending : labels.loading} />
               ) : (

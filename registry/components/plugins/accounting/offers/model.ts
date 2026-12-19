@@ -30,7 +30,7 @@ export const addressSchema = z.object({
 export type OfferAddress = z.output<typeof addressSchema>;
 export function offerAddressee(customer: OfferRecipient, address?: OfferAddress): OfferRecipient {
   if (!address) return customer;
-  return {
+  const recipient = {
     id: customer.id,
     name: address.name,
     companyName: null,
@@ -41,6 +41,15 @@ export function offerAddressee(customer: OfferRecipient, address?: OfferAddress)
       .filter(Boolean)
       .join(", "),
   };
+  // The dialog shows the company and contact in one field. Keep the validated debtor on email edits.
+  if (
+    recipient.name === customerDisplayName(customer) &&
+    recipient.street === customer.street &&
+    recipient.addressComplement === (customer.addressComplement ?? "") &&
+    recipient.city === customer.city
+  )
+    return { ...recipientSnapshot(customer), email: address.email };
+  return recipient;
 }
 export const offerInputSchema = documentFields
   .extend({ address: addressSchema.optional(), validUntil: z.iso.date() })

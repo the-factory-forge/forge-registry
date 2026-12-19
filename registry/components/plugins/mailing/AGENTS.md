@@ -1,8 +1,7 @@
 # Mailing
 
 Mailing is a stateless service plugin for transactional email. Read the
-[integration guide](../../../../docs/mailing.md),
-[Mailing requirements](../../../../openspec/specs/plugins/spec.md#requirement-mailing-service-plugin)
+[integration guide](../../../../docs/mailing.md)
 and [rendering/transport decision](../../../../concepts/adr/0012-mailing-rendering-and-transport.md).
 
 ## Logic and ownership

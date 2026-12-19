@@ -1,11 +1,15 @@
 import { useNavigate, useSearch, useLocation } from "@tanstack/react-router";
+import { PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { createSupportsAgentOperation } from "@/components/connectors/agents-supports/server";
+import { SupportGithubSendButton } from "@/components/connectors/supports-github";
 import { IntranetShell } from "@/components/layouts/intranet-shell";
 import {
   SUPPORT_DEFAULT_SORT,
+  SupportCreateDialog,
+  supportsLabels,
   SupportDetailPage,
   SupportsPage,
   type SupportDetail,
@@ -19,6 +23,7 @@ import { ShowroomPreview } from "@/showroom/showroom-preview";
 import { createSupportsMock } from "@/showroom/supports/supports-mock";
 
 export function SupportsPreview() {
+  const [creating, setCreating] = useState(false);
   const [mock] = useState(createSupportsMock);
   const { locale, segments } = useShowroomParams();
   const id = segments[0];
@@ -39,6 +44,7 @@ export function SupportsPreview() {
   const [detail, setDetail] = useState<SupportDetail>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [mode, setMode] = useState("ready");
   const [fail, setFail] = useState(false);
   const [delay, setDelay] = useState(false);
@@ -85,6 +91,33 @@ export function SupportsPreview() {
     return () => controller.abort();
   }, [load]);
   useEffect(() => () => mock.dispose(), [mock]);
+  async function refresh(source: "entry" | "manual") {
+    if (source === "entry") return load();
+    const current = generation.current;
+    setRetrying(true);
+    try {
+      await mock.retryPending();
+      if (current === generation.current) await load();
+    } catch {
+      if (current === generation.current) setError(true);
+    } finally {
+      setRetrying(false);
+    }
+  }
+  function pendingBadge(ticketId: string) {
+    if (!mock.pendingTicketIds.has(ticketId)) return undefined;
+    return (
+      <SupportGithubSendButton
+        badge
+        failed
+        canWrite={!loading && !retrying}
+        ticketId={ticketId}
+        client={mock.github}
+        action="retry"
+        onChanged={() => void load()}
+      />
+    );
+  }
   const listState = `${location.searchStr}${location.hash ? `#${location.hash}` : ""}`;
   const backHref = `${base}${listState}`;
   return (
@@ -161,7 +194,17 @@ export function SupportsPreview() {
             },
           ]}
           footerItems={[
-            { id: "supports", label: "Support", href: base, icon: <pluginIcons.supports /> },
+            {
+              id: "supports",
+              label: "Support",
+              href: base,
+              icon: <pluginIcons.supports />,
+              action: {
+                label: supportsLabels.createTitle,
+                icon: <PlusIcon aria-hidden="true" />,
+                onClick: () => setCreating(true),
+              },
+            },
           ]}
           showTopbar={false}
           contentClassName="showroom-inset pt-0!"
@@ -173,6 +216,7 @@ export function SupportsPreview() {
               <SupportDetailPage
                 client={mock.client}
                 ticket={detail.ticket}
+                statusBadge={pendingBadge(detail.ticket.id)}
                 activity={detail.activity}
                 backHref={backHref}
                 linkComponent={ShowroomLink}
@@ -203,6 +247,7 @@ export function SupportsPreview() {
               search={search}
               page={page}
               status={status}
+              renderStatus={pendingBadge}
               onStatusChange={(value) =>
                 void navigate({
                   search: (previous) => ({ ...previous, status: value, page: undefined }),
@@ -248,22 +293,26 @@ export function SupportsPreview() {
               }
               onChanged={() => void load()}
               getTicketHref={(ticket) => `${base}/${ticket.id}${listState}`}
-              onCreated={(ticket) =>
-                void navigate({
-                  to: "/$locale/intranet/supports/$",
-                  params: { locale, _splat: ticket.id },
-                  search: true,
-                  hash: true,
-                })
-              }
+              onCreate={() => setCreating(true)}
               linkComponent={ShowroomLink}
-              loading={loading}
+              loading={loading || retrying}
               error={error}
-              onRefresh={() => void load()}
-              onRetry={() => void load()}
+              onRefresh={(source) => void refresh(source)}
             />
           )}
         </IntranetShell>
+        <SupportCreateDialog
+          client={mock.client}
+          panel={{ open: creating, onOpenChange: setCreating }}
+          onCreated={(ticket) =>
+            void navigate({
+              to: "/$locale/intranet/supports/$",
+              params: { locale, _splat: ticket.id },
+              search: true,
+              hash: true,
+            })
+          }
+        />
       </ShowroomPreview>
     </>
   );

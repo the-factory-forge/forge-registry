@@ -35,7 +35,7 @@ Install `@forge/interventions` through the configured namespace. Its entrypoint 
   once. Only the review's send action calls `onInvite`. Cancelling the preview
   leaves the intervention saved.
 
-  `InterventionsList` uses the shared DataTable and renders the supplied page; it does not fetch all records. Search, sorting and pagination are controlled by the host and bound to URL state. Opening a row shows the detail. Supply `onSave` and `people` for inline editing. **Edit** reveals all fields. Selecting a value opens the same form and focuses that field. Creation uses the same structure. Title, dates, location, participants and notes retain the same order. Save and Cancel return to the same detail without route changes. Save does not invite participants. `onEdit` remains available for hosts with a separate editor.
+  `InterventionsList` uses the shared DataTable and renders the supplied page; it does not fetch all records. Search, sorting and pagination are controlled by the host and bound to URL state. Opening a row shows the detail. Supply `onSave` and `people` for inline editing. **Edit** reveals all fields. Selecting a value opens the same form and focuses that field. Creation uses the same structure. Title, dates, location, description and participants retain the same order. Save and Cancel return to the same detail without route changes. Save does not invite participants. `onEdit` remains available for hosts with a separate editor.
 
 ## Starting a visit from a project
 
@@ -60,45 +60,51 @@ Here `project.siteAddress` is a host field. The standalone Projects record has
 an owner ID and no site-address field. A formatted string is enough for this
 prefill. There is no background sync or Projects dependency.
 
-## Participant roles
+## Participant table
 
-Choose Lead or Employee from an employee badge, then save. A new lead
-replaces the previous one. Guests and read-only views have static badges.
-The optional `lead: true` flag lives in the existing participants JSON. The
-storage companion applies it after directory resolution. It grants no permissions
-and is omitted from invitations. Hosts own any further assignment rules.
+Open **Add participants**. Select employees and customers across tabs and searches.
+Use **Guests** and **Add guest to selection** for each manual entry. Confirm the
+selection once to update the draft. Cancel discards the pending selection.
+The sortable table scrolls independently. **Expand table** increases the height
+for teams over five rows. Role and invitation changes save immediately on the detail page. Use the pencil beside an editable name, address or number. Enter or leaving the field
+saves, Escape cancels. Click the name, address or phone number to copy it.
+The adjacent icon opens mail or phone. The pencil and empty cell space edit the
+visit snapshot. Employee names and emails remain managed by the directory.
+Failed saves retain the changes in the editor for retry. In a full draft these
+changes wait for Save. Saving never sends invitations.
 
-## On-site contact
-
-Use **Add on-site contact** under **Location** for the person meeting the team at
-the address. Enter a name. Phone and email are optional. Select the name
-to edit the contact or the number to call. Removing a contact only changes the
-visit after saving.
-
-The host can pass `initialSiteContact={{ name, phone, email }}` on creation.
-Like `initialLocation`, this is a snapshot. Changes never update the project.
-Only supply details the current viewer may read. The contact creates no account
-or participant, does not enable sending, and is omitted from invitation emails
-and calendar files. To invite that person, add them separately to Participants.
-
-When adopting the storage companion, include the nullable `site_contact` SQLite text (JSON)
-column in the host migration. Existing visits need no backfill. Send `null` to
-clear a contact. Omitting the field on update preserves the saved value.
-
-## Employees and guests
-
-Use the person-plus menu beside **Participants**. **Employee** lists available
-employees. **External guest** adds a name and email to the draft. With an
-employee-only directory, the menu opens the list directly. Employees appear
-before guests in the directory, the form and the preview. Opening or dismissing
-the menu leaves the record unchanged.
-
-- Pass permitted employees through `people`. Supply `createGuestId` to both the editor
-  and the detail when the host accepts guests. Return a stable unique ID for each new row.
-  The action adds inline name and email fields to this visit. It creates no account.
-- Guest rows include `external: true`. A guest must have a name and a valid email
-  distinct from every other invitee's email, ignoring case. Employee records with
-  no email can be saved for planning but block invitations.
+- Pass authorized `people` and optional `customers` with ID, name, email and optional
+  phone. Pass `createGuestId` to both editor and detail to enable external rows.
+  Customers keep a `customerId` alongside a new guest ID. The host must validate
+  that reference against the current actor and tenant before accepting it.
+  The visit stores a snapshot. Editing it never updates a directory.
+- Choose **Lead** for the employee responsible on site. Assigning a lead replaces
+  the previous one. **On-site contact** can coexist with other roles. Neither
+  grants permissions. **Organizer** manages calendar replies. Supply authorized
+  organizer actions for the saved visit and confirm changes after sending.
+  Pass `organizerSelection` with authorized employee IDs, a label, optional
+  confirmation and an `onSelect` handler to transfer Organizer from the same
+  role menu as Lead and On-site contact. Recheck authorization on the server.
+  Select the successor to transfer the role. The current organizer cannot
+  simply be unchecked. Hosts with custom flows can still use `organizerRole`
+  or `organizerActions` instead.
+- Choose **To**, **CC**, **BCC** or **None** independently of the contact badge. Phone-only guests
+  start as contacts with **None**. A guest needs a name and either an email or,
+  when excluded, a phone. Existing `siteContact` records remain separate in
+  storage until promoted. Changing their invitation or removing the contact badge
+  moves the contact into the participants JSON as a guest with a host-generated
+  ID and clears the old field in the same save. Keep the nullable `site_contact`
+  JSON column. Use `initialSiteContact` only on creation.
+- Refresh UI, storage resolver and delivery code together. Optional `contact`,
+  `customerId`, `phone` and `invitation` (none, cc or bcc) use existing participant JSON.
+  Missing invitation means **To**. Build delivery from `interventionInvitation`
+  recipients. Never send to raw participant rows. Removing a previous invitee
+  still needs a cancellation. For informational copies use `interventionMailing`
+  and [Interventions × Mailing](interventions-mailing.md#cc-and-bcc). Set
+  `onDownloadCalendarCopy(saved)` only with a copy-aware delivery host. This
+  enables the manual import preview, delivery status and copy change detection.
+  Hosts without this callback keep planning-only copies. Never expose BCC
+  addresses in shared headers, calendar files, visit links or message bodies.
 - The host must authorize guests again before saving and sending. The shared
   calendar attachment includes all attendee addresses and the saved notes.
   Show the trusted intervention link only when appropriate for the recipients.
@@ -127,13 +133,13 @@ from `onSaved`, after the editor clears its navigation guard.
 
 ## Invitations
 
-Pass an optional `organizer` with name and email to display the organizer beside the invitation heading. Delivery status belongs to each participant.
+Pass an optional `organizer` with name and email to display the organizer in the participant table and invitation review. Delivery status belongs to each participant.
 
 Providing `onInvite(id, expectedRevision)` installs invitation review. **Preview email**
 lists recipients first, followed by the saved visit, notes, optional link and calendar
 attachment. The preview sends nothing. Save or cancel edits before opening it.
 When delivery is unavailable, pass a localized `sendDisabledReason` without `onInvite` to keep review available and explain the disabled send button. Omitting both hides invitation controls. Review uses saved data and requires a
-unique email for every participant. The saved Notes are shown in the review and shared
+unique email for each invitee. The saved Description (`notes`) is shown in the review and shared
 in the email and calendar description; use them for information participants should receive.
 Unrelated confidential host fields and recorded minutes are excluded.
 
@@ -194,3 +200,9 @@ establish persistence, authorization or delivery in a consuming site.
 Supply `onRequestDelete(saved, trigger)` only when deletion is authorized. The detail menu passes the saved intervention and focus target to the host. Confirm before deleting, check the revision and permissions on the server, and handle any calendar cancellations. See `InterventionsPreview` for an in-memory example.
 
 The invitation review shows the organizer separately from recipients and the employee lead. Hosts can render authorized calendar actions via `organizerActions`. Use `OrganizerMenu` with authorized people and a confirmation for sent invitations. Hosts must cancel the old event for all previous invitees before issuing a new UID and invitations. Retry incomplete deliveries without duplicating accepted ones.
+
+## Manual calendar updates
+
+Inline saves never send email. Pass the last sent public fields in `lastInvitation` for change detection and removed-recipient review. Use `onInvite` for confirmed changes and `onResend` only for explicit repeats. Private fields stay out of the comparison.
+
+For new UIDs use the human organizer and exclude that address from guest deliveries. Preserve any existing calendarOrganizerEmail for the lifetime of its UID. Send the organizer one personal file with interventionCalendar(event, sequence, "REQUEST", stamp, "copy") and MIME text/calendar without a method. Later updates and removal notices for that organizer are plain text. Guest updates keep the UID and increment the sequence. Cancel the old event before changing organizer. Copy imports are manual and RSVP notifications depend on the calendar provider.

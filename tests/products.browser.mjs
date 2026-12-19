@@ -57,6 +57,69 @@ await test("Products preview settings switch between English and French", async 
   assert.equal(await name.inputValue(), "Un produit");
 });
 
+await test("Products pins a translation and validates and saves both drafts together", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(8000);
+  const base = process.env.TEST_BASE_URL ?? "http://localhost:3000";
+  await page.goto(base + "/en/admin/products/a44eec85-9fed-4455-a2e4-ae84fef3bd72");
+  const form = page
+    .locator("form")
+    .filter({ has: page.getByRole("tablist", { name: "Product language" }) });
+  const english = form.getByRole("tab", { name: "English" });
+  const french = form.getByRole("tab", { name: "Français" });
+  const name = (code) =>
+    form
+      .getByRole("textbox", { name: "Name", exact: true })
+      .and(form.locator(`input[lang="${code}"]`));
+  const save = form.getByRole("button", { name: "Save", exact: true });
+  const unpin = form.getByRole("button", { name: "Unpin Français" });
+  await french.click();
+  await french.hover();
+  await form.getByRole("button", { name: "Pin Français", exact: true }).click();
+  assert.equal(await english.getAttribute("aria-selected"), "true");
+  assert.equal(await save.isDisabled(), true);
+  assert.equal(await name("fr").inputValue(), "Carnet en lin");
+  assert.equal(await name("en").inputValue(), "Linen notebook");
+  assert.equal(await form.getByRole("textbox", { name: "URL slug" }).count(), 1);
+  assert.equal(await form.getByRole("textbox", { name: "Price (CHF)" }).count(), 1);
+  const left = await name("fr").boundingBox();
+  const right = await name("en").boundingBox();
+  assert.ok(left.x + left.width < right.x);
+  assert.equal(left.y, right.y);
+  await name("en").fill("Pocket notebook");
+  await name("fr").fill("");
+  await save.click();
+  await form.locator('input[lang="fr"][aria-invalid="true"]:focus').waitFor();
+  assert.equal(await name("en").inputValue(), "Pocket notebook");
+  await name("fr").fill("Carnet de poche");
+  await form
+    .getByRole("region", { name: "Français" })
+    .getByRole("button", { name: "Remove characteristic" })
+    .first()
+    .click();
+  assert.equal(
+    await form.getByRole("tabpanel").getByRole("button", { name: "Remove characteristic" }).count(),
+    2,
+  );
+  await unpin.click();
+  assert.equal(await french.getAttribute("aria-selected"), "true");
+  assert.equal(await name("fr").inputValue(), "Carnet de poche");
+  await english.click();
+  await english.hover();
+  await form.getByRole("button", { name: "Pin English", exact: true }).click();
+  assert.equal(await french.getAttribute("aria-selected"), "true");
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok((await name("en").boundingBox()).y < (await name("fr").boundingBox()).y);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await save.click();
+  await page.getByRole("link", { name: "Pocket notebook", exact: true }).click();
+  await french.click();
+  assert.equal(await name("fr").inputValue(), "Carnet de poche");
+  assert.equal(await form.getByRole("button", { name: "Remove characteristic" }).count(), 1);
+});
+
 await test("Characteristic removal uses the danger color in both themes", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());

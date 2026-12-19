@@ -1,5 +1,5 @@
 "use client";
-import { PlusIcon, RefreshCwIcon, SettingsIcon, PencilIcon } from "lucide-react";
+import { PlusIcon, SettingsIcon, PencilIcon } from "lucide-react";
 import {
   useContext,
   useId,
@@ -16,8 +16,12 @@ import { Button } from "@/components/buttons";
 import { CategoryManager } from "@/components/category-manager";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
+import {
+  MultilingualLayout,
+  type MultilingualSelection,
+} from "@/components/layouts/multilingual-layout";
 import { Link } from "@/components/link";
-import { useLoadingActivity, LoadingBadge, LoadingTableRows } from "@/components/loading-indicator";
+import { useLoadingActivity, LoadingTableRows } from "@/components/loading-indicator";
 import {
   type BlogCategoryEditorProps,
   BlogCategoryEditor,
@@ -59,6 +63,7 @@ import {
 import { blogStatusClass } from "@/components/plugins/blogs/ui";
 import { sortBlogItems } from "@/components/plugins/blogs/utils";
 import { hasUnpublishedChanges } from "@/components/plugins/blogs/utils";
+import { RefreshButton } from "@/components/status";
 import { StatusToggle, statusBadgeClass } from "@/components/status-toggle";
 import { TableSearch } from "@/components/table-search";
 import {
@@ -72,7 +77,6 @@ import {
   useTableStatusFilter,
   type TableStatusFilterProps,
 } from "@/components/table-status-filter";
-import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import {
@@ -197,8 +201,6 @@ function BlogsPageContent({
         ),
       }
     : optimistic.value;
-  const error =
-    loadError || (optimistic.error ? errorMessage(optimistic.error, labels) : undefined);
   const articleCapabilities = (post: BlogListItem) =>
     capabilitiesForArticle?.(post) ?? capabilities;
   const showDelete = !!onDelete && (capabilities.delete || !!capabilitiesForArticle);
@@ -270,6 +272,7 @@ function BlogsPageContent({
     <section className={cn(pageClass, className)}>
       {historyPublication.dialog}
       <Feedback {...historyPublication.feedback} />
+      {optimistic.error && <Feedback error message={errorMessage(optimistic.error, labels)} />}
       <div className={cn(tablePanelClass, "space-y-5")}>
         <header className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="font-sans text-base font-semibold">{labels.blogs}</h1>
@@ -279,6 +282,14 @@ function BlogsPageContent({
               onValueChange={onSearchChange}
               label={labels.search}
               clearLabel={labels.clearSearch}
+            />
+            <RefreshButton
+              label={labels.retry}
+              loadingLabel={labels.loading}
+              loading={loading}
+              error={loadError}
+              errorLabel={labels.refreshError}
+              onRetry={onRetry}
             />
             <TableStatusFilter
               {...statusFilter}
@@ -357,40 +368,21 @@ function BlogsPageContent({
                 </th>,
               ),
             ]}
-            caption={
-              loading &&
-              matchingItems.length > 0 && (
-                <caption className="caption-bottom py-2 text-end">
-                  <LoadingBadge label={labels.loading} />
-                </caption>
-              )
-            }
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             beforeRows={
-              loading && !matchingItems.length && !error ? (
-                <LoadingTableRows columns={7 + (showDelete ? 1 : 0)} label={labels.loading} />
+              !matchingItems.length &&
+              (loading ? (
+                <LoadingTableRows columns={7 + (showDelete ? 1 : 0)} />
               ) : (
-                ((error && !loading) || matchingItems.length === 0) && (
+                !loadError && (
                   <tr>
                     <td colSpan={7 + (showDelete ? 1 : 0)} className={cn(tableCellClass, "py-8")}>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {loading ? (
-                          <LoadingBadge label={labels.loading} />
-                        ) : (
-                          <Feedback message={error || labels.empty} error={!!error} />
-                        )}
-                        {error && !loading && onRetry && (
-                          <Button variant="secondary" onClick={onRetry}>
-                            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                            {labels.retry}
-                          </Button>
-                        )}
-                      </div>
+                      <Feedback message={labels.empty} />
                     </td>
                   </tr>
                 )
-              )
+              ))
             }
           >
             {(post) => {
@@ -551,12 +543,23 @@ function BlogNewPageContent({
   const labels = { ...blogsLabels, ...overrides },
     action = useBlogAction(labels),
     id = `factory-blog-form-${useId()}`;
-  const [title, setTitle] = useState(""),
-    [locale, setLocale] = useState(defaultLocale);
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const [selection, setSelection] = useState<MultilingualSelection>({ active: defaultLocale });
+  const filled = locales.filter(({ code }) => titles[code]?.trim());
+  const requiredLocale = filled[0]?.code ?? selection.active;
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = await action.run(JSON.stringify([title, locale]), (requestId) =>
-      client.create({ title, locale, requestId }),
+    if (!filled.length || !capabilities.create) return;
+    const [first, ...others] = filled;
+    const input = {
+      title: titles[first.code],
+      locale: first.code,
+      ...(others.length && {
+        additionalTitles: Object.fromEntries(others.map(({ code }) => [code, titles[code]])),
+      }),
+    };
+    const result = await action.run(JSON.stringify(input), (requestId) =>
+      client.create({ ...input, requestId }),
     );
     if (result) onCreated(result);
   }
@@ -574,35 +577,36 @@ function BlogNewPageContent({
       <form
         onKeyDownCapture={submitFormOnShortcut}
         onSubmit={(e) => void submit(e)}
-        className={cn(cardClass, "max-w-2xl space-y-5")}
+        className={cn(cardClass, "space-y-5", !selection.pinned && "max-w-2xl")}
       >
         <fieldset disabled={action.pending || !capabilities.create} className="space-y-5">
-          <Tabs.Root value={locale} onValueChange={(value) => setLocale(value as string)}>
-            <Tabs.List aria-label={labels.language}>
-              {locales.map((l) => (
-                <Tabs.Tab
-                  key={l.code}
-                  type="button"
-                  value={l.code}
-                  disabled={action.pending || !capabilities.create}
-                >
-                  {l.name}
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-            <Tabs.Panel key={locale} value={locale} className="space-y-2 pt-5">
-              <label htmlFor={`${id}-title`}>{labels.title} *</label>
-              <input
-                id={`${id}-title`}
-                required
-                maxLength={250}
-                className={inputClass}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </Tabs.Panel>
-          </Tabs.Root>
-          <Button variant="primary" type="submit" disabled={!title.trim()}>
+          <MultilingualLayout
+            locales={locales}
+            value={selection}
+            onValueChange={setSelection}
+            label={labels.language}
+            pinLabel={labels.pinLanguage}
+            unpinLabel={labels.unpinLanguage}
+          >
+            {(code) => (
+              <div className="space-y-2">
+                <label htmlFor={`${id}-title-${code}`}>
+                  {labels.title}
+                  {requiredLocale === code ? " *" : ""}
+                </label>
+                <input
+                  id={`${id}-title-${code}`}
+                  lang={code}
+                  required={requiredLocale === code}
+                  maxLength={250}
+                  className={inputClass}
+                  value={titles[code] ?? ""}
+                  onChange={(e) => setTitles({ ...titles, [code]: e.target.value })}
+                />
+              </div>
+            )}
+          </MultilingualLayout>
+          <Button variant="primary" type="submit" disabled={!filled.length}>
             {action.pending ? labels.pending : labels.create}
           </Button>
         </fieldset>

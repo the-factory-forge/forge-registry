@@ -29,6 +29,33 @@ const image = Buffer.from(
   "base64",
 );
 
+await test("blog creation validates and stores all submitted titles in one article", async (t) => {
+  const pool = await sqliteFixture(t);
+  await initializeStorage(pool);
+  const client = createBlogsStorage({
+    db: drizzle({ client: pool.client }),
+    keyPrefix: "test/blogs/",
+    locales: ["en", "fr"],
+    authorize: async () => true,
+    resolveEditor: async () => ({ id: "editor", name: "Editor" }),
+  }).client(null);
+  const input = {
+    ...request(),
+    title: "Hello",
+    locale: "en",
+    additionalTitles: { fr: " Bonjour " },
+  };
+  for (const additionalTitles of [{ fr: " " }, { de: "Hallo" }, { en: "Duplicate" }]) {
+    await rejected(client.create({ ...input, additionalTitles }), "INVALID");
+  }
+  const article = await client.create(input);
+  assert.equal((await client.create(input)).id, article.id);
+  const saved = await client.get(article.id);
+  assert.equal(saved.translations.en.draft.title, "Hello");
+  assert.equal(saved.translations.fr.draft.title, "Bonjour");
+  assert.equal(saved.version, 1);
+});
+
 await test("localized history uses transactional SQLite and private image references", async (t) => {
   const pool = await sqliteFixture(t);
   const db = drizzle({ client: pool.client });

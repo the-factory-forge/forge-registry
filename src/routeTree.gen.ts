@@ -18,6 +18,7 @@ import { Route as ReservationsRouteRouteImport } from './routes/_reservations/ro
 import { Route as SupportsRouteImport } from './routes/_supports'
 import { Route as ActionToastRouteImport } from './routes/action-toast'
 import { Route as ButtonsRouteImport } from './routes/buttons'
+import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as CategoriesRouteImport } from './routes/categories'
 import { Route as ContentSidebarLayoutRouteImport } from './routes/content-sidebar-layout'
 import { Route as CookieBannerRouteImport } from './routes/cookie-banner'
@@ -27,8 +28,10 @@ import { Route as IconTooltipRouteImport } from './routes/icon-tooltip'
 import { Route as ImageCropRouteImport } from './routes/image-crop'
 import { Route as InterventionsRouteImport } from './routes/interventions'
 import { Route as LightboxRouteImport } from './routes/lightbox'
+import { Route as MultilingualLayoutRouteImport } from './routes/multilingual-layout'
 import { Route as NativeSelectRouteImport } from './routes/native-select'
 import { Route as NewsletterRouteImport } from './routes/newsletter'
+import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PageHeroRouteImport } from './routes/page-hero'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SectionAnchorRouteImport } from './routes/section-anchor'
@@ -115,6 +118,11 @@ const ButtonsRoute = ButtonsRouteImport.update({
   path: '/buttons',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CategoriesRoute = CategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
@@ -160,6 +168,11 @@ const LightboxRoute = LightboxRouteImport.update({
   path: '/lightbox',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MultilingualLayoutRoute = MultilingualLayoutRouteImport.update({
+  id: '/multilingual-layout',
+  path: '/multilingual-layout',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NativeSelectRoute = NativeSelectRouteImport.update({
   id: '/native-select',
   path: '/native-select',
@@ -168,6 +181,11 @@ const NativeSelectRoute = NativeSelectRouteImport.update({
 const NewsletterRoute = NewsletterRouteImport.update({
   id: '/newsletter',
   path: '/newsletter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PageHeroRoute = PageHeroRouteImport.update({
@@ -419,6 +437,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
+  '/calendar': typeof CalendarRoute
   '/categories': typeof CategoriesRouteWithChildren
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
@@ -428,8 +447,10 @@ export interface FileRoutesByFullPath {
   '/image-crop': typeof ImageCropRoute
   '/interventions': typeof InterventionsRoute
   '/lightbox': typeof LightboxRoute
+  '/multilingual-layout': typeof MultilingualLayoutRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
+  '/notifications': typeof NotificationsRoute
   '/page-hero': typeof PageHeroRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
@@ -481,6 +502,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
+  '/calendar': typeof CalendarRoute
   '/categories': typeof CategoriesRouteWithChildren
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
@@ -490,8 +512,10 @@ export interface FileRoutesByTo {
   '/image-crop': typeof ImageCropRoute
   '/interventions': typeof InterventionsRoute
   '/lightbox': typeof LightboxRoute
+  '/multilingual-layout': typeof MultilingualLayoutRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
+  '/notifications': typeof NotificationsRoute
   '/page-hero': typeof PageHeroRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
@@ -550,6 +574,7 @@ export interface FileRoutesById {
   '/_supports': typeof SupportsRouteWithChildren
   '/action-toast': typeof ActionToastRoute
   '/buttons': typeof ButtonsRoute
+  '/calendar': typeof CalendarRoute
   '/categories': typeof CategoriesRouteWithChildren
   '/content-sidebar-layout': typeof ContentSidebarLayoutRoute
   '/cookie-banner': typeof CookieBannerRoute
@@ -559,8 +584,10 @@ export interface FileRoutesById {
   '/image-crop': typeof ImageCropRoute
   '/interventions': typeof InterventionsRoute
   '/lightbox': typeof LightboxRoute
+  '/multilingual-layout': typeof MultilingualLayoutRoute
   '/native-select': typeof NativeSelectRoute
   '/newsletter': typeof NewsletterRoute
+  '/notifications': typeof NotificationsRoute
   '/page-hero': typeof PageHeroRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/section-anchor': typeof SectionAnchorRoute
@@ -614,6 +641,7 @@ export interface FileRouteTypes {
     | '/'
     | '/action-toast'
     | '/buttons'
+    | '/calendar'
     | '/categories'
     | '/content-sidebar-layout'
     | '/cookie-banner'
@@ -623,8 +651,10 @@ export interface FileRouteTypes {
     | '/image-crop'
     | '/interventions'
     | '/lightbox'
+    | '/multilingual-layout'
     | '/native-select'
     | '/newsletter'
+    | '/notifications'
     | '/page-hero'
     | '/robots.txt'
     | '/section-anchor'
@@ -676,6 +706,7 @@ export interface FileRouteTypes {
     | '/'
     | '/action-toast'
     | '/buttons'
+    | '/calendar'
     | '/categories'
     | '/content-sidebar-layout'
     | '/cookie-banner'
@@ -685,8 +716,10 @@ export interface FileRouteTypes {
     | '/image-crop'
     | '/interventions'
     | '/lightbox'
+    | '/multilingual-layout'
     | '/native-select'
     | '/newsletter'
+    | '/notifications'
     | '/page-hero'
     | '/robots.txt'
     | '/section-anchor'
@@ -744,6 +777,7 @@ export interface FileRouteTypes {
     | '/_supports'
     | '/action-toast'
     | '/buttons'
+    | '/calendar'
     | '/categories'
     | '/content-sidebar-layout'
     | '/cookie-banner'
@@ -753,8 +787,10 @@ export interface FileRouteTypes {
     | '/image-crop'
     | '/interventions'
     | '/lightbox'
+    | '/multilingual-layout'
     | '/native-select'
     | '/newsletter'
+    | '/notifications'
     | '/page-hero'
     | '/robots.txt'
     | '/section-anchor'
@@ -813,6 +849,7 @@ export interface RootRouteChildren {
   SupportsRoute: typeof SupportsRouteWithChildren
   ActionToastRoute: typeof ActionToastRoute
   ButtonsRoute: typeof ButtonsRoute
+  CalendarRoute: typeof CalendarRoute
   CategoriesRoute: typeof CategoriesRouteWithChildren
   ContentSidebarLayoutRoute: typeof ContentSidebarLayoutRoute
   CookieBannerRoute: typeof CookieBannerRoute
@@ -822,8 +859,10 @@ export interface RootRouteChildren {
   ImageCropRoute: typeof ImageCropRoute
   InterventionsRoute: typeof InterventionsRoute
   LightboxRoute: typeof LightboxRoute
+  MultilingualLayoutRoute: typeof MultilingualLayoutRoute
   NativeSelectRoute: typeof NativeSelectRoute
   NewsletterRoute: typeof NewsletterRoute
+  NotificationsRoute: typeof NotificationsRoute
   PageHeroRoute: typeof PageHeroRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SectionAnchorRoute: typeof SectionAnchorRoute
@@ -918,6 +957,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ButtonsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/categories': {
       id: '/categories'
       path: '/categories'
@@ -981,6 +1027,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LightboxRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/multilingual-layout': {
+      id: '/multilingual-layout'
+      path: '/multilingual-layout'
+      fullPath: '/multilingual-layout'
+      preLoaderRoute: typeof MultilingualLayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/native-select': {
       id: '/native-select'
       path: '/native-select'
@@ -993,6 +1046,13 @@ declare module '@tanstack/react-router' {
       path: '/newsletter'
       fullPath: '/newsletter'
       preLoaderRoute: typeof NewsletterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/page-hero': {
@@ -1437,6 +1497,7 @@ const rootRouteChildren: RootRouteChildren = {
   SupportsRoute: SupportsRouteWithChildren,
   ActionToastRoute: ActionToastRoute,
   ButtonsRoute: ButtonsRoute,
+  CalendarRoute: CalendarRoute,
   CategoriesRoute: CategoriesRouteWithChildren,
   ContentSidebarLayoutRoute: ContentSidebarLayoutRoute,
   CookieBannerRoute: CookieBannerRoute,
@@ -1446,8 +1507,10 @@ const rootRouteChildren: RootRouteChildren = {
   ImageCropRoute: ImageCropRoute,
   InterventionsRoute: InterventionsRoute,
   LightboxRoute: LightboxRoute,
+  MultilingualLayoutRoute: MultilingualLayoutRoute,
   NativeSelectRoute: NativeSelectRoute,
   NewsletterRoute: NewsletterRoute,
+  NotificationsRoute: NotificationsRoute,
   PageHeroRoute: PageHeroRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SectionAnchorRoute: SectionAnchorRoute,

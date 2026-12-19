@@ -9,6 +9,10 @@ export const blogIdSchema = z.string().regex(publicIdPattern);
 const id = blogIdSchema;
 const version = z.number().int().positive();
 const locale = z.string();
+const initialTitle = z
+  .string()
+  .max(250)
+  .refine((value) => !!value.trim());
 const mutation = z.object({ requestId: id });
 const post = mutation.extend({ id, version });
 const historyList = z.object({ id, locale });
@@ -38,11 +42,9 @@ export const blogInputs = {
   }),
   publicQuery: query.extend({ categoryId: id.optional() }),
   create: mutation.extend({
-    title: z
-      .string()
-      .max(250)
-      .refine((value) => !!value.trim()),
+    title: initialTitle,
     locale,
+    additionalTitles: z.record(locale, initialTitle).optional(),
   }),
   save: post.extend({
     locale,

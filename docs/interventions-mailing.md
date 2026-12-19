@@ -43,6 +43,50 @@ The core plugin's Save action persists the visit without sending. Invitation rev
 and its explicit send action are separate. Scheduling never creates actual worked
 time, Accounting lines or TimeTracker intervals.
 
+## CC and BCC
+
+Use `renderInterventionDeliveries` instead of looping over `renderInterventionEmail`
+when the host supports informational copies. Pass the authorized To-only event,
+`copies` as a separate list of `{email, invitation: "cc" | "bcc"}`, a unique opaque
+`batchId`, method, sequence, stamp, brand and a `saveCalendar` callback. See the
+[delivery test](../tests/interventions-mailing.test.mjs) for a complete example.
+
+```ts
+// On the server, after checking permissions and the reviewed revision.
+const snapshot = interventionMailing(saved, organizer, trustedUrl)
+const messages = await renderInterventionDeliveries({
+  ...snapshot, method: "REQUEST", stamp, batchId, brand, saveCalendar,
+})
+```
+
+Pass the reviewed snapshot for updates and the last delivered snapshot with a
+higher sequence for a full cancellation. In the host preview, use
+`personalInterventionCalendar(snapshot.event, snapshot.sequence, new Date())`
+for the download. Never give the client the server's capability store.
+
+- Send each returned message individually. CC addresses appear in the body of
+  every message. Using the transport CC header on each invitation would send
+  duplicates and give CC recipients somebody else's RSVP attachment.
+- Each BCC receives a separate message with only their own destination and
+  organizer Reply-To. No BCC list is rendered. With BCC the connector also
+  drops the intervention URL. Keep recipient data out of free text, logs,
+  tracking and public pages. Restrict the full roster to authorized managers.
+- REQUEST covers initial sends and updates. Each copy gets an import button
+  and a plain-text link. The personal file has its own stable UID, no RSVP,
+  addresses, attendee list or visit URL. Import is manual. CANCEL sends copies
+  a notice without a download. Removing an address from To still requires an
+  individual attendee cancellation before changing its role. Historical messages
+  cannot be recalled. Never combine removed recipients into a new shared list.
+- Store `saveCalendar({id, content})` under a unique, random, expiring capability
+  per delivery. Return an absolute HTTPS URL without recipient data. The ID is
+  for idempotency only, never an access token. Resolve and check the capability
+  on each download, then return `interventionCalendarDownload(content)`. Revoke
+  old links on changes, removal and cancellation. Disable click tracking.
+  A forwarded URL grants access until revoked or expired.
+- Freeze the messages, links and delivery IDs together in the host outbox.
+  Retry saved messages individually. Use a new batch ID for a new action.
+  Translate copy mail using `copyLabels`, including the import action.
+
 ## Compatibility and real-client acceptance
 
 Verify real clients separately from the source checks. Use
@@ -92,3 +136,22 @@ Sources checked 11 December 2026:
 `tests/interventions-mailing.test.mjs` exercises encoding, input rejection,
 confidentiality, frozen attachment bytes and the transport boundary with a fake
 provider. No real mail is sent by the tests or showroom.
+
+## Manual calendar updates
+
+Inline saves never send email. Pass the last sent public fields in `lastInvitation` for change detection and removed-recipient review. Use `onInvite` for confirmed changes and `onResend` only for explicit repeats. Private fields stay out of the comparison.
+
+For new UIDs use the human organizer and exclude that address from guest deliveries. Preserve any existing calendarOrganizerEmail for the lifetime of its UID. Send the organizer one personal file with interventionCalendar(event, sequence, "REQUEST", stamp, "copy") and MIME text/calendar without a method. Later updates and removal notices for that organizer are plain text. Guest updates keep the UID and increment the sequence. Cancel the old event before changing organizer. Copy imports are manual and RSVP notifications depend on the calendar provider.
+
+### Gmail RSVP limitation
+
+In a two-account Gmail test on 2026-12-18, the guest selected Yes after an
+organizer change. The new organizer received the personal copy but saw no
+response notification. The invitation named the new organizer and requested
+an RSVP. The personal copy contained no attendees. The test did not establish
+whether Google sent or filtered a reply.
+
+Treat participation as unknown until confirmed separately. For attendance
+that matters, ask the guest to confirm directly with the organizer. To retest,
+check the organizer's response notification settings and all mail including
+spam, then compare with an invitation created in Google Calendar itself.

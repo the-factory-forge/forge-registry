@@ -263,6 +263,8 @@ export function InvoicesPreview() {
           can
             ? async (token) => {
                 if (invoice.issued?.token !== token) throw new Error("CONFLICT");
+                if (!invoice.issued.recipient.email?.trim())
+                  throw new Error("RECIPIENT_EMAIL_REQUIRED");
                 await generatePdf();
                 await update(invoice.version, (row) => {
                   if (row.issued?.token !== token) throw new Error("CONFLICT");

@@ -290,7 +290,7 @@ await suite("Drive browser", async () => {
     await page.getByRole("button", { name: "Search this folder", exact: true }).click();
     const search = page.getByRole("searchbox", { name: "Search this folder", exact: true });
     await search.fill("annual");
-    await page.getByRole("table").getByRole("status").filter({ hasText: "Loading" }).waitFor();
+    await page.locator('button[aria-label="Refresh listing"][aria-busy="true"]').waitFor();
     assert.equal(await newFolder.count(), 0);
     assert.equal(await upload.count(), 0);
     assert.equal(await rootActions.isVisible(), true);
@@ -316,15 +316,14 @@ await suite("Drive browser", async () => {
 
     await directoryState(page, "Error").click();
     await page
-      .getByRole("table")
-      .getByRole("alert")
-      .filter({ hasText: "Storage is unavailable" })
+      .getByRole("button", { name: "Error – Refresh listing", exact: true })
+      .and(page.locator('[aria-description*="Storage is unavailable"]'))
       .waitFor();
     assert.equal(await newFolder.count(), 0);
     assert.equal(await upload.count(), 0);
     await directoryState(page, "Loading").click();
     await search.fill("annual");
-    await page.getByRole("table").getByRole("status").filter({ hasText: "Loading" }).waitFor();
+    await page.locator('button[aria-label="Refresh listing"][aria-busy="true"]').waitFor();
     assert.equal(await newFolder.count(), 0);
     assert.equal(await upload.count(), 0);
 
@@ -339,7 +338,7 @@ await suite("Drive browser", async () => {
     await directoryState(page, "Loading").click();
     await page.getByRole("button", { name: "Search this folder", exact: true }).click();
     await search.fill("welcome");
-    await page.getByRole("table").getByRole("status").filter({ hasText: "Loading" }).waitFor();
+    await page.locator('button[aria-label="Refresh listing"][aria-busy="true"]').waitFor();
     assert.equal(await newFolder.count(), 0);
     assert.equal(await upload.count(), 0);
     assert.equal(await page.getByRole("button", { name: "Rename", exact: true }).count(), 0);
@@ -392,9 +391,8 @@ await suite("Drive browser", async () => {
     await page.getByRole("link", { name: "Nested", exact: true }).waitFor();
     await directoryState(page, "Error").click();
     await page
-      .getByRole("table")
-      .getByRole("alert")
-      .filter({ hasText: "Storage is unavailable" })
+      .getByRole("button", { name: "Error – Refresh listing", exact: true })
+      .and(page.locator('[aria-description*="Storage is unavailable"]'))
       .waitFor();
     await directoryState(page, "Loading").click();
     await page
@@ -421,9 +419,8 @@ await suite("Drive browser", async () => {
     await page.getByRole("heading", { name: "Customer page not found", exact: true }).waitFor();
     await page.goto(`${baseURL}/en/drive/customer/acme`);
     await page
-      .getByRole("table")
-      .getByRole("alert")
-      .filter({ hasText: "This space or item is no longer available" })
+      .getByRole("button", { name: "Error – Refresh listing", exact: true })
+      .and(page.locator('[aria-description*="This space or item is no longer available"]'))
       .waitFor();
   });
 
@@ -452,7 +449,9 @@ await suite("Drive browser", async () => {
       .getByRole("navigation", { name: "Folder navigation" })
       .getByRole("link", { name: "Drive", exact: true })
       .click();
-    await page.getByRole("link", { name: "Studio website", exact: true }).click();
+    await row(page, "Studio website")
+      .getByRole("link", { name: "Studio website", exact: true })
+      .click();
     await row(page, "one.txt").waitFor();
     await page.getByLabel("Simulate action failures").check();
     await row(page, "one.txt").getByRole("button", { name: "Rename", exact: true }).click();
@@ -475,7 +474,10 @@ await suite("Drive browser", async () => {
   await test("upload toasts preserve layout and recovery, then dismiss completed feedback", async (t) => {
     async function checkFooter(upload, statusLabel, actionLabels) {
       const progress = await upload.getByRole("progressbar").boundingBox();
-      const status = await upload.getByText(statusLabel, { exact: true }).boundingBox();
+      const status = await upload
+        .getByRole(statusLabel === "Failed" ? "alert" : "status")
+        .filter({ hasText: new RegExp(`^${statusLabel}$`) })
+        .boundingBox();
       const actions = await Promise.all(
         actionLabels.map((name) => upload.getByRole("button", { name, exact: true }).boundingBox()),
       );
@@ -1006,7 +1008,7 @@ await suite("Drive browser", async () => {
               ? undefined
               : await guidance.evaluate((element) => element.getBoundingClientRect().top + scrollY);
           await directoryState(page, "Loading").click();
-          await panel.locator('[role="status"]').filter({ hasText: "Loading" }).waitFor();
+          await panel.locator('button[aria-label="Refresh listing"][aria-busy="true"]').waitFor();
           assert.deepEqual(await table.getByRole("columnheader").allTextContents(), headings);
           assert.equal(await position(), top);
           if (guideTop !== undefined) {
@@ -1029,8 +1031,8 @@ await suite("Drive browser", async () => {
             assert.deepEqual(await table.locator("tbody tr").allTextContents(), rows);
           } else {
             assert.equal(
-              await table.getByRole("cell").filter({ hasText: "Loading" }).getAttribute("colspan"),
-              "6",
+              await table.locator('tbody tr[aria-hidden="true"]').first().locator("td").count(),
+              6,
             );
           }
           if (path.endsWith("portal")) {
@@ -1058,14 +1060,14 @@ await suite("Drive browser", async () => {
           .getByRole("navigation", { name: "Folder navigation" })
           .getByRole("link", { name: "Drive", exact: true })
           .click();
-        await page.getByRole("table").getByRole("cell").filter({ hasText: "Loading" }).waitFor();
+        await page.getByRole("table").locator('tbody tr[aria-hidden="true"]').first().waitFor();
         assert.equal(await page.getByRole("table").getByRole("columnheader").count(), 5);
         await directoryState(page, "Ready").click();
         await page.getByRole("link", { name: "Customer portal", exact: true }).waitFor();
         await directoryState(page, "Loading").click();
         await page.getByRole("link", { name: "Customer portal", exact: true }).click();
         const table = page.getByRole("table");
-        await table.getByRole("cell").filter({ hasText: "Loading" }).waitFor();
+        await table.locator('tbody tr[aria-hidden="true"]').first().waitFor();
         assert.equal(await table.getByRole("columnheader").count(), 5);
         assert.equal(
           await page.getByRole("button", { name: "Upload files", exact: true }).count(),
@@ -1094,7 +1096,7 @@ await suite("Drive browser", async () => {
           .dispatchEvent("click");
         await dialog.waitFor({ state: "hidden" });
         await directoryState(page, "Error").click();
-        await table.getByRole("alert").waitFor();
+        await page.getByRole("button", { name: "Error – Refresh listing", exact: true }).waitFor();
         assert.deepEqual(await table.getByRole("columnheader").allTextContents(), loadedHeadings);
         assert.equal(await row(page, "Annual report.txt").isVisible(), true);
         await page.close();
@@ -1203,7 +1205,7 @@ await suite("Drive browser", async () => {
         const folderActions = await page
           .getByRole("link", { name: /^Open folder: / })
           .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().x));
-        assert.equal(folderActions.length, 3);
+        assert.equal(folderActions.length, 4);
         assert.ok(folderActions.every((x) => x === folderActions[0]));
         assert.equal(await openRecord.innerText(), "");
         const target = await openRecord.boundingBox();

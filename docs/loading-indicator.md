@@ -57,19 +57,24 @@ labels, tabs and section headings. Keep navigation and independently available
 sections interactive once their access is known. A pending main request must not
 block Back, public navigation or an authorized sibling panel.
 
-Use `LoadingBadge` with translated text in the existing status position, normally
+When a region has a [RefreshButton](./status.md), show its loading and
+error states there. The orange spinner respects reduced motion. Selecting
+**Error** retries the read.
+
+For other regions, use `LoadingBadge` with translated text in the existing status position, normally
 top right. Its gray status tokens distinguish fetching from a record’s business
 status. The app-wide bar remains shared feedback. Use `LoadingSkeleton` for
 unknown values, avatars or content; `LoadingTableRows` reserves initial table
-cells under real column headings. Respect reduced motion and mark the loading
+cells under real column headings. Omit its `label` when a toolbar already
+announces loading, as in the Support queue. Respect reduced motion and mark the loading
 data region `aria-busy`; decorative placeholders stay hidden from assistive
 technology.
 
 Keep already authorized content and drafts mounted during background refreshes.
 Disable only controls that depend on unavailable values or permissions. Unknown
 permissions must never reveal restricted content or enable mutations. Do not
-fill placeholders with invented names, roles, totals or statuses. Show the failure message in the shared [ErrorBadge](./status.md) beside its
-retry control, within the affected region. Show empty states only after the read completes.
+fill placeholders with invented names, roles, totals or statuses. For failures without a refresh button, show the message in the shared
+[ErrorBadge](./status.md) beside any recovery action. Show empty states only after the read completes.
 
 Verify initial loading, slow refresh, success, error and empty results at desktop
 and mobile widths in both themes. Check navigation and keyboard focus while a

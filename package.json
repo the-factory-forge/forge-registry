@@ -1,6 +1,6 @@
 {
   "name": "forge-registry",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "private": true,
   "type": "module",
   "scripts": {
@@ -48,16 +48,20 @@
     "diff": "9.0.0",
     "drizzle-orm": "1.0.0-rc.6",
     "fflate": "0.8.4",
+    "html2canvas-pro": "2.6.5",
     "lucide-react": "1.91.0",
     "motion": "15.0.2",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
     "pdfkit": "0.21.0",
+    "qrcode.react": "4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-email": "6.11.20",
+    "react-image-crop": "11.1.2",
     "swissqrbill": "4.4.4",
     "temporal-polyfill": "1.0.9",
+    "web-push": "4.0.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -68,6 +72,7 @@
     "@types/pdfkit": "0.17.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/web-push": "3.6.4",
     "@vitejs/plugin-react": "6.3.1",
     "better-auth": "1.7.30",
     "drizzle-kit": "1.0.0-rc.6",

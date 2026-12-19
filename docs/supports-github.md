@@ -4,19 +4,23 @@ Install `@forge/supports-github` and `@forge/supports-github-server` alongside
 Supports. This connector sends staff website requests to one host-configured
 private repository per site. New tickets queue for automatic issue creation.
 If GitHub is unreachable or rejects the first delivery before an issue is created,
-the ticket and subsequent replies stay local until staff select **Send to GitHub**.
-Selecting Pending or Send to GitHub runs the existing delivery job and sends saved replies in order.
+the ticket and subsequent replies stay local until staff retry. Select **Pending**
+or **Send to GitHub** for one ticket, or **Refresh tickets** for all eligible
+Pending tickets. Each retry resumes the existing job and sends saved replies in order.
 If GitHub may already have created the issue, marker reconciliation and operator
 recovery apply. Tickets that predate the connector still require staff to confirm
 their export. Installation performs no repository creation, export, migration or
 network request.
 
 The [showroom](https://registry.the-corner.swiss/connectors/supports-github) uses
-in-memory data. The registry owns this implementation and its
-[requirements](../openspec/specs/plugins/spec.md#requirement-supportsgithub-connector).
-Production adoption remains a separate host change.
+in-memory data. Production adoption remains a separate host change.
 
 ## Host wiring
+
+Expose `GET /api/supports/github-image` on the HTTPS ticket origin. Pass the
+request to `github.serveImage(request)` without a session challenge. Return 404
+when the connector is disabled. Keep query strings out of logs and analytics.
+The signature grants access to a single attached image. Keep S3 private.
 
 Generate and review a migration containing the existing Supports tables and the
 four exported `supportsGithub*` Drizzle tables. Use the same SQLite database
@@ -84,13 +88,24 @@ labels, assignees, milestones and other automation remain host-owned. See GitHub
 [installation token guide](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-as-a-github-app-installation).
 
 For every browser request, reconstruct `github.client(context)` from the fresh
-session. Expose only `get(ticketId)`, `exportTicket(ticketId)` and `retry(ticketId)`
-through the host's authenticated transport and CSRF protection. To check GitHub
-on an explicit refresh, expose a staff-read endpoint that calls `github.refresh(context, ticketId)`.
-It verifies provider receipts and imports new remote activity. These operations
-check Supports staff membership and host permissions. Historical export requires
-read and comment permission; safe retry requires comment permission. Customers
-and anonymous callers are rejected even if they have the same auth role as staff.
+session. Expose `get(ticketId)`, `exportTicket(ticketId)` and `retry(ticketId)`
+through the host's authenticated transport with CSRF protection. Historical export
+requires read and comment permission. A retry requires comment permission.
+
+For [queue refresh](supports.md#host-routes-and-navigation), update `supports`,
+`supports-storage` and `supports-github-server` together. Wire `SupportsPage.onRefresh`
+to a staff-authorized POST with CSRF protection.
+
+- On `"manual"`, call `github.retryPending(context)` once for the whole queue.
+  It checks queue access, then read and comment permissions per eligible ticket
+  across all pages and filters. It skips linked issues, unconfirmed historical
+  exports and unsafe retries. One failure does not stop other attempts.
+- On both `"entry"` and `"manual"`, call `github.refresh(context, ticketId)` for
+  visible tickets to verify receipts and import remote activity. Keep discussion
+  refreshes on this inbound path.
+- Reload tickets and connection states even after partial failure. Keep rows
+  visible and report `loading` during refresh, then `error` if a retry failed.
+  The toolbar can retry the remaining deliveries on the next manual refresh.
 
 Mount the card through the generic slot, pass host translations through `labels`,
 and refresh `revision` after a local mutation or host polling. Use the same
@@ -210,9 +225,13 @@ New replies are comments in both directions. All
 imported comments are visible to all authorized site staff, including comments
 from repository collaborators who are not site staff.
 
-Images stay at their source. Forward filenames/alt text with the authenticated
-ticket or original GitHub comment link and explicit “image not copied” wording.
-No image fetching, raw HTML rendering or signed-URL persistence is included.
+Issues and replies embed signed host links to the original S3 images. Anyone
+with a link can read that image without signing in, including GitHub's image
+proxy. These links have no time limit. Removing the attachment or binding
+revokes origin access. Rotating the webhook secret invalidates all existing
+links. External caches and downloaded copies may remain.
+Remote Markdown and inbound GitHub images stay as source links.
+
 Image-only replies remain meaningful. Local composers retain the 5,000-character
 limit; imports allow 65,536 characters, including their converted representation.
 Larger replies create a visible failure notice and original link, plus a blocked
@@ -319,8 +338,17 @@ duplicates, reordered events, competing workers, lost responses and DB finalizat
 echoes, stale status, concurrent historical export, long/image-only replies,
 pagination, broken bindings and redaction replay prevention.
 
+For image-only replies, verify the image response and rejection of tampered
+links and removed attachments. Never fetch arbitrary Markdown image URLs or
+persist presigned S3 URLs.
+
 Before production, the host must apply migrations, configure credentials and raw
 webhooks, schedule both workers, connect monitoring and perform a private-repository
 acceptance test covering actual App identity, permissions, notification behavior,
 rate limits, closed-state reasons, lost responses and source-image access. Registry
 validation uses mocked HTTP and never writes to a live GitHub repository.
+
+The [initial connector review](https://github.com/the-factory-forge/forge-registry/commit/6d354dbb1c74aab4e9aa794c874177db9a0dd56d)
+covered 15 connector checks on PostgreSQL, browser flows and a clean shadcn
+install. Two existing Blogs and Drive inventory assertions failed. The review
+predates SQLite and did not establish host adoption or live GitHub delivery.

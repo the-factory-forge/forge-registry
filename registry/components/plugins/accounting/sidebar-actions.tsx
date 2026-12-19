@@ -59,6 +59,7 @@ export function AccountingPdfActions({
   pending,
   onSend,
   primarySend = false,
+  sendBlocked,
   beforeSend,
   afterSend,
 }: {
@@ -75,6 +76,7 @@ export function AccountingPdfActions({
   sent: boolean;
   pending: boolean;
   primarySend?: boolean;
+  sendBlocked?: string;
   beforeSend?: ReactNode;
   afterSend?: ReactNode;
   onSend?: () => Promise<unknown>;
@@ -156,10 +158,13 @@ export function AccountingPdfActions({
       {(onSend || sent || beforeSend || afterSend) && (
         <div className="ms-auto flex flex-wrap items-center gap-1">
           {beforeSend}
+          {onSend && !sent && sendBlocked && (
+            <span className="text-sm text-muted-foreground">{sendBlocked}</span>
+          )}
           {onSend && !sent && (
             <Button
               variant={primarySend ? "primary" : "outline"}
-              disabled={preparing || pending}
+              disabled={preparing || pending || !!sendBlocked}
               onClick={() => void request.run(onSend)}
             >
               <MailIcon aria-hidden="true" />

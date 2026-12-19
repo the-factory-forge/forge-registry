@@ -219,10 +219,20 @@ void test("history stays readable in small and medium desktop previews without l
   const previewBounds = () => page.locator("#factory-showroom-preview").boundingBox();
   for (const size of ["small", "medium", "big"]) {
     await page.getByRole("button", { name: new RegExp(`switch to ${size}$`) }).click();
-    const content = await page.getByRole("heading", { level: 1 }).boundingBox();
+    const heading = page.getByRole("heading", {
+      level: 1,
+      name: "Keep this working draft",
+      exact: true,
+    });
     const history = await panel(page).boundingBox();
     const bounds = await previewBounds();
-    assert.ok(content.width >= 200, `${size}: the editor title stays readable`);
+    await heading.waitFor();
+    assert.ok(
+      await heading.evaluate(
+        (node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight,
+      ),
+      `${size}: the editor title fits without clipping`,
+    );
     assert.ok((await title.boundingBox()).width >= 200, `${size}: title input stays usable`);
     assert.ok(
       (await page.getByRole("textbox", { name: "Content", exact: true }).boundingBox()).width >=
@@ -437,7 +447,9 @@ for (const width of [1440, 390]) {
         true,
       );
       await menu.getByRole("menuitem", { name: "Compare", exact: true }).click();
-      await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+      const leave = page.getByRole("dialog", { name: "Keep your changes?", exact: true });
+      await leave.getByRole("button", { name: "Close", exact: true }).click();
+      await leave.waitFor({ state: "hidden" });
       assert.equal(
         await page.getByRole("textbox", { name: "Title", exact: true }).inputValue(),
         "Unsaved title",
@@ -853,6 +865,7 @@ void test("Blogs fields, actions, dialogs and routes follow the French interface
     locale: "fr",
     status: "État de publication",
     content: "FR",
+    markdown: "Contenu",
     title: "Titre",
     summary: "Résumé",
     draft: "Brouillon",
@@ -903,8 +916,8 @@ void test("Blogs fields, actions, dialogs and routes follow the French interface
   const heading = `v22 (${ui.live}) → ${ui.draft}`;
   await page.getByRole("heading", { name: heading, exact: true }).waitFor();
   await page
-    .getByRole("region", { name: "Content", exact: true })
-    .getByRole("heading", { name: "Content", level: 3, exact: true })
+    .getByRole("region", { name: ui.markdown, exact: true })
+    .getByRole("heading", { name: ui.markdown, level: 3, exact: true })
     .waitFor();
   await history.getByRole("button", { name: new RegExp(`^${ui.draft}\\b`) }).click();
   await page.getByRole("heading", { name: ui.draft, exact: true }).waitFor();

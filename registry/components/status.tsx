@@ -1,8 +1,8 @@
 "use client";
-import { LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { LoaderCircleIcon, RefreshCwIcon, RefreshCwOffIcon } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
 
-import { Button } from "@/components/buttons";
+import { Button, IconButton } from "@/components/buttons";
 import { cn } from "@/components/utils/cn";
 
 export const statusBadgeClass =
@@ -65,6 +65,100 @@ export function ErrorBadge({
       <RefreshCwIcon aria-hidden="true" className="size-3 shrink-0" />
       <span className="min-w-0">{children}</span>
     </Tag>
+  );
+}
+
+export interface RefreshButtonProps {
+  label: string;
+  loadingLabel: string;
+  loading?: boolean;
+  error?: string;
+  errorLabel?: string;
+  retryLabel?: string;
+  disabled?: boolean;
+  onRefresh?: () => void;
+  /** Supply only onRetry for controls that appear during loading and failure. */
+  onRetry?: () => void;
+}
+
+export function RefreshButton(props: RefreshButtonProps) {
+  const {
+    label,
+    loadingLabel,
+    loading,
+    error,
+    errorLabel = "Error",
+    retryLabel = label,
+    disabled,
+    onRefresh,
+    onRetry,
+  } = props;
+  if (error && !loading) {
+    const retry = onRetry ?? onRefresh;
+    if (!retry) return <ErrorBadge>{error}</ErrorBadge>;
+    return (
+      <>
+        <span role="alert" className="sr-only">
+          {error}
+        </span>
+        <Button
+          className="border-current bg-status-canceled text-status-canceled-foreground hover:bg-status-canceled/80 hover:text-status-canceled-foreground"
+          aria-label={`${errorLabel} – ${retryLabel}`}
+          aria-description={error}
+          disabled={disabled}
+          onClick={() => retry()}
+        >
+          <RefreshCwOffIcon aria-hidden="true" className="size-4 shrink-0" />
+          {errorLabel}
+        </Button>
+      </>
+    );
+  }
+  if (!onRefresh && !loading) return null;
+  if (!onRefresh && !onRetry) return <LoadingBadge label={loadingLabel} />;
+  return <RefreshIconButton {...props} />;
+}
+
+function RefreshIconButton({
+  label,
+  loadingLabel,
+  loading,
+  disabled,
+  onRefresh,
+}: RefreshButtonProps) {
+  const [manualRefresh, setManualRefresh] = useState(false);
+  return (
+    <>
+      {loading && <output className="sr-only">{loadingLabel}</output>}
+      <IconButton
+        label={label}
+        disabled={disabled}
+        aria-disabled={loading || undefined}
+        aria-busy={loading}
+        className={cn(
+          "disabled:opacity-100",
+          (loading || manualRefresh) &&
+            "border-current! bg-status-pending! text-status-pending-foreground!",
+        )}
+        onClick={() => {
+          if (loading) return;
+          setManualRefresh(true);
+          onRefresh?.();
+        }}
+      >
+        <RefreshCwIcon
+          aria-hidden="true"
+          className={cn(
+            "size-4 shrink-0",
+            loading
+              ? "motion-safe:animate-[spin_600ms_linear_infinite]"
+              : manualRefresh &&
+                  "animate-[spin_600ms_linear] motion-reduce:[animation-duration:0s]",
+          )}
+          onAnimationEnd={() => setManualRefresh(false)}
+        />
+      </IconButton>
+    </>
   );
 }
 

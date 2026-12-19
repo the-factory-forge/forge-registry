@@ -1,7 +1,7 @@
 # Reservations
 
 `@forge/reservations` provides guest appointment and overnight stay booking, private booking management,
-staff year/month/week/day/agenda calendars, and settings editors. `@forge/reservations-storage`
+staff year/month/week/day/list views, and settings editors. `@forge/reservations-storage`
 adds a SQLite service, Drizzle tables, signed management
 links, and a durable email queue. Both distribute editable source.
 
@@ -15,7 +15,11 @@ combination. If you encounter the [earlier import issue](releases/v0.0.0-rc.2.md
 rerun the command above separately with `--yes --overwrite`, review the diff
 and run the host type check.
 
-The calendar imports `./calendar.css`. Include the host bundler’s CSS module
+Reservations installs [Calendar](./calendar.md) for the staff views and shared
+month grid. When upgrading, reinstall `@forge/reservations` and remove the old
+`plugins/reservations/year.tsx`. Keep existing view names, URLs and client methods.
+Calendar imports the FullCalendar styles. Reservations keeps its status colors
+in `./calendar.css`. Include the host bundler’s CSS module
 declarations (for example, `vite/client`) in the TypeScript project.
 
 Import browser components and types from `@/components/plugins/reservations`. Import

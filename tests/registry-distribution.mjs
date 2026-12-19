@@ -7,6 +7,7 @@ import { parseSync } from "vite";
 export const componentDirectories = [
   "attachments",
   "connectors",
+  "core",
   "layouts",
   "pages",
   "plugins",

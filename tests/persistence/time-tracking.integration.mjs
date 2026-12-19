@@ -1,6 +1,7 @@
 import "../drive-storage/register.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { drizzle } from "drizzle-orm/libsql";
@@ -183,7 +184,7 @@ await test("employee time and leave survive reads, enforce permissions and seria
   await assert.rejects(time.deleteCategory("admin", spare.id, spare.version), /CONFLICT/);
   await time.deleteCategory("admin", renamed.id, renamed.version);
   const input = {
-    categoryIds: [child.id],
+    categoryId: child.id,
     projectId: "client",
     taskName: "Workshop",
     start,
@@ -233,25 +234,25 @@ await test("employee time and leave survive reads, enforce permissions and seria
     ],
   );
   assert.deepEqual(
-    (await time.sheet("a", date)).entries.map((e) => e.categoryIds),
-    [[child.id], [], [child.id]],
+    (await time.sheet("a", date)).entries.map((e) => e.categoryId),
+    [child.id, null, child.id],
   );
   await assert.rejects(time.deleteCategory("admin", child.id, child.version), /CATEGORY_IN_USE/);
   const moved = await time.saveCategory("admin", { name: "Review", parentId: null }, child);
   assert.equal(moved.id, child.id);
   assert.equal(moved.parentId, null);
   const [assigned] = (await time.sheet("b", date)).entries;
-  assert.deepEqual(assigned.categoryIds, [moved.id]);
+  assert.deepEqual(assigned.categoryId, moved.id);
   assert.equal(assigned.billable, false);
   await time.save("b", {
     projectId: assigned.projectId,
     start: assigned.start,
     end: assigned.end,
-    categoryIds: [],
+    categoryId: null,
     original: assigned,
   });
   assert.equal((await time.sheet("b", date)).entries[0].billable, false);
-  assert.deepEqual((await time.sheet("b", date)).entries[0].categoryIds, []);
+  assert.deepEqual((await time.sheet("b", date)).entries[0].categoryId, null);
   const toDelete = (await time.sheet("b", date)).entries[0];
   await assert.rejects(time.deleteEntry("guest", toDelete.id, entryVersion(toDelete)), /FORBIDDEN/);
   await assert.rejects(time.deleteEntry("a", toDelete.id, entryVersion(toDelete)), /STALE_ENTRY/);
@@ -301,13 +302,13 @@ await test("employee time and leave survive reads, enforce permissions and seria
   await assert.rejects(time.deleteEntry("a", active.id, entryVersion(active)), /STALE_ENTRY/);
   assert.equal((await time.sheet("a", date)).running.id, active.id);
   await time.timer("a", other, entryVersion(active), {
-    categoryIds: [child.id],
+    categoryId: child.id,
     taskName: "Follow-up",
   });
   const next = (await time.sheet("a", date)).running;
   assert.equal(next.projectId, other);
   assert.equal(next.taskName, "Follow-up");
-  assert.deepEqual(next.categoryIds, [child.id]);
+  assert.deepEqual(next.categoryId, child.id);
   assert.equal(next.billable, other === "client");
   await assert.rejects(time.timer("a", null, entryVersion(active)), /STALE_ENTRY/);
   if (other === "internal")
@@ -333,20 +334,22 @@ await test("employee time and leave survive reads, enforce permissions and seria
       assert.equal(blank.taskName, "");
       assert.equal(blank.projectId, null);
       assert.equal(blank.billable, false);
-      const ids = [root.id, child.id].sort((a, b) => a.localeCompare(b));
+      await assert.rejects(
+        time.timer("b", null, entryVersion(blank), { categoryIds: [root.id, child.id] }, "update"),
+      );
       now += 120000;
       await time.timer(
         "b",
         "client",
         entryVersion(blank),
-        { taskName: "  Exact text  ", categoryIds: [...ids, ids[0]] },
+        { taskName: "  Exact text  ", categoryId: child.id },
         "update",
       );
       const assigned = await time.running("b");
       assert.equal(assigned.id, blank.id);
       assert.equal(assigned.start, blank.start);
       assert.equal(assigned.taskName, "  Exact text  ");
-      assert.deepEqual(assigned.categoryIds, ids);
+      assert.deepEqual(assigned.categoryId, child.id);
       assert.equal(assigned.billable, true);
       await assert.rejects(time.timer("b", null, entryVersion(blank), {}, "update"), /STALE_ENTRY/);
       await assert.rejects(
@@ -354,13 +357,7 @@ await test("employee time and leave survive reads, enforce permissions and seria
         /FORBIDDEN/,
       );
       await assert.rejects(
-        time.timer(
-          "b",
-          "client",
-          entryVersion(assigned),
-          { categoryIds: [randomUUID()] },
-          "update",
-        ),
+        time.timer("b", "client", entryVersion(assigned), { categoryId: randomUUID() }, "update"),
         /INVALID/,
       );
       await assert.rejects(time.timer("guest", null, null, {}, "start"), /FORBIDDEN/);
@@ -371,29 +368,19 @@ await test("employee time and leave survive reads, enforce permissions and seria
       await time.timer("b", null, entryVersion(assigned), { billable: false }, "update");
       const unassigned = await time.running("b");
       assert.equal(unassigned.id, blank.id);
-      assert.deepEqual(unassigned.categoryIds, ids);
+      assert.deepEqual(unassigned.categoryId, child.id);
       assert.equal(
         (await time.dashboard("b")).recent.some((e) => e.id === blank.id && e.projectId === null),
         true,
       );
       const replacement = await time.saveCategory("admin", { name: "Combined", parentId: null });
-      await time.timer(
-        "b",
-        null,
-        entryVersion(unassigned),
-        { categoryIds: [...ids, replacement.id] },
-        "update",
-      );
       await assert.rejects(
         time.deleteCategory("admin", child.id, child.version, replacement.id),
         /CONFLICT/,
       );
       await time.deleteCategory("admin", moved.id, moved.version, replacement.id);
       const replaced = await time.running("b");
-      assert.deepEqual(
-        replaced.categoryIds,
-        [root.id, replacement.id].sort((a, b) => a.localeCompare(b)),
-      );
+      assert.equal(replaced.categoryId, replacement.id);
       await assert.rejects(time.timer("b", null, entryVersion(unassigned)), /STALE_ENTRY/);
       await assert.rejects(
         time.timer("b", "secret", entryVersion(replaced), {}, "stop"),
@@ -403,7 +390,7 @@ await test("employee time and leave survive reads, enforce permissions and seria
         "b",
         "internal",
         entryVersion(replaced),
-        { taskName: "  Last fields  ", categoryIds: [root.id], billable: false },
+        { taskName: "  Last fields  ", categoryId: root.id, billable: false },
         "stop",
       );
       assert.equal(await time.running("b"), null);
@@ -411,36 +398,24 @@ await test("employee time and leave survive reads, enforce permissions and seria
       assert.equal(stopped.projectId, "internal");
       assert.equal(stopped.start, blank.start);
       assert.equal(stopped.taskName, "  Last fields  ");
-      assert.deepEqual(stopped.categoryIds, [root.id]);
+      assert.deepEqual(stopped.categoryId, root.id);
       const completed = (await time.sheet("b", "2026-12-01")).entries.find(
         (e) => e.id === blank.id,
       );
       assert.equal(completed.end - completed.start, 120000);
       assert.equal(completed.taskName, "  Last fields  ");
-      await time.save("b", { ...completed, categoryIds: [], original: completed });
+      await time.save("b", {
+        projectId: completed.projectId,
+        start: completed.start,
+        end: completed.end,
+        categoryId: null,
+        original: completed,
+      });
       const cleared = (await time.sheet("b", "2026-12-01")).entries.find((e) => e.id === blank.id);
-      assert.deepEqual(cleared.categoryIds, []);
+      assert.deepEqual(cleared.categoryId, null);
       await time.deleteEntry("b", cleared.id, entryVersion(cleared));
     },
   );
-  await t.test("a busy week loads category links across SQLite batches", async () => {
-    await db.insert(user).values({ id: "busy" });
-    await pool`WITH RECURSIVE ticks(n) AS (
-        SELECT 0 UNION ALL SELECT n+1 FROM ticks WHERE n<500
-      )
-      INSERT INTO time_entry (id, employee_id, started_at_ms, ended_at_ms)
-      SELECT 'tick-' || n, 'busy', ${start} + n, ${start} + n + 1 FROM ticks`;
-    await db.insert(schema.timeEntryCategories).values([
-      { entryId: "tick-0", categoryId: root.id },
-      { entryId: "tick-500", categoryId: root.id },
-    ]);
-    const { entries } = await time.sheet("busy", date);
-    assert.equal(entries.length, 501);
-    assert.deepEqual(
-      entries.filter((entry) => entry.categoryIds.includes(root.id)).map((entry) => entry.id),
-      ["tick-0", "tick-500"],
-    );
-  });
   const inputLeave = { from: date, through: date, days: 0.5 };
   await leave.request("a", inputLeave);
   await assert.rejects(leave.pending("a"), /FORBIDDEN/);
@@ -461,4 +436,41 @@ await test("employee time and leave survive reads, enforce permissions and seria
   await assert.rejects(leave.year("b", 2026, "a"), /FORBIDDEN/);
   await leave.holiday("admin", "2026-12-25", null);
   assert.equal((await leave.year("a", 2026)).holidays.length, 0);
+});
+
+await test("category migration drops extra links and preserves completed and running time", async (t) => {
+  const pool = await sqliteFixture(t);
+  await pool.client.executeMultiple(`
+    CREATE TABLE forge_category(id TEXT PRIMARY KEY);
+    CREATE TABLE time_entry(id TEXT PRIMARY KEY, started_at_ms INTEGER, ended_at_ms INTEGER);
+    CREATE TABLE time_entry_category(entry_id TEXT, category_id TEXT, PRIMARY KEY(entry_id, category_id));
+    CREATE INDEX time_entry_category_id ON time_entry_category(category_id);
+    INSERT INTO forge_category VALUES ('a'), ('b');
+    INSERT INTO time_entry VALUES ('work',1,2), ('active',3,NULL), ('none',5,6);
+    INSERT INTO time_entry_category VALUES ('work','b'), ('work','a'), ('active','b');
+  `);
+  await pool.client.executeMultiple(
+    await readFile(
+      new URL("../../docs/migrations/time-entry-category.sql", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.deepEqual(
+    (await pool`SELECT * FROM time_entry ORDER BY started_at_ms`).map((row) => Object.values(row)),
+    [
+      ["work", 1, 2, "a"],
+      ["active", 3, null, "b"],
+      ["none", 5, 6, null],
+    ],
+  );
+  assert.equal((await pool`SELECT * FROM forge_category`).length, 2);
+  assert.equal(
+    (await pool`SELECT * FROM sqlite_master WHERE name='time_entry_category'`).length,
+    0,
+  );
+  assert.equal((await pool`PRAGMA foreign_key_check`).length, 0);
+  await assert.rejects(
+    pool.client.execute("UPDATE time_entry SET category_id = 'missing'"),
+    /FOREIGN KEY/,
+  );
 });

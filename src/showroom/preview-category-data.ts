@@ -51,14 +51,45 @@ const empty: Demo = {
   allowances: {},
   holidays: [],
 };
+// When browser storage is blocked, keep edits for the lifetime of this page.
+let memorySnapshot: string | undefined;
+function loadSnapshot() {
+  if (memorySnapshot !== undefined) return memorySnapshot;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function saveSnapshot(snapshot: string) {
+  try {
+    localStorage.setItem(key, snapshot);
+    memorySnapshot = undefined;
+  } catch {
+    memorySnapshot = snapshot;
+  }
+}
+
 // Seed only a new showroom session. Existing browser records are authoritative.
 let initialSnapshot: string | undefined;
 function read() {
-  const saved = localStorage.getItem(key);
+  const saved = loadSnapshot();
   if (saved !== null) {
-    if (JSON.parse(saved).sampleCategoryIds) return saved;
-    const migrated = JSON.stringify(parse(saved));
-    localStorage.setItem(key, migrated);
+    const snapshot: Demo = JSON.parse(saved);
+    if (snapshot.sampleCategoryIds && !snapshot.entries?.some((entry) => "categoryIds" in entry))
+      return saved;
+    const data = parse(saved);
+    for (const entry of data.entries) {
+      if ("categoryIds" in entry && Array.isArray(entry.categoryIds)) {
+        entry.categoryId =
+          entry.categoryIds
+            .filter((id): id is string => typeof id === "string")
+            .sort((a, b) => a.localeCompare(b))[0] ?? null;
+        delete entry.categoryIds;
+      }
+    }
+    const migrated = JSON.stringify(data);
+    saveSnapshot(migrated);
     return migrated;
   }
   if (initialSnapshot === undefined) {
@@ -98,10 +129,6 @@ const blogCategories: NamedCategory[] = sampleBlogCategories.map(
 );
 function parse(raw: string): Demo {
   const data: Demo = { ...structuredClone(empty), ...(raw && JSON.parse(raw)) };
-  data.entries = data.entries.map((entry) => {
-    const { categoryId, ...value } = entry as typeof entry & { categoryId?: string };
-    return { ...value, categoryIds: entry.categoryIds ?? (categoryId ? [categoryId] : []) };
-  });
   if (!data.sampleCategoryIds) {
     const products = planCategoryImport(data.categories, productCategories, new Map());
     data.categories.push(...products.inserted);
@@ -132,7 +159,7 @@ export function sampleSelection(ids: string[], data: Demo) {
 export function changeTimeData<T>(write: (data: Demo) => T) {
   const data = parse(read());
   const result = write(data);
-  localStorage.setItem(key, JSON.stringify(data));
+  saveSnapshot(JSON.stringify(data));
   window.dispatchEvent(new Event(event));
   return result;
 }

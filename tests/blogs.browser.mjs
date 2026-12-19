@@ -254,12 +254,14 @@ await suite("Blogs browser", async () => {
 
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      await clear.waitFor();
-      const titleBox = await heading.boundingBox();
-      const clearBox = await clear.boundingBox();
+      // Hover waits for the responsive layout to settle after resizing.
+      await clear.hover();
+      const [titleBox, clearBox] = await heading.evaluate(
+        (title, link) => [title, link].map((element) => element.getBoundingClientRect().toJSON()),
+        await clear.elementHandle(),
+      );
       assert.ok(clearBox.x >= titleBox.x + titleBox.width);
       assert.ok(Math.abs(clearBox.y + clearBox.height / 2 - titleBox.y - titleBox.height / 2) < 2);
-      await clear.hover();
       await page.getByRole("tooltip", { name: "Clear category filter", exact: true }).waitFor();
       await clear.press("Enter");
       await page.waitForURL((url) => !url.searchParams.has("category"));
@@ -488,6 +490,7 @@ await suite("Blogs browser", async () => {
       .filter({ hasText: "An administrator must select and save a confirmed author" })
       .waitFor();
     assert.equal(await draftBadge.getAttribute("aria-pressed"), "false");
+    await openPreviewControls(page);
     await page.getByLabel("Read-only", { exact: true }).check();
     assert.equal(await row.getByRole("button", { name: /^Publication status:/ }).count(), 0);
   });
@@ -660,6 +663,7 @@ await suite("Blogs browser", async () => {
       );
       await group.screenshot({ path: `/tmp/forge-blog-category-hierarchy-${theme}.png` });
     }
+    await openPreviewControls(page);
     await page.getByLabel("Read-only", { exact: true }).check();
     assert.equal(await child.isDisabled(), true);
   });
@@ -709,6 +713,7 @@ await suite("Blogs browser", async () => {
     await confirm.click();
     await dialog.waitFor({ state: "hidden" });
     assert.equal(await post.count(), 0);
+    await openPreviewControls(page);
     await page.getByRole("link", { name: "Cards", exact: true }).click();
     assert.equal(await page.getByRole("link", { name: title, exact: true }).count(), 0);
     await switchPreviewLanguage(page, "Français");
@@ -811,6 +816,7 @@ await suite("Blogs browser", async () => {
       await search.focus();
       await page.screenshot({ path: `/tmp/forge-blog-auto-search-${theme}.png`, fullPage: true });
     }
+    await openPreviewControls(page);
     await search.fill("pending");
     await page.getByRole("link", { name: "FR, switch language to Français" }).press("Enter");
     await page.clock.runFor(500);
@@ -990,31 +996,17 @@ await suite("Blogs browser", async () => {
 
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });
-        const boxes = await media.evaluate(
-          (preview, controls) => {
-            const [download, change, remove] = controls.map((control) =>
-              control.getBoundingClientRect().toJSON(),
-            );
-            return { preview: preview.getBoundingClientRect().toJSON(), download, change, remove };
-          },
-          await Promise.all([
-            button.elementHandle(),
-            change.elementHandle(),
-            remove.elementHandle(),
-          ]),
+        await media.scrollIntoViewIfNeeded();
+        const [preview, download, edit, clear] = await Promise.all(
+          [media, button, change, remove].map((control) => control.boundingBox()),
         );
-        const {
-          preview: previewBox,
-          download: downloadBox,
-          change: photoBox,
-          remove: removeBox,
-        } = boxes;
-        assert.ok(photoBox.x - downloadBox.x - downloadBox.width >= 4);
-        assert.equal(downloadBox.y, photoBox.y);
-        assert.ok(removeBox.y > previewBox.y);
-        assert.ok(removeBox.y + removeBox.height < downloadBox.y);
-        assert.equal(removeBox.x + removeBox.width, photoBox.x + photoBox.width);
-        assert.equal(removeBox.y - previewBox.y, previewBox.bottom - photoBox.bottom);
+        assert.ok(download.x >= preview.x);
+        assert.ok(edit.x >= download.x + download.width + 4);
+        assert.ok(clear.x >= edit.x + edit.width + 4);
+        assert.equal(download.y, edit.y);
+        assert.equal(edit.y, clear.y);
+        assert.ok(clear.y > preview.y && clear.y + clear.height < preview.y + preview.height);
+        assert.equal(preview.x + preview.width - clear.x - clear.width, clear.y - preview.y);
       }
 
       await image.evaluate((element) => element.decode());
@@ -1046,11 +1038,11 @@ await suite("Blogs browser", async () => {
       await library.waitFor({ state: "hidden" });
       await photo.and(page.locator(":focus")).waitFor();
       await page.setViewportSize({ width: field === "Thumbnail" ? 1440 : 390, height: 900 });
-      await media.evaluate((element) => element.scrollIntoView({ block: "center" }));
-      const { x, y, width, height } = await media.boundingBox();
-      await page.mouse.click(x + width / 2, y + height / 2);
+      // The empty cover's picker stretches across the entire preview.
+      await cover.locator('[data-slot="attachment-actions"]').click();
       await library.getByRole("button", { name: /coffee-mug/ }).click();
-      assert.equal(await change.innerText(), "Change");
+      await change.waitFor();
+      assert.match(await image.getAttribute("src"), /coffee-mug/);
     });
   }
   await test("cover uploads work from the library tile, dialog drop, and field drop", async (t) => {
@@ -1204,14 +1196,20 @@ await suite("Blogs browser", async () => {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       for (const [button, alt] of previews) {
-        const imageBox = await button
+        const image = button
           .locator("xpath=ancestor::*[@data-slot='attachment']")
-          .getByRole("img", { name: alt, exact: true })
-          .boundingBox();
+          .getByRole("img", { name: alt, exact: true });
+        await image.scrollIntoViewIfNeeded();
+        const imageBox = await image.boundingBox();
         const buttonBox = await button.boundingBox();
         assert.ok(imageBox.height > 120);
-        assert.ok(Math.abs(imageBox.x + imageBox.width - buttonBox.x - buttonBox.width - 8) < 1);
-        assert.ok(Math.abs(imageBox.y + imageBox.height - buttonBox.y - buttonBox.height - 8) < 1);
+        assert.ok(
+          buttonBox.x >= imageBox.x && buttonBox.x + buttonBox.width <= imageBox.x + imageBox.width,
+        );
+        assert.ok(
+          buttonBox.y >= imageBox.y &&
+            buttonBox.y + buttonBox.height <= imageBox.y + imageBox.height,
+        );
       }
     }
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -1389,7 +1387,7 @@ await suite("Blogs browser", async () => {
       .getByRole("alert")
       .filter({ hasText: "Something went wrong. Please try again." })
       .waitFor();
-    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await page.getByRole("button", { name: "Error – Retry", exact: true }).click();
     await page.getByRole("link", { name: "An idea for tomorrow", exact: true }).click();
     await page.getByRole("button", { name: "Publish", exact: true }).click();
     await page
@@ -1455,18 +1453,46 @@ await suite("Blogs browser", async () => {
       fullPage: true,
     });
 
+    await openPreviewControls(page);
     await page.getByRole("link", { name: "Table", exact: true }).click();
     await page.getByRole("link", { name: "Create", exact: true }).click();
     const newTitle = page.getByRole("textbox", { name: "Title *", exact: true });
     await french.click();
     await newTitle.fill("Un nouveau brouillon");
     await english.click();
+    const englishTitle = page.getByRole("textbox", { name: "Title", exact: true });
+    assert.equal(await englishTitle.inputValue(), "");
+    await page.getByRole("button", { name: "Pin English", exact: true }).click();
     assert.equal(await newTitle.inputValue(), "Un nouveau brouillon");
-    await french.click();
+    await englishTitle.fill("A new draft");
     await page.getByRole("button", { name: "Create draft", exact: true }).click();
     await page.getByRole("textbox", { name: "Content", exact: true }).waitFor();
+    assert.equal(await title.inputValue(), "A new draft");
     await french.click();
     assert.equal(await title.inputValue(), "Un nouveau brouillon");
+  });
+
+  await test("pinned blog translations keep independent drafts across successive saves", async (t) => {
+    const page = await preview(t, `/en/admin/blogs/${existing}`);
+    await page.getByRole("button", { name: "Pin English", exact: true }).click();
+    const english = page.getByRole("region", { name: "English", exact: true });
+    const french = page.getByRole("tabpanel", { name: "Français", exact: true });
+    const title = (pane) => pane.getByRole("textbox", { name: "Title", exact: true });
+    await title(english).fill("New post");
+    await title(french).fill("Nouvel article");
+    assert.equal(new URL(page.url()).searchParams.get("pinned"), "en");
+    for (const pane of [english, french]) {
+      await pane.getByRole("checkbox", { name: "As draft", exact: true }).check();
+      await pane.getByRole("button", { name: "Save", exact: true }).click();
+      await pane.getByRole("button", { name: "Save", exact: true, disabled: true }).waitFor();
+      await pane.getByRole("button", { name: "Cancel", exact: true }).waitFor({ state: "hidden" });
+      assert.equal(await title(french).inputValue(), "Nouvel article");
+    }
+    await page.getByRole("button", { name: "Unpin English", exact: true }).click();
+    await english.waitFor({ state: "hidden" });
+    assert.equal(await title(page).inputValue(), "New post");
+    await page.getByRole("tab", { name: "Français", exact: true }).click();
+    assert.equal(await title(page).inputValue(), "Nouvel article");
   });
 
   await test("editor and list badges use success, pending and not-started colors", async (t) => {

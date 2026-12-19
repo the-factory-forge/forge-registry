@@ -1,8 +1,7 @@
 # Drive
 
 Drive manages private files in entity-scoped spaces. Read the
-[integration guide](../../../../docs/drive.md) and
-[Drive requirements](../../../../openspec/specs/plugins/spec.md#requirement-drive-plugin)
+[integration guide](../../../../docs/drive.md)
 before changing a transfer, listing or deletion flow.
 
 ## Logic and ownership

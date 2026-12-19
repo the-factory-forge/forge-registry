@@ -361,6 +361,7 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
           if (!row.issued || row.issued.token !== key.parse(token)) throw new Error("CONFLICT");
           if (row.sentAt) return row;
           if (!options.sendEmail) throw new Error("MAIL_UNAVAILABLE");
+          if (!row.issued.recipient.email?.trim()) throw new Error("RECIPIENT_EMAIL_REQUIRED");
           const rendered = await document(row);
           await options.sendEmail(row.issued, rendered.bytes);
           const [updated] = await tx

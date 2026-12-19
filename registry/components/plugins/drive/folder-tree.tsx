@@ -1,11 +1,10 @@
 "use client";
 import { Collapsible } from "@base-ui/react/collapsible";
-import { ChevronRightIcon, RefreshCwIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { buttonStyles, Button, IconButton } from "@/components/buttons";
+import { buttonStyles, Button } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
-import { LoadingBadge } from "@/components/loading-indicator";
 import type { DriveLabels } from "@/components/plugins/drive/labels";
 import type {
   DriveBrowserProps,
@@ -15,7 +14,7 @@ import type {
 import { DriveFolderIcon, messageFor } from "@/components/plugins/drive/ui";
 import { useDriveFolderListing } from "@/components/plugins/drive/use-listing";
 import { sidebarNavActiveClass, sidebarNavItemClass } from "@/components/sidebar-navigation";
-import { ErrorBadge } from "@/components/status";
+import { RefreshButton } from "@/components/status";
 import { cn } from "@/components/utils/cn";
 
 type FolderTreeProps = Pick<DriveBrowserProps, "client" | "scope" | "getFolderHref"> & {
@@ -61,31 +60,24 @@ export function DriveFolderTree(props: FolderTreeProps) {
           <FolderNode key={entry.id} {...props} entry={entry} disabled={loading || !!error} />
         ))}
       </ul>
-      {loading && <LoadingBadge label={labels.loading} />}
-      {(!!error || !!nextCursor) && (
+      <RefreshButton
+        label={labels.retry}
+        loadingLabel={labels.loading}
+        loading={loading}
+        error={error ? messageFor(error, labels) : undefined}
+        errorLabel={labels.refreshError}
+        onRetry={retry}
+      />
+      {!error && nextCursor && (
         <div className="flex min-h-10 items-center gap-1 px-2 md:min-h-8">
-          {error ? (
-            <>
-              <ErrorBadge>{messageFor(error, labels)}</ErrorBadge>
-              <IconButton
-                variant="secondary"
-                label={`${messageFor(error, labels)} ${labels.retry}`}
-                className="size-10 shrink-0 rounded-lg hover:bg-sidebar-accent focus-visible:ring-sidebar-ring md:size-8"
-                onClick={retry}
-              >
-                <RefreshCwIcon className="size-4" aria-hidden="true" />
-              </IconButton>
-            </>
-          ) : nextCursor ? (
-            <Button
-              variant="plain"
-              className={sidebarNavItemClass}
-              disabled={loading}
-              onClick={loadMore}
-            >
-              <span className="truncate">{labels.loadMoreFolders}</span>
-            </Button>
-          ) : null}
+          <Button
+            variant="plain"
+            className={sidebarNavItemClass}
+            disabled={loading}
+            onClick={loadMore}
+          >
+            <span className="truncate">{labels.loadMoreFolders}</span>
+          </Button>
         </div>
       )}
     </div>

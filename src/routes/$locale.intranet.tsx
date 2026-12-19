@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { FileTextIcon, HomeIcon, TagsIcon } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { FileTextIcon, HomeIcon, PlusIcon, TagsIcon } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { IntranetNavGroup } from "@/components/intranet-sidebar";
 import { IntranetShell } from "@/components/layouts/intranet-shell";
+import { SupportCreateDialog, supportsLabels } from "@/components/plugins/supports";
 import { pluginIcons } from "@/components/utils/plugin-icons";
 import { showroomHead } from "@/showroom/seo";
 import { ShowroomIntro, ShowroomPreview } from "@/showroom/showroom-preview";
+import { createSupportsMock } from "@/showroom/supports/supports-mock";
 
 import { version } from "../../package.json";
 
@@ -39,6 +41,7 @@ function intranetGroups(locale: string): IntranetNavGroup[] {
             </span>
           ),
         },
+        { id: "calendar", label: "Calendar", href: "/calendar", icon: <pluginIcons.calendar /> },
         {
           id: "time-tracking",
           label: "Time tracking",
@@ -144,6 +147,9 @@ function IntranetExample() {
   const [showTopbar, setShowTopbar] = useState(true);
   const [showBanner, setShowBanner] = useState(true);
   const [customTopbar, setCustomTopbar] = useState(false);
+  const [support] = useState(createSupportsMock);
+  useEffect(() => () => support.dispose(), [support]);
+  const [creating, setCreating] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
 
   return (
@@ -195,6 +201,11 @@ function IntranetExample() {
             label: "Support",
             href: `/${locale}/intranet/supports`,
             icon: <pluginIcons.supports />,
+            action: {
+              label: supportsLabels.createTitle,
+              icon: <PlusIcon aria-hidden="true" />,
+              onClick: () => setCreating(true),
+            },
           },
         ]}
         labels={{ footerNavigation: "Agents and Support" }}
@@ -252,6 +263,10 @@ function IntranetExample() {
           layout on a smaller screen to open the mobile drawer.
         </p>
       </IntranetShell>
+      <SupportCreateDialog
+        client={support.client}
+        panel={{ open: creating, onOpenChange: setCreating }}
+      />
     </ShowroomPreview>
   );
 }

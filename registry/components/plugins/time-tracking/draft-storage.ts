@@ -9,7 +9,6 @@ export const timeDraftSchema = entryDetails.required().extend({
 export type TimeEntryDraft = z.infer<typeof timeDraftSchema>;
 export const storedTimeDraftSchema = z.object({
   draft: timeDraftSchema,
-  paused: z.number().min(0).nullable().default(null),
 });
 export const manualTimeDraftSchema = entryDetails.required().extend({
   id: z.string().max(250),

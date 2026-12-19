@@ -2,7 +2,6 @@
 import { Toast } from "@base-ui/react/toast";
 import {
   HistoryIcon,
-  RefreshCwIcon,
   Bold,
   Code,
   Heading2,
@@ -14,6 +13,7 @@ import {
   Quote,
 } from "lucide-react";
 import {
+  useImperativeHandle,
   useId,
   useMemo,
   useEffect,
@@ -48,6 +48,10 @@ import {
   contentSidebarBelowHeaderClass,
   useContentSidebarPreference,
 } from "@/components/layouts/content-sidebar-layout";
+import {
+  MultilingualLayout,
+  type MultilingualSelection,
+} from "@/components/layouts/multilingual-layout";
 import { Link } from "@/components/link";
 import { useLoadingActivity, LoadingBadge } from "@/components/loading-indicator";
 import { NativeSelect } from "@/components/native-select";
@@ -100,8 +104,8 @@ import {
   safeAssetUrl,
 } from "@/components/plugins/blogs/utils";
 import { emptyContent } from "@/components/plugins/blogs/utils";
+import { RefreshButton } from "@/components/status";
 import { statusBadgeClass, StatusToggle } from "@/components/status-toggle";
-import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import { submitFormOnShortcut } from "@/components/utils/dialog-submit";
 import { editorActionsClass, SlugInput, useEditorValidation } from "@/components/utils/editor-form";
@@ -145,74 +149,151 @@ export type BlogEditPageLoadingProps = Pick<
   "backHref" | "className" | "defaultLocale" | "labels" | "linkComponent" | "locales" | "view"
 > & { article: null };
 
-function Editor({
-  props,
-  navigationRef,
-}: {
-  props: BlogEditPageProps | BlogEditPageLoadingProps;
-  navigationRef: RefObject<(next: () => void) => void>;
-}) {
-  const [localLocale, setLocale] = useState(props.defaultLocale);
-  const locale = props.view?.state.locale ?? localLocale;
+interface DraftHandle {
+  leave: (next: () => void) => void;
+  receive: (article: BlogArticle, previousVersion: number) => void;
+}
+
+interface DraftConnection {
+  draftRef: RefObject<DraftHandle | null>;
+  onCommit: DraftHandle["receive"];
+}
+
+const clean = { dirty: false, pending: false };
+
+function Editor({ props }: { props: BlogEditPageProps | BlogEditPageLoadingProps }) {
+  const [local, setLocal] = useState<MultilingualSelection>({ active: props.defaultLocale });
+  const value = props.view
+    ? { active: props.view.state.locale, pinned: props.view.state.pinned }
+    : local;
+  const [commit, setCommit] = useState<{ article: BlogArticle; client: BlogsClient }>();
+  const [activeState, setActiveState] = useState(clean);
+  const [pinnedState, setPinnedState] = useState(clean);
+  const activeRef = useRef<DraftHandle>(null);
+  const pinnedRef = useRef<DraftHandle>(null);
+  const pending = activeState.pending || pinnedState.pending;
+  const { onNavigationStateChange, onDirtyChange, blockedNavigation } = props.article ? props : {};
+  // Report synchronously so a confirmed departure clears the host guard
+  // before navigation resumes, even when a pane is about to unmount.
+  const report = useMemo(() => {
+    const states = { active: clean, pinned: clean };
+    function update(pane: keyof typeof states, state: typeof clean) {
+      states[pane] = state;
+      const dirty = states.active.dirty || states.pinned.dirty;
+      onDirtyChange?.(dirty);
+      onNavigationStateChange?.({ dirty, pending: states.active.pending || states.pinned.pending });
+      if (pane === "active") setActiveState(state);
+      else setPinnedState(state);
+    }
+    return {
+      active: (state: typeof clean) => update("active", state),
+      pinned: (state: typeof clean) => update("pinned", state),
+    };
+  }, [onDirtyChange, onNavigationStateChange]);
+
+  function leaveEditor(next: () => void) {
+    if (pending) return;
+    if (!activeRef.current) return next();
+    activeRef.current.leave(() => {
+      if (pinnedRef.current) pinnedRef.current.leave(next);
+      else next();
+    });
+  }
+  function select(next: MultilingualSelection) {
+    if (pending) return;
+    const guard =
+      next.pinned === value.pinned && activeRef.current ? activeRef.current.leave : leaveEditor;
+    guard(() => {
+      if (props.view)
+        props.view.onChange({
+          locale: next.active,
+          pinned: next.pinned,
+          versionId: null,
+          compare: false,
+        });
+      else setLocal(next);
+    });
+  }
   const labels = { ...blogsLabels, ...props.labels };
   const backLink = (
-    <BlogEditorBackLink
-      {...props}
-      onLeave={props.article === null ? undefined : (next) => navigationRef.current(next)}
-    />
+    <BlogEditorBackLink {...props} onLeave={props.article === null ? undefined : leaveEditor} />
   );
   useLoadingActivity(props.article === null);
   return (
-    <Tabs.Root
-      value={locale}
-      onValueChange={(value: string) =>
-        navigationRef.current(() => {
-          if (props.view) props.view.onChange({ locale: value, versionId: null, compare: false });
-          else setLocale(value);
-        })
-      }
+    <MultilingualLayout
+      locales={props.locales}
+      value={value}
+      onValueChange={select}
+      label={labels.language}
+      pinLabel={labels.pinLanguage}
+      unpinLabel={labels.unpinLanguage}
     >
-      <Tabs.List aria-label={labels.language}>
-        {props.locales.map((l) => (
-          <Tabs.Tab key={l.code} type="button" value={l.code}>
-            {l.name}
-          </Tabs.Tab>
-        ))}
-      </Tabs.List>
-      <Tabs.Panel
-        key={locale}
-        value={locale}
-        className={cn(contentSidebarDetailClass, "space-y-6 pt-6")}
-      >
-        {props.article === null ? (
-          <div className="@container/blog-editor space-y-6">
-            <header className="flex min-h-10 items-start justify-between gap-3 md:min-h-9">
-              <PageBreadcrumb backLink={backLink}>
-                <div
-                  aria-hidden="true"
-                  className="my-1.5 h-6 w-64 max-w-full rounded bg-foreground/15 motion-safe:animate-pulse"
+      {(locale) => {
+        const pinned = locale === value.pinned;
+        const other = pinned ? activeState : pinnedState;
+        // Resolve one dirty language at a time before releasing a blocked host transition.
+        const handleBlock = pinned ? !activeState.dirty : activeState.dirty;
+        const blocked = handleBlock ? blockedNavigation : undefined;
+        return (
+          <div className={cn(contentSidebarDetailClass, "space-y-6 pt-2")} inert={other.pending}>
+            {props.article === null ? (
+              <div className="@container/blog-editor space-y-6">
+                <header className="flex min-h-10 items-start justify-between gap-3 md:min-h-9">
+                  <PageBreadcrumb backLink={backLink}>
+                    <div
+                      aria-hidden="true"
+                      className="my-1.5 h-6 w-64 max-w-full rounded bg-foreground/15 motion-safe:animate-pulse"
+                    />
+                  </PageBreadcrumb>
+                  <LoadingBadge
+                    label={
+                      props.labels?.loadingStatus ??
+                      props.labels?.loading ??
+                      blogsLabels.loadingStatus
+                    }
+                  />
+                </header>
+                <BlogDetailsCard labels={labels} disabled />
+              </div>
+            ) : (
+              <BlogEditorClient value={props.client}>
+                <EditorForm
+                  {...props}
+                  article={
+                    commit?.client === props.client &&
+                    commit.article.version > props.article.version
+                      ? commit.article
+                      : props.article
+                  }
+                  backLink={backLink}
+                  locale={locale}
+                  languageName={
+                    value.pinned ? props.locales.find((l) => l.code === locale)?.name : undefined
+                  }
+                  pinned={pinned}
+                  view={pinned ? undefined : props.view}
+                  draftRef={pinned ? pinnedRef : activeRef}
+                  leaveEditor={leaveEditor}
+                  onNavigationStateChange={pinned ? report.pinned : report.active}
+                  blockedNavigation={
+                    blocked && other.dirty ? { ...blocked, proceed: () => {} } : blocked
+                  }
+                  capabilities={{
+                    ...props.capabilities,
+                    delete: props.capabilities.delete && !pinned && !other.dirty,
+                  }}
+                  onCommit={(article, previousVersion) => {
+                    setCommit({ article, client: props.client });
+                    const sibling = pinned ? activeRef : pinnedRef;
+                    sibling.current?.receive(article, previousVersion);
+                  }}
                 />
-              </PageBreadcrumb>
-              <LoadingBadge
-                label={
-                  props.labels?.loadingStatus ?? props.labels?.loading ?? blogsLabels.loadingStatus
-                }
-              />
-            </header>
-            <BlogDetailsCard labels={labels} disabled />
+              </BlogEditorClient>
+            )}
           </div>
-        ) : (
-          <BlogEditorClient value={props.client}>
-            <EditorForm
-              {...props}
-              backLink={backLink}
-              locale={locale}
-              navigationRef={navigationRef}
-            />
-          </BlogEditorClient>
-        )}
-      </Tabs.Panel>
-    </Tabs.Root>
+        );
+      }}
+    </MultilingualLayout>
   );
 }
 function BlogEditorBackLink({
@@ -315,6 +396,10 @@ function BlogDetailsCard({
 export const blogHistoryPreferenceKey = viewPreferenceKey("blogs", "editor", "history");
 
 function EditorForm({
+  languageName,
+  pinned,
+  leaveEditor,
+  onCommit,
   backLink,
   client,
   article,
@@ -326,11 +411,10 @@ function EditorForm({
   view,
   capabilities,
   onSaved,
-  onDirtyChange,
   blockedNavigation,
   onNavigationStateChange,
   onDeleted,
-  navigationRef,
+  draftRef,
   formatDate = (iso: string) => new Date(iso).toLocaleString(),
   labels: overrides,
   assetUrl,
@@ -345,11 +429,14 @@ function EditorForm({
   authors = [],
   imageCropLabels,
   attachmentLabels: attachmentOverrides,
-}: BlogEditPageProps & {
-  backLink: ReactNode;
-  locale: string;
-  navigationRef: RefObject<(next: () => void) => void>;
-}) {
+}: BlogEditPageProps &
+  DraftConnection & {
+    languageName?: string;
+    pinned: boolean;
+    leaveEditor: (next: () => void) => void;
+    backLink: ReactNode;
+    locale: string;
+  }) {
   const labels = { ...blogsLabels, ...overrides },
     id = `factory-blog-form-${useId()}`,
     textarea = useRef<HTMLTextAreaElement>(null);
@@ -381,15 +468,15 @@ function EditorForm({
   }
   const selection = view?.state ?? localSelection;
   const draft = useBlogDraft({
+    onCommit,
     client,
     article,
     locale,
     selection: client.history ? selection : { versionId: null, compare: false },
     changeHistory,
     labels,
-    navigationRef,
+    draftRef,
     onSaved,
-    onDirtyChange,
     blockedNavigation,
     onNavigationStateChange,
   });
@@ -768,6 +855,7 @@ function EditorForm({
       />
       <BlogLeaveDialog
         open={draft.leave.requested}
+        title={languageName ? `${labels.unsavedTitle} · ${languageName}` : undefined}
         pending={pending}
         labels={labels}
         feedback={draft.feedback}
@@ -823,14 +911,16 @@ function EditorForm({
                     {labels[status === "changed" ? "draft" : status]}
                   </span>
                 ))}
-              {client.history && showRecovery && (
-                <IconButton
+              {client.history && (showRecovery || draft.refreshing || draft.refreshError) && (
+                <RefreshButton
                   label={labels.refreshArticle}
-                  disabled={pending}
-                  onClick={() => void draft.refresh()}
-                >
-                  <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                </IconButton>
+                  loadingLabel={labels.loading}
+                  loading={draft.refreshing}
+                  error={draft.refreshError}
+                  errorLabel={labels.refreshError}
+                  disabled={pending && !draft.refreshing}
+                  onRefresh={() => void draft.refresh()}
+                />
               )}
               {viewingHistory && (
                 <Button disabled={pending} onClick={history.returnToDraft}>
@@ -979,7 +1069,10 @@ function EditorForm({
               />
               <fieldset className={cn(cardClass, "space-y-5")}>
                 <legend className="sr-only">{labels.shared}</legend>
-                <h2 id="factory-blog-post-settings" className="text-lg font-semibold">
+                <h2
+                  id={pinned ? `${id}-settings` : "factory-blog-post-settings"}
+                  className="text-lg font-semibold"
+                >
                   {labels.shared}
                 </h2>
                 <label className="grid gap-2 text-sm font-medium">
@@ -1052,7 +1145,7 @@ function EditorForm({
                               )
                                 return;
                               event.preventDefault();
-                              navigationRef.current(() => window.location.assign(categoriesHref));
+                              leaveEditor(() => window.location.assign(categoriesHref));
                             }}
                           >
                             <PencilIcon className="size-4 shrink-0" aria-hidden="true" />
@@ -1149,7 +1242,7 @@ function EditorForm({
                     className="min-w-0 rounded-2xl border border-border p-4"
                   >
                     <h2
-                      id="factory-blog-editor-preview"
+                      id={pinned ? `${id}-preview` : "factory-blog-editor-preview"}
                       className="mb-4 text-xs font-medium tracking-wide text-muted-foreground uppercase"
                     >
                       {labels.preview}
@@ -1236,11 +1329,10 @@ function EditorForm({
 }
 
 export function BlogEditPage(props: BlogEditPageProps | BlogEditPageLoadingProps) {
-  const navigationRef = useRef<(next: () => void) => void>((next) => next());
   return (
     <ActionToastProvider>
       <section className={cn(pageClass, props.className)}>
-        <Editor key={props.article?.id} props={props} navigationRef={navigationRef} />
+        <Editor key={props.article?.id} props={props} />
       </section>
     </ActionToastProvider>
   );
@@ -1248,27 +1340,25 @@ export function BlogEditPage(props: BlogEditPageProps | BlogEditPageLoadingProps
 
 /** Private editor session: the owner remounts it when the article or language changes. */
 function useBlogDraft({
+  onCommit,
   client,
   article,
   locale,
   selection: { versionId: selectedId, compare },
   changeHistory,
   labels,
-  navigationRef,
+  draftRef,
   onSaved,
-  onDirtyChange,
   blockedNavigation,
   onNavigationStateChange,
-}: {
+}: DraftConnection & {
   client: BlogsClient;
   article: BlogArticle;
   locale: string;
   selection: Pick<BlogEditorView, "versionId" | "compare">;
   changeHistory: (change: Partial<Omit<BlogEditorView, "locale">>) => void;
   labels: BlogsLabels;
-  navigationRef: RefObject<(next: () => void) => void>;
   onSaved?: (article: BlogArticle) => void;
-  onDirtyChange?: (dirty: boolean) => void;
   blockedNavigation?: { proceed: () => void; reset: () => void };
   onNavigationStateChange?: (state: { dirty: boolean; pending: boolean }) => void;
 }) {
@@ -1332,21 +1422,21 @@ function useBlogDraft({
           ? "changed"
           : "published";
 
-  useEffect(() => {
-    onDirtyChange?.(dirty);
-    return () => onDirtyChange?.(false);
-  }, [dirty, onDirtyChange]);
-
-  useEffect(() => {
-    navigationRef.current = (next) => {
-      if (pending) return;
-      if (dirty) setLeave(() => next);
-      else next();
-    };
-    return () => {
-      navigationRef.current = (next) => next();
-    };
-  }, [dirty, navigationRef, pending]);
+  function guard(next: () => void) {
+    if (pending) return;
+    if (dirty) setLeave(() => next);
+    else next();
+  }
+  useImperativeHandle(draftRef, () => ({
+    leave: guard,
+    // Both languages write the same article version. Only advance past a known
+    // sibling write against our exact base, never a refresh or an external edit.
+    receive(result, previousVersion) {
+      if (previousVersion !== baseRef.current.version) return;
+      setBase(result);
+      if (!dirty) resetEdits(result);
+    },
+  }));
 
   const historyLoading =
     !!client.history &&
@@ -1441,7 +1531,9 @@ function useBlogDraft({
     baseRef.current = result;
     setBaseState(result);
   }
-  function accept(result: BlogArticle, keepView = false) {
+  function accept(result: BlogArticle, keepView = false, written = true) {
+    const previousVersion = baseRef.current.version;
+    if (written && result.version > previousVersion) onCommit(result, previousVersion);
     setBase(result);
     if (!keepView) returnToDraft();
     resetEdits(result);
@@ -1525,7 +1617,7 @@ function useBlogDraft({
             setContent({ ...emptyContent, ...latest.translations[locale]?.draft });
             setShared(structuredClone(latest.translations[locale]?.shared ?? latest.shared));
           }
-        } else accept(latest);
+        } else accept(latest, false, false);
       },
     );
   }
@@ -1538,7 +1630,9 @@ function useBlogDraft({
     origin,
     pending,
     status,
-    feedback: action.feedback,
+    refreshing: action.key === "refresh-article" && action.pending,
+    refreshError: action.key === "refresh-article" ? action.feedback?.message : undefined,
+    feedback: action.key === "refresh-article" ? undefined : action.feedback,
     isCurrent: action.isCurrent,
     publication,
     save,
@@ -1636,7 +1730,7 @@ function useBlogDraft({
         historyOpen: boolean,
         onEntered: () => void,
       ) => {
-        navigationRef.current(() => {
+        guard(() => {
           const currentId = baseRef.current.translations[locale]?.history?.currentId;
           const isDefault =
             mode === "read" && header.state === "publication" && header.id === currentId;
@@ -1649,7 +1743,7 @@ function useBlogDraft({
         });
       },
       resume: (version: BlogHistoryVersion, onEntered: () => void) => {
-        navigationRef.current(() => {
+        guard(() => {
           if (version.state === "draft") {
             returnToDraft();
             onEntered();

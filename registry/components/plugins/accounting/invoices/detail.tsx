@@ -147,7 +147,10 @@ function InvoiceContent({
       locale,
       version: invoice.version,
       customer: owner,
-      customers,
+      customers:
+        issued && !issued.content.address
+          ? customers?.map((entry) => (entry.id === owner.id ? owner : entry))
+          : customers,
       collaborators,
       renderProductPicker,
       onSave: onSave ? (version, input) => onSave(version, invoiceInput(input)) : undefined,
@@ -327,6 +330,11 @@ function InvoiceContent({
                 filename={formatInvoiceNumber(invoice.number) + ".pdf"}
                 sent={sent}
                 pending={pending}
+                sendBlocked={
+                  issued.recipient.email?.trim()
+                    ? undefined
+                    : (labels?.emailHint ?? offerEditorLabels.emailHint)
+                }
                 primarySend={primarySend}
                 beforeSend={primarySend && settlement}
                 afterSend={!primarySend && settlement}

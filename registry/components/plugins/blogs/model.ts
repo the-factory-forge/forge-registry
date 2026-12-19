@@ -97,8 +97,25 @@ export function createArticle(
   locale: string,
   editor: BlogEditor,
   now: string,
+  additionalTitles: Record<string, string> = {},
 ): BlogArticle {
-  assertBlog(typeof title === "string" && title.trim() && title.length <= 250);
+  assertBlog(!Object.hasOwn(additionalTitles, locale));
+  const translations: BlogArticle["translations"] = {};
+  for (const [code, text] of Object.entries({ [locale]: title, ...additionalTitles })) {
+    assertBlog(typeof text === "string" && text.trim() && text.length <= 250);
+    translations[code] = {
+      history: { lastNumber: 0, lastPublicationOrder: 0, currentId: null, publishedId: null },
+      draft: {
+        ...emptyContent,
+        title: text.trim(),
+        revisionId: null,
+        assetIds: [],
+        editor,
+        updatedAt: now,
+      },
+      published: null,
+    };
+  }
   return {
     id,
     version: 1,
@@ -106,20 +123,7 @@ export function createArticle(
     editor,
     createdAt: now,
     updatedAt: now,
-    translations: {
-      [locale]: {
-        history: { lastNumber: 0, lastPublicationOrder: 0, currentId: null, publishedId: null },
-        draft: {
-          ...emptyContent,
-          title: title.trim(),
-          revisionId: null,
-          assetIds: [],
-          editor,
-          updatedAt: now,
-        },
-        published: null,
-      },
-    },
+    translations,
   };
 }
 function applyDraft(

@@ -16,8 +16,9 @@ provides both the accessible name and the hover or keyboard tooltip. For a
 control whose text appears at a breakpoint or in an expanded state, compose
 `Button` with [IconTooltip](./icon-tooltip.md) and disable the hint while text is visible.
 
-Use the default outlined `IconButton` with a decorative `RefreshCwIcon` for
-refresh and reload. Keep the Retry label on actions that repeat a failed operation.
+Use [RefreshButton](./status.md) for data refresh and reload. It shows a
+spinning refresh icon while loading and a labeled retry button on failure.
+Keep the Retry label on actions that repeat a failed write.
 
 Install `@forge/split-button` when a primary action has related alternatives.
 The main label runs the primary action and the adjacent chevron opens the menu.

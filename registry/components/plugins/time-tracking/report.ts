@@ -15,7 +15,7 @@ export function filterTimeEntries(entries: readonly TimeEntry[], filters: TimeRe
         (filters.timeProject === "__unassigned__"
           ? entry.projectId === null
           : entry.projectId === filters.timeProject)) &&
-      (!filters.timeCategory || (entry.categoryIds ?? []).includes(filters.timeCategory)) &&
+      (!filters.timeCategory || entry.categoryId === filters.timeCategory) &&
       (!filters.timeBillable || !!entry.billable === (filters.timeBillable === "yes")),
   );
 }
@@ -62,7 +62,7 @@ export function timeReportCsv(
         new Date(row.end).toISOString(),
         projectName(row.projectId),
         row.taskName ?? "",
-        (row.categoryIds ?? []).map(categoryName).join("; "),
+        row.categoryId ? categoryName(row.categoryId) : "",
         billableName(!!row.billable),
         (row.end - row.start) / 1000,
       ]),

@@ -1,18 +1,11 @@
 "use client";
-import {
-  GripVerticalIcon,
-  PencilIcon,
-  PlusIcon,
-  PrinterIcon,
-  RefreshCwIcon,
-  SettingsIcon,
-} from "lucide-react";
+import { GripVerticalIcon, PencilIcon, PlusIcon, PrinterIcon, SettingsIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentType, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 
 import { useActionToast, ActionToastProvider } from "@/components/action-toast";
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
-import { Button, IconButton } from "@/components/buttons";
+import { IconButton } from "@/components/buttons";
 import { DataTable, tableColumn } from "@/components/data-table";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link, type LinkProps } from "@/components/link";
@@ -34,6 +27,7 @@ import {
 } from "@/components/plugins/menus/ui";
 import { useMenuCategoriesAndLabels } from "@/components/plugins/menus/use-categories-and-labels";
 import { useMenuItems } from "@/components/plugins/menus/use-menu-items";
+import { RefreshButton } from "@/components/status";
 import { matchesTableSearch, TableSearch } from "@/components/table-search";
 import {
   TableBulkDelete,
@@ -260,6 +254,15 @@ function MenuItemsPageContent({
               label={labels.search}
               clearLabel={labels.clearSearch}
             />
+            <RefreshButton
+              label={labels.retry}
+              loadingLabel={labels.loading}
+              loading={loading}
+              error={error ? labels.error : undefined}
+              errorLabel={labels.refreshError}
+              onRetry={items.refresh}
+              disabled={items.pending || selection.pending}
+            />
             <TableStatusFilter
               {...visibility}
               label={labels.filterByVisibility ?? "Filter by visibility"}
@@ -363,46 +366,23 @@ function MenuItemsPageContent({
                 </th>,
               ),
             ]}
-            caption={
-              loading &&
-              filteredItems.length > 0 && (
-                <caption className="caption-bottom py-2 text-end">
-                  <LoadingBadge label={labels.loading} />
-                </caption>
-              )
-            }
             headerRowClassName={tableRowClass}
             bodyClassName="[&_tr:last-child]:border-0"
             afterRows={
-              loading && !filteredItems.length && !error ? (
-                <LoadingTableRows columns={7} label={labels.loading} />
+              !filteredItems.length &&
+              (loading ? (
+                <LoadingTableRows columns={7} />
               ) : (
-                (error || filteredItems.length === 0) && (
-                  <tr className={tableRowClass}>
+                !error && (
+                  <tr>
                     <td colSpan={7} className={cn(tableCellClass, "py-8")}>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {error ? (
-                          <>
-                            <ErrorMessage message={labels.error} />
-                            <Button
-                              variant="secondary"
-                              onClick={items.refresh}
-                              disabled={items.pending || selection.pending}
-                            >
-                              <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-                              {labels.retry}
-                            </Button>
-                          </>
-                        ) : (
-                          <output className="text-muted-foreground">
-                            {filtering ? labels.noMatches : labels.emptyItems}
-                          </output>
-                        )}
-                      </div>
+                      <output className="text-muted-foreground">
+                        {filtering ? labels.noMatches : labels.emptyItems}
+                      </output>
                     </td>
                   </tr>
                 )
-              )
+              ))
             }
           >
             {(item) => (
@@ -628,24 +608,17 @@ function MenuTaxonomyPageContent({
         </h1>
       </PageBreadcrumb>
       <ErrorMessage message={taxonomy.mutationError ? labels.error : undefined} />
-      {error ? (
-        <div>
-          <ErrorMessage message={labels.error} />
-          <Button
-            variant="secondary"
-            onClick={refresh}
-            disabled={taxonomy.pending || taxonomy.loading}
-          >
-            <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-            {labels.retry}
-          </Button>
-        </div>
-      ) : null}
+      <RefreshButton
+        label={labels.retry}
+        loadingLabel={labels.loading}
+        loading={taxonomy.loading}
+        error={error ? labels.error : undefined}
+        errorLabel={labels.refreshError}
+        onRetry={refresh}
+        disabled={taxonomy.pending}
+      />
       {!data && !error ? (
         <div aria-busy="true" className="space-y-6">
-          <div className="flex justify-end">
-            <LoadingBadge label={labels.loading} />
-          </div>
           {(labelsOnly ? [labels.labels] : [labels.categories, labels.labels]).map((heading) => (
             <section key={heading} className="space-y-3">
               <h2 className="text-xl font-semibold">{heading}</h2>

@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 
 import {
+  offerAddressee,
   emptyOffer,
   emptyLine,
 } from "../../registry/components/plugins/accounting/offers/model.ts";
@@ -48,7 +49,7 @@ await test("Invoice conversion, corrections, settlement, delivery and deletion a
   let rejectRender = true,
     rejectSend = true;
   const sent = [];
-  const invoices = createInvoicesService({
+  const invoiceOptions = {
     ...options,
     today: () => "2026-12-15",
     authorizeOfferRead: (ctx, owner) => authorize(ctx, "read", owner),
@@ -61,7 +62,8 @@ await test("Invoice conversion, corrections, settlement, delivery and deletion a
       if (rejectSend) throw Error("delivery failed");
       sent.push([i.token, bytes.toString(), i.recipient.email]);
     },
-  });
+  };
+  const invoices = createInvoicesService(invoiceOptions);
   const staff = invoices.client("staff"),
     other = invoices.client("b");
   const values = {
@@ -172,4 +174,92 @@ await test("Invoice conversion, corrections, settlement, delivery and deletion a
   await assert.rejects(db.delete(customers).where(eq(customers.id, "a")));
   const manual = await staff.create("a", again.content);
   assert.equal(manual.sourceOfferId, null);
+
+  const address = {
+    name: "Billing office",
+    street: "Rue du Rhône",
+    number: "12",
+    postal: "1920",
+    city: "Martigny",
+    country: "CH",
+    complement: "",
+    email: "office@example.test",
+  };
+  await t.test(
+    "Conversion copies the accepted address and allows an independent draft edit",
+    async () => {
+      const custom = await offers.create("a", { ...values, address });
+      const issued = await offers.issue(custom.id, custom.version);
+      const accepted = await offers.decide(custom.id, issued.version, "accepted");
+      await offers.save(custom.id, accepted.version, values);
+      const converted = await staff.fromOffer(custom.id);
+      assert.deepEqual(converted.content.address, address);
+      const edited = await staff.save(converted.id, converted.version, {
+        ...converted.content,
+        address: { ...address, name: "Local office", email: "" },
+      });
+      assert.deepEqual((await offers.get(custom.id)).issued.content.address, address);
+      const published = await staff.issue(edited.id, edited.version);
+      assert.equal(published.issued.recipient.id, "a");
+      assert.equal(published.issued.recipient.name, "Local office");
+      const before = renders;
+      await assert.rejects(
+        staff.send(edited.id, published.issued.token),
+        /RECIPIENT_EMAIL_REQUIRED/,
+      );
+      assert.equal(renders, before);
+      assert.equal((await staff.get(edited.id)).sentAt, null);
+      const redirected = await staff.save(edited.id, published.version, {
+        ...edited.content,
+        address,
+      });
+      await staff.send(edited.id, redirected.issued.token);
+      assert.equal(sent.at(-1)[2], address.email);
+    },
+  );
+
+  await t.test("An address override cannot replace the debtor prepared for payment", async () => {
+    const payment = { debtor: { name: address.name, city: address.city } };
+    const recipient = offerAddressee({ id: "a" }, address);
+    let preparations = 0;
+    const billing = createInvoicesService({
+      ...invoiceOptions,
+      prepareIssue: async () => {
+        preparations++;
+        return { recipient, payment };
+      },
+    }).client("staff");
+    const mismatch = await billing.create("a", {
+      ...manual.content,
+      address: { ...address, name: "Unverified debtor" },
+    });
+    await assert.rejects(
+      billing.issue(mismatch.id, mismatch.version),
+      /RECIPIENT_PAYMENT_MISMATCH/,
+    );
+    assert.deepEqual(await billing.get(mismatch.id), mismatch);
+    const valid = await billing.save(mismatch.id, mismatch.version, { ...manual.content, address });
+    const published = await billing.issue(valid.id, valid.version);
+    const delivered = await billing.send(valid.id, published.issued.token);
+    for (const replacement of [
+      undefined,
+      { ...address, city: "Sion" },
+      { ...address, name: "Other" },
+    ]) {
+      await assert.rejects(
+        billing.save(valid.id, delivered.version, { ...valid.content, address: replacement }),
+        /RECIPIENT_PAYMENT_MISMATCH/,
+      );
+    }
+    assert.deepEqual(await billing.get(valid.id), delivered);
+    const correction = await billing.save(valid.id, delivered.version, {
+      ...valid.content,
+      title: "Correction",
+      address: { ...address, email: "new@example.test" },
+    });
+    assert.deepEqual(correction.issued.payment, payment);
+    assert.equal(correction.issued.recipient.email, "new@example.test");
+    assert.equal(correction.sentAt, null);
+    assert.equal(preparations, 2);
+  });
 });

@@ -59,8 +59,8 @@ and [project config](../.sync-template/config.json) for the next comparison. The
 history, including the original `.cove.jsonc` marker. Cove remains the direct parent.
 
 1. Compare that revision with a fixed Cove commit and review its dependency,
-   configuration and source changes. Keep the work in one registry-owned
-   OpenSpec change.
+   configuration and source changes. Record adoption, exclusions and pending
+   checks in this registry’s template sync records.
 2. Adopt compatible foundation updates here. For Vite+ major upgrades, run the
    target version's migrator before manually changing toolchain dependencies.
    Preserve lint rules, aliases, generated-file exclusions and the Node test
