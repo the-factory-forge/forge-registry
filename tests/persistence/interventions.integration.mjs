@@ -52,6 +52,18 @@ await test("intervention storage authorizes actors, resolves participants and re
       ];
     },
   });
+  const details = await guestsAllowed.create("admin", {
+    ...draft,
+    participants: [
+      { ...person, phone: "+41 21 555 01 02", contact: true, invitation: "none" },
+      { ...guest, customerId: "authorized-customer" },
+    ],
+  });
+  const stored = await guestsAllowed.get("admin", details.id);
+  assert.equal(stored.participants[0].contact, true);
+  assert.equal(stored.participants[0].phone, "+41 21 555 01 02");
+  assert.equal(stored.participants[0].invitation, "none");
+  assert.equal(stored.participants[1].customerId, "authorized-customer");
   const withGuest = await guestsAllowed.create("admin", mixed);
   assert.deepEqual((await guestsAllowed.get("admin", withGuest.id)).participants, [
     { ...person, lead: true },

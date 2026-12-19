@@ -46,7 +46,10 @@ const people = [
     email: `member${i + 4}@example.test`,
   })),
 ];
-const organizers = [{ name: "Taylor Smith", email: "taylor@example.test" }, ...people.slice(0, 3)];
+const organizers = [
+  { id: "default-organizer", name: "Taylor Smith", email: "taylor@example.test" },
+  ...people.slice(0, 3),
+];
 const initial: Intervention[] = [
   {
     id: "20000000-0000-4000-8000-000000000001",
@@ -304,10 +307,10 @@ function PreviewContent() {
                     label="Change organizer"
                     organizer={organizer}
                     people={organizers.filter(
-                      (p, i) =>
-                        i === 0 ||
+                      (p) =>
+                        p === organizers[0] ||
                         record.participants.some(
-                          (r) => !r.external && !r.invitation && r.id === people[i - 1].id,
+                          (r) => !r.external && !r.invitation && r.id === p.id,
                         ),
                     )}
                     confirmation={

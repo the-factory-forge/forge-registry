@@ -537,7 +537,7 @@ function ParticipantPicker({
                         <input
                           type="checkbox"
                           className="size-4 accent-primary"
-                          checked={taken}
+                          checked={!!chosen || participants.some(match)}
                           disabled={busy || (!chosen && (full || taken || (customer && !email)))}
                           onChange={() => {
                             if (chosen) return remove(chosen.id);
@@ -717,11 +717,17 @@ function InterventionForm({
       setError(
         issue.message === "intervention_recipient_duplicate"
           ? l.duplicateEmail
-          : invalid.startsWith("participants-")
-            ? l.guestError
-            : invalid === "endsAt" && Date.parse(draft.endsAt) <= Date.parse(draft.startsAt)
-              ? l.dateError
-              : l.error,
+          : invalid.endsWith("-phone")
+            ? l.contactPhoneError
+            : invalid.endsWith("-name")
+              ? l.contactNameError
+              : invalid.endsWith("-email")
+                ? l.contactEmailError
+                : invalid.startsWith("participants-")
+                  ? l.guestError
+                  : invalid === "endsAt" && Date.parse(draft.endsAt) <= Date.parse(draft.startsAt)
+                    ? l.dateError
+                    : l.error,
       );
       document.getElementById(`${prefix}-${invalid}`)?.focus();
       return;
@@ -921,7 +927,7 @@ function InterventionForm({
             editable(
               "title",
               l.name,
-              <span className="line-clamp-2 wrap-anywhere whitespace-normal" title={pageTitle}>
+              <span className="wrap-anywhere whitespace-normal sm:line-clamp-2" title={pageTitle}>
                 {pageTitle}
               </span>,
             )
