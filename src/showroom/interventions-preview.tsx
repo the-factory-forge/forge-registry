@@ -147,12 +147,14 @@ function PreviewContent() {
     return next;
   };
   const sampleDelivery = (saved: Intervention, status: InterventionDelivery["status"]) =>
-    saved.participants.map((p) => ({
-      participantId: p.id,
-      email: p.email,
-      revision: saved.revision,
-      status,
-    }));
+    saved.participants
+      .filter((p) => !p.invitation)
+      .map((p) => ({
+        participantId: p.id,
+        email: p.email,
+        revision: saved.revision,
+        status,
+      }));
   const rows = sortTableRows(
     mode === "empty"
       ? []
@@ -170,7 +172,7 @@ function PreviewContent() {
     await beforeAction();
     const saved = current.current.find((item) => item.id === id);
     if (!saved || saved.revision !== revision) throw new Error("intervention_conflict");
-    interventionInvitation(saved, undefined, !!sent[id]?.participants.length);
+    interventionInvitation(saved, undefined, !!sent[id]?.participants.some((p) => !p.invitation));
     setSent((prev) => ({ ...prev, [id]: saved }));
     setDeliveries((value) => ({ ...value, [id]: sampleDelivery(saved, "sent") }));
   };

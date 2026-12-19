@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Interventions.** Store optional phone, contact role, customer reference and invitation exclusion in participant JSON. Update the server resolver and mailing integration together before using exclusions.
+
 - **Interventions.** Add participants with the shared employee picker. Hosts can supply `customers` alongside `createGuestId` to add a customer as an external guest. Refresh registry dependencies to include `@forge/employee-picker`.
 
 - **Employees.** Install `@forge/employee-picker` independently to use the searchable dialog without the staff directory. Existing Employees imports still work.

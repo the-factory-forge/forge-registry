@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   interventionDraftSchema,
+  invitationChanges,
   interventionInvitation,
   reviseIntervention,
 } from "../registry/components/plugins/interventions/model.ts";
@@ -203,4 +204,26 @@ await test("only one employee can be the lead and that role stays private", () =
     "lead" in interventionInvitation({ ...next, id: "visit", revision: 1 }).recipients[0],
     false,
   );
+});
+
+await test("excluded contacts never enter email or calendar recipients and removal is reviewed", () => {
+  const contact = {
+    id: "desk",
+    name: "Reception",
+    phone: "+41 21 555 01 02",
+    email: "",
+    external: true,
+    contact: true,
+    invitation: "none",
+  };
+  const visit = { ...record, participants: [...draft.participants, contact] };
+  assert.deepEqual(
+    interventionInvitation(visit).recipients,
+    interventionInvitation(record).recipients,
+  );
+  assert.equal(invitationChanges(visit, record).changed, false);
+  const excluded = { ...record, participants: [{ ...draft.participants[0], invitation: "none" }] };
+  assert.throws(() => interventionInvitation(excluded), /missing/);
+  assert.deepEqual(invitationChanges(excluded, record).removed, record.participants);
+  assert.deepEqual(interventionInvitation(excluded, undefined, true).recipients, []);
 });

@@ -47,11 +47,16 @@ export function createInterventionsService<Actor>(options: {
     const draft = interventionDraftSchema.parse(input);
     const ids = draft.participants.filter((p) => !p.external).map((p) => p.id);
     const guests = draft.participants.filter((p) => p.external);
-    const requested = new Map(draft.participants.map((p) => [p.id, !!p.external]));
+    const requested = new Map(draft.participants.map((p) => [p.id, p]));
     const people = await options.people(actor, tx, ids, guests);
     if (
       people.length !== requested.size ||
-      people.some((p) => requested.get(p.id) !== !!p.external)
+      people.some(
+        (p) =>
+          !requested.has(p.id) ||
+          requested.get(p.id)?.external !== p.external ||
+          requested.get(p.id)?.customerId !== p.customerId,
+      )
     )
       throw new Error("FORBIDDEN");
     const leadId = draft.participants.find((p) => p.lead)?.id;
@@ -59,6 +64,9 @@ export function createInterventionsService<Actor>(options: {
       ...draft,
       participants: people.map((person) => ({
         ...person,
+        invitation: requested.get(person.id)?.invitation,
+        contact: requested.get(person.id)?.contact,
+        phone: requested.get(person.id)?.phone ?? person.phone,
         lead: person.id === leadId ? true : undefined,
       })),
     });

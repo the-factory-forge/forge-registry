@@ -767,7 +767,8 @@ function InterventionForm({
   }
   const reviewCreation = !current && onCreatedForReview;
   const canInvite =
-    value.participants.length > 0 && value.participants.every((p) => p.email.trim());
+    value.participants.some((p) => !p.invitation) &&
+    value.participants.every((p) => p.invitation || p.email.trim());
   const actionButtons = editing ? (
     <div className="flex shrink-0 justify-end gap-2 self-end sm:self-auto">
       <Button
@@ -1377,7 +1378,8 @@ function InterventionInvitation({
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   let invitation: ReturnType<typeof interventionInvitation> | undefined;
-  let unavailable = saved.participants.length ? l.invitationMissing : l.noParticipants;
+  const invited = saved.participants.filter((p) => !p.invitation);
+  let unavailable = invited.length ? l.invitationMissing : l.noParticipants;
   try {
     invitation = interventionInvitation(saved, interventionUrl, changes.removed.length > 0);
   } catch (cause) {
@@ -1395,7 +1397,7 @@ function InterventionInvitation({
       const send = upToDate ? onResend : onInvite;
       if (!send) return;
       await send(saved.id, saved.revision);
-      setFeedback(saved.participants.length ? l.invitationSent : l.cancellationSent);
+      setFeedback(invited.length ? l.invitationSent : l.cancellationSent);
       setReviewing(false);
     } catch {
       setError(l.invitationError);
@@ -1478,7 +1480,7 @@ function InterventionInvitation({
               {l.recipients} ({invitation.recipients.length})
             </span>
             <ul className="flex max-h-32 min-w-0 flex-wrap gap-x-4 gap-y-1 overflow-y-auto text-sm wrap-anywhere">
-              {participantRows(saved.participants).map(({ person, index }) => (
+              {participantRows(invited).map(({ person, index }) => (
                 <li key={person.id} className="min-w-0">
                   {invitation.recipients[index].email}
                   {person.external && (
@@ -1488,7 +1490,7 @@ function InterventionInvitation({
               ))}
             </ul>
           </div>
-          {saved.participants.some((person) => person.external) && (
+          {invited.some((person) => person.external) && (
             <p className={labelClass}>{l.guestNotice}</p>
           )}
           <article className="space-y-2 rounded-lg border border-border bg-secondary/30 p-4 wrap-anywhere">
@@ -1547,7 +1549,7 @@ function InterventionInvitation({
             {upToDate ? (
               <>
                 <span className={labelClass}>{l.invitationCurrent}</span>
-                {onResend && saved.participants.length > 0 && (
+                {onResend && invited.length > 0 && (
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       type="button"
@@ -1576,7 +1578,7 @@ function InterventionInvitation({
                 {busy
                   ? l.sending
                   : changes.changed
-                    ? saved.participants.length
+                    ? invited.length
                       ? l.sendUpdate
                       : l.sendCancellation
                     : l.sendInvitation}
