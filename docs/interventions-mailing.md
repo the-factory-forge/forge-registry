@@ -53,10 +53,15 @@ when the host supports informational copies. Pass the authorized To-only event,
 
 ```ts
 // On the server, after checking permissions and the reviewed revision.
-const snapshot = interventionMailing(saved, organizer, trustedUrl)
+const snapshot = interventionMailing(saved, organizer, trustedUrl);
 const messages = await renderInterventionDeliveries({
-  ...snapshot, method: "REQUEST", stamp, batchId, brand, saveCalendar,
-})
+  ...snapshot,
+  method: "REQUEST",
+  stamp,
+  batchId,
+  brand,
+  saveCalendar,
+});
 ```
 
 Pass the reviewed snapshot for updates and the last delivered snapshot with a
