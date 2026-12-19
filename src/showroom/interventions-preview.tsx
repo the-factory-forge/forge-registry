@@ -301,10 +301,11 @@ function PreviewContent() {
                 invitationSent: "Invitation simulated · no email sent",
               }}
               organizer={organizer}
-              organizerActions={
+              organizerRole={
                 !readOnly && (
                   <OrganizerMenu
                     label="Change organizer"
+                    badge="Organizer"
                     organizer={organizer}
                     people={organizers.filter(
                       (p) =>

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Interventions.** The organizer badge opens the authorized organizer menu. The preview closes from its original trigger position.
+
 - **Interventions.** Store optional phone, contact role, customer reference and invitation exclusion in participant JSON. Update the server resolver and mailing integration together before using exclusions.
 
 - **Interventions.** Select multiple employees, customers and guests with tabs. Edit roles, phone and invitations in an expandable table. Existing contacts and organizer controls appear in the table. Notes is now Description. Refresh `@forge/tabs` and `@forge/employee-picker` dependencies.

@@ -324,6 +324,7 @@ type InterventionDetailProps = Omit<
   onRequestDelete?: (saved: Intervention, trigger: HTMLButtonElement) => void;
   organizer?: { name: string; email: string };
   organizerActions?: ReactNode;
+  organizerRole?: ReactNode;
   initialInvitationReview?: boolean;
   lastInvitation?: SentInvitation;
   currentResponsibleName?: string;
@@ -600,6 +601,7 @@ function InterventionForm({
   onRequestDelete,
   organizer,
   organizerActions,
+  organizerRole,
   sendDisabledReason,
   onInvite,
   getInterventionUrl,
@@ -1104,7 +1106,7 @@ function InterventionForm({
               aria-label={l.participants}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold">
+                <h2 className="mr-auto text-base font-semibold">
                   {l.participants}{" "}
                   <span className="font-normal text-muted-foreground">({rows.length})</span>
                 </h2>
@@ -1117,6 +1119,7 @@ function InterventionForm({
                     {expanded ? l.collapse : l.expand}
                   </Button>
                 )}
+                {!editing && !busy && organizerActions}
                 {onSave && (
                   <ParticipantPicker
                     people={people}
@@ -1179,11 +1182,14 @@ function InterventionForm({
                   {({ person: p, index }) => {
                     const org = isOrganizer(p);
                     const roleNames = roles(p);
-                    const badges = roleNames.map((name) => (
-                      <StatusBadge key={name} tone={name === l.siteContact ? "pending" : "info"}>
-                        {name}
-                      </StatusBadge>
-                    ));
+                    const roleAction = org && !editing && organizerRole;
+                    const badges = roleNames
+                      .filter((name) => !roleAction || name !== l.organizer)
+                      .map((name) => (
+                        <StatusBadge key={name} tone={name === l.siteContact ? "pending" : "info"}>
+                          {name}
+                        </StatusBadge>
+                      ));
                     const title = p.name + " · " + (roleNames.join(", ") || kind(p));
                     const field = (key: "name" | "email" | "phone") => {
                       const id =
@@ -1232,10 +1238,11 @@ function InterventionForm({
                       return text || "—";
                     };
                     return (
-                      <tr className={tableRowClass}>
+                      <tr className={cn(tableRowClass, "last:border-b-0")}>
                         <td className={cn(tableCellClass, "font-semibold")}>{field("name")}</td>
                         <td className={tableCellClass}>
                           <div className="flex items-center gap-1">
+                            {roleAction}
                             {onSave && index >= 0 ? (
                               <DropdownMenu>
                                 <DropdownMenuTrigger
@@ -1269,12 +1276,11 @@ function InterventionForm({
                                   </DropdownMenuCheckboxItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>
-                            ) : badges.length ? (
+                            ) : roleAction && !badges.length ? null : badges.length ? (
                               badges
                             ) : (
                               "—"
                             )}
-                            {org && !editing && !busy && organizerActions}
                           </div>
                         </td>
                         <td className={tableCellClass}>
@@ -1488,7 +1494,17 @@ function InterventionInvitation({
             </Popover.Root>
           )}
         </div>
-        {!reviewing && (
+        {reviewing ? (
+          <Button
+            disabled={busy}
+            onClick={() => {
+              setReviewing(false);
+              setError("");
+            }}
+          >
+            {l.cancel}
+          </Button>
+        ) : (
           <Button
             disabled={disabled || busy || !invitation}
             onClick={() => {
@@ -1590,15 +1606,6 @@ function InterventionInvitation({
                 {sendDisabledReason}
               </p>
             )}
-            <Button
-              disabled={busy}
-              onClick={() => {
-                setReviewing(false);
-                setError("");
-              }}
-            >
-              {l.cancel}
-            </Button>
             {upToDate ? (
               <>
                 <span className={labelClass}>{l.invitationCurrent}</span>

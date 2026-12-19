@@ -1,6 +1,6 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { PencilIcon } from "lucide-react";
+import { ChevronDownIcon, PencilIcon } from "lucide-react";
 import { useState, useRef } from "react";
 
 import { Button, buttonStyles } from "@/components/buttons";
@@ -12,6 +12,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuItem,
 } from "@/components/dropdown-menu";
+import { StatusBadge } from "@/components/status";
 
 type Person = { name: string; email: string };
 
@@ -19,6 +20,7 @@ export function OrganizerMenu<T extends Person>({
   organizer,
   people,
   label,
+  badge,
   disabled,
   custom,
   confirmation,
@@ -27,6 +29,7 @@ export function OrganizerMenu<T extends Person>({
   organizer: Person;
   people: readonly T[];
   label: string;
+  badge?: string;
   disabled?: boolean;
   custom?: { label: string; onClick: () => void };
   confirmation?: { description: string; cancel: string; confirm: string; error: string };
@@ -58,11 +61,24 @@ export function OrganizerMenu<T extends Person>({
         <DropdownMenuTrigger
           ref={trigger}
           type="button"
-          className={buttonStyles()}
-          disabled={disabled || pending}
+          aria-label={label}
+          className={
+            badge
+              ? "inline-flex min-h-10 items-center gap-1 rounded-md hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring"
+              : buttonStyles()
+          }
         >
-          <PencilIcon aria-hidden="true" />
-          {label}
+          {badge ? (
+            <>
+              <StatusBadge tone="info">{badge}</StatusBadge>
+              <ChevronDownIcon className="size-3" aria-hidden="true" />
+            </>
+          ) : (
+            <>
+              <PencilIcon aria-hidden="true" />
+              {label}
+            </>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
