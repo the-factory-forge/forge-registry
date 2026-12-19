@@ -462,7 +462,6 @@ await test("a project location is a starting value and external guests stay in t
   const button = (name) => page.getByRole("button", { name, exact: true });
   const field = (name) => page.getByLabel(name, { exact: true });
   const guestName = page.getByRole("textbox", { name: /Guest name/ });
-  const guestEmail = page.getByRole("textbox", { name: /Guest email/ });
   await page.goto(base + "/interventions?intervention=new");
   assert.equal(await field("Location").inputValue(), "12 Riverside Road, Lausanne");
   await field("Title").fill("Guest visit");
@@ -474,14 +473,16 @@ await test("a project location is a starting value and external guests stay in t
   await dialog.getByRole("checkbox", { name: /Alex Martin/ }).check();
   await dialog.getByRole("tab", { name: /Guests/ }).click();
   await guestName.fill("Jo Lee");
-  await guestEmail.fill("jo@example.test");
+  await dialog.getByRole("textbox", { name: /Guest email/ }).fill("jo@example.test");
   await button("Add guest to selection").click();
   await dialog.getByRole("button", { name: "Add participants" }).click();
   const rows = page.getByRole("table", { name: "Participants" }).locator("tbody tr");
+  await dialog.waitFor({ state: "detached" });
+  const guestEmail = rows.getByRole("textbox", { name: "Guest email", exact: true });
   await guestEmail.fill("ALEX@example.test");
   await button("Create").click();
   await page.getByRole("alert").filter({ hasText: "This email is already on the list." }).waitFor();
-  assert.ok(await guestEmail.evaluate((e) => e === document.activeElement));
+  await guestEmail.and(page.locator(":focus")).waitFor();
   const address = "visitor-with-a-long-address-at-the-construction-site@example.test";
   await guestEmail.fill(address);
   await button("Create").click();
