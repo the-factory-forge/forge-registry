@@ -778,7 +778,15 @@ await test("inline contacts, calendar copies and the preview toggle stay indepen
   const preview = page.getByRole("region", { name: "Invitation email" });
   const open = button("Preview email");
   await row.locator('a[href="mailto:robin@example.test"]').waitFor();
-  await button("Edit · Robin Lee · Phone").click();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+  for (const text of ["robin@example.test", "+41 21 555 01 02"]) {
+    await button("Copy · " + text).click();
+    await row.getByText("Copied", { exact: true }).first().waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), text);
+    assert.equal(await row.getByRole("textbox").count(), 0);
+  }
+  const cell = row.getByRole("cell").filter({ hasText: "+41 21 555 01 02" });
+  await cell.click({ position: { x: 3, y: 10 } });
   const phone = row.getByRole("textbox");
   await phone.fill("+41 21 555 22 33");
   await phone.press("Enter");
@@ -799,6 +807,11 @@ await test("inline contacts, calendar copies and the preview toggle stay indepen
   await row.getByRole("textbox").fill("draft@example.test");
   await row.getByRole("textbox").press("Escape");
   await row.locator('a[href="mailto:robin@example.test"]').waitFor();
+  await button("Edit · Robin Lee · Email").click();
+  await page.keyboard.type("robin.new@example.test");
+  await page.keyboard.press("Enter");
+  await button("Copy · robin.new@example.test").waitFor();
+  await open.and(page.locator("button:enabled")).waitFor();
   await open.scrollIntoViewIfNeeded();
   await open.focus();
   const before = await open.boundingBox();

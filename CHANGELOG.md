@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Interventions.** Edit participant roles and contact details inline. Invite existing site contacts with a guest ID. CC and BCC are saved without sending copies. Refresh the UI, storage and invitation builder together.
+- **Interventions.** Edit participant roles and contact details inline. Select a phone number or email to copy it, or use the adjacent icon to call or write. Invite existing site contacts with a guest ID. CC and BCC are saved without sending copies. Refresh the UI, storage and invitation builder together.
 
 - **Interventions.** Transfer Organizer from the employee role menu with `organizerSelection`. The preview closes from its original trigger position.
 

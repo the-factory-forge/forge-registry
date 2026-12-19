@@ -68,7 +68,9 @@ selection once to update the draft. Cancel discards the pending selection.
 The sortable table scrolls independently. **Expand table** increases the height
 for teams over five rows. Role and invitation changes save immediately on the detail page. Select a guest name
 or the pencil beside an address or number to edit it. Enter or leaving the field
-saves, Escape cancels. The email and phone links open mail and call actions.
+saves, Escape cancels. Click the address or phone number to copy it.
+The adjacent icon opens mail or phone. The pencil and empty cell space edit the
+visit snapshot. Employee emails remain managed by the directory.
 Failed saves retain the changes in the editor for retry. In a full draft these
 changes wait for Save. Saving never sends invitations.
 

@@ -2,6 +2,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import {
+  CheckIcon,
   InfoIcon,
   EllipsisIcon,
   CalendarDaysIcon,
@@ -17,7 +18,7 @@ import {
   Trash2Icon,
   UserRoundPlusIcon,
 } from "lucide-react";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { BackArrow, breadcrumbLinkClass } from "@/components/back-link";
@@ -591,12 +592,72 @@ function ParticipantPicker({
   );
 }
 
+function ContactValue({
+  value,
+  href,
+  labels,
+}: {
+  value: string;
+  href: string;
+  labels: typeof interventionsLabels;
+}) {
+  const [result, setResult] = useState<{ ok: boolean } | null>(null);
+  useEffect(() => {
+    if (!result) return;
+    const timer = window.setTimeout(() => setResult(null), result.ok ? 2000 : 5000);
+    return () => window.clearTimeout(timer);
+  }, [result]);
+  const phone = href.startsWith("tel:");
+  const Icon = phone ? PhoneIcon : MailIcon;
+  return (
+    <span className="relative z-[1] inline-flex items-center">
+      <a
+        href={href}
+        aria-label={(phone ? labels.call : labels.compose) + " · " + value}
+        className="inline-flex min-h-9 min-w-6 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-2"
+      >
+        <Icon className="size-3.5" aria-hidden="true" />
+      </a>
+      <Button
+        variant="plain"
+        aria-label={labels.copy + " · " + value}
+        className="inline-flex min-h-9 items-center rounded select-text hover:underline focus-visible:ring-2"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            setResult({ ok: true });
+          } catch {
+            setResult({ ok: false });
+          }
+        }}
+      >
+        <span>{value}</span>
+      </Button>
+      <output
+        className={
+          result?.ok === false ? "max-w-40 text-xs whitespace-normal text-destructive" : "sr-only"
+        }
+      >
+        {result && (result.ok ? labels.copied : labels.copyFailed)}
+      </output>
+      {result?.ok && (
+        <CheckIcon
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 size-5 bg-card text-status-success-foreground"
+        />
+      )}
+    </span>
+  );
+}
+
 function ContactCell({
+  labels,
   field,
   value,
   label,
   onCommit,
 }: {
+  labels: typeof interventionsLabels;
   field: "name" | "phone" | "email";
   value: string;
   label: string;
@@ -608,7 +669,10 @@ function ContactCell({
   );
   const cancelled = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  const focus = useCallback((input: HTMLInputElement | null) => input?.select(), []);
+  const focus = useCallback((input: HTMLInputElement | null) => {
+    input?.focus();
+    input?.select();
+  }, []);
   if (edit)
     return (
       <input
@@ -639,15 +703,7 @@ function ContactCell({
         ? "tel:" + value.replaceAll(" ", "")
         : undefined;
   const action =
-    value && href ? (
-      <a
-        className="inline-flex min-h-9 items-center gap-1 underline underline-offset-2"
-        href={href}
-      >
-        {field === "phone" && <PhoneIcon aria-hidden="true" className="size-3" />}
-        <span>{value}</span>
-      </a>
-    ) : null;
+    value && href ? <ContactValue key={value} value={value} href={href} labels={labels} /> : null;
   if (!onCommit) return action ?? <span>{value || "—"}</span>;
   return (
     <span className="inline-flex items-center gap-1">
@@ -656,7 +712,10 @@ function ContactCell({
         ref={trigger}
         variant="plain"
         aria-label={label}
-        className="inline-flex min-h-10 min-w-8 items-center justify-center rounded-md px-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 md:min-h-8"
+        className={cn(
+          "inline-flex min-h-10 min-w-8 items-center justify-center rounded-md px-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 md:min-h-8",
+          field !== "name" && "static after:absolute after:inset-0",
+        )}
         onClick={() => {
           cancelled.current = false;
           setEdit({ original: value, commit: onCommit });
@@ -1361,6 +1420,7 @@ function InterventionForm({
                         (index === -1 || key === "phone" || (p.external && createGuestId));
                       return (
                         <ContactCell
+                          labels={l}
                           field={key}
                           value={text ?? ""}
                           label={[
@@ -1468,8 +1528,8 @@ function InterventionForm({
                             deliveryLabel(p)
                           )}
                         </td>
-                        <td className={tableCellClass}>{field("email")}</td>
-                        <td className={tableCellClass}>{field("phone")}</td>
+                        <td className={cn(tableCellClass, "relative")}>{field("email")}</td>
+                        <td className={cn(tableCellClass, "relative")}>{field("phone")}</td>
                         <td className={tableCellClass}>
                           <StatusBadge
                             tone={
