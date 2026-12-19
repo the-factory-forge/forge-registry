@@ -81,8 +81,12 @@ changes wait for Save. Saving never sends invitations.
   the previous one. **On-site contact** can coexist with other roles. Neither
   grants permissions. **Organizer** manages calendar replies. Supply authorized
   organizer actions for the saved visit and confirm changes after sending.
-  Use `organizerRole` with `<OrganizerMenu badge="Organizer" ... />` for a badge
-  trigger, or `organizerActions` to place a custom action beside Add participants.
+  Pass `organizerSelection` with authorized employee IDs, a label, optional
+  confirmation and an `onSelect` handler to transfer Organizer from the same
+  role menu as Lead and On-site contact. Recheck authorization on the server.
+  Select the successor to transfer the role. The current organizer cannot
+  simply be unchecked. Hosts with custom flows can still use `organizerRole`
+  or `organizerActions` instead.
 - Choose **To**, **CC**, **BCC** or **None** independently of the contact badge. Phone-only guests
   start as contacts with **None**. A guest needs a name and either an email or,
   when excluded, a phone. Existing `siteContact` records remain separate in

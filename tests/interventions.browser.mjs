@@ -145,15 +145,11 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
   assert.equal(await page.getByText("Invitation simulated · no email sent").count(), 0);
   const invitation = page.getByRole("region", { name: "Calendar invitation" });
-  const organizer = page.getByRole("button", { name: "Change organizer" });
+  const organizer = page.getByRole("button", { name: "Camille Laurent · Employee" });
+  const assign = page.getByRole("menuitemcheckbox", { name: "Organizer" });
   await organizer.press("Enter");
-  await page.getByRole("menuitemradio", { name: /Camille Laurent/ }).click();
-  assert.match(
-    await page.getByRole("table", { name: "Participants" }).innerText(),
-    /camille@example.test/,
-  );
-  await organizer.click();
-  await page.getByRole("menuitemradio", { name: /Taylor Smith/ }).click();
+  await assign.waitFor();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Preview email" }).click();
   assert.match(
     await page.getByRole("table", { name: "Participants" }).innerText(),
@@ -172,7 +168,7 @@ await test("interventions use a table, keep planning edits and send only after e
   const participants = page.getByRole("region", { name: "Participants", exact: true });
   assert.equal(await participants.getByText("Sent", { exact: true }).count(), 2);
   await organizer.click();
-  await page.getByRole("menuitemradio", { name: /Camille Laurent/ }).click();
+  await assign.click();
   const change = page.getByRole("dialog", { name: "Change organizer" });
   await change.getByRole("button", { name: "Cancel", exact: true }).click();
   assert.match(
@@ -180,9 +176,10 @@ await test("interventions use a table, keep planning edits and send only after e
     /taylor@example.test/,
   );
   await organizer.click();
-  await page.getByRole("menuitemradio", { name: /Camille Laurent/ }).click();
+  await assign.click();
   await change.getByRole("button", { name: "Cancel & re-invite" }).click();
   await change.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Camille Laurent · Organizer" }).waitFor();
   assert.match(
     await page.getByRole("table", { name: "Participants" }).innerText(),
     /camille@example.test/,

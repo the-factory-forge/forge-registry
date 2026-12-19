@@ -13,7 +13,6 @@ import {
   type InterventionDraft,
   type InterventionDelivery,
 } from "@/components/plugins/interventions";
-import { OrganizerMenu } from "@/components/plugins/interventions/organizer-menu";
 import { useRecordDeletion } from "@/components/record-deletion";
 import { TablePagination } from "@/components/table-pagination";
 import { sortTableRows } from "@/components/utils/table-sort-state";
@@ -47,7 +46,11 @@ const people = [
   })),
 ];
 const organizers = [
-  { id: "default-organizer", name: "Taylor Smith", email: "taylor@example.test" },
+  {
+    id: "10000000-0000-4000-8000-000000000021",
+    name: "Taylor Smith",
+    email: "taylor@example.test",
+  },
   ...people.slice(0, 3),
 ];
 const initial: Intervention[] = [
@@ -279,7 +282,7 @@ function PreviewContent() {
               key={`${record.id}-${readOnly}`}
               intervention={record}
               initialInvitationReview={record.id === reviewId}
-              people={people}
+              people={organizer === organizers[0] ? people : [...people, organizers[0]]}
               {...guard}
               onBack={back}
               getInterventionUrl={(saved) =>
@@ -301,21 +304,19 @@ function PreviewContent() {
                 invitationSent: "Invitation simulated · no email sent",
               }}
               organizer={organizer}
-              organizerRole={
-                !readOnly && (
-                  <OrganizerMenu
-                    label="Change organizer"
-                    badge="Organizer"
-                    organizer={organizer}
-                    people={organizers.filter(
-                      (p) =>
-                        p === organizers[0] ||
-                        record.participants.some(
-                          (r) => !r.external && !r.invitation && r.id === p.id,
-                        ),
-                    )}
-                    confirmation={
-                      deliveries[record.id]?.some((d) => d.status !== "not-sent")
+              organizerSelection={
+                readOnly
+                  ? undefined
+                  : {
+                      label: "Change organizer",
+                      employeeIds: organizers
+                        .filter((p) =>
+                          record.participants.some(
+                            (r) => !r.external && !r.invitation && r.id === p.id,
+                          ),
+                        )
+                        .map((p) => p.id),
+                      confirmation: deliveries[record.id]?.some((d) => d.status !== "not-sent")
                         ? {
                             description:
                               "Simulate cancelling the old event and inviting everyone to a new one. No email will be sent.",
@@ -323,21 +324,19 @@ function PreviewContent() {
                             confirm: "Cancel & re-invite",
                             error: "Could not change organizer. Try again.",
                           }
-                        : undefined
+                        : undefined,
+                      onSelect: async ({ email }) => {
+                        if (deliveries[record.id]?.some((d) => d.status !== "not-sent")) {
+                          await beforeAction();
+                          setSent((prev) => ({ ...prev, [record.id]: record }));
+                          setDeliveries((prev) => ({
+                            ...prev,
+                            [record.id]: sampleDelivery(record, "sent"),
+                          }));
+                        }
+                        setOrganizerEmails((prev) => ({ ...prev, [record.id]: email }));
+                      },
                     }
-                    onSelect={async ({ email }) => {
-                      if (deliveries[record.id]?.some((d) => d.status !== "not-sent")) {
-                        await beforeAction();
-                        setSent((prev) => ({ ...prev, [record.id]: record }));
-                        setDeliveries((prev) => ({
-                          ...prev,
-                          [record.id]: sampleDelivery(record, "sent"),
-                        }));
-                      }
-                      setOrganizerEmails((prev) => ({ ...prev, [record.id]: email }));
-                    }}
-                  />
-                )
               }
               lastInvitation={sent[record.id]}
               onInvite={!invitations || readOnly ? undefined : send}

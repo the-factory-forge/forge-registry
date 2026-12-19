@@ -4,7 +4,7 @@
 
 - **Interventions.** Edit participant roles and contact details inline. Invite existing site contacts with a guest ID. CC and BCC are saved without sending copies. Refresh the UI, storage and invitation builder together.
 
-- **Interventions.** The organizer badge opens the authorized organizer menu. The preview closes from its original trigger position.
+- **Interventions.** Transfer Organizer from the employee role menu with `organizerSelection`. The preview closes from its original trigger position.
 
 - **Interventions.** Store optional phone, contact role, customer reference and invitation exclusion in participant JSON. Update the server resolver and mailing integration together before using exclusions.
 

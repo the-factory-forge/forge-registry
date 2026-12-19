@@ -48,6 +48,10 @@ import {
   type Intervention,
   type InterventionDraft,
 } from "@/components/plugins/interventions/model";
+import {
+  useOrganizerChange,
+  type OrganizerSelection,
+} from "@/components/plugins/interventions/organizer-menu";
 import { RecordActionsMenu } from "@/components/record-deletion";
 import { SplitButton } from "@/components/split-button";
 import { StatusBadge } from "@/components/status";
@@ -325,6 +329,7 @@ type InterventionDetailProps = Omit<
   organizer?: { name: string; email: string };
   organizerActions?: ReactNode;
   organizerRole?: ReactNode;
+  organizerSelection?: OrganizerSelection;
   initialInvitationReview?: boolean;
   lastInvitation?: SentInvitation;
   currentResponsibleName?: string;
@@ -682,6 +687,7 @@ function InterventionForm({
   organizer,
   organizerActions,
   organizerRole,
+  organizerSelection,
   sendDisabledReason,
   onInvite,
   getInterventionUrl,
@@ -854,6 +860,7 @@ function InterventionForm({
       setBusy(false);
     }
   }
+  const transfer = useOrganizerChange(organizer, organizerSelection);
   const contact = value.siteContact;
   const [expanded, expand] = useState(false);
   const [sort, order] = useState({ column: -1, direction: 1 });
@@ -1073,6 +1080,7 @@ function InterventionForm({
         </p>
       )}
       <div className={cn(tablePanelClass, "space-y-6")}>
+        {transfer.dialog}
         <EditorLeaveDialog
           open={Boolean(leaving || blockedNavigation)}
           pending={busy}
@@ -1303,7 +1311,8 @@ function InterventionForm({
                   {({ person: p, index }) => {
                     const org = isOrganizer(p);
                     const roleNames = roles(p);
-                    const roleAction = org && !editing && organizerRole;
+                    const roleAction = org && !editing && !organizerSelection && organizerRole;
+                    const eligible = !p.external && organizerSelection?.employeeIds.includes(p.id);
                     const badges = roleNames
                       .filter((name) => !roleAction || name !== l.organizer)
                       .map((name) => (
@@ -1391,6 +1400,22 @@ function InterventionForm({
                                       }
                                     >
                                       {l.responsible}
+                                    </DropdownMenuCheckboxItem>
+                                  )}
+                                  {organizerSelection && !p.external && (
+                                    <DropdownMenuCheckboxItem
+                                      checked={org}
+                                      disabled={
+                                        org ||
+                                        !eligible ||
+                                        editing ||
+                                        busy ||
+                                        organizerSelection.disabled
+                                      }
+                                      closeOnClick
+                                      onCheckedChange={() => transfer.select(p)}
+                                    >
+                                      {l.organizer}
                                     </DropdownMenuCheckboxItem>
                                   )}
                                   <DropdownMenuCheckboxItem
