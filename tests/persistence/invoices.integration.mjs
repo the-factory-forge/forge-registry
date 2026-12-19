@@ -202,6 +202,16 @@ await test("Invoice conversion, corrections, settlement, delivery and deletion a
       const published = await staff.issue(edited.id, edited.version);
       assert.equal(published.issued.recipient.id, "a");
       assert.equal(published.issued.recipient.name, "Local office");
+      await db.update(customers).set({ companyName: "Account owner" }).where(eq(customers.id, "a"));
+      const listed = (await staff.list({ search: "Local office" })).items.find(
+        (row) => row.id === published.id,
+      );
+      assert.equal(listed.customerId, "a");
+      assert.equal(listed.customer, "Account owner");
+      assert.ok(
+        (await staff.list({ search: "Account owner" })).items.some((row) => row.id === listed.id),
+      );
+      assert.equal(listed.recipientName, "Local office");
       const before = renders;
       await assert.rejects(
         staff.send(edited.id, published.issued.token),

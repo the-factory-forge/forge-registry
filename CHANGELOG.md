@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Accounting** applies the document tax rate to catalog products without an explicit rate. Customer links in both directories now show the account owner. A different issued recipient appears separately. Update Accounting, Products connector and storage together.
+
 - **Accounting** shows the next authorized action after totals according to delivery, offer decisions and invoice balance.
 
 - **Invoices** inherit the accepted offer’s recipient override. Staff can change it before issue. Hosts attaching payment data must supply a matching billed recipient. Delivery requires an email. Invoices share inline editing, recipient selection and section ordering with offers. The PDF groups lines by section. The line editor accepts decimal hours and whole minutes.

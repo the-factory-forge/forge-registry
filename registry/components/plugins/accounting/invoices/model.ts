@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+  directoryCustomer,
   emptyOffer,
   addressSchema,
   offerAddressee,
@@ -114,12 +115,15 @@ export function invoiceTotals(invoice: Pick<Invoice, "issued" | "content" | "cur
   );
 }
 export function invoiceRow(invoice: Invoice, customer: OfferRecipient) {
-  const recipient = invoice.issued?.recipient ?? customer;
+  const recipient = invoice.issued?.recipient;
   return {
     id: invoice.id,
     number: invoice.number,
     customerId: invoice.customerId,
-    customer: recipient.companyName || recipient.name,
+    ...directoryCustomer(
+      customer.companyName?.trim() || customer.name,
+      recipient?.companyName?.trim() || recipient?.name,
+    ),
     title: invoice.content.title,
     date: invoice.content.date,
     dueDate: invoice.content.dueDate,

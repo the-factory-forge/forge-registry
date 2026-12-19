@@ -60,9 +60,13 @@ export function InvoicesDirectory({ customerId }: { customerId?: string }) {
           (filter.statusFilter === "overdue"
             ? overdueInvoice(row, today)
             : row.status === filter.statusFilter)) &&
-        [formatInvoiceNumber(row.number), String(row.number), row.title, row.customer].some((s) =>
-          s.toLowerCase().includes(q),
-        ),
+        [
+          formatInvoiceNumber(row.number),
+          String(row.number),
+          row.title,
+          row.customer,
+          row.recipientName ?? "",
+        ].some((s) => s.toLowerCase().includes(q)),
     );
   const sorted = sortTableRows(
     rows,
@@ -173,14 +177,14 @@ export function InvoicesPreview() {
                   ? "/" + locale + "/customers/" + owner + "/accounting/invoices"
                   : base
             }
-            renderProductPicker={(onAdd, defaultTaxBps) => (
+            renderProductPicker={(onAdd) => (
               <AccountingProductPicker
                 priceLabel={(p) =>
                   p.priceMinor === null
                     ? "—"
                     : productPriceFormat("CHF", locale).format(p.priceMinor / 100)
                 }
-                onAdd={(line) => onAdd({ ...line, taxBps: defaultTaxBps })}
+                onAdd={onAdd}
                 products={getProductsPreviewStore().rows.map((row) => catalogProduct(row, locale))}
               />
             )}
@@ -227,14 +231,14 @@ export function InvoicesPreview() {
         backHref={base}
         customers={state.customers}
         onSave={can ? (version, content) => save(version, content, false) : undefined}
-        renderProductPicker={(onAdd, defaultTaxBps) => (
+        renderProductPicker={(onAdd) => (
           <AccountingProductPicker
             priceLabel={(p) =>
               p.priceMinor === null
                 ? "—"
                 : productPriceFormat("CHF", locale).format(p.priceMinor / 100)
             }
-            onAdd={(line) => onAdd({ ...line, taxBps: defaultTaxBps })}
+            onAdd={onAdd}
             products={getProductsPreviewStore().rows.map((row) => catalogProduct(row, locale))}
           />
         )}

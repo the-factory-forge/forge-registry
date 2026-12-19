@@ -4,6 +4,7 @@ import { and, asc, desc, eq, or, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import {
+  directoryCustomer,
   offerInputSchema,
   documentTotals,
   offerStatuses,
@@ -156,13 +157,8 @@ export function createOffersService<C>({
                 ? or(
                     matchesPattern(offers.title, pattern),
                     matchesPattern(offers.issuedCustomer, pattern),
-                    and(
-                      isNull(offers.issuedCustomer),
-                      or(
-                        matchesPattern(customers.companyName, pattern),
-                        matchesPattern(contactName, pattern),
-                      ),
-                    ),
+                    matchesPattern(customers.companyName, pattern),
+                    matchesPattern(contactName, pattern),
                     number <= 2147483647 ? eq(offers.number, number) : undefined,
                   )
                 : undefined,
@@ -179,7 +175,7 @@ export function createOffersService<C>({
           if (await authorize(context, "read", row.customerId, row.id))
             items.push({
               ...row,
-              customer: issuedCustomer ?? (company || contact),
+              ...directoryCustomer(company?.trim() || contact, issuedCustomer),
               sent: !!sentAt,
             });
         }

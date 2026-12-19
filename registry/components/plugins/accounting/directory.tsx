@@ -181,6 +181,14 @@ export function AccountingDirectory<S extends string, F extends string>(
                     >
                       {r.customer}
                     </A>
+                    {r.recipientName && (
+                      <span
+                        className="block max-w-72 truncate text-xs text-muted-foreground"
+                        title={r.recipientName}
+                      >
+                        {l.recipient} · {r.recipientName}
+                      </span>
+                    )}
                   </td>
                 )}
                 <td className={tableCellClass}>{r.date}</td>

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { and, asc, desc, eq, gt, isNull, lt, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -18,7 +18,10 @@ import {
   type InvoiceRow,
   type IssuedInvoice,
 } from "@/components/plugins/accounting/invoices/model";
-import type { OfferRecipient } from "@/components/plugins/accounting/offers/model";
+import {
+  directoryCustomer,
+  type OfferRecipient,
+} from "@/components/plugins/accounting/offers/model";
 import { accountingRecipient } from "@/components/plugins/accounting/server/recipient";
 import type {
   AccountingContactTable,
@@ -254,13 +257,8 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
                 ? or(
                     matchesPattern(invoices.title, search),
                     matchesPattern(invoices.issuedCustomer, search),
-                    and(
-                      isNull(invoices.issuedCustomer),
-                      or(
-                        matchesPattern(customers.companyName, search),
-                        matchesPattern(contactName, search),
-                      ),
-                    ),
+                    matchesPattern(customers.companyName, search),
+                    matchesPattern(contactName, search),
                     number <= 2147483647 ? eq(invoices.number, number) : undefined,
                   )
                 : undefined,
@@ -277,7 +275,7 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
           if (await options.authorize(context, "read", row.customerId, row.id))
             items.push({
               ...row,
-              customer: issuedCustomer ?? (company || contact),
+              ...directoryCustomer(company?.trim() || contact, issuedCustomer),
               paid: row.gross - row.outstanding,
               sent: !!sentAt,
             });

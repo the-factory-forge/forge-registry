@@ -86,6 +86,41 @@ await test("Accounting document editors", async (t) => {
       assert.equal(await form.getByLabel("Default tax (%)").inputValue(), "0");
     }
   });
+  await t.test(
+    "Catalog selection inherits the current tax and respects explicit zero",
+    async () => {
+      await page.evaluate(() => window.renderCHF());
+      const rate = page.getByLabel("Default tax (%)");
+      await rate.fill("7");
+      await rate.press("Enter");
+      await button("Add line").click();
+      const dialog = page.getByRole("dialog");
+      for (const [name, tax] of [
+        ["Standard", 7],
+        ["Exempt", 0],
+      ]) {
+        await dialog.getByRole("combobox", { name: /Search or browse/ }).press("ArrowDown");
+        await button(name).press("Enter");
+        assert.equal(
+          Number(await dialog.getByLabel("Tax rate (%)", { exact: true }).inputValue()),
+          tax,
+        );
+      }
+      await button("Cancel").press("Enter");
+    },
+  );
+  await t.test(
+    "Both lists link the owner and display a different recipient as plain text",
+    async () => {
+      await page.evaluate(() => window.renderLists());
+      await page.getByRole("table").nth(1).waitFor();
+      for (const table of await page.getByRole("table").all()) {
+        assert.equal(await table.locator('a[href="/owner"]').innerText(), "Original customer");
+        assert.equal(await table.getByRole("link", { name: "Other recipient" }).count(), 0);
+        assert.match(await table.innerText(), /Other recipient/);
+      }
+    },
+  );
   await t.test("Enter applies the default tax without submitting the form", async () => {
     await page.evaluate(() => window.renderCHF());
     const rate = page.getByLabel("Default tax (%)");

@@ -10,7 +10,14 @@ import {
   PlusIcon,
   XIcon,
 } from "lucide-react";
-import { Fragment, useRef, useState, type ComponentType, type ReactNode } from "react";
+import {
+  createContext,
+  Fragment,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
@@ -428,6 +435,9 @@ function Person({
     <span>{name ?? "—"}</span>
   );
 }
+/** Current document rate for catalog pickers rendered inside the line dialog. */
+export const AccountingTaxContext = createContext(0);
+
 export function AccountingLineTable({
   rows,
   version,
@@ -980,11 +990,13 @@ export function AccountingLineTable({
                 )}
                 {!existing && !stale && productPicker && (
                   <div className="col-span-2">
-                    {productPicker(
-                      (line) =>
-                        setEditing({ ...editLine(line, digits, crypto.randomUUID()), version }),
-                      defaultTax,
-                    )}
+                    <AccountingTaxContext.Provider value={defaultTax}>
+                      {productPicker(
+                        (line) =>
+                          setEditing({ ...editLine(line, digits, crypto.randomUUID()), version }),
+                        defaultTax,
+                      )}
+                    </AccountingTaxContext.Provider>
                   </div>
                 )}
                 <fieldset className="col-span-2">

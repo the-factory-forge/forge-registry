@@ -1,12 +1,15 @@
 import { ChevronDownIcon, SearchIcon } from "lucide-react";
-import { useState, useRef, useId, type FocusEvent, type KeyboardEvent } from "react";
+import { useContext, useState, useRef, useId, type FocusEvent, type KeyboardEvent } from "react";
 
 import { Button } from "@/components/buttons";
+import { AccountingTaxContext } from "@/components/plugins/accounting/editor";
 import { emptyLine, type AccountingLine } from "@/components/plugins/accounting/offers/model";
 import type { CatalogProduct } from "@/components/plugins/products/model";
-export function productLine(product: CatalogProduct): AccountingLine {
+type PricedProduct = CatalogProduct & { taxBps?: number };
+export function productLine(product: PricedProduct, defaultTaxBps = 0): AccountingLine {
   return {
     ...emptyLine(),
+    taxBps: product.taxBps ?? defaultTaxBps,
     description: [product.name, product.description].filter(Boolean).join("\n").slice(0, 2000),
     priceMinor: product.priceMinor ?? 0,
   };
@@ -19,12 +22,13 @@ export function AccountingProductPicker({
   priceLabel,
   emptyLabel = "No products available.",
 }: {
-  products: readonly CatalogProduct[];
+  products: readonly PricedProduct[];
   onAdd: (line: AccountingLine) => void;
   label?: string;
   priceLabel?: (product: CatalogProduct) => string;
   emptyLabel?: string;
 }) {
+  const defaultTaxBps = useContext(AccountingTaxContext);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -109,7 +113,7 @@ export function AccountingProductPicker({
                 onBlur={leave}
                 onKeyDown={closeList}
                 onClick={() => {
-                  onAdd(productLine(product));
+                  onAdd(productLine(product, defaultTaxBps));
                   search.current?.focus();
                   setQuery("");
                   setOpen(false);

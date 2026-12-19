@@ -1718,7 +1718,7 @@
       "type": "registry:block",
       "title": "Accounting–Products",
       "description": "Add catalog products to quotes and invoices as editable line items with their descriptions and prices.",
-      "docs": "Mount AccountingProductPicker through renderProductPicker on the editor and supply authorized products in the document language and currency.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md#ui-and-routes",
+      "docs": "Pass onAdd={add} to AccountingProductPicker inside renderProductPicker. Products inherit the document rate unless taxBps is explicit, including zero. Supply authorized products in the document language and currency.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md#ui-and-routes",
       "dependencies": [],
       "registryDependencies": ["@forge/accounting", "@forge/products", "@forge/buttons"],
       "files": [

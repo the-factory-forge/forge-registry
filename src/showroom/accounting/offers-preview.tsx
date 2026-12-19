@@ -50,7 +50,9 @@ export function OffersDirectory({ customerId }: { customerId?: string }) {
       (r) =>
         (!status || r.status === status) &&
         (q === formatOfferNumber(r.number) ||
-          [r.title, r.customer, String(r.number)].some((v) => v.toLowerCase().includes(q))),
+          [r.title, r.customer, r.recipientName ?? "", String(r.number)].some((v) =>
+            v.toLowerCase().includes(q),
+          )),
     );
   const sorted = sortTableRows(
     rows,
@@ -129,13 +131,13 @@ export function OffersPreview({ example }: { example?: "products" | "mailing" } 
   }
   const renderProductPicker: NonNullable<
     ComponentProps<typeof OfferEditor>["renderProductPicker"]
-  > = (add, defaultTaxBps) => (
+  > = (add) => (
     <AccountingProductPicker
       priceLabel={(p) =>
         p.priceMinor === null ? "—" : productPriceFormat("CHF", locale).format(p.priceMinor / 100)
       }
       products={getProductsPreviewStore().rows.map((product) => catalogProduct(product, locale))}
-      onAdd={(line) => add({ ...line, taxBps: defaultTaxBps })}
+      onAdd={add}
     />
   );
   if (id === "new" || tab === "edit")

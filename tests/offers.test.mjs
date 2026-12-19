@@ -20,7 +20,11 @@ await test("Catalog copies, exact line rounding, multi-page A4 PDFs and email at
   const { createOfferMailer } = await load("connectors/accounting-mailing/server.ts");
   const { sendResendEmail } = await load("plugins/mailing/resend.server.ts");
   const product = { id: "x", name: "Sample", description: "Bound notebook", priceMinor: 149000 };
-  const first = { ...productLine(product), taxBps: 810 };
+  const first = productLine(product, 810);
+  assert.equal(first.taxBps, 810);
+  assert.equal(productLine({ ...product, taxBps: 0 }, 810).taxBps, 0);
+  assert.equal(productLine({ ...product, taxBps: 260 }, 810).taxBps, 260);
+  assert.equal(productLine(product, 0).taxBps, 0);
   product.priceMinor = 123;
   product.description = "Changed";
   assert.equal(first.priceMinor, 149000);

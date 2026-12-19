@@ -312,6 +312,7 @@ await test("A converted offer keeps its recipient until edited and cannot send w
   await button("Apply recipient").click();
   await button("Save draft").click();
   await button("Reissue").click();
+  await button("Send").waitFor();
   await button("Actions").click();
   await button("Accept").click();
   await button("Create invoice").click();

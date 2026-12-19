@@ -137,6 +137,7 @@ export interface OfferRow {
   number: number;
   customerId: string;
   customer: string;
+  recipientName?: string;
   title: string;
   date: string;
   validUntil: string;
@@ -146,9 +147,16 @@ export interface OfferRow {
   status: OfferStatus;
   sent: boolean;
 }
+/** Only the account owner's name may label the link to customerId. */
+export function directoryCustomer(customer: string, issuedName?: string | null) {
+  return {
+    customer,
+    ...(issuedName && issuedName !== customer ? { recipientName: issuedName } : {}),
+  };
+}
 export function offerRow(offer: Offer, customer: OfferRecipient): OfferRow {
   const content = displayedContent(offer);
-  const recipient = offer.issued?.recipient ?? customer;
+  const recipient = offer.issued?.recipient;
   const { net, gross } = documentTotals(
     content.lines,
     offer.currency,
@@ -158,7 +166,10 @@ export function offerRow(offer: Offer, customer: OfferRecipient): OfferRow {
     id: offer.id,
     number: offer.number,
     customerId: offer.customerId,
-    customer: recipient.companyName || recipient.name,
+    ...directoryCustomer(
+      customer.companyName?.trim() || customer.name,
+      recipient?.companyName?.trim() || recipient?.name,
+    ),
     title: content.title,
     date: content.date,
     validUntil: content.validUntil,

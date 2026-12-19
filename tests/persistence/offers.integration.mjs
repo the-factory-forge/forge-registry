@@ -121,6 +121,16 @@ await test("Offers retain issued terms, restrict customer access and make delive
   const custom = await staff.create("a", { ...input, address });
   const issuedCustom = await staff.issue(custom.id, custom.version);
   assert.equal(issuedCustom.customerId, "a");
+  await db.update(customers).set({ companyName: "Account owner" }).where(eq(customers.id, "a"));
+  const listed = (await staff.list({ search: "Other client" })).items.find(
+    (row) => row.id === issuedCustom.id,
+  );
+  assert.equal(listed.customerId, "a");
+  assert.equal(listed.customer, "Account owner");
+  assert.ok(
+    (await staff.list({ search: "Account owner" })).items.some((row) => row.id === listed.id),
+  );
+  assert.equal(listed.recipientName, "Other client");
   assert.equal(issuedCustom.issued.recipient.name, address.name);
   assert.equal(issuedCustom.issued.recipient.street, "Rue du Rhône 12");
   await staff.send(custom.id, issuedCustom.issued.token);

@@ -129,6 +129,8 @@ Grouped descriptions sit 8 pt inside their section heading. Quantities end at a 
 the totals; mixed rates add the localized tax column (TVA in French). The shared
 renderer applies this layout to offers, drafts and issued invoices.
 
+Directory rows use `customer` for the owner of `customerId`. If the issued name differs, `recipientName` appears separately without a profile link. Searches match both names. Update the storage companion with the UI.
+
 ## Offer recipient and preview
 
 Pass authorized `customers` to `OfferDetail` for search. Choosing a complete contact immediately stages a copy in `OfferInput.address`. Reopen the dialog to see the check mark or review the fields in Manual entry. Incomplete contacts open the form for correction. Apply stages manual changes, Save draft persists the selection and selecting Original customer clears the override. The customer ID and authorization scope never change. Converting an accepted offer copies its issued address override into the new invoice draft. Staff can change it or restore the original customer before issuance. When there is no override the invoice uses its own customer resolution at issue. Reopening an existing linked invoice never overwrites its recipient. A missing override email blocks sending and never falls back to the owner. Upgrade storage, UI and PDF companions together before enabling overrides.
@@ -141,7 +143,7 @@ The offer title includes a recipient dialog. The title menu holds authorized sec
 
 Pass `collaborators` as authorized `{ id, name }` options to the editors and details. The selector applies to timed lines. Only the optional `collaboratorId` is stored. The host must check assignment permissions when accepting writes. Omit the list to keep existing assignments without exposing names. No Employees dependency is required.
 
-Manual lines default to No group. Choose an existing group or create one in the same dialog. A catalog copy can supply its own group. The second argument to `renderProductPicker(add, defaultTaxBps)` gives the current rate. Pass it to `add({ ...line, taxBps: defaultTaxBps })` for products without their own rate. New manual lines start at 810 basis points for CHF and zero for other currencies. Changing the document default updates lines matching the previous default and preserves exceptions. Moving a line to another group adopts the destination section.
+Manual lines default to No group. Choose an existing group or create one in the same dialog. A catalog copy can supply its own group. Use `renderProductPicker={(add) => <AccountingProductPicker products={products} onAdd={add} />}`. The picker inherits the current document rate for products without a rate. An explicit `taxBps` wins, including zero. Custom pickers can use the second argument to `renderProductPicker(add, defaultTaxBps)`. Outside the editor, pass the rate to `productLine(product, defaultTaxBps)`. New manual lines start at 810 basis points for CHF and zero for other currencies. Changing the document default updates lines matching the previous default and preserves exceptions. Moving a line to another group adopts the destination section.
 
 Discounts and non-default tax rates reveal their respective inline columns. Line net excludes tax and includes the line discount. Group amounts use the same basis. The document discount is allocated before tax. The summary shows each rate and any final rounding adjustment. The host's pricing policy still controls rounding.
 

@@ -8,14 +8,22 @@
     <div id="factory-root"></div>
     <script type="module">
       import { ActionToastProvider } from "/registry/components/action-toast";
+      import { AccountingProductPicker } from "/registry/components/connectors/accounting-products";
       import { OfferEditor } from "/registry/components/plugins/accounting/editor";
       import { InvoiceEditor } from "/registry/components/plugins/accounting/invoices/editor";
-      import { newInvoiceInput } from "/registry/components/plugins/accounting/invoices/model";
+      import { InvoicesList } from "/registry/components/plugins/accounting/invoices/list";
+      import {
+        invoiceRow,
+        newInvoiceInput,
+        reviseInvoice,
+      } from "/registry/components/plugins/accounting/invoices/model";
       import { OfferDetail } from "/registry/components/plugins/accounting/offers/detail";
+      import { OffersList } from "/registry/components/plugins/accounting/offers/list";
       import {
         emptyLine,
         emptyOffer,
         issueOffer,
+        offerRow,
       } from "/registry/components/plugins/accounting/offers/model";
       import { createElement } from "react";
       import { createRoot } from "react-dom/client";
@@ -55,6 +63,14 @@
         currency: "CHF",
         locale: "en-CH",
         backHref: "/",
+        renderProductPicker: (add) =>
+          createElement(AccountingProductPicker, {
+            products: [
+              { id: "standard", name: "Standard", priceMinor: 10000 },
+              { id: "exempt", name: "Exempt", priceMinor: 10000, taxBps: 0 },
+            ],
+            onAdd: add,
+          }),
         getCustomerHref: () => "/owner",
         onSave: async (...args) => {
           window.saves.push(args);
@@ -87,6 +103,35 @@
             },
           }),
         );
+      window.renderLists = () => {
+        const content = newInvoiceInput(today, { ...issued, status: "accepted" });
+        const invoice = reviseInvoice({ ...record, content, payments: [], issued: null }, content, {
+          customer,
+          locale: "en",
+          token: "invoice",
+        });
+        const controls = {
+          ...props,
+          search: "",
+          onSearchChange: () => {},
+          onStatusChange: () => {},
+          getOfferHref: () => "/offer",
+          getInvoiceHref: () => "/invoice",
+          pagination: { pageSize: 10, page: 1, hasNextPage: false },
+        };
+        render([
+          createElement(OffersList, {
+            ...controls,
+            key: "offers",
+            rows: [offerRow(issued, customer)],
+          }),
+          createElement(InvoicesList, {
+            ...controls,
+            key: "invoices",
+            rows: [invoiceRow(invoice, customer)],
+          }),
+        ]);
+      };
       window.renderEditors = () => {
         const accepted = {
           ...issued,
