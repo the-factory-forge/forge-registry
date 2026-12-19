@@ -4,15 +4,9 @@ import { useId, type ComponentType, type ReactNode } from "react";
 
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button } from "@/components/buttons";
-import {
-  ContentSidebarLayout,
-  ContentSidebarHeader,
-  contentSidebarBelowHeaderClass,
-  contentSidebarCardClass,
-  contentSidebarDetailClass,
-} from "@/components/layouts/content-sidebar-layout";
+import { contentSidebarDetailClass } from "@/components/layouts/content-sidebar-layout";
 import { Link, type LinkProps } from "@/components/link";
-import { AccountingLineTable } from "@/components/plugins/accounting/editor";
+import { type Collaborator } from "@/components/plugins/accounting/editor";
 import {
   invoiceDocumentLabels,
   invoiceLabels,
@@ -22,6 +16,10 @@ import { InvoiceBadge } from "@/components/plugins/accounting/invoices/list";
 import {
   formatInvoiceNumber,
   invoiceBalance,
+  invoiceEditorValues,
+  invoiceInput,
+  type IssuedInvoice,
+  type InvoiceInput,
   invoiceTotals,
   type Invoice,
 } from "@/components/plugins/accounting/invoices/model";
@@ -30,11 +28,19 @@ import {
   type PaymentActions,
 } from "@/components/plugins/accounting/invoices/payments";
 import {
+  useDocumentEditor,
+  type OfferDetailProps,
+} from "@/components/plugins/accounting/offers/detail";
+import { offerEditorLabels } from "@/components/plugins/accounting/offers/labels";
+import {
+  offerAddressee,
+  offerInputSchema,
   recipientAddressLines,
   type OfferRecipient,
 } from "@/components/plugins/accounting/offers/model";
-import { lineQuantity, lineAmounts, moneyFormatter } from "@/components/plugins/accounting/pricing";
+import { moneyFormatter } from "@/components/plugins/accounting/pricing";
 import {
+  DocumentMenu,
   AccountingActionSection,
   AccountingPdfActions,
 } from "@/components/plugins/accounting/sidebar-actions";
@@ -43,8 +49,8 @@ import { RecordDeleteButton, useRecordDeletion } from "@/components/record-delet
 import { Tabs } from "@/components/tabs";
 import { destructiveActionClass } from "@/components/utils/destructive-action";
 import { buttonClass } from "@/components/utils/table-controls";
-import { tablePanelClass, tableCellClass, tableRowClass } from "@/components/utils/table-styles";
-import { viewPreferenceKey } from "@/components/utils/view-preference";
+import { tablePanelClass } from "@/components/utils/table-styles";
+
 export type InvoiceDetailSection = "lines" | "payments";
 
 export interface InvoiceDetailProps extends PaymentActions {
@@ -52,19 +58,25 @@ export interface InvoiceDetailProps extends PaymentActions {
   onSectionChange?: (section: InvoiceDetailSection) => void;
   invoice: Invoice;
   customer: OfferRecipient;
+  collaborators?: readonly Collaborator[];
   locale: string;
   today: string;
   backHref: string;
   customerHref: string;
   editHref?: string;
+  onSave?: (version: number, content: InvoiceInput) => Promise<void>;
+  customers?: OfferDetailProps["customers"];
+  renderProductPicker?: OfferDetailProps["renderProductPicker"];
   pdfHref?: string;
+  sender?: OfferDetailProps["sender"];
+  onGenerateDraftPdf?: (document: IssuedInvoice) => Promise<Blob>;
   onGeneratePdf?: () => Promise<Blob>;
   pdfLoading?: boolean;
   pdfFallback?: ReactNode;
   onIssue?: (version: number) => Promise<void>;
   onSend?: (token: string) => Promise<void>;
   onDelete?: (id: string, version: number) => Promise<void>;
-  labels?: Partial<InvoiceLabels>;
+  labels?: Partial<InvoiceLabels & typeof offerEditorLabels>;
   linkComponent?: ComponentType<LinkProps>;
 }
 export function InvoiceDetail(props: InvoiceDetailProps) {
@@ -88,9 +100,15 @@ function InvoiceContent({
   locale,
   today,
   backHref,
+  collaborators,
   customerHref,
   editHref,
+  onSave,
+  customers,
+  renderProductPicker,
   pdfHref,
+  sender,
+  onGenerateDraftPdf,
   onGeneratePdf,
   pdfLoading,
   pdfFallback,
@@ -114,124 +132,190 @@ function InvoiceContent({
     labels: { ...l, pending: l.deleting, actionError: l.failed },
     disabled: action.pending,
   });
-  const pending = action.pending || deletion.pending;
+
   const { issued, content } = invoice;
   const balance = invoiceBalance(invoice);
   const total = invoiceTotals(invoice);
-  const { format: money, formatAmount } = moneyFormatter(invoice.currency, locale);
-  const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+  const { format: money } = moneyFormatter(invoice.currency, locale);
+
   const recordSettlement = issued && onSavePayment;
-  const hasActionRows = !!(editHref || recordSettlement || (!issued && onIssue));
+  const owner = issued && !issued.content.address ? issued.recipient : customer;
+  const { header, body, controls, draft, pending, values, pricing, parsed, setInvalid, totals } =
+    useDocumentEditor({
+      content: invoiceEditorValues(content),
+      currency: invoice.currency,
+      locale,
+      version: invoice.version,
+      customer: owner,
+      customers,
+      collaborators,
+      renderProductPicker,
+      onSave: onSave ? (version, input) => onSave(version, invoiceInput(input)) : undefined,
+      labels: {
+        ...offerEditorLabels,
+        ...invoiceDocumentLabels(l),
+        ...labels,
+        validUntil: l.dueDate,
+        save: l.saveChanges,
+        saved: l.updated,
+      },
+      blocked: action.pending || deletion.pending,
+      roundFinal: true,
+      issuedTotals: total,
+    });
+  const hasActionRows = !!editHref && !onSave;
   const hasActions = hasActionRows || !!onDelete;
   const sent = !!issued && !!invoice.sentAt;
-  const hasPdf =
-    issued && !!(onGeneratePdf || pdfHref || pdfLoading || pdfFallback || onSend || sent);
-  const hasPanel = hasActions || hasPdf;
+  const primarySend = !!onSend && !sent && balance.status === "open";
+  const settlement = recordSettlement && balance.outstanding > 0 && (
+    <Button
+      variant={primarySend ? "outline" : "primary"}
+      className={primarySend ? undefined : "font-bold"}
+      disabled={pending}
+      onClick={() =>
+        void action.run(
+          () =>
+            recordSettlement(invoice.version, null, {
+              date: today,
+              amountMinor: balance.outstanding,
+            }),
+          l.updated,
+        )
+      }
+    >
+      <CheckIcon aria-hidden="true" />
+      {l.settled}
+    </Button>
+  );
+
   return (
-    <ContentSidebarLayout
-      className={contentSidebarBelowHeaderClass}
-      defaultOpen
-      preferenceKey={viewPreferenceKey("invoices", "detail", "actions")}
-      renderHeader={(open, setOpen) => (
-        <>
-          <ContentSidebarHeader
-            toggle={
-              hasPanel
-                ? {
-                    label: l.actions,
-                    open,
-                    onOpenChange: setOpen,
-                    "aria-controls": open ? panelId : undefined,
+    <>
+      <div className="flex items-center">
+        <PageBreadcrumb
+          backLink={
+            <BreadcrumbLink href={backHref} linkComponent={A} className="md:min-h-8">
+              {l.back}
+            </BreadcrumbLink>
+          }
+        >
+          <h1 className="font-semibold">{formatInvoiceNumber(invoice.number)}</h1>
+        </PageBreadcrumb>
+        <div className="ms-auto flex items-center">
+          <InvoiceBadge status={balance.status} labels={l} />
+        </div>
+      </div>
+      <Tabs.List aria-label={l.sections}>
+        {(["lines", "payments"] as const).map((section) => (
+          <Tabs.Tab key={section} value={section} disabled={section === "payments" && !issued}>
+            {l[section]}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>{" "}
+      <article className={tablePanelClass + " min-w-0 space-y-5"}>
+        {header(
+          hasActions && (
+            <DocumentMenu label={l.actions}>
+              <A className="block truncate underline" href={customerHref}>
+                {recipientAddressLines(customer)[0]}
+              </A>
+              {hasActions && (
+                <AccountingActionSection
+                  headingId={panelId + "-actions"}
+                  title={l.actions}
+                  headerAction={
+                    onDelete && (
+                      <RecordDeleteButton
+                        label={l.deleteInvoice}
+                        className={destructiveActionClass}
+                        disabled={pending || !!draft}
+                        onClick={(event) => deletion.open(invoice.id, event.currentTarget)}
+                      />
+                    )
                   }
-                : undefined
-            }
-          >
-            <PageBreadcrumb
-              backLink={
-                <BreadcrumbLink href={backHref} linkComponent={A} className="md:min-h-8">
-                  {l.back}
-                </BreadcrumbLink>
-              }
-            >
-              <h1 className="font-semibold">{formatInvoiceNumber(invoice.number)}</h1>
-            </PageBreadcrumb>
-            <div className="ms-auto flex items-center">
-              <InvoiceBadge status={balance.status} labels={l} />
-            </div>
-          </ContentSidebarHeader>
-          <Tabs.List aria-label={l.sections}>
-            {(["lines", "payments"] as const).map((section) => (
-              <Tabs.Tab key={section} value={section} disabled={section === "payments" && !issued}>
-                {l[section]}
-              </Tabs.Tab>
+                >
+                  {hasActionRows && (
+                    <>
+                      {editHref && (
+                        <A className={buttonClass} href={editHref}>
+                          <PencilIcon aria-hidden="true" />
+                          {l.edit}
+                        </A>
+                      )}
+                    </>
+                  )}
+                </AccountingActionSection>
+              )}
+            </DocumentMenu>
+          ),
+        )}
+        <Tabs.Panel value="lines" className="min-w-0 space-y-5">
+          {body}
+        </Tabs.Panel>{" "}
+        {issued && (
+          <Tabs.Panel value="payments" keepMounted className="min-w-0 data-hidden:hidden">
+            <InvoicePayments
+              invoice={invoice}
+              today={today}
+              locale={locale}
+              labels={l}
+              onSavePayment={draft ? undefined : onSavePayment}
+              onRemovePayment={draft ? undefined : onRemovePayment}
+            />
+          </Tabs.Panel>
+        )}
+        {!draft && (
+          <dl className="grid gap-6 border-y border-border py-6 text-center sm:grid-cols-3 print:hidden">
+            {(
+              [
+                [l.invoiceTotal, balance.gross, "text-card-foreground"],
+                [l.received, balance.paid, "text-status-success-foreground"],
+                [
+                  l.outstanding,
+                  balance.outstanding,
+                  balance.outstanding
+                    ? "text-status-pending-foreground"
+                    : "text-status-success-foreground",
+                ],
+              ] as const
+            ).map(([label, amount, color]) => (
+              <div key={label}>
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className={`font-semibold tabular-nums ${color}`}>{money(amount)}</dd>
+              </div>
             ))}
-          </Tabs.List>
-        </>
-      )}
-      sidebar={
-        hasPanel ? (
-          <aside
-            id={panelId}
-            aria-labelledby={panelId + (hasActions ? "-actions" : "-pdf")}
-            className={contentSidebarCardClass}
-          >
-            {hasActions && (
-              <AccountingActionSection
-                headingId={panelId + "-actions"}
-                title={l.actions}
-                headerAction={
-                  onDelete && (
-                    <RecordDeleteButton
-                      label={l.deleteInvoice}
-                      className={destructiveActionClass}
-                      disabled={pending}
-                      onClick={(event) => deletion.open(invoice.id, event.currentTarget)}
-                    />
-                  )
-                }
-              >
-                {hasActionRows && (
-                  <>
-                    {editHref && (
-                      <A className={buttonClass} href={editHref}>
-                        <PencilIcon aria-hidden="true" />
-                        {l.edit}
-                      </A>
-                    )}
-                    {recordSettlement && (
-                      <Button
-                        variant="secondary"
-                        disabled={pending || balance.outstanding <= 0}
-                        onClick={() =>
-                          void action.run(
-                            () =>
-                              recordSettlement(invoice.version, null, {
-                                date: today,
-                                amountMinor: balance.outstanding,
-                              }),
-                            l.updated,
-                          )
-                        }
-                      >
-                        <CheckIcon aria-hidden="true" />
-                        {l.settled}
-                      </Button>
-                    )}
-                    {!issued && onIssue && (
-                      <Button
-                        variant="primary"
-                        disabled={pending || !content.lines.length}
-                        onClick={() => void action.run(() => onIssue(invoice.version), l.updated)}
-                      >
-                        <SendIcon aria-hidden="true" />
-                        {l.issue}
-                      </Button>
-                    )}
-                  </>
-                )}
-              </AccountingActionSection>
+          </dl>
+        )}
+        <footer className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <div className="min-w-0 flex-1">
+            {(!issued || draft) && onGenerateDraftPdf && (
+              <AccountingPdfActions
+                headingId={panelId + "-draft"}
+                labels={l}
+                filename={formatInvoiceNumber(invoice.number) + "-draft.pdf"}
+                pending={pending}
+                sent={false}
+                onGeneratePdf={async () => {
+                  const result = offerInputSchema.safeParse({ ...values, pricing, lines: parsed });
+                  if (!result.success) {
+                    setInvalid(true);
+                    throw new Error("INVALID_DRAFT");
+                  }
+                  return onGenerateDraftPdf({
+                    issuer: issued?.issuer ?? sender?.issuer ?? "",
+                    issuerAddress: issued?.issuerAddress ?? sender?.issuerAddress,
+                    number: invoice.number,
+                    locale,
+                    currency: invoice.currency,
+                    token: "draft",
+                    issuedAt: new Date().toISOString(),
+                    content: invoiceInput(result.data),
+                    totals,
+                    recipient: offerAddressee(owner, result.data.address),
+                  });
+                }}
+              />
             )}
-            {hasPdf && (
+            {issued && !draft && (
               <AccountingPdfActions
                 headingId={panelId + "-pdf"}
                 labels={l}
@@ -243,6 +327,9 @@ function InvoiceContent({
                 filename={formatInvoiceNumber(invoice.number) + ".pdf"}
                 sent={sent}
                 pending={pending}
+                primarySend={primarySend}
+                beforeSend={primarySend && settlement}
+                afterSend={!primarySend && settlement}
                 onSend={onSend ? () => action.run(() => onSend(issued.token), l.sent) : undefined}
               />
             )}
@@ -251,100 +338,21 @@ function InvoiceContent({
                 <Feedback feedback={action.feedback} />
               </div>
             )}
-          </aside>
-        ) : undefined
-      }
-    >
-      <article className={tablePanelClass + " min-w-0 space-y-5"}>
-        <header>
-          <h2 className="text-xl font-semibold">{content.title}</h2>
-          <A href={customerHref} className="underline">
-            {recipientAddressLines(customer)[0]}
-          </A>
-          <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-            {[
-              [l.date, content.date],
-              [l.dueDate, content.dueDate],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </header>
-        <dl className="grid gap-3 border-y border-border py-3 sm:grid-cols-3">
-          {(
-            [
-              [l.invoiceTotal, balance.gross, "text-card-foreground"],
-              [l.received, balance.paid, "text-status-success-foreground"],
-              [l.outstanding, balance.outstanding, "text-status-pending-foreground"],
-            ] as const
-          ).map(([label, amount, color]) => (
-            <div key={label}>
-              <dt className="text-sm text-muted-foreground">{label}</dt>
-              <dd className={`font-semibold tabular-nums ${color}`}>{money(amount)}</dd>
-            </div>
-          ))}
-        </dl>
-        <Tabs.Panel value="lines" className="min-w-0 space-y-5">
-          <AccountingLineTable
-            labels={invoiceDocumentLabels(l)}
-            totals={total}
-            money={money}
-            currency={invoice.currency}
-          >
-            {content.lines.map((line, i) => (
-              <tr className={tableRowClass} key={i}>
-                <td className={tableCellClass}>{i + 1}</td>
-                <th
-                  scope="row"
-                  className={
-                    tableCellClass +
-                    " text-start not-print:max-w-72 not-print:truncate print:whitespace-pre-line"
-                  }
-                  title={line.description}
-                >
-                  {line.description}
-                </th>
-                {[
-                  lineQuantity(line, locale),
-                  formatAmount(line.priceMinor),
-                  decimal.format(line.discountBps / 100) + "%",
-                  decimal.format(line.taxBps / 100) + "%",
-                  formatAmount(lineAmounts(line).net),
-                ].map((value, j) => (
-                  <td className={tableCellClass + " text-end tabular-nums"} key={j}>
-                    {value}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </AccountingLineTable>
-          {(["terms", "notes"] as const).map(
-            (key) =>
-              content[key] && (
-                <section key={key}>
-                  <h2 className="font-semibold">{l[key]}</h2>
-                  <p className="whitespace-pre-line">{content[key]}</p>
-                </section>
-              ),
+          </div>
+          {!issued && onIssue && (
+            <Button
+              variant="primary"
+              disabled={pending || !!draft || !content.lines.length}
+              onClick={() => void action.run(() => onIssue(invoice.version), l.updated)}
+            >
+              <SendIcon aria-hidden="true" />
+              {l.issue}
+            </Button>
           )}
-        </Tabs.Panel>
-        {issued && (
-          <Tabs.Panel value="payments" keepMounted className="min-w-0 data-hidden:hidden">
-            <InvoicePayments
-              invoice={invoice}
-              today={today}
-              locale={locale}
-              labels={l}
-              onSavePayment={onSavePayment}
-              onRemovePayment={onRemovePayment}
-            />
-          </Tabs.Panel>
-        )}
+        </footer>
+        {controls}
       </article>
       {deletion.dialog}
-    </ContentSidebarLayout>
+    </>
   );
 }

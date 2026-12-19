@@ -1,14 +1,22 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { Popover } from "@base-ui/react/popover";
-import { ArrowUpIcon, ArrowDownIcon, Trash2Icon, PlusIcon, XIcon } from "lucide-react";
-import { useRef, useState, type ComponentType, type ReactNode } from "react";
+import {
+  GripVerticalIcon,
+  ChevronDownIcon,
+  PencilIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+  Trash2Icon,
+  PlusIcon,
+  XIcon,
+} from "lucide-react";
+import { Fragment, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
 import { Button, IconButton } from "@/components/buttons";
-import { DataTable, tableColumn } from "@/components/data-table";
 import { Link, type LinkProps } from "@/components/link";
 import { NativeSelect } from "@/components/native-select";
+import { InlineOfferField } from "@/components/plugins/accounting/inline-field";
 import {
   editLine,
   readLine,
@@ -172,7 +180,7 @@ export function AccountingLinePosition({
       className={cn(tableCellClass, "py-0 text-start font-normal tabular-nums")}
     >
       {controls ? (
-        <div className="flex items-center print:contents">
+        <div className="group/position flex items-center print:contents">
           <Button
             variant="secondary"
             type="button"
@@ -184,9 +192,13 @@ export function AccountingLinePosition({
           >
             <span>{position}</span>
           </Button>
-          <div className="flex group-hover/offer-line:pointer-events-auto group-hover/offer-line:opacity-100 has-[:focus-visible]:opacity-100 print:hidden [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0">
+          <div className="pointer-events-none absolute z-10 ms-6 rounded-md bg-card opacity-0 shadow-sm group-focus-within/position:pointer-events-auto group-focus-within/position:opacity-100 group-hover/position:pointer-events-auto group-hover/position:opacity-100 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 print:hidden">
             {[
-              { label: labels.up, Icon: ArrowUpIcon, move: controls.moveUp },
+              {
+                label: labels.up,
+                Icon: ArrowUpIcon,
+                move: controls.moveUp,
+              },
               { label: labels.down, Icon: ArrowDownIcon, move: controls.moveDown },
             ].map(({ label, Icon, move }) => (
               <IconButton
@@ -209,273 +221,923 @@ export function AccountingLinePosition({
   );
 }
 
-type AccountingLineLabels = OfferLabels & Partial<Pick<typeof offerEditorLabels, "cancel">>;
-
-function AccountingLineAdd({
-  labels,
-  disabled,
-  onAddLine,
-  productPicker,
-  focusNewLine,
+export function changeDefaultTax(rows: Row[], prior: number, next: number) {
+  return rows.map((r) =>
+    scaled(r.taxBps, 2) === prior ? { ...r, taxBps: String(next / 100) } : r,
+  );
+}
+export type Collaborator = { id: string; name: string };
+type Row = ReturnType<typeof editLine>;
+function GroupPicker({
+  labels: l,
+  sections,
+  value,
+  change,
 }: {
-  labels: AccountingLineLabels;
-  disabled?: boolean;
-  onAddLine: (line?: AccountingLine) => void;
-  productPicker?: OfferEditorProps["renderProductPicker"];
-  focusNewLine: boolean;
+  labels: LineLabels;
+  sections: string[];
+  value?: string;
+  change: (section?: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [showProducts, setShowProducts] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const skipReturnFocus = useRef(false);
-  const plus = <PlusIcon aria-hidden="true" />;
-  if (!productPicker) {
-    return (
-      <IconButton label={labels.add} disabled={disabled} onClick={() => onAddLine()}>
-        {plus}
-      </IconButton>
-    );
-  }
-
+  const [custom, setCustom] = useState(false);
+  const choices = value && !custom && !sections.includes(value) ? [...sections, value] : sections;
+  return (
+    <div className="col-span-2">
+      <label>
+        {l.section}
+        <select
+          className={inputClass}
+          aria-label={l.section}
+          value={custom ? "new" : value ? String(choices.indexOf(value)) : ""}
+          onChange={(e) => {
+            const key = e.target.value;
+            setCustom(key === "new");
+            change(key === "new" || key === "" ? undefined : choices[Number(key)]);
+          }}
+        >
+          <option value="">— {l.noGroup}</option>
+          {choices.map((name, i) => (
+            <option key={name} value={i}>
+              {name}
+            </option>
+          ))}
+          <option value="new">+ {l.newGroup}</option>
+        </select>
+      </label>
+      {custom && (
+        <input
+          className={inputClass + " mt-2"}
+          aria-label={l.newGroup}
+          placeholder={l.newGroup}
+          required
+          pattern=".*\S.*"
+          maxLength={300}
+          value={value ?? ""}
+          onChange={(e) => change(e.target.value)}
+        />
+      )}
+    </div>
+  );
+}
+function DurationFields({
+  minutes,
+  onChange,
+  french,
+  unit,
+}: {
+  minutes: string;
+  onChange: (value: string) => void;
+  french: boolean;
+  unit: string;
+}) {
+  const [hours, setHours] = useState<string | null>(null);
   return (
     <>
-      <Popover.Root
-        open={open && !disabled}
-        onOpenChange={(next) => {
-          if (next) skipReturnFocus.current = false;
-          setOpen(next);
+      <label>
+        {french ? "Durée" : "Duration"}
+        <input
+          className={inputClass}
+          required
+          type="number"
+          min={0}
+          aria-label={french ? "Durée" : "Duration"}
+          step={hours === null ? 1 : "any"}
+          value={hours ?? minutes}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (hours === null) onChange(v);
+            else {
+              setHours(v);
+              onChange(v === "" ? "" : String(Math.round(Number(v) * 60)));
+            }
+          }}
+        />
+        {hours !== null && minutes !== "" && (
+          <span className="text-xs text-muted-foreground">{minutes} min</span>
+        )}
+      </label>
+      <label>
+        {unit}
+        <select
+          className={inputClass}
+          aria-label={unit}
+          value={hours === null ? "min" : "h"}
+          onChange={(e) =>
+            setHours(
+              e.target.value === "min"
+                ? null
+                : minutes === ""
+                  ? ""
+                  : String(Number((Number(minutes) / 60).toFixed(6))),
+            )
+          }
+        >
+          <option value="min">Minutes</option>
+          <option value="h">{french ? "Heures" : "Hours"}</option>
+        </select>
+      </label>
+    </>
+  );
+}
+function UnitField({
+  choices,
+  value,
+  onChange,
+  label,
+  french,
+}: {
+  choices: string[];
+  value: string;
+  onChange: (unit: string) => void;
+  label: string;
+  french: boolean;
+}) {
+  const [custom, setCustom] = useState(!choices.includes(value));
+  const other = french ? "Autre unité" : "Other unit";
+  return (
+    <div className="min-w-0">
+      <label>
+        {label}
+        <select
+          className={inputClass}
+          aria-label={label}
+          value={custom ? "" : value}
+          onChange={(e) => {
+            setCustom(!e.target.value);
+            onChange(e.target.value);
+          }}
+        >
+          {choices.map((u) => (
+            <option key={u}>{u}</option>
+          ))}
+          <option value="">{other}</option>
+        </select>
+      </label>
+      {custom && (
+        <input
+          aria-label={other}
+          className={inputClass + " mt-2"}
+          placeholder={other}
+          maxLength={64}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+    </div>
+  );
+}
+type LineLabels = typeof offerLabels &
+  Pick<typeof offerEditorLabels, "cancel" | "reorderLine" | "close">;
+function Person({
+  people,
+  value,
+  onChange,
+  label,
+}: {
+  people: readonly Collaborator[];
+  value?: string;
+  onChange?: (id?: string) => void;
+  label: string;
+}) {
+  const name = people.find((p) => p.id === value)?.name;
+  return onChange ? (
+    <select
+      aria-label={label}
+      className="max-w-full cursor-pointer rounded-sm bg-transparent py-1 text-primary hover:bg-accent"
+      value={value ?? ""}
+      onChange={(e) => onChange(e.target.value || undefined)}
+    >
+      <option value="">—</option>
+      {value && !name && (
+        <option value={value} disabled>
+          —
+        </option>
+      )}
+      {people.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.name}
+        </option>
+      ))}
+    </select>
+  ) : (
+    <span>{name ?? "—"}</span>
+  );
+}
+export function AccountingLineTable({
+  rows,
+  labels: l,
+  locale,
+  currency,
+  totals,
+  people = [],
+  update,
+  disabled,
+  productPicker,
+  terms,
+  discount,
+  defaultTax,
+  onDiscount,
+  onTax,
+}: {
+  rows: Row[];
+  labels: LineLabels;
+  locale: string;
+  currency: string;
+  totals?: ReturnType<typeof documentTotals>;
+  people?: readonly Collaborator[];
+  update?: (change: (lines: Row[]) => Row[]) => void;
+  disabled?: boolean;
+  productPicker?: OfferEditorProps["renderProductPicker"];
+  terms?: ReactNode;
+  discount: string;
+  defaultTax: number;
+  onDiscount?: (value: string) => void;
+  onTax?: (value: number) => void;
+}) {
+  const { digits, format: money, formatAmount } = moneyFormatter(currency, locale);
+  const descriptionInput = useRef<HTMLTextAreaElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const order = useAccountingLineOrder(rows, (change) => update?.(change), !!disabled || !update);
+  const parsed = rows.map((row) => readLine(row, digits));
+  const amounts = parsed.map((line) =>
+    accountingLineSchema.safeParse({ ...line, description: "—" }).success
+      ? lineAmounts(line).net
+      : undefined,
+  );
+  const showPerson = people.length > 0 && rows.some((row) => row.billableMinutes !== undefined);
+  const [activeColumn, setActiveColumn] = useState<string>();
+  const showDiscount = activeColumn === "discount" || parsed.some((row) => row.discountBps !== 0);
+  const showTax = activeColumn === "tax" || parsed.some((row) => row.taxBps !== defaultTax);
+  const editable = update && !disabled;
+  const chunks = new Map<string, Row[]>();
+  const keys: string[] = [];
+  rows.forEach((row, i) => {
+    const key = i === 0 || row.section !== rows[i - 1].section ? row.key : keys[i - 1];
+    keys.push(key);
+    if (!chunks.has(key)) chunks.set(key, []);
+    chunks.get(key)!.push(row);
+  });
+  const heads = rows.filter((r, i) => keys[i] === r.key);
+  const groupOrder = useAccountingLineOrder(
+    heads,
+    (change) => update?.(() => change(heads).flatMap((head) => chunks.get(head.key) ?? [])),
+    !editable,
+    true,
+  );
+  const ghost = groupOrder.ghost ?? order.ghost;
+  const french = !!locale?.startsWith("fr");
+  const unitChoices = [
+    ...(french
+      ? [
+          "pièce",
+          "jour",
+          "forfait",
+          "bloc",
+          "mois",
+          "déplacement",
+          "lot",
+          "paire",
+          "boîte",
+          "palette",
+          "semaine",
+          "année",
+          "demi-journée",
+          "nuit",
+          "trajet",
+        ]
+      : [
+          "pc",
+          "d",
+          "flat",
+          "block",
+          "month",
+          "trip",
+          "lot",
+          "pair",
+          "box",
+          "pallet",
+          "week",
+          "year",
+          "half-day",
+          "night",
+        ]),
+    "min",
+    "h",
+    "mm",
+    "cm",
+    "m",
+    "km",
+    "m²",
+    "m³",
+    "g",
+    "kg",
+    "t",
+    "mL",
+    "L",
+  ];
+  const manual = (line?: AccountingLine) =>
+    setEditing(
+      editLine(
+        {
+          ...emptyLine(),
+          unit: unitChoices[0],
+
+          ...line,
+          taxBps: line?.taxBps ?? defaultTax,
+        },
+        digits,
+        crypto.randomUUID(),
+      ),
+    );
+  const sections = Array.from(new Set(rows.map((r) => r.section).filter((v): v is string => !!v)));
+  const existing = editing && rows.some((row) => row.key === editing.key);
+  const timed = editing?.billableMinutes !== undefined;
+  const validated = editing && accountingLineSchema.safeParse(readLine(editing, digits));
+  const groups = new Map<number, { count: number; net: number }>();
+  let start = 0;
+  rows.forEach((row, i) => {
+    if (row.section) {
+      if (rows[i - 1]?.section !== row.section) start = i;
+      const group = groups.get(start) ?? { count: 0, net: 0 };
+      group.count++;
+      group.net += amounts[i] ?? NaN;
+      groups.set(start, group);
+    }
+  });
+  function patch(row: Row, change: Partial<Row>) {
+    update?.((lines) =>
+      lines.map((item) => (item.key === row.key ? { ...item, ...change } : item)),
+    );
+  }
+  const columns =
+    5 + Number(showDiscount) + Number(showTax) + Number(showPerson) + Number(!!update);
+  const [taxText, setTaxText] = useState<string>();
+  return (
+    <>
+      <div className="overflow-x-auto print:overflow-visible">
+        <table
+          className={cn(tableClass, "not-print:table-fixed print:min-w-0! print:table-auto")}
+          style={{
+            minWidth:
+              673 +
+              Number(showPerson) * 144 +
+              Number(showTax) * 76 +
+              Number(showDiscount) * 92 +
+              "px",
+          }}
+          aria-label={l.lines}
+        >
+          <colgroup className="print:hidden">
+            <col className="w-12" />
+            <col />
+            {showPerson && <col className="w-36" />}
+            <col className="w-32" />
+            <col className="w-36" />
+            {showDiscount && <col className="w-24" />}
+            {showTax && <col className="w-20" />}
+            <col className="w-32" />
+            {update && <col className="w-12" />}
+          </colgroup>
+          <thead>
+            <tr className={tableRowClass}>
+              <th scope="col" className={tableHeaderClass}>
+                <span className="sr-only">{l.position}</span>
+                <span aria-hidden="true">№</span>
+              </th>
+              <th scope="col" className={tableHeaderClass}>
+                {l.description}
+              </th>
+              {showPerson && (
+                <th scope="col" className={cn(tableHeaderClass, "print:hidden")}>
+                  {l.collaborator}
+                </th>
+              )}
+              {[
+                l.quantity,
+                l.price + " (" + currency + ")",
+                ...(showDiscount ? [l.discount] : []),
+                ...(showTax ? [l.tax] : []),
+                l.net + " (" + currency + ")",
+              ].map((label) => (
+                <th
+                  key={label}
+                  scope="col"
+                  className={cn(tableHeaderClass, numericColumnClass, "whitespace-normal")}
+                >
+                  {label}
+                </th>
+              ))}
+              {update && (
+                <th scope="col" className={cn(tableActionHeaderClass, "print:hidden")}>
+                  <span className="sr-only">{l.actions}</span>
+                  <IconButton
+                    label={l.add}
+                    disabled={disabled}
+                    variant="primary"
+                    onClick={(e) => {
+                      opener.current = e.currentTarget;
+                      manual();
+                    }}
+                  >
+                    <PlusIcon />
+                  </IconButton>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => {
+              const time = row.billableMinutes !== undefined;
+              const section = row.section;
+              const group = groups.get(i);
+              const closed = !!section && collapsed.includes(section);
+              function field(name: keyof Row, label: string, display?: string) {
+                return (
+                  <InlineOfferField
+                    contentEditable
+                    label={label + " " + (i + 1)}
+                    value={row[name] ?? ""}
+                    display={display}
+                    type={
+                      name === "description" ? "textarea" : name === "unit" ? "text" : "decimal"
+                    }
+                    maxLength={name === "description" ? 2000 : name === "unit" ? 64 : undefined}
+                    onChange={
+                      editable
+                        ? (v) =>
+                            patch(row, {
+                              [name]:
+                                name === "unit" || name === "description" ? v : v.replace(",", "."),
+                            })
+                        : undefined
+                    }
+                  />
+                );
+              }
+              return (
+                <Fragment key={row.key}>
+                  {section && group && rows[i - 1]?.section !== section && (
+                    <tr
+                      data-group-key={row.key}
+                      className={cn("bg-primary/5", groupOrder.rowClass(row.key))}
+                    >
+                      <th scope="rowgroup" colSpan={columns} className="text-start">
+                        <div className="flex items-center">
+                          {editable && heads.length > 1 && (
+                            <button
+                              type="button"
+                              aria-label={l.section + " " + section}
+                              className="ms-1 cursor-grab touch-none rounded p-2 text-muted-foreground hover:bg-primary/10 active:cursor-grabbing print:hidden"
+                              {...groupOrder.controls(row.key, heads.indexOf(row)).handle}
+                            >
+                              <GripVerticalIcon className="size-4" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="flex w-full items-center gap-2 px-3 py-2 text-primary"
+                            aria-expanded={!closed}
+                            onClick={() =>
+                              setCollapsed((old) =>
+                                closed ? old.filter((v) => v !== section) : [...old, section],
+                              )
+                            }
+                          >
+                            <ChevronDownIcon
+                              className={cn("size-4 print:hidden", closed && "-rotate-90")}
+                            />
+                            {section}
+                            <span className="font-normal text-muted-foreground">{group.count}</span>
+                            <span className="ms-auto tabular-nums">
+                              {Number.isFinite(group.net) ? money(group.net) : "—"}
+                            </span>
+                          </button>
+                        </div>
+                      </th>
+                    </tr>
+                  )}
+                  <tr
+                    data-group-key={keys[i]}
+                    data-line-key={row.key}
+                    className={cn(
+                      tableRowClass,
+                      "group/offer-line",
+                      closed && "not-print:hidden",
+                      order.rowClass(row.key),
+                    )}
+                  >
+                    <AccountingLinePosition
+                      position={i + 1}
+                      labels={l}
+                      controls={update ? order.controls(row.key, i) : undefined}
+                    />
+                    <td
+                      className={cn(
+                        tableCellClass,
+                        "min-w-36 wrap-anywhere whitespace-normal print:min-w-0",
+                      )}
+                    >
+                      {field("description", l.description)}
+                    </td>
+                    {showPerson && (
+                      <td className={cn(tableCellClass, "print:hidden")}>
+                        {time && (
+                          <Person
+                            people={people}
+                            label={l.collaborator + " " + (i + 1)}
+                            value={row.collaboratorId}
+                            onChange={
+                              editable ? (id) => patch(row, { collaboratorId: id }) : undefined
+                            }
+                          />
+                        )}
+                      </td>
+                    )}
+                    <td className={cn(tableCellClass, numericColumnClass)}>
+                      <div className="flex items-center justify-end gap-1">
+                        {field(time ? "billableMinutes" : "quantityMilli", l.quantity)}
+                        {time ? (
+                          editable ? (
+                            <button
+                              type="button"
+                              className="border-b border-dashed border-primary/50 text-primary"
+                              onClick={(e) => {
+                                opener.current = e.currentTarget;
+                                setEditing(row);
+                              }}
+                              aria-label={l.billingMode + " " + (i + 1)}
+                            >
+                              min
+                            </button>
+                          ) : (
+                            "min"
+                          )
+                        ) : (
+                          field("unit", l.unit, row.unit || (update ? "—" : ""))
+                        )}
+                      </div>
+                    </td>
+                    <td className={cn(tableCellClass, numericColumnClass)}>
+                      {field(
+                        "priceMinor",
+                        l.price,
+                        amounts[i] === undefined
+                          ? row.priceMinor
+                          : formatAmount(parsed[i].priceMinor),
+                      )}
+                      {time || row.unit ? (
+                        <span
+                          className="ms-1 inline-block w-11 truncate text-start align-middle text-xs text-muted-foreground"
+                          title={time ? "h" : row.unit}
+                        >
+                          /{time ? "h" : row.unit}
+                        </span>
+                      ) : (
+                        <span className="ms-1 inline-block w-11" />
+                      )}
+                    </td>
+                    {showDiscount && (
+                      <td
+                        onFocus={() => setActiveColumn("discount")}
+                        onBlur={(e) => {
+                          if (!e.currentTarget.contains(e.relatedTarget))
+                            setActiveColumn(undefined);
+                        }}
+                        className={cn(tableCellClass, numericColumnClass)}
+                      >
+                        {field("discountBps", l.discount, row.discountBps + " %")}
+                      </td>
+                    )}
+                    {showTax && (
+                      <td
+                        onFocus={() => setActiveColumn("tax")}
+                        onBlur={(e) => {
+                          if (!e.currentTarget.contains(e.relatedTarget))
+                            setActiveColumn(undefined);
+                        }}
+                        className={cn(tableCellClass, numericColumnClass)}
+                      >
+                        {field("taxBps", l.tax, row.taxBps + " %")}
+                      </td>
+                    )}
+                    <td className={cn(tableCellClass, numericColumnClass)}>
+                      {amounts[i] === undefined ? "—" : formatAmount(amounts[i])}
+                    </td>
+                    {update && (
+                      <td className={cn(tableActionCellClass, "print:hidden")}>
+                        <IconButton
+                          label={l.edit + " " + (i + 1)}
+                          variant="secondary"
+                          disabled={disabled}
+                          onClick={(e) => {
+                            opener.current = e.currentTarget;
+                            setEditing(row);
+                          }}
+                        >
+                          <PencilIcon />
+                        </IconButton>
+                      </td>
+                    )}
+                  </tr>
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {ghost && (
+        <div
+          className="pointer-events-none fixed z-50 max-w-64 truncate rounded-lg border border-primary bg-card px-3 py-2 text-sm shadow-lg"
+          style={{ left: ghost.x + 12, top: ghost.y + 12 }}
+        >
+          {
+            rows.find((row) => row.key === ghost.key)?.[
+              groupOrder.ghost ? "section" : "description"
+            ]
+          }
+        </div>
+      )}
+      <div className="grid gap-6 text-sm md:grid-cols-2">
+        <div>{terms}</div>
+        <div className="w-full max-w-md justify-self-end">
+          {update && (
+            <div className="mb-5 grid grid-cols-2 gap-3 print:hidden">
+              <label>
+                {l.globalDiscount}
+                <input
+                  type="number"
+                  className={lineInputClass}
+                  disabled={disabled}
+                  min={0}
+                  max={100}
+                  step=".01"
+                  value={discount}
+                  onChange={(e) => onDiscount?.(e.target.value)}
+                />
+              </label>
+              <label>
+                {l.defaultTax}
+                <input
+                  type="number"
+                  className={lineInputClass}
+                  disabled={disabled}
+                  min={0}
+                  max={100}
+                  step=".01"
+                  value={taxText ?? defaultTax / 100}
+                  onChange={(e) => setTaxText(e.target.value)}
+                  onBlur={(e) => {
+                    const next = scaled(e.target.value, 2);
+                    if (e.target.validity.valid && Number.isFinite(next) && next !== defaultTax)
+                      onTax?.(next);
+                    setTaxText(undefined);
+                  }}
+                />
+              </label>
+            </div>
+          )}
+          {totals && (
+            <dl aria-label={l.totals} className="space-y-3 tabular-nums">
+              {(
+                [
+                  [l.subtotal, totals.net + totals.discount],
+                  [l.globalDiscount, totals.discount ? -totals.discount : 0],
+                  ...(totals.discount ? [[l.net, totals.net]] : []),
+                  ...totals.taxes.map((t) => [l.taxAmount + " " + t.rate / 100 + " %", t.amount]),
+                  ...(totals.adjustment ? [[l.adjustment, totals.adjustment]] : []),
+                  [l.gross, totals.gross],
+                ] as [string, number][]
+              ).map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex justify-between gap-3 last:border-t last:border-border last:pt-3 last:text-base last:font-bold"
+                >
+                  <dt>{label}</dt>
+                  <dd>
+                    {label === l.adjustment && value > 0 ? "+" : ""}
+                    {money(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </div>
+      <Dialog.Root
+        open={!!editing}
+        onOpenChange={(open) => {
+          if (!open) setEditing(null);
         }}
       >
-        <Popover.Trigger
-          ref={trigger}
-          render={
-            <IconButton
-              label={labels.add}
-              className="aria-expanded:bg-primary aria-expanded:text-primary-foreground"
-            />
-          }
-          disabled={disabled}
-        >
-          {plus}
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Positioner align="end" sideOffset={4} className="z-50">
-            <Popover.Popup
-              aria-label={labels.add}
-              className="grid max-w-[min(20rem,calc(100vw-2rem))] min-w-32 rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg print:hidden"
-              finalFocus={() => !skipReturnFocus.current}
-            >
-              <Button
-                variant="secondary"
-                className="justify-start hover:bg-accent hover:text-accent-foreground"
-                onClick={() => {
-                  skipReturnFocus.current = focusNewLine;
-                  setOpen(false);
-                  onAddLine();
-                }}
-              >
-                {labels.entry ?? offerLabels.entry}
-              </Button>
-              <Button
-                variant="secondary"
-                className="justify-start hover:bg-accent hover:text-accent-foreground"
-                onClick={() => {
-                  skipReturnFocus.current = true;
-                  setOpen(false);
-                  setShowProducts(true);
-                }}
-              >
-                {labels.product ?? offerLabels.product}
-              </Button>
-            </Popover.Popup>
-          </Popover.Positioner>
-        </Popover.Portal>
-      </Popover.Root>
-      <Dialog.Root open={showProducts} onOpenChange={setShowProducts}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30 print:hidden" />
+          <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30" />
           <Dialog.Popup
-            finalFocus={trigger}
-            className="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xl print:hidden"
+            initialFocus={descriptionInput}
+            finalFocus={opener}
+            className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[min(35rem,94vw)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xl"
           >
-            <Dialog.Title className="flex min-h-10 items-center pe-12 text-lg font-semibold md:min-h-8">
-              {labels.selectProduct}
-            </Dialog.Title>
-            <fieldset disabled={disabled} className="min-w-0">
-              {productPicker((line) => {
-                if (disabled) return;
-                setShowProducts(false);
-                onAddLine(line);
-              })}
-            </fieldset>
-            <Dialog.Close
-              render={
-                <IconButton
-                  variant="secondary"
-                  label={labels.cancel ?? offerEditorLabels.cancel}
-                  className="absolute end-5 top-5"
+            {editing && (
+              <form
+                className="grid grid-cols-2 gap-4 text-sm [&_label]:min-w-0 [&_label>input]:mt-1 [&_label>select]:mt-1 [&_label>textarea]:mt-1"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (!editable || !validated?.success) return;
+                  const next = editLine(validated.data, digits, editing.key);
+                  update((lines) => {
+                    const others = lines.filter((r) => r.key !== next.key);
+                    if (
+                      existing &&
+                      editing.section === rows.find((r) => r.key === next.key)?.section
+                    )
+                      return lines.map((r) => (r.key === next.key ? next : r));
+                    const last = others.map((r) => r.section).lastIndexOf(next.section);
+                    const insertAt = last >= 0 ? last + 1 : next.section ? others.length : 0;
+                    others.splice(insertAt, 0, next);
+                    return others;
+                  });
+                  setCollapsed((old) => old.filter((s) => s !== next.section));
+                  setEditing(null);
+                }}
+              >
+                <div className="col-span-2 flex items-center justify-between">
+                  <Dialog.Title className="text-xl font-semibold">
+                    {existing ? l.edit : l.add}
+                  </Dialog.Title>
+                  <Dialog.Close render={<IconButton label={l.close} variant="outline" />}>
+                    <XIcon />
+                  </Dialog.Close>
+                </div>
+                {!existing && productPicker && (
+                  <div className="col-span-2">
+                    {productPicker(
+                      (line) => setEditing(editLine(line, digits, crypto.randomUUID())),
+                      defaultTax,
+                    )}
+                  </div>
+                )}
+                <fieldset className="col-span-2">
+                  <legend className="mb-2 font-medium">{l.billingMode}</legend>
+                  <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-primary/5 p-1">
+                    {[false, true].map((hourly) => (
+                      <Button
+                        key={String(hourly)}
+                        type="button"
+                        variant={timed === hourly ? "primary" : "secondary"}
+                        className={timed === hourly ? "font-semibold" : "text-foreground"}
+                        aria-pressed={timed === hourly}
+                        onClick={() => {
+                          if (hourly !== timed)
+                            setEditing({
+                              ...editing,
+                              billableMinutes: hourly ? "60" : undefined,
+                              quantityMilli: "1",
+                              unit: hourly ? "h" : unitChoices[0],
+                              collaboratorId: undefined,
+                            });
+                        }}
+                      >
+                        {hourly ? l.service : l.units}
+                      </Button>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="col-span-2">
+                  {l.description}
+                  <textarea
+                    rows={1}
+                    required
+                    maxLength={2000}
+                    className={cn(inputClass, "min-h-10 py-2")}
+                    ref={descriptionInput}
+                    value={editing.description}
+                    onChange={(e) => setEditing({ ...editing, description: e.target.value })}
+                  />
+                </label>
+                <div
+                  className={cn(
+                    "col-span-2 grid grid-cols-2 items-start gap-3",
+                    timed && people.length > 0 && "sm:grid-cols-[1fr_1fr_1.45fr]",
+                  )}
+                >
+                  {timed ? (
+                    <>
+                      <DurationFields
+                        key={editing.key}
+                        minutes={editing.billableMinutes ?? ""}
+                        unit={l.unit}
+                        french={french}
+                        onChange={(v) => setEditing({ ...editing, billableMinutes: v })}
+                      />
+                      {people.length > 0 && (
+                        <label className="col-span-2 grid gap-1 sm:col-span-1">
+                          {l.collaborator}
+                          <div className="flex h-10 items-center rounded-lg border border-input px-2 [&>select]:w-full">
+                            <Person
+                              people={people}
+                              label={l.collaborator}
+                              value={editing.collaboratorId}
+                              onChange={(id) => setEditing({ ...editing, collaboratorId: id })}
+                            />
+                          </div>
+                        </label>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <label>
+                        {french ? "Quantité" : l.quantity}
+                        <input
+                          required
+                          className={inputClass}
+                          type="number"
+                          min={0}
+                          step={0.001}
+                          value={editing.quantityMilli}
+                          onChange={(e) =>
+                            setEditing({ ...editing, quantityMilli: e.target.value })
+                          }
+                        />
+                      </label>
+                      <UnitField
+                        key={editing.key}
+                        choices={unitChoices}
+                        value={editing.unit}
+                        label={l.unit}
+                        french={french}
+                        onChange={(v) => setEditing({ ...editing, unit: v })}
+                      />
+                    </>
+                  )}
+                </div>{" "}
+                <GroupPicker
+                  key={editing.key}
+                  labels={l}
+                  sections={sections}
+                  value={editing.section}
+                  change={(section) => setEditing({ ...editing, section })}
                 />
-              }
-            >
-              <XIcon aria-hidden="true" />
-            </Dialog.Close>
+                <div className="col-span-2 grid grid-cols-[1.5fr_1fr_1fr] items-end gap-3">
+                  {(
+                    [
+                      ["priceMinor", l.price + " (" + currency + (timed ? "/h" : "") + ")", digits],
+                      ["discountBps", l.discount, 2],
+                      ["taxBps", l.tax, 2],
+                    ] as const
+                  ).map(([key, label, precision]) => (
+                    <label className="min-w-0" key={key}>
+                      {label}
+                      <input
+                        className={inputClass}
+                        required
+                        type="number"
+                        min={0}
+                        max={key.endsWith("Bps") ? 100 : undefined}
+                        step={10 ** -precision}
+                        value={editing[key]}
+                        onChange={(e) => setEditing({ ...editing, [key]: e.target.value })}
+                      />
+                    </label>
+                  ))}
+                </div>
+                <div className="col-span-2 flex justify-end gap-2 border-t border-border pt-4">
+                  {existing && (
+                    <IconButton
+                      label={l.remove}
+                      variant="destructive"
+                      className="me-auto"
+                      disabled={!editable}
+                      onClick={() => {
+                        update?.((lines) => lines.filter((r) => r.key !== editing.key));
+                        setEditing(null);
+                      }}
+                    >
+                      <Trash2Icon />
+                    </IconButton>
+                  )}
+                  <Button type="button" onClick={() => setEditing(null)}>
+                    {l.cancel}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    type="submit"
+                    disabled={!editable || !validated?.success}
+                  >
+                    {l.applyLine}
+                  </Button>
+                </div>
+              </form>
+            )}
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
     </>
   );
 }
-
-export function AccountingLineTable<T extends { key: string }>(
-  props: {
-    labels: AccountingLineLabels;
-    totals?: ReturnType<typeof documentTotals>;
-    money: (amount: number) => string;
-    currency: string;
-    lineActions?: boolean;
-    inlineEditing?: boolean;
-    onAddLine?: (line?: AccountingLine) => void;
-    productPicker?: OfferEditorProps["renderProductPicker"];
-    addLineDisabled?: boolean;
-  } & (
-    | { rows: readonly T[]; children: (line: T, index: number) => ReactNode }
-    | { rows?: undefined; children: ReactNode }
-  ),
-) {
-  const {
-    labels: l,
-    totals,
-    money,
-    currency,
-    lineActions = false,
-    inlineEditing = false,
-    onAddLine,
-    productPicker,
-    addLineDisabled,
-  } = props;
-  return (
-    <div className="overflow-x-auto">
-      <DataTable
-        className={cn(tableClass, inlineEditing && "not-print:min-w-[64rem] not-print:table-fixed")}
-        aria-label={l.lines}
-        data={props.rows ?? []}
-        getRowId={(line) => line.key}
-        columns={[
-          tableColumn(
-            "position",
-            <th
-              scope="col"
-              className={cn(tableHeaderClass, inlineEditing && "not-print:w-32 md:not-print:w-28")}
-            >
-              <span className="sr-only">{l.position ?? offerLabels.position}</span>
-            </th>,
-          ),
-          tableColumn(
-            "description",
-            <th scope="col" className={tableHeaderClass}>
-              {l.description}
-            </th>,
-          ),
-          ...(
-            [
-              ["quantity", "not-print:w-[13%]"],
-              ["price", "not-print:w-[14%]"],
-              ["discount", "not-print:w-[12%]"],
-              ["tax", "not-print:w-[9%]"],
-              ["net", "not-print:w-[14%]"],
-            ] as const
-          ).map(([field, width]) =>
-            tableColumn(
-              field,
-              <th
-                scope="col"
-                className={cn(tableHeaderClass, numericColumnClass, inlineEditing && width)}
-              >
-                {l[field]}
-                {(field === "price" || field === "net") && ` (${currency})`}
-              </th>,
-            ),
-          ),
-          tableColumn(
-            "actions",
-            lineActions && (
-              <th
-                scope="col"
-                className={cn(
-                  tableActionHeaderClass,
-                  onAddLine && "py-0 print:hidden",
-                  inlineEditing && "not-print:w-12",
-                )}
-              >
-                <span className="sr-only">{l.actions}</span>
-                {onAddLine && (
-                  <AccountingLineAdd
-                    labels={l}
-                    disabled={addLineDisabled}
-                    onAddLine={onAddLine}
-                    productPicker={productPicker}
-                    focusNewLine={inlineEditing}
-                  />
-                )}
-              </th>
-            ),
-          ),
-        ]}
-        headerRowClassName={tableRowClass}
-        afterRows={props.rows ? undefined : props.children}
-        footer={
-          totals && (
-            <tfoot>
-              {[
-                ...(totals.discount
-                  ? [[l.globalDiscount ?? "Document discount", -totals.discount] as const]
-                  : []),
-                [l.net, totals.net] as const,
-                ...totals.taxes.map(
-                  ({ rate, amount }) => [l.taxAmount + " " + rate / 100 + "%", amount] as const,
-                ),
-                ...(totals.adjustment ? [[l.adjustment, totals.adjustment] as const] : []),
-                [l.gross, totals.gross] as const,
-              ].map(([label, amount]) => (
-                <tr
-                  key={label}
-                  className={cn(
-                    "last:[&>*]:border-y last:[&>*]:border-border",
-                    (label === l.net || label === l.gross) && "font-bold",
-                  )}
-                >
-                  <td aria-hidden="true" />
-                  <th
-                    scope="row"
-                    colSpan={5}
-                    className={cn(tableCellClass, "py-1 text-start [font-weight:inherit]")}
-                  >
-                    {label}
-                  </th>
-                  <td
-                    className={cn(
-                      tableCellClass,
-                      numericColumnClass,
-                      "sticky end-0 bg-card py-1 backdrop-blur-sm supports-backdrop-filter:bg-card/80",
-                    )}
-                  >
-                    {label === l.adjustment && amount > 0 ? "+" : ""}
-                    {money(amount)}
-                  </td>
-                  {lineActions && <td aria-hidden="true" />}
-                </tr>
-              ))}
-            </tfoot>
-          )
-        }
-      >
-        {(line, index) => props.rows && props.children(line, index)}
-      </DataTable>
-    </div>
-  );
-}
-
 export interface OfferEditorProps {
+  collaborators?: readonly Collaborator[];
   offer?: Offer;
   sender?: OfferSender;
   customerId?: string;
@@ -487,7 +1149,7 @@ export interface OfferEditorProps {
   getCustomerHref: (id: string) => string;
   onSave: (customerId: string, values: OfferInput, version?: number) => Promise<void>;
   onDelete?: (id: string, version: number) => Promise<void>;
-  renderProductPicker?: (add: (line: AccountingLine) => void) => ReactNode;
+  renderProductPicker?: (add: (line: AccountingLine) => void, defaultTaxBps: number) => ReactNode;
   labels?: Partial<OfferLabels & typeof offerEditorLabels>;
   linkComponent?: ComponentType<LinkProps>;
 }
@@ -505,6 +1167,7 @@ export function DocumentEditor({
   getCustomerHref,
   onSave,
   onDelete,
+  collaborators,
   renderProductPicker,
   labels,
   linkComponent: A = Link,
@@ -514,11 +1177,7 @@ export function DocumentEditor({
   formatNumber: (value: number) => string;
 }) {
   const l = { ...offerLabels, ...offerEditorLabels, ...labels };
-  const {
-    digits,
-    format: money,
-    formatAmount,
-  } = moneyFormatter(record?.currency ?? currency, locale);
+  const { digits } = moneyFormatter(record?.currency ?? currency, locale);
   const [base] = useState(() => ({
     version: record?.version,
     values: defaultValues,
@@ -527,7 +1186,7 @@ export function DocumentEditor({
   const [discount, setDiscount] = useState(String((base.values.pricing?.discountBps ?? 0) / 100));
   const pricing = { ...values.pricing, discountBps: scaled(discount || "0", 2) };
   const [lines, setLines] = useState(() =>
-    base.values.lines.map((line) => editLine(line, digits, crypto.randomUUID())),
+    base.values.lines.map((line, i) => editLine(line, digits, String(i))),
   );
   const [owner, setOwner] = useState(record?.customerId ?? customerId ?? "");
   const customer = customers.find((c) => c.id === owner);
@@ -555,22 +1214,7 @@ export function DocumentEditor({
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
   const pristine = !!record && snapshot === savedSnapshot;
   const parsed = lines.map((line) => readLine(line, digits));
-  const validAmounts = parsed.map(
-    (line) => accountingLineSchema.safeParse({ ...line, description: "—" }).success,
-  );
-  const fields = [
-    { field: "priceMinor", label: l.price, step: 10 ** -digits, min: 0 },
-    { field: "discountBps", label: l.discount, step: 0.01, min: 0, max: 100 },
-    { field: "taxBps", label: l.tax, step: 0.01, min: 0, max: 100 },
-  ] as const;
-  function add(line = emptyLine()) {
-    const next = editLine(line, digits, crypto.randomUUID());
-    setLines((old) => [...old, next]);
-  }
-  function change(key: string, field: string, value: string) {
-    setLines((old) => old.map((line) => (line.key === key ? { ...line, [field]: value } : line)));
-  }
-  const order = useAccountingLineOrder(lines, setLines, pending);
+  const defaultTax = values.pricing?.defaultTaxBps ?? (currency === "CHF" ? 810 : 0);
   return (
     <div className="space-y-4">
       <PageBreadcrumb
@@ -651,129 +1295,49 @@ export function DocumentEditor({
               </label>
             ))}
           </section>
-          <section className="space-y-3">
-            <AccountingLineTable
-              rows={lines}
-              labels={l}
-              money={money}
-              currency={record?.currency ?? currency}
-              lineActions
-              onAddLine={add}
-              productPicker={renderProductPicker}
-              addLineDisabled={pending}
-              totals={
-                validAmounts.every(Boolean) && pricingPolicySchema.safeParse(pricing).success
-                  ? documentTotals(parsed, record?.currency ?? currency, pricing)
-                  : undefined
-              }
-            >
-              {(line, i) => (
-                <tr
-                  key={line.key}
-                  className={cn(tableRowClass, "group/offer-line", order.rowClass(line.key))}
-                >
-                  <AccountingLinePosition
-                    position={i + 1}
-                    labels={l}
-                    controls={order.controls(line.key, i)}
-                  />
-                  <td className={cn(tableCellClass, "w-full")}>
-                    <textarea
-                      aria-label={l.description + " " + (i + 1)}
-                      required
-                      maxLength={2000}
-                      rows={1}
-                      className={cn(
-                        lineInputClass,
-                        "field-sizing-content min-h-10 min-w-40 py-1.5 md:h-auto md:min-h-8",
-                      )}
-                      value={line.description}
-                      onChange={(e) => change(line.key, "description", e.target.value)}
-                    />
-                  </td>
-                  <td className={tableCellClass}>
-                    <div className="flex justify-end gap-1">
-                      <input
-                        aria-label={l.quantity + " " + (i + 1)}
-                        className={cn(lineInputClass, "w-24 min-w-24 text-end tabular-nums")}
-                        type="number"
-                        required
-                        min={line.billableMinutes === undefined ? 0.001 : 0}
-                        step={line.billableMinutes === undefined ? 0.001 : 1}
-                        value={line.billableMinutes ?? line.quantityMilli}
-                        onChange={(e) =>
-                          change(
-                            line.key,
-                            line.billableMinutes === undefined
-                              ? "quantityMilli"
-                              : "billableMinutes",
-                            e.target.value,
-                          )
-                        }
-                      />
-                      <input
-                        aria-label={l.unit + " " + (i + 1)}
-                        className={cn(lineInputClass, "w-24 min-w-24")}
-                        type="text"
-                        maxLength={40}
-                        value={line.billableMinutes === undefined ? line.unit : "min"}
-                        disabled={line.billableMinutes !== undefined}
-                        onChange={(e) => change(line.key, "unit", e.target.value)}
-                      />
-                    </div>
-                  </td>
-                  {fields.map(({ field, label, ...limits }) => (
-                    <td key={field} className={tableCellClass}>
-                      <input
-                        {...limits}
-                        aria-label={label + " " + (i + 1)}
-                        className={cn(lineInputClass, "w-24 min-w-24 text-end tabular-nums")}
-                        required
-                        type="number"
-                        value={line[field]}
-                        onChange={(e) => change(line.key, field, e.target.value)}
-                      />
-                    </td>
-                  ))}
-                  <td className={cn(tableCellClass, numericColumnClass)}>
-                    {validAmounts[i] ? formatAmount(lineAmounts(parsed[i]).net) : "—"}
-                  </td>
-                  <td className={tableActionCellClass}>
-                    <IconButton
-                      variant="destructive"
-                      label={l.remove}
-                      onClick={() => setLines((old) => old.filter((r) => r.key !== line.key))}
-                    >
-                      <Trash2Icon aria-hidden="true" />
-                    </IconButton>
-                  </td>
-                </tr>
-              )}
-            </AccountingLineTable>
-          </section>
-          <label className="block text-sm font-medium">
-            {l.globalDiscount ?? "Document discount (%)"}
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step={0.01}
-              className={cn(inputClass, "max-w-40")}
-              value={discount}
-              onChange={(event) => setDiscount(event.target.value)}
+          <label className="block text-sm">
+            {l.notes}
+            <textarea
+              className={cn(inputClass, "h-auto py-2")}
+              maxLength={5000}
+              value={values.notes}
+              onChange={(e) => setValues({ ...values, notes: e.target.value })}
             />
           </label>
-          {(["terms", "notes"] as const).map((f) => (
-            <label key={f} className="block text-sm font-medium">
-              {l[f]}
-              <textarea
-                className={inputClass + " h-auto py-2"}
-                maxLength={5000}
-                value={values[f]}
-                onChange={(e) => setValues({ ...values, [f]: e.target.value })}
-              />
-            </label>
-          ))}
+          <AccountingLineTable
+            rows={lines}
+            labels={l}
+            locale={locale}
+            currency={record?.currency ?? currency}
+            people={collaborators}
+            update={setLines}
+            disabled={pending}
+            productPicker={renderProductPicker}
+            discount={discount}
+            onDiscount={setDiscount}
+            defaultTax={defaultTax}
+            onTax={(next) => {
+              setValues({ ...values, pricing: { ...values.pricing, defaultTaxBps: next } });
+              setLines((old) => changeDefaultTax(old, defaultTax, next));
+            }}
+            totals={
+              parsed.every((line) => accountingLineSchema.safeParse(line).success) &&
+              pricingPolicySchema.safeParse(pricing).success
+                ? documentTotals(parsed, record?.currency ?? currency, pricing)
+                : undefined
+            }
+            terms={
+              <label>
+                {l.terms}
+                <textarea
+                  className={cn(inputClass, "h-auto py-2")}
+                  maxLength={5000}
+                  value={values.terms}
+                  onChange={(e) => setValues({ ...values, terms: e.target.value })}
+                />
+              </label>
+            }
+          />
         </fieldset>
         <Feedback feedback={invalid ? { error: true, message: l.invalid } : action.feedback} />
         <div className="flex flex-wrap items-center gap-2">

@@ -98,6 +98,31 @@ await test("Accounting applies one final adjustment and preserves historical iss
     token: "invoice-token",
     issuedAt: "2026-12-20T00:00:00Z",
   });
+  const address = {
+    name: "Client B",
+    email: "b@example.test",
+    street: "Rue du Parc",
+    number: "8",
+    postal: "1950",
+    city: "Sion",
+    country: "",
+    complement: "",
+  };
+  const redirected = reviseInvoice(
+    initial,
+    { ...draft, address },
+    {
+      customer: recipient,
+      issuer: "Studio",
+      locale: "fr-CH",
+      token: "address-test",
+      issuedAt: "2026-12-20T00:00:00Z",
+    },
+  );
+  assert.equal(redirected.issued.recipient.email, address.email);
+  assert.equal(redirected.customerId, recipient.id);
+  assert.equal(redirected.issued.recipient.street, "Rue du Parc 8");
+  assert.equal(issued.issued.recipient.email, recipient.email);
   const partial = changeInvoicePayment(
     issued,
     "first",

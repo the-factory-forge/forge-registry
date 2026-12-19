@@ -16,7 +16,7 @@ import {
   type Invoice,
   type InvoiceInput,
 } from "@/components/plugins/accounting";
-import { catalogProduct } from "@/components/plugins/products/model";
+import { catalogProduct, productPriceFormat } from "@/components/plugins/products/model";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import { showroomOfferSender } from "@/showroom/accounting/offers-samples";
 import { usePluginsPreview } from "@/showroom/plugins-preview";
@@ -131,7 +131,7 @@ export function InvoicesPreview() {
       issue || old
         ? {
             ...showroomOfferSender,
-            customer: old?.recipient ?? customer,
+            customer: old && !old.content.address ? old.recipient : customer,
             locale,
             token: crypto.randomUUID(),
             issuedAt: new Date().toISOString(),
@@ -152,6 +152,10 @@ export function InvoicesPreview() {
       <div className="showroom-page">
         {state.showActions ? (
           <InvoiceEditor
+            collaborators={[
+              { id: "alex", name: "Alex Martin" },
+              { id: "sam", name: "Sam Rey" },
+            ]}
             key={id + ":" + owner}
             invoice={invoice}
             locale={locale}
@@ -169,9 +173,14 @@ export function InvoicesPreview() {
                   ? "/" + locale + "/customers/" + owner + "/accounting/invoices"
                   : base
             }
-            renderProductPicker={(onAdd) => (
+            renderProductPicker={(onAdd, defaultTaxBps) => (
               <AccountingProductPicker
-                onAdd={onAdd}
+                priceLabel={(p) =>
+                  p.priceMinor === null
+                    ? "—"
+                    : productPriceFormat("CHF", locale).format(p.priceMinor / 100)
+                }
+                onAdd={(line) => onAdd({ ...line, taxBps: defaultTaxBps })}
                 products={getProductsPreviewStore().rows.map((row) => catalogProduct(row, locale))}
               />
             )}
@@ -196,11 +205,15 @@ export function InvoicesPreview() {
     const issued = invoice?.issued;
     if (!issued || !customer) throw new Error("NOT_ISSUED");
     const { invoicePdf } = await import("@/showroom/accounting/accounting-pdf");
-    return invoicePdf(issued, customer);
+    return invoicePdf(issued, issued.recipient);
   }
   return (
-    <div className="showroom-page showroom-page-with-sidebar">
+    <div className="showroom-page">
       <InvoiceDetail
+        collaborators={[
+          { id: "alex", name: "Alex Martin" },
+          { id: "sam", name: "Sam Rey" },
+        ]}
         section={invoice.issued && query.section === "payments" ? "payments" : "lines"}
         onSectionChange={(section) =>
           updateQuery({ section: section === "lines" ? undefined : section })
@@ -212,7 +225,25 @@ export function InvoicesPreview() {
         linkComponent={ShowroomLink}
         customerHref={"/" + locale + "/customers/" + owner}
         backHref={base}
-        editHref={can ? base + "/" + id + "/edit" : undefined}
+        customers={state.customers}
+        onSave={can ? (version, content) => save(version, content, false) : undefined}
+        renderProductPicker={(onAdd, defaultTaxBps) => (
+          <AccountingProductPicker
+            priceLabel={(p) =>
+              p.priceMinor === null
+                ? "—"
+                : productPriceFormat("CHF", locale).format(p.priceMinor / 100)
+            }
+            onAdd={(line) => onAdd({ ...line, taxBps: defaultTaxBps })}
+            products={getProductsPreviewStore().rows.map((row) => catalogProduct(row, locale))}
+          />
+        )}
+
+        sender={showroomOfferSender}
+        onGenerateDraftPdf={async (doc) => {
+          const { invoicePdf } = await import("@/showroom/accounting/accounting-pdf");
+          return invoicePdf(doc, doc.recipient, true);
+        }}
         onGeneratePdf={generatePdf}
         onIssue={can ? (v) => save(v, invoice.content, true) : undefined}
         onSavePayment={
@@ -238,7 +269,9 @@ export function InvoicesPreview() {
                   return { ...row, sentAt: new Date().toISOString() };
                 });
                 state.setNotice(
-                  "Simulated email to " + customer.email + " with the issued PDF attached.",
+                  "Simulated email to " +
+                    invoice.issued.recipient.email +
+                    " with the issued PDF attached.",
                 );
               }
             : undefined

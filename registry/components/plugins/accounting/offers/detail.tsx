@@ -1,29 +1,22 @@
 "use client";
-import { Trash2Icon, SendIcon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
+import { SendIcon } from "lucide-react";
 import { useId, useState, type ComponentType, type ReactNode } from "react";
 
 import { BreadcrumbLink, PageBreadcrumb } from "@/components/back-link";
-import { Button, IconButton } from "@/components/buttons";
-import {
-  ContentSidebarLayout,
-  ContentSidebarHeader,
-  contentSidebarDetailClass,
-  contentSidebarBelowHeaderClass,
-  contentSidebarCardClass,
-} from "@/components/layouts/content-sidebar-layout";
+import { Button } from "@/components/buttons";
+import { contentSidebarDetailClass } from "@/components/layouts/content-sidebar-layout";
 import { Link, type LinkProps } from "@/components/link";
 import {
   DocumentAddresses,
-  AccountingLinePosition,
+  changeDefaultTax,
+  type Collaborator,
   AccountingLineTable,
-  numericColumnClass,
 } from "@/components/plugins/accounting/editor";
 import { InlineOfferField } from "@/components/plugins/accounting/inline-field";
 import {
   editLine,
   readLine,
   scaled,
-  useAccountingLineOrder,
   type AccountingLineDraft,
 } from "@/components/plugins/accounting/line-draft";
 import {
@@ -33,8 +26,8 @@ import {
 } from "@/components/plugins/accounting/offers/labels";
 import { OfferBadge } from "@/components/plugins/accounting/offers/list";
 import {
-  emptyLine,
-  lineAmounts,
+  offerAddressee,
+  type IssuedOffer,
   formatOfferNumber,
   moneyFormatter,
   documentTotals,
@@ -47,7 +40,9 @@ import {
   type OfferRecipient,
   type OfferSender,
 } from "@/components/plugins/accounting/offers/model";
+import { RecipientDialog } from "@/components/plugins/accounting/offers/recipient-dialog";
 import {
+  DocumentMenu,
   AccountingActionSection,
   AccountingPdfActions,
 } from "@/components/plugins/accounting/sidebar-actions";
@@ -55,17 +50,7 @@ import { Feedback, useCustomerAction } from "@/components/plugins/customers/ui";
 import { RecordDeleteButton, useRecordDeletion } from "@/components/record-deletion";
 import { cn } from "@/components/utils/cn";
 import { destructiveActionClass } from "@/components/utils/destructive-action";
-import {
-  tableActionCellClass,
-  tablePanelClass,
-  tableCellClass,
-  tableRowClass,
-} from "@/components/utils/table-styles";
-import { viewPreferenceKey } from "@/components/utils/view-preference";
-
-const rowControlClass =
-  "group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:hover)]:opacity-0 print:hidden";
-
+import { tablePanelClass } from "@/components/utils/table-styles";
 type DraftValues = Omit<OfferInput, "lines"> & { lines: AccountingLineDraft[]; discount: string };
 type DraftSession = {
   version: number;
@@ -77,9 +62,12 @@ export interface OfferDetailProps {
   offer: Offer;
   sender?: OfferSender;
   customer: OfferRecipient;
+  collaborators?: readonly Collaborator[];
   locale: string;
   backHref: string;
   customerHref: string;
+  customers?: readonly OfferRecipient[];
+  onGenerateDraftPdf?: (document: IssuedOffer) => Promise<Blob>;
   /** @deprecated Supply onSave for inline editing. */
   editHref?: string;
   pdfHref?: string;
@@ -88,7 +76,7 @@ export interface OfferDetailProps {
   pdfFallback?: ReactNode;
   onSave?: (version: number, values: OfferInput) => Promise<void>;
   onDelete?: (id: string, version: number) => Promise<void>;
-  renderProductPicker?: (add: (line: AccountingLine) => void) => ReactNode;
+  renderProductPicker?: (add: (line: AccountingLine) => void, defaultTaxBps: number) => ReactNode;
   onInvoice?: () => Promise<void>;
   invoiceActionLabel?: string;
   onIssue?: (version: number) => Promise<void>;
@@ -106,7 +94,10 @@ function OfferDetailContent({
   offer,
   sender,
   customer,
+  customers,
+  onGenerateDraftPdf,
   locale,
+  collaborators,
   backHref,
   onSave,
   onDelete,
@@ -127,11 +118,262 @@ function OfferDetailContent({
   const [showIssued, setShowIssued] = useState(false);
   const reviewingDraft = !!offer.draft && (!offer.issued || !showIssued);
   const content = reviewingDraft ? offer.draft! : offer.issued!.content;
-  const { digits, format: money, formatAmount } = moneyFormatter(offer.currency, locale);
-  const [draft, setDraft] = useState<DraftSession | null>(null);
-  const [newLine, setNewLine] = useState<string>();
-  const [invalid, setInvalid] = useState(false);
+  const action = useCustomerAction(l.failed, offer.id);
+  const sidebarId = `factory-offer-sidebar-${useId()}`;
+  const issued = reviewingDraft ? null : offer.issued;
+  const issue = reviewingDraft && onIssue;
+  const decide = issued && offer.status === "pending" && onDecision;
+  const sent = !!issued && !!offer.sentAt;
+  const primarySend = !!issued && !sent && !!onSend && offer.status === "pending";
+  const showDecision = !!decide && primarySend;
+  const hasActions = onDelete || showDecision || (onInvoice && offer.status !== "accepted");
+
+  const deletion = useRecordDeletion({
+    items: [offer],
+    scope: offer.id,
+    getName: (item) => formatOfferNumber(item.number),
+    onDelete: onDelete ? (id) => onDelete(id, offer.version) : undefined,
+    label: l.deleteOffer,
+    labels: { ...l, actionError: l.failed, pending: l.deleting },
+    disabled: action.pending,
+  });
   const canEdit = !!onSave && (reviewingDraft || !offer.draft);
+  const { draft, values, pricing, parsed, setInvalid, titleId, pending, header, body, controls } =
+    useDocumentEditor({
+      content,
+      currency: offer.currency,
+      locale,
+      version: offer.version,
+      customer,
+      customers,
+      collaborators,
+      renderProductPicker,
+      onSave: canEdit ? onSave : undefined,
+      labels: l,
+      blocked: action.pending || deletion.pending,
+      roundFinal: reviewingDraft || !!offer.issued?.roundFinal,
+    });
+  const recipient = offerAddressee(customer, values.address);
+  const previewDraft = !!onGenerateDraftPdf && (!!draft || reviewingDraft);
+  const invoiceButton = onInvoice && (
+    <Button
+      variant={offer.status === "accepted" ? "primary" : "secondary"}
+      disabled={pending || !!draft}
+      onClick={() => void action.run(onInvoice, invoiceActionLabel ?? l.createInvoice)}
+    >
+      {invoiceActionLabel ?? l.createInvoice}
+    </Button>
+  );
+  const decisions = decide && (
+    <>
+      <Button
+        variant={showDecision ? "secondary" : "outline"}
+        disabled={pending || !!draft}
+        onClick={() => void action.run(() => decide(offer.version, "declined"), l.updated)}
+      >
+        {l.decline}
+      </Button>
+      <Button
+        variant={showDecision ? "secondary" : "primary"}
+        disabled={pending || !!draft}
+        onClick={() => void action.run(() => decide(offer.version, "accepted"), l.updated)}
+      >
+        {l.accept}
+      </Button>
+    </>
+  );
+  return (
+    <article className={cn(contentSidebarDetailClass, "space-y-4")}>
+      <div className="flex items-center">
+        <PageBreadcrumb
+          backLink={
+            <BreadcrumbLink href={backHref} linkComponent={A} className="md:min-h-8">
+              {l.back}
+            </BreadcrumbLink>
+          }
+        >
+          <p className="font-semibold">{formatOfferNumber(offer.number)}</p>
+        </PageBreadcrumb>
+        <div className="ms-auto flex items-center">
+          <OfferBadge status={reviewingDraft ? "draft" : offer.status} labels={l} />
+        </div>
+      </div>{" "}
+      <section aria-labelledby={titleId} className={tablePanelClass + " space-y-5"}>
+        {offer.issued && offer.draft && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant={reviewingDraft ? "primary" : "outline"}
+              disabled={pending || !!draft}
+              aria-pressed={reviewingDraft}
+              onClick={() => setShowIssued(false)}
+            >
+              {l.draft}
+            </Button>
+            <Button
+              variant={reviewingDraft ? "outline" : "primary"}
+              disabled={pending || !!draft}
+              aria-pressed={!reviewingDraft}
+              onClick={() => setShowIssued(true)}
+            >
+              {l.issued}
+            </Button>
+          </div>
+        )}
+        <div className="hidden print:block">
+          <DocumentAddresses sender={issued ?? sender} recipient={recipient} labels={l} />
+        </div>
+        {header(
+          hasActions && (
+            <DocumentMenu label={l.actions}>
+              <AccountingActionSection
+                headingId={sidebarId + "-actions"}
+                title={l.actions}
+                headerAction={
+                  onDelete && (
+                    <RecordDeleteButton
+                      label={l.deleteOffer}
+                      className={destructiveActionClass}
+                      disabled={pending || !!draft}
+                      onClick={(event) => deletion.open(offer.id, event.currentTarget)}
+                    />
+                  )
+                }
+              >
+                {onInvoice && offer.status !== "accepted" && invoiceButton}
+                {showDecision && decisions}
+              </AccountingActionSection>
+            </DocumentMenu>
+          ),
+        )}{" "}
+        {body}{" "}
+        <footer className="flex flex-wrap items-end justify-between gap-3 print:hidden">
+          <div className="min-w-0 flex-1">
+            {previewDraft ? (
+              <AccountingPdfActions
+                headingId={sidebarId + "-draft"}
+                labels={l}
+                filename={`offer-${offer.number}-draft.pdf`}
+                pending={pending}
+                sent={false}
+                onGeneratePdf={async () => {
+                  const input = offerInputSchema.safeParse({ ...values, pricing, lines: parsed });
+                  if (!input.success) {
+                    setInvalid(true);
+                    throw new Error("INVALID_DRAFT");
+                  }
+                  return onGenerateDraftPdf({
+                    issuer: "",
+                    ...sender,
+                    recipient,
+                    content: input.data,
+                    number: offer.number,
+                    locale,
+                    currency: offer.currency,
+                    roundFinal: true,
+                    issuedAt: new Date().toISOString(),
+                    token: "draft",
+                  });
+                }}
+              />
+            ) : (
+              issued && (
+                <AccountingPdfActions
+                  headingId={sidebarId + "-send"}
+                  labels={l}
+                  key={issued.token}
+                  onGeneratePdf={onGeneratePdf}
+                  pdfHref={pdfHref}
+                  pdfLoading={pdfLoading}
+                  pdfFallback={pdfFallback}
+                  filename={`offer-${offer.number}.pdf`}
+                  sent={sent}
+                  pending={pending || !!draft}
+                  primarySend={primarySend}
+                  afterSend={
+                    <>
+                      {!showDecision && decisions}
+                      {offer.status === "accepted" && invoiceButton}
+                      {offer.status === "declined" && onSave && (
+                        <Button
+                          variant="primary"
+                          disabled={pending || !!draft}
+                          onClick={() => {
+                            if (offer.draft) setShowIssued(false);
+                            else
+                              void action.run(async () => {
+                                await onSave(offer.version, issued.content);
+                                setShowIssued(false);
+                              }, l.saved);
+                          }}
+                        >
+                          {l.revise}
+                        </Button>
+                      )}
+                    </>
+                  }
+                  onSend={onSend ? () => action.run(() => onSend(issued.token), l.sent) : undefined}
+                />
+              )
+            )}
+            {!draft && action.feedback && (
+              <div className="mt-3">
+                <Feedback feedback={action.feedback} />
+              </div>
+            )}
+          </div>
+          {issue && (
+            <Button
+              variant="primary"
+              disabled={pending || !!draft || !content.lines.length}
+              onClick={() => void action.run(() => issue(offer.version), l.updated)}
+            >
+              <SendIcon aria-hidden="true" />
+              {offer.issued ? l.reissue : l.issue}
+            </Button>
+          )}
+        </footer>
+        {controls}{" "}
+      </section>
+      {deletion.dialog}
+    </article>
+  );
+}
+
+export function useDocumentEditor({
+  content,
+  currency,
+  locale,
+  version,
+  customer,
+  customers,
+  collaborators,
+  renderProductPicker,
+  onSave,
+  labels: l,
+  blocked,
+  roundFinal,
+  issuedTotals,
+}: Pick<
+  OfferDetailProps,
+  "locale" | "customer" | "customers" | "collaborators" | "renderProductPicker" | "onSave"
+> & {
+  content: OfferInput;
+  currency: string;
+  version: number;
+  labels: typeof offerLabels & typeof offerEditorLabels;
+  blocked: boolean;
+  roundFinal: boolean;
+  issuedTotals?: ReturnType<typeof documentTotals>;
+}) {
+  const saveAction = useCustomerAction(l.failed, customer.id);
+  const pending = blocked || saveAction.pending;
+  const canEdit = !!onSave;
+  const titleId = useId();
+  const { digits } = moneyFormatter(currency, locale);
+  const [draft, setDraft] = useState<DraftSession | null>(null);
+
+  const [invalid, setInvalid] = useState(false);
+
   const base = {
     ...content,
     discount: String((content.pricing?.discountBps ?? 0) / 100),
@@ -146,35 +388,11 @@ function OfferDetailContent({
     (line) => accountingLineSchema.safeParse({ ...line, description: "—" }).success,
   );
   const totals =
-    validAmounts.every(Boolean) && pricingPolicySchema.safeParse(pricing ?? {}).success
-      ? documentTotals(
-          parsed,
-          offer.currency,
-          pricing ?? (!!draft || reviewingDraft || !!offer.issued?.roundFinal),
-        )
-      : undefined;
-  const action = useCustomerAction(l.failed, offer.id);
-  const saveAction = useCustomerAction(l.failed, offer.id);
-  const titleId = `factory-offer-title-${useId()}`;
-  const sidebarId = `factory-offer-sidebar-${useId()}`;
-  const issued = reviewingDraft ? null : offer.issued;
-  const issue = reviewingDraft && onIssue;
-  const decide = issued && offer.status === "pending" && onDecision;
-  const hasActions = onDelete || issue || decide || onInvoice;
-  const sent = !!issued && !!offer.sentAt;
-  const hasSend =
-    issued && (onGeneratePdf || pdfHref || pdfLoading || pdfFallback || onSend || sent);
-  const hasSidebar = hasActions || hasSend;
-  const deletion = useRecordDeletion({
-    items: [offer],
-    scope: offer.id,
-    getName: (item) => formatOfferNumber(item.number),
-    onDelete: onDelete ? (id) => onDelete(id, offer.version) : undefined,
-    label: l.deleteOffer,
-    labels: { ...l, actionError: l.failed, pending: l.deleting },
-    disabled: action.pending || saveAction.pending || !!draft,
-  });
-  const pending = action.pending || saveAction.pending || deletion.pending;
+    !draft && issuedTotals
+      ? issuedTotals
+      : validAmounts.every(Boolean) && pricingPolicySchema.safeParse(pricing ?? {}).success
+        ? documentTotals(parsed, currency, pricing ?? (!!draft || roundFinal))
+        : undefined;
   const editable = canEdit && !pending;
 
   function update(apply: (previous: DraftValues) => DraftValues) {
@@ -184,18 +402,12 @@ function OfferDetailContent({
       const initial = previous?.initial ?? base;
       const next = apply(previous?.values ?? initial);
       if (JSON.stringify(next) === JSON.stringify(initial)) return null;
-      return { version: previous?.version ?? offer.version, initial, values: next };
+      return { version: previous?.version ?? version, initial, values: next };
     });
   }
 
   function updateLines(apply: (lines: AccountingLineDraft[]) => AccountingLineDraft[]) {
     update((previous) => ({ ...previous, lines: apply(previous.lines) }));
-  }
-
-  function add(line: AccountingLine, focus = false) {
-    const next = editLine(line, digits, crypto.randomUUID());
-    if (focus) setNewLine(next.key);
-    updateLines((lines) => [...lines, next]);
   }
 
   function save() {
@@ -210,7 +422,6 @@ function OfferDetailContent({
       l.saved,
       () => {
         setDraft(null);
-        setShowIssued(false);
       },
     );
   }
@@ -233,339 +444,112 @@ function OfferDetailContent({
     );
   }
 
-  const order = useAccountingLineOrder(values.lines, updateLines, !editable);
-
-  function lineField(
-    line: AccountingLineDraft,
-    i: number,
-    name: Exclude<keyof AccountingLineDraft, "key">,
-    label: string,
-    display?: string,
-  ) {
-    const description = name === "description";
-    const unit = name === "unit";
-    return (
-      <InlineOfferField
-        label={label + " " + (i + 1)}
-        value={line[name] ?? ""}
-        display={display}
-        onChange={
-          editable
-            ? (value) =>
-                updateLines((lines) =>
-                  lines.map((item) => (item.key === line.key ? { ...item, [name]: value } : item)),
-                )
-            : undefined
-        }
-        type={description ? "textarea" : unit ? "text" : "decimal"}
-        maxLength={description ? 2000 : unit ? 40 : undefined}
-        contentEditable
-        startEditing={description && newLine === line.key}
-      />
-    );
-  }
-
-  return (
-    <article className={cn(contentSidebarDetailClass, "space-y-4")}>
-      <ContentSidebarLayout
-        className={contentSidebarBelowHeaderClass}
-        defaultOpen
-        preferenceKey={viewPreferenceKey("offers", "detail", "actions")}
-        renderHeader={(open, setOpen) => (
-          <ContentSidebarHeader
-            toggle={
-              hasSidebar
-                ? {
-                    label: l.actions,
-                    open,
-                    onOpenChange: setOpen,
-                    "aria-controls": open ? sidebarId : undefined,
-                  }
-                : undefined
-            }
-          >
-            <PageBreadcrumb
-              backLink={
-                <BreadcrumbLink href={backHref} linkComponent={A} className="md:min-h-8">
-                  {l.back}
-                </BreadcrumbLink>
-              }
-            >
-              <p className="font-semibold">{formatOfferNumber(offer.number)}</p>
-            </PageBreadcrumb>
-            <div className="ms-auto flex items-center">
-              <OfferBadge status={reviewingDraft ? "draft" : offer.status} labels={l} />
-            </div>
-          </ContentSidebarHeader>
-        )}
-        sidebar={
-          hasSidebar ? (
-            <aside
-              id={sidebarId}
-              aria-labelledby={sidebarId + (hasActions ? "-actions" : "-send")}
-              className={contentSidebarCardClass}
-            >
-              {hasActions && (
-                <AccountingActionSection
-                  headingId={sidebarId + "-actions"}
-                  title={l.actions}
-                  headerAction={
-                    onDelete && (
-                      <RecordDeleteButton
-                        label={l.deleteOffer}
-                        className={destructiveActionClass}
-                        disabled={pending || !!draft}
-                        onClick={(event) => deletion.open(offer.id, event.currentTarget)}
-                      />
-                    )
-                  }
-                >
-                  {(issue || decide || onInvoice) && (
-                    <>
-                      {onInvoice && (
-                        <Button
-                          variant="secondary"
-                          disabled={pending || !!draft}
-                          onClick={() =>
-                            void action.run(onInvoice, invoiceActionLabel ?? l.createInvoice)
-                          }
-                        >
-                          {invoiceActionLabel ?? l.createInvoice}
-                        </Button>
-                      )}
-                      {issue && (
-                        <Button
-                          variant="primary"
-                          disabled={pending || !!draft || !content.lines.length}
-                          onClick={() => void action.run(() => issue(offer.version), l.updated)}
-                        >
-                          <SendIcon aria-hidden="true" />
-                          {offer.issued ? l.reissue : l.issue}
-                        </Button>
-                      )}
-                      {decide &&
-                        (
-                          [
-                            ["accepted", l.accept, ThumbsUpIcon],
-                            ["declined", l.decline, ThumbsDownIcon],
-                          ] as const
-                        ).map(([decision, label, Icon]) => (
-                          <Button
-                            variant="secondary"
-                            key={decision}
-                            disabled={pending || !!draft}
-                            onClick={() =>
-                              void action.run(() => decide(offer.version, decision), l.updated)
-                            }
-                          >
-                            <Icon aria-hidden="true" />
-                            {label}
-                          </Button>
-                        ))}
-                    </>
-                  )}
-                </AccountingActionSection>
-              )}
-              {hasSend && (
-                <AccountingPdfActions
-                  headingId={sidebarId + "-send"}
-                  labels={l}
-                  key={issued.token}
-                  onGeneratePdf={onGeneratePdf}
-                  pdfHref={pdfHref}
-                  pdfLoading={pdfLoading}
-                  pdfFallback={pdfFallback}
-                  filename={`offer-${offer.number}.pdf`}
-                  sent={sent}
-                  pending={pending || !!draft}
-                  onSend={onSend ? () => action.run(() => onSend(issued.token), l.sent) : undefined}
-                />
-              )}
-              {!draft && action.feedback && (
-                <div className="mt-3">
-                  <Feedback feedback={action.feedback} />
-                </div>
-              )}
-            </aside>
-          ) : undefined
-        }
-      >
-        <section aria-labelledby={titleId} className={tablePanelClass + " space-y-5"}>
-          {offer.issued && offer.draft && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant={reviewingDraft ? "primary" : "outline"}
-                disabled={pending || !!draft}
-                aria-pressed={reviewingDraft}
-                onClick={() => setShowIssued(false)}
-              >
-                {l.draft}
-              </Button>
-              <Button
-                variant={reviewingDraft ? "outline" : "primary"}
-                disabled={pending || !!draft}
-                aria-pressed={!reviewingDraft}
-                onClick={() => setShowIssued(true)}
-              >
-                {l.issued}
-              </Button>
-            </div>
-          )}
-          <div className="hidden print:block">
-            <DocumentAddresses sender={issued ?? sender} recipient={customer} labels={l} />
-          </div>
-          <header>
-            <h1
-              id={titleId}
-              aria-label={values.title || l.title}
-              className="border-b border-border pb-2 text-xl font-semibold wrap-anywhere"
-            >
-              {field("title")}
-            </h1>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-b border-border py-3 text-sm">
-              <dt>{l.date}</dt>
-              <dd className="tabular-nums">{field("date")}</dd>
-              <dt>{l.validUntil}</dt>
-              <dd className="tabular-nums">{field("validUntil")}</dd>
-            </dl>
-          </header>
-          {content.notes && (
-            <section className="text-sm">
-              <h2 className="font-semibold">{l.notes}</h2>
-              <div className={!values.notes ? "text-muted-foreground" : undefined}>
-                {field("notes")}
-              </div>
-            </section>
-          )}
-          <AccountingLineTable
-            rows={values.lines}
+  const defaultTax = values.pricing?.defaultTaxBps ?? (currency === "CHF" ? 810 : 0);
+  const header = (menu: ReactNode) => (
+    <header>
+      <div className="flex items-center justify-between gap-3 border-b border-border pb-2">
+        <h1
+          id={titleId}
+          aria-label={values.title || l.title}
+          className="min-w-0 text-xl font-semibold wrap-anywhere"
+        >
+          {field("title")}
+        </h1>
+        <div className="flex min-w-0 items-center gap-2">
+          <RecipientDialog
+            customer={customer}
+            customers={customers}
             labels={l}
-            money={money}
-            currency={offer.currency}
-            totals={totals}
-            lineActions={canEdit}
-            inlineEditing={canEdit}
-            onAddLine={canEdit ? (line) => add(line ?? emptyLine(), !line) : undefined}
-            productPicker={renderProductPicker}
-            addLineDisabled={!editable}
-          >
-            {(line, i) => (
-              <tr
-                className={cn(tableRowClass, "group/offer-line", order.rowClass(line.key))}
-                key={line.key}
-              >
-                <AccountingLinePosition
-                  position={i + 1}
-                  labels={l}
-                  controls={canEdit ? order.controls(line.key, i) : undefined}
-                />
-                <td className={cn(tableCellClass, "wrap-anywhere")}>
-                  {lineField(line, i, "description", l.description)}
-                </td>
-                <td className={cn(tableCellClass, "text-end tabular-nums")}>
-                  <div className="flex items-center justify-end gap-x-1">
-                    {lineField(
-                      line,
-                      i,
-                      line.billableMinutes === undefined ? "quantityMilli" : "billableMinutes",
-                      l.quantity,
-                    )}
-                    {line.billableMinutes !== undefined
-                      ? "min"
-                      : (canEdit || line.unit) &&
-                        lineField(line, i, "unit", l.unit, line.unit || (canEdit ? "—" : ""))}
-                  </div>
-                </td>
-                {(
-                  [
-                    [
-                      "priceMinor",
-                      l.price,
-                      validAmounts[i] ? formatAmount(parsed[i].priceMinor) : line.priceMinor,
-                    ],
-                    ["discountBps", l.discount, line.discountBps && line.discountBps + "%"],
-                    ["taxBps", l.tax, line.taxBps && line.taxBps + "%"],
-                  ] as const
-                ).map(([name, label, display]) => (
-                  <td key={name} className={cn(tableCellClass, numericColumnClass)}>
-                    {lineField(line, i, name, label, display)}
-                  </td>
-                ))}
-                <td className={cn(tableCellClass, numericColumnClass)}>
-                  {validAmounts[i] ? formatAmount(lineAmounts(parsed[i]).net) : "—"}
-                </td>
-                {canEdit && (
-                  <td className={cn(tableActionCellClass, "py-0 print:hidden")}>
-                    <IconButton
-                      variant="destructive"
-                      label={l.remove}
-                      className={cn("border-0 md:size-7", rowControlClass)}
-                      disabled={!editable}
-                      onClick={() =>
-                        updateLines((lines) => lines.filter((item) => item.key !== line.key))
-                      }
-                    >
-                      <Trash2Icon aria-hidden="true" />
-                    </IconButton>
-                  </td>
-                )}
-              </tr>
-            )}
-          </AccountingLineTable>
-          {canEdit || values.pricing?.discountBps ? (
-            <div className="text-sm">
-              {l.globalDiscount}:{" "}
-              <InlineOfferField
-                label={l.globalDiscount}
-                value={values.discount}
-                type="decimal"
-                onChange={
-                  editable
-                    ? (value) =>
-                        update((previous) => ({
-                          ...previous,
-                          discount: value,
-                        }))
-                    : undefined
-                }
-              />
-            </div>
-          ) : null}
-          {(values.terms || canEdit) && (
-            <section className={cn("text-sm", !values.terms && "print:hidden")}>
-              {values.terms && <h2 className="font-semibold">{l.terms}</h2>}
-              <div>{field("terms")}</div>
-            </section>
-          )}
-          {!content.notes && (canEdit || values.notes) && (
-            <div className={cn("text-sm", !values.notes && "text-muted-foreground print:hidden")}>
-              {field("notes")}
-            </div>
-          )}
-          {draft && (
-            <Feedback
-              feedback={invalid ? { error: true, message: l.invalid } : saveAction.feedback}
-            />
-          )}
-          {draft && (
-            <div className="flex flex-wrap justify-end gap-2 print:hidden">
-              <Button
-                disabled={pending}
-                onClick={() => {
-                  setDraft(null);
-                  setInvalid(false);
-                }}
-              >
-                {l.cancel}
-              </Button>
-              <Button variant="primary" disabled={pending} onClick={save}>
-                {l.save}
-              </Button>
-            </div>
-          )}
-        </section>
-      </ContentSidebarLayout>
-      {deletion.dialog}
-    </article>
+            address={values.address}
+            disabled={pending}
+            onChange={editable ? (address) => update((old) => ({ ...old, address })) : undefined}
+          />
+          {menu}{" "}
+        </div>
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-b border-border py-3 text-sm">
+        <dt>{l.date}</dt>
+        <dd className="tabular-nums">{field("date")}</dd>
+        <dt>{l.validUntil}</dt>
+        <dd className="tabular-nums">{field("validUntil")}</dd>
+      </dl>
+    </header>
   );
+  const body = (
+    <>
+      {" "}
+      {(canEdit || values.notes) && (
+        <section className={cn("text-sm", !values.notes && "print:hidden")}>
+          {values.notes && <h2 className="font-semibold">{l.notes}</h2>}
+          {field("notes")}
+        </section>
+      )}
+      <AccountingLineTable
+        rows={values.lines}
+        locale={locale}
+        labels={l}
+        currency={currency}
+        totals={totals}
+        people={collaborators}
+        update={canEdit ? updateLines : undefined}
+        disabled={pending}
+        productPicker={renderProductPicker}
+        discount={values.discount}
+        onDiscount={(discount) => update((old) => ({ ...old, discount }))}
+        defaultTax={defaultTax}
+        onTax={(next) =>
+          update((old) => ({
+            ...old,
+            pricing: { ...old.pricing, defaultTaxBps: next },
+            lines: changeDefaultTax(old.lines, defaultTax, next),
+          }))
+        }
+        terms={
+          (values.terms || canEdit) && (
+            <section className={cn(!values.terms && "print:hidden")}>
+              {values.terms && <h2 className="font-semibold">{l.terms}</h2>}
+              {field("terms")}
+            </section>
+          )
+        }
+      />
+    </>
+  );
+  const controls = (
+    <>
+      {" "}
+      {draft && (
+        <Feedback feedback={invalid ? { error: true, message: l.invalid } : saveAction.feedback} />
+      )}
+      {draft && (
+        <div className="flex flex-wrap justify-end gap-2 print:hidden">
+          <Button
+            disabled={pending}
+            onClick={() => {
+              setDraft(null);
+              setInvalid(false);
+            }}
+          >
+            {l.cancel}
+          </Button>
+          <Button variant="primary" disabled={pending} onClick={save}>
+            {l.save}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+  return {
+    draft,
+    values,
+    pricing,
+    parsed,
+    setInvalid,
+    titleId,
+    pending,
+    header,
+    body,
+    controls,
+    totals,
+  };
 }

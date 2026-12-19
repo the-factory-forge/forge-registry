@@ -37,9 +37,10 @@ await test("Exact minutes, document discounts, host tax policy and frozen invoic
     /AMOUNT_TOO_LARGE/,
   );
   const { editLine, readLine } = await load("line-draft.ts");
-  const edited = editLine({ ...line, section: "Visit 1" }, 2, "line");
+  const edited = editLine({ ...line, collaboratorId: "staff-1", section: "Visit 1" }, 2, "line");
   const restored = readLine({ ...edited, billableMinutes: "0", priceMinor: "90.00" }, 2);
   assert.equal(restored.billableMinutes, 0);
+  assert.equal(accountingLineSchema.parse(restored).collaboratorId, "staff-1");
   assert.equal(restored.section, "Visit 1");
   assert.equal(lineAmounts(restored).net, 0);
   assert.equal(lineAmounts(line).net, 8642);

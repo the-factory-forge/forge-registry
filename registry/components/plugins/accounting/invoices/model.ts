@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import {
   emptyOffer,
+  addressSchema,
+  offerAddressee,
   recipientSnapshot,
   type Offer,
   type OfferInput,
@@ -15,7 +17,7 @@ import {
 } from "@/components/plugins/accounting/pricing";
 
 export const invoiceInputSchema = documentFields
-  .extend({ dueDate: z.iso.date() })
+  .extend({ address: addressSchema.optional(), dueDate: z.iso.date() })
   .refine((value) => value.dueDate >= value.date, {
     path: ["dueDate"],
     message: "Due date precedes invoice date",
@@ -153,7 +155,7 @@ export function reviseInvoice(
     const { customer, ...metadata } = issue;
     issued = {
       ...metadata,
-      recipient: recipientSnapshot(customer),
+      recipient: recipientSnapshot(offerAddressee(customer, content.address)),
       content,
       currency: invoice.currency,
       number: invoice.number,

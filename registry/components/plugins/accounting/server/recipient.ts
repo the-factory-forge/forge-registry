@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 
-import type { OfferRecipient } from "@/components/plugins/accounting/offers/model";
+import {
+  offerAddressee,
+  type OfferInput,
+  type OfferRecipient,
+} from "@/components/plugins/accounting/offers/model";
 import type {
   AccountingCustomerTable,
   AccountingContactTable,
@@ -36,7 +40,9 @@ export async function accountingRecipient(
   return recipient;
 }
 
-export async function generateAccountingPdf<T extends { recipient: OfferRecipient }>(
+export async function generateAccountingPdf<
+  T extends { recipient: OfferRecipient; content: OfferInput },
+>(
   tx: DatabaseTransaction,
   customers: AccountingCustomerTable & Partial<Pick<AccountingContactTable, "name" | "email">>,
   users:
@@ -48,7 +54,10 @@ export async function generateAccountingPdf<T extends { recipient: OfferRecipien
 ) {
   if (!row.issued) throw new Error("NOT_ISSUED");
   const recipient = await accountingRecipient(tx, customers, users, row.customerId);
-  const document = { ...row.issued, recipient };
+  const document = {
+    ...row.issued,
+    recipient: offerAddressee(recipient, row.issued.content.address),
+  };
   const bytes = Buffer.from(await render(document));
   if (!bytes.length) throw new Error("EMPTY_PDF");
   return { document, bytes };

@@ -7,6 +7,7 @@ import type { AccountingLine } from "@/components/plugins/accounting/offers/mode
 export function editLine(line: AccountingLine, digits: number, key: string) {
   return {
     key,
+    collaboratorId: line.collaboratorId,
     section: line.section,
     billableMinutes: line.billableMinutes === undefined ? undefined : String(line.billableMinutes),
     description: line.description,
@@ -25,6 +26,7 @@ export function scaled(value: string, digits: number) {
 }
 export function readLine(line: ReturnType<typeof editLine>, digits: number): AccountingLine {
   return {
+    collaboratorId: line.collaboratorId,
     section: line.section,
     ...(line.billableMinutes === undefined
       ? {}
@@ -50,7 +52,9 @@ export function useAccountingLineOrder(
   lines: AccountingLineDraft[],
   update: (change: (lines: AccountingLineDraft[]) => AccountingLineDraft[]) => void,
   pending: boolean,
+  grouped = false,
 ) {
+  const [ghost, setGhost] = useState<{ key: string; x: number; y: number } | null>(null);
   const drag = useRef<{ key: string; pointerId: number; startY: number } | null>(null);
   const [dropTarget, setDropTarget] = useState<{
     source: string;
@@ -64,12 +68,13 @@ export function useAccountingLineOrder(
       const next = current.filter((line) => line.key !== key);
       const index = next.findIndex((line) => line.key === target);
       if (index < 0) return current;
-      next.splice(index + Number(after), 0, line);
+      next.splice(index + Number(after), 0, { ...line, section: next[index].section });
       return next;
     });
   }
   function cancelDrag() {
     drag.current = null;
+    setGhost(null);
     setDropTarget(null);
   }
   function getDropTarget(event: PointerEvent<HTMLButtonElement>) {
@@ -85,15 +90,22 @@ export function useAccountingLineOrder(
       .elementFromPoint(event.clientX, event.clientY)
       ?.closest<HTMLTableRowElement>("tr");
     if (!row || row.parentElement !== event.currentTarget.closest("tbody")) return null;
-    const target = lines[row.sectionRowIndex];
+    const target = lines.find((item) => item.key === row.dataset[grouped ? "groupKey" : "lineKey"]);
     if (!target || target.key === active.key) return null;
     const { top, height } = row.getBoundingClientRect();
-    return { source: active.key, key: target.key, after: event.clientY > top + height / 2 };
+    return {
+      source: active.key,
+      key: target.key,
+      after: grouped
+        ? lines.indexOf(target) > lines.findIndex((item) => item.key === active.key)
+        : event.clientY > top + height / 2,
+    };
   }
 
   return {
+    ghost,
     rowClass(key: string) {
-      if (dropTarget?.source === key) return "opacity-50";
+      if (ghost?.key === key) return "bg-primary/10 opacity-60";
       if (dropTarget?.key !== key) return undefined;
       return dropTarget.after
         ? "[&>*]:shadow-[inset_0_-2px_0_var(--primary)]"
@@ -118,6 +130,9 @@ export function useAccountingLineOrder(
         },
         onPointerMove: (event) => {
           if (drag.current?.pointerId === event.pointerId) {
+            if (Math.abs(event.clientY - drag.current.startY) >= 5)
+              setGhost({ key, x: event.clientX, y: event.clientY });
+            else setGhost(null);
             const target = getDropTarget(event);
             if (target?.key !== dropTarget?.key || target?.after !== dropTarget?.after)
               setDropTarget(target);

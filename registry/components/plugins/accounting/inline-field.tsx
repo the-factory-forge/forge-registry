@@ -134,7 +134,12 @@ export function InlineOfferField({
       variant="plain"
       ref={trigger}
       aria-label={display && display !== label ? label + ": " + display : label}
-      className="group/field inline-flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm text-start hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className={cn(
+        contentEditable &&
+          type === "decimal" &&
+          "border-b border-dashed border-primary/60 text-primary print:border-none print:text-inherit",
+        "group/field inline-flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm text-start hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+      )}
       onClick={() => {
         original.current = value;
         if (type !== "date") {

@@ -17,8 +17,33 @@ export const offerSortFields = [
   "gross",
 ] as const;
 export const offerDefaultSort = { field: "number", direction: "desc" } as const;
+export const addressSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  street: z.string().trim().min(1).max(200),
+  number: z.string().trim().max(32),
+  postal: z.string().trim().max(32),
+  city: z.string().trim().min(1).max(200),
+  country: z.string().trim().max(100),
+  complement: z.string().trim().max(300),
+  email: z.union([z.literal(""), z.email().max(254)]),
+});
+export type OfferAddress = z.output<typeof addressSchema>;
+export function offerAddressee(customer: OfferRecipient, address?: OfferAddress): OfferRecipient {
+  if (!address) return customer;
+  return {
+    id: customer.id,
+    name: address.name,
+    companyName: null,
+    email: address.email,
+    street: [address.street, address.number].filter(Boolean).join(" "),
+    addressComplement: address.complement,
+    city: [[address.postal, address.city].filter(Boolean).join(" "), address.country]
+      .filter(Boolean)
+      .join(", "),
+  };
+}
 export const offerInputSchema = documentFields
-  .extend({ validUntil: z.iso.date() })
+  .extend({ address: addressSchema.optional(), validUntil: z.iso.date() })
   .refine((value) => value.validUntil >= value.date, {
     path: ["validUntil"],
     message: "Invalid validity date",
@@ -93,7 +118,7 @@ export function issueOffer(
       roundFinal: true,
       number: offer.number,
       currency: offer.currency,
-      recipient: recipientSnapshot(customer),
+      recipient: recipientSnapshot(offerAddressee(customer, content.address)),
       content,
     },
   };

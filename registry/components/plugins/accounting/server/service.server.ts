@@ -225,7 +225,7 @@ export function createOffersService<C>({
             draft: null,
             sentAt: null,
             status: "pending",
-            issuedCustomer: recipient.companyName || recipient.name,
+            issuedCustomer: issued.recipient.companyName || issued.recipient.name,
             ...projection(issued.content, issued.currency),
           };
         }),
@@ -260,6 +260,7 @@ export function createOffersService<C>({
             row,
             renderPdf,
           );
+          if (!document.recipient.email) throw new Error("RECIPIENT_EMAIL_REQUIRED");
           await sendEmail(document, bytes);
           const [updated] = await tx
             .update(offers)

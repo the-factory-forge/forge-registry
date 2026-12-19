@@ -107,4 +107,29 @@ await test("Offers retain issued terms, restrict customer access and make delive
   assert.equal(renders, 3);
   assert.equal((await staff.document(a.id)).bytes.toString(), "Delivery address Revised");
   await assert.rejects(staff.send(a.id, issued.issued.token), /CONFLICT/);
+
+  const address = {
+    name: "Other client",
+    street: "Rue du Rhône",
+    number: "12",
+    postal: "1920",
+    city: "Martigny",
+    country: "",
+    email: "billing@example.test",
+    complement: "",
+  };
+  const custom = await staff.create("a", { ...input, address });
+  const issuedCustom = await staff.issue(custom.id, custom.version);
+  assert.equal(issuedCustom.customerId, "a");
+  assert.equal(issuedCustom.issued.recipient.name, address.name);
+  assert.equal(issuedCustom.issued.recipient.street, "Rue du Rhône 12");
+  await staff.send(custom.id, issuedCustom.issued.token);
+  assert.deepEqual(sent.at(-1), [issuedCustom.issued.token, address.email, "1920 Martigny Draft"]);
+  const noEmail = await staff.create("a", { ...input, address: { ...address, email: "" } });
+  const noEmailIssued = await staff.issue(noEmail.id, noEmail.version);
+  await assert.rejects(
+    staff.send(noEmail.id, noEmailIssued.issued.token),
+    /RECIPIENT_EMAIL_REQUIRED/,
+  );
+  assert.equal(sent.length, 2);
 });

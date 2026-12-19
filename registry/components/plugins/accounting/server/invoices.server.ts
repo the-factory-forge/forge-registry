@@ -170,15 +170,16 @@ export function createInvoicesService<C>(options: InvoicesServiceOptions<C>) {
     }
     async function publish(tx: DatabaseTransaction, row: Invoice, input: unknown) {
       const previous = row.issued;
+      const content = invoiceInputSchema.parse(input);
       const prepared =
         !previous && options.prepareIssue
           ? await options.prepareIssue(context, tx, row)
           : undefined;
       const customer =
-        previous?.recipient ??
+        (previous?.content.address && !content.address ? undefined : previous?.recipient) ??
         prepared?.recipient ??
         (await accountingRecipient(tx, customers, users, row.customerId));
-      const next = reviseInvoice(row, input, {
+      const next = reviseInvoice(row, content, {
         customer,
         payment: previous?.payment ?? prepared?.payment,
         issuer: previous?.issuer ?? options.issuer,

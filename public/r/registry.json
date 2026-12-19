@@ -1424,6 +1424,7 @@
       "docs": "Wire authorized customer and billing routes, currency, sender details and staff actions. Add @forge/accounting-storage for SQLite, @forge/accounting-pdf to render PDFs for print or email, @forge/accounting-products for catalog lines, @forge/accounting-mailing for email or @forge/accounting-swiss-qr for CHF payment slips.\nhttps://github.com/the-factory-forge/forge-registry/blob/46ba108bec1621e15357fe0f5b5c4692f1fdc865/docs/accounting.md",
       "dependencies": ["@base-ui/react", "lucide-react", "zod@4.6.7"],
       "registryDependencies": [
+        "@forge/pdf-preview",
         "@forge/table-status-filter",
         "@forge/data-table",
         "@forge/customers",
@@ -1499,6 +1500,11 @@
           "path": "registry/components/plugins/accounting/line-draft.ts",
           "type": "registry:lib",
           "target": "@components/plugins/accounting/line-draft.ts"
+        },
+        {
+          "path": "registry/components/plugins/accounting/offers/recipient-dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/plugins/accounting/offers/recipient-dialog.tsx"
         },
         {
           "path": "registry/components/plugins/accounting/offers/detail.tsx",

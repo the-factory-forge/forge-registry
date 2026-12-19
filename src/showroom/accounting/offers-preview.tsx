@@ -9,13 +9,14 @@ import {
   OffersList,
   formatOfferNumber,
   issueOffer,
+  offerAddressee,
   offerStatuses,
   offerRow,
   offerSortFields,
   offerDefaultSort,
   type Offer,
 } from "@/components/plugins/accounting/offers";
-import { catalogProduct } from "@/components/plugins/products/model";
+import { catalogProduct, productPriceFormat } from "@/components/plugins/products/model";
 import { sortTableRows } from "@/components/utils/table-sort-state";
 import { showroomOfferSender } from "@/showroom/accounting/offers-samples";
 import { usePluginsPreview } from "@/showroom/plugins-preview";
@@ -128,10 +129,13 @@ export function OffersPreview({ example }: { example?: "products" | "mailing" } 
   }
   const renderProductPicker: NonNullable<
     ComponentProps<typeof OfferEditor>["renderProductPicker"]
-  > = (add) => (
+  > = (add, defaultTaxBps) => (
     <AccountingProductPicker
+      priceLabel={(p) =>
+        p.priceMinor === null ? "—" : productPriceFormat("CHF", locale).format(p.priceMinor / 100)
+      }
       products={getProductsPreviewStore().rows.map((product) => catalogProduct(product, locale))}
-      onAdd={add}
+      onAdd={(line) => add({ ...line, taxBps: defaultTaxBps })}
     />
   );
   if (id === "new" || tab === "edit")
@@ -139,6 +143,10 @@ export function OffersPreview({ example }: { example?: "products" | "mailing" } 
       <div className="showroom-page">
         {state.showActions ? (
           <OfferEditor
+            collaborators={[
+              { id: "alex", name: "Alex Martin" },
+              { id: "sam", name: "Sam Rey" },
+            ]}
             sender={showroomOfferSender}
             key={id + ":" + owner}
             offer={original}
@@ -190,8 +198,12 @@ export function OffersPreview({ example }: { example?: "products" | "mailing" } 
     return offerPdf(issued, customer);
   }
   return (
-    <div className="showroom-page showroom-page-with-sidebar">
+    <div className="showroom-page">
       <OfferDetail
+        collaborators={[
+          { id: "alex", name: "Alex Martin" },
+          { id: "sam", name: "Sam Rey" },
+        ]}
         invoiceActionLabel={
           state.invoices.some((i) => i.sourceOfferId === offer.id)
             ? "Open invoice"
@@ -228,6 +240,11 @@ export function OffersPreview({ example }: { example?: "products" | "mailing" } 
             : undefined
         }
         renderProductPicker={renderProductPicker}
+        customers={state.customers}
+        onGenerateDraftPdf={async (doc) => {
+          const { offerPdf } = await import("@/showroom/accounting/accounting-pdf");
+          return offerPdf(doc, customer!, true);
+        }}
         onGeneratePdf={generatePdf}
         linkComponent={ShowroomLink}
         onIssue={
@@ -256,13 +273,15 @@ export function OffersPreview({ example }: { example?: "products" | "mailing" } 
           state.showActions
             ? async (token) => {
                 if (offer.issued?.token !== token) throw new Error("CONFLICT");
+                const destination = offerAddressee(customer!, offer.issued.content.address).email;
+                if (!destination) throw new Error("RECIPIENT_EMAIL_REQUIRED");
                 await generatePdf();
                 await change(offer.version, (o) => {
                   if (o.issued?.token !== token) throw new Error("CONFLICT");
                   return { ...o, sentAt: new Date().toISOString() };
                 });
                 state.setNotice(
-                  "Simulated email to " + customer!.email + " with the issued PDF attached.",
+                  "Simulated email to " + destination + " with the issued PDF attached.",
                 );
               }
             : undefined

@@ -16,8 +16,11 @@ await test("Invoice document discount survives save and Swiss QR preview renders
   await discount.pressSequentially("1.5");
   assert.equal(await discount.inputValue(), "1.5");
   await page.getByRole("button", { name: /Save/ }).click();
-  await page.getByRole("row", { name: /Document discount/ }).waitFor();
-  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await page
+    .locator("dl")
+    .getByText(/Document discount/)
+    .waitFor();
+
   assert.equal(await page.getByLabel("Document discount (%)", { exact: true }).inputValue(), "1.5");
   await page.goto(base + "/connectors/accounting-swiss-qr");
   await page.getByRole("heading", { name: "Accounting–Swiss QR", exact: true }).waitFor();
@@ -74,90 +77,41 @@ await test("Accounting line tables put currency in headers and retain it in tota
     ]) {
       await page.goto(base + "/en/accounting/" + route);
       const table = page.getByRole("table", { name: "Line items", exact: true });
-      await table.getByRole("columnheader", { name: "Unit price (CHF)", exact: true }).waitFor();
+      await table
+        .getByRole("columnheader", { name: "Unit price excl. tax (CHF)", exact: true })
+        .waitFor();
       assert.equal(
-        await table.getByRole("columnheader", { name: "Net (CHF)", exact: true }).count(),
+        await table.getByRole("columnheader", { name: "Net excl. tax (CHF)", exact: true }).count(),
         1,
       );
       const position = table
         .getByRole("columnheader", { name: "Position", exact: true })
-        .locator("span");
+        .locator("span")
+        .first();
       assert.ok((await position.boundingBox()).width <= 1, "position label is visually hidden");
       assert.doesNotMatch(await table.locator("tbody").textContent(), /CHF/);
-      assert.match(await table.locator("tfoot").textContent(), /CHF/);
+      assert.match(await page.locator('dl[aria-label="Totals"]').textContent(), /CHF/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
   }
 });
 
-await test("Invoice actions sit beside the document on desktop and stack on mobile", async (t) => {
+await test("Invoice summary follows the document and is excluded from print", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 1800, height: 900 } });
+  const page = await browser.newPage();
   await page.goto(base + "/en/accounting/invoices/delivery");
-  const actions = page.getByRole("complementary", { name: "Actions", exact: true });
-  const toggle = page.getByRole("button", { name: "Actions", exact: true });
-  const invoice = page
-    .getByRole("article")
-    .filter({ has: page.getByRole("heading", { name: "Website delivery" }) });
-  const panel = await actions.boundingBox();
-  const document = await invoice.boundingBox();
-  assert.ok(panel.x >= document.x + document.width, "actions appear to the right of the invoice");
-  assert.equal(panel.y, document.y);
-  const heading = await actions
-    .getByRole("heading", { name: "Actions", exact: true })
-    .boundingBox();
-  const remove = await actions.getByRole("button", { name: "Delete invoice" }).boundingBox();
-  assert.ok(remove.x >= heading.x + heading.width);
-  assert.ok(remove.y <= heading.y && remove.y + remove.height >= heading.y + heading.height);
-  assert.equal(
-    await actions.getByRole("button", { name: "Refresh customer details", exact: true }).count(),
-    0,
-  );
-  for (const [role, name] of [
-    ["link", "Edit"],
-    ["button", "Preview"],
-    ["button", "Download"],
-    ["button", "Send"],
-  ]) {
-    const row = actions.getByRole(role, { name, exact: true });
-    const style = await row.evaluate((element) => {
-      const css = getComputedStyle(element);
-      return [css.justifyContent, css.borderTopWidth];
-    });
-    assert.deepEqual(style, ["flex-start", "0px"], name);
+  for (const width of [1600, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const summary = page.getByText("Outstanding", { exact: true });
+    const table = page.getByRole("table", { name: "Line items" });
+    assert.ok((await summary.boundingBox()).y > (await table.boundingBox()).y);
+    await page.getByRole("button", { name: "Reorder line 1" }).waitFor();
+    await page.emulateMedia({ media: "print" });
+    assert.ok(await summary.isHidden());
+    await page.emulateMedia({ media: "screen" });
   }
-
-  // A blocked preview can be retried using the same controls.
-  await page.evaluate(() => {
-    const open = window.open;
-    window.open = () => {
-      window.open = open;
-      return null;
-    };
-  });
-  await actions.getByRole("button", { name: "Preview", exact: true }).click();
-  await actions.getByRole("alert").waitFor();
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    actions.getByRole("button", { name: "Download", exact: true }).click(),
-  ]);
-  assert.equal(download.suggestedFilename(), "INV-00001.pdf");
-  await actions.getByRole("alert").waitFor({ state: "hidden" });
-
-  await toggle.click();
-  await page.reload();
-  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
-  assert.ok((await invoice.boundingBox()).width > document.width);
-  await toggle.click();
-  await page.reload();
-  await actions.waitFor();
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  const mobilePanel = await actions.boundingBox();
-  assert.ok(mobilePanel.y + mobilePanel.height <= (await invoice.boundingBox()).y);
 });
-
 await test("Payments use the same inline controls for adding and editing", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -182,7 +136,7 @@ await test("Payments use the same inline controls for adding and editing", async
   await lines.waitFor({ state: "hidden" });
   assert.ok(await article.getByRole("heading", { name: "Website delivery" }).isVisible());
   assert.ok(await article.getByText("Outstanding", { exact: true }).isVisible());
-  assert.ok(await page.getByRole("complementary", { name: "Actions", exact: true }).isVisible());
+  assert.ok(await page.getByRole("button", { name: "Actions", exact: true }).isVisible());
   await page.reload();
   await payments.waitFor();
   await page.goBack();
@@ -230,12 +184,11 @@ await test("Payments use the same inline controls for adding and editing", async
   assert.ok((await add.isEnabled()) && (await remove.isEnabled()));
 
   await linesTab.click();
-  const settle = page
-    .getByRole("complementary", { name: "Actions" })
-    .getByRole("button", { name: "Settled" });
+  const settle = page.getByRole("button", { name: "Settled" });
   await settle.click();
   await page.getByText("Paid", { exact: true }).waitFor();
-  assert.ok(await settle.isDisabled());
+  assert.equal(await settle.count(), 0);
+  await page.keyboard.press("Escape");
   await paymentsTab.click();
   assert.equal(await rows.count(), 2);
   await payments.getByText(/CHF\s*545\.90/).waitFor();
@@ -274,13 +227,17 @@ await test("Accounting groups offers and invoices and converts the accepted offe
   await page.goBack();
   await page.getByRole("link", { name: "INV-00001", exact: true }).waitFor();
   await page.goto(base + "/en/accounting/offers/studio");
+  await page.getByRole("button", { name: "Actions", exact: true }).click();
   await page.getByRole("button", { name: "Accept", exact: true }).click();
   await page.getByRole("button", { name: "Create invoice", exact: true }).click();
   await page.getByRole("heading", { name: "INV-00002", exact: true }).waitFor();
   assert.equal(await invoices.getAttribute("aria-current"), "page");
   const converted = page.url();
   await page.goBack();
-  await page.getByRole("button", { name: "Open invoice", exact: true }).click();
+  await page
+    .locator("article footer")
+    .getByRole("button", { name: "Open invoice", exact: true })
+    .click();
   await page.waitForURL(converted);
 });
 await test("Customer invoice on mobile supports issue, correction, explicit resend and settlement", async (t) => {
@@ -300,11 +257,10 @@ await test("Customer invoice on mobile supports issue, correction, explicit rese
   );
   await page.getByLabel("Title", { exact: true }).fill("Installation");
   await page.getByRole("button", { name: "Add line", exact: true }).press("Enter");
-  await page.getByRole("button", { name: "Entry", exact: true }).press("Enter");
-  await page.getByLabel("Description 1", { exact: true }).fill("Delivery");
-  await page.getByLabel("Unit price 1", { exact: true }).fill("690");
-  await page.getByLabel("Tax (%) 1", { exact: true }).fill("8.1");
-  const adjustment = page.getByRole("row", { name: /Rounding adjustment/ });
+  await page.getByLabel("Description", { exact: true }).fill("Delivery");
+  await page.getByLabel("Unit price excl. tax (CHF)", { exact: true }).fill("690");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  const adjustment = page.getByText("Rounding adjustment", { exact: true }).locator("..");
   assert.match(await adjustment.innerText(), /\+.*0\.01/);
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   const paymentsTab = page.getByRole("tab", { name: "Payments" });
@@ -312,16 +268,14 @@ await test("Customer invoice on mobile supports issue, correction, explicit rese
   await page.getByRole("button", { name: "Issue", exact: true }).click();
   await page.getByRole("button", { name: "Preview", exact: true }).waitFor();
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await page
-    .getByRole("complementary", { name: "Actions", exact: true })
-    .getByText("Sent", { exact: true })
-    .waitFor();
+  await page.locator("article footer").getByText("Sent", { exact: true }).waitFor();
   await paymentsTab.click();
   await page.getByRole("button", { name: "Add payment", exact: true }).click();
   await page.getByLabel("Amount", { exact: true }).fill("200.00");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await page.getByText("Partially paid", { exact: true }).waitFor();
-  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await page.getByRole("tab", { name: "Line items" }).click();
+  await page.getByRole("button", { name: "Title: Installation" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Corrected installation");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await page.getByRole("heading", { name: "Corrected installation", exact: true }).waitFor();
@@ -337,6 +291,7 @@ await test("Customer invoice on mobile supports issue, correction, explicit rese
   await page.getByRole("button", { name: "Remove payment", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByText("No payments recorded.").waitFor();
+  await page.getByRole("button", { name: "Actions", exact: true }).click();
   await page.getByRole("button", { name: "Delete invoice", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   await page.waitForURL("**/accounting/invoices");

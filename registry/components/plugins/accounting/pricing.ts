@@ -4,6 +4,7 @@ export const accountingLineSchema = z.object({
   description: z.string().trim().min(1).max(2000),
   quantityMilli: z.int().min(1).max(1_000_000_000),
   billableMinutes: z.int().min(0).max(100_000).optional(),
+  collaboratorId: z.string().trim().min(1).max(200).optional(),
   section: z.string().trim().max(300).optional(),
   unit: z.string().trim().max(64),
   priceMinor: z.int().min(0).max(2_147_483_647),
@@ -11,6 +12,7 @@ export const accountingLineSchema = z.object({
   taxBps: z.int().min(0).max(10000),
 });
 export const pricingPolicySchema = z.object({
+  defaultTaxBps: z.int().min(0).max(10000).optional(),
   discountBps: z.int().min(0).max(10000).optional(),
   taxRounding: z.enum(["line", "rate", "rate-chf-0.05"]).optional(),
   roundFinal: z.boolean().optional(),
@@ -113,14 +115,23 @@ export function documentTotals(
   };
 }
 export type AccountingTotals = ReturnType<typeof documentTotals>;
+export function lineQuantityParts(line: AccountingLine, locale: string) {
+  const minutes = line.billableMinutes;
+  if (minutes !== undefined)
+    return {
+      value: `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`,
+      unit: "h",
+    };
+  return {
+    value: new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(
+      line.quantityMilli / 1000,
+    ),
+    unit: line.unit,
+  };
+}
 export function lineQuantity(line: AccountingLine, locale: string) {
-  return line.billableMinutes === undefined
-    ? new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(
-        line.quantityMilli / 1000,
-      ) +
-        " " +
-        line.unit
-    : `${Math.floor(line.billableMinutes / 60)}:${String(line.billableMinutes % 60).padStart(2, "0")} h`;
+  const { value, unit } = lineQuantityParts(line, locale);
+  return value + " " + unit;
 }
 export function moneyFormatter(currency: string, locale: string) {
   const format = new Intl.NumberFormat(locale, { style: "currency", currency });

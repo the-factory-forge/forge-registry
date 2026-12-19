@@ -1233,6 +1233,14 @@ the optimistic mutation isolation requirement.
 - **THEN** unit price and net column headers SHALL include the document currency, line amounts SHALL omit the currency, and totals SHALL retain it
 - **AND** on-screen line numbers SHALL remain visible with a visually hidden, accessible position column header
 
+#### Scenario: Editing grouped lines
+
+- **WHEN** staff edit offers or invoices
+- **THEN** the common line editor SHALL show group subtotals before document discount, per-line net excluding tax and a breakdown by tax rate
+- **AND** nonzero discounts and tax exceptions SHALL reveal their inline columns
+- **AND** timed lines SHALL allow selection from host-supplied collaborators and omit that internal field from print
+- **AND** the document default rate SHALL update matching lines and preserve exceptions
+
 #### Scenario: Rounding commercial documents
 
 - **WHEN** a new offer or invoice in CHF has discounted net and tax summed across its lines
@@ -1242,7 +1250,7 @@ the optimistic mutation isolation requirement.
 #### Scenario: Generating a customer PDF on demand
 
 - **WHEN** staff preview, download or send an issued offer or invoice
-- **THEN** offers SHALL read the current customer name and address; invoices SHALL retain their issued recipient, monetary totals and payment metadata. Rendering SHALL use the issued commercial terms, sender and rounding rules
+- **THEN** offers SHALL use the explicit issued recipient override or read the current customer name and address; invoices SHALL retain their issued recipient, monetary totals and payment metadata. Rendering SHALL use the issued commercial terms, sender and rounding rules
 - **AND** Send SHALL use the email from the same recipient snapshot used for the attachment and record delivery only after transport acceptance
 - **AND** viewing, issuing, editing or settling a document SHALL perform no PDF generation
 
@@ -1276,7 +1284,7 @@ the optimistic mutation isolation requirement.
 
 - **WHEN** staff open an invoice detail
 - **THEN** Line items SHALL be the default section and Payments SHALL become available after issuance
-- **AND** selecting Payments SHALL show the payment ledger in place of line details while retaining the invoice header, financial summary and Actions sidebar
+- **AND** selecting Payments SHALL show the payment ledger in place of line details while retaining the invoice header, financial summary below the document and title menu
 
 #### Scenario: Collecting and correcting an invoice
 
@@ -1305,32 +1313,40 @@ Offer references SHALL display as `#of-N`, where `N` is the assigned number. The
 - **AND** the editor, printed detail and PDF address the recipient by company name, falling back to the contact name, followed by postal address lines only
 - **AND** the PDF places the issued sender on the left, the current recipient lower on the right and the host’s supplied logo above the sender on the first page
 
+#### Scenario: Addressing and previewing an offer draft
+
+- **WHEN** staff select an authorized contact or enter a recipient manually
+- **THEN** the draft SHALL retain the copied address without changing customer ownership or editing any profile
+- **AND** the original customer option SHALL clear that address
+- **AND** preview and download SHALL render the local draft marked as a draft when the host provides draft rendering
+- **AND** delivery SHALL use only the issued version and refuse a missing recipient email
+
 #### Scenario: Offer actions
 
 - **WHEN** staff open an offer with available actions
-- **THEN** the detail groups those actions in a right sidebar that defaults open, remembers the user’s choice across offers and stacks above the document on narrow screens
-- **AND** the status badge and Actions toggle share a vertical center
-- **AND** on wide screens the toolbar remains visible and the sidebar border stays in place while the panel contents scroll beneath their sticky section headings
-- **AND** the toggle opens or closes the sidebar immediately, reveals its label with the button width while open and collapses to an accessible icon button while closed
-- **AND** closing the sidebar expands the document to full width and preserves unsaved edits
-- **AND** pending offers show Accept and Decline with thumb-up and thumb-down icons when the host permits a decision
+- **THEN** drafts SHALL offer issuance without decision controls. PDF controls stay at the start of the footer and authorized next actions at the end.
+- **AND** pending offers SHALL prioritize Send before delivery, with decisions in the title menu. After delivery or without a send handler, Decline and Accept appear in the footer.
+- **AND** accepted offers SHALL expose the authorized invoice action and declined offers SHALL allow authorized editors to start a revision.
+- **AND** open unsent invoices SHALL prioritize Send when available. Sent or partially paid invoices prioritize settlement. Paid invoices omit settlement.
 
 #### Scenario: Editing an offer in its detail view
 
 - **WHEN** staff with draft permissions open an offer
 - **THEN** its title, dates, line fields, notes and terms keep their document presentation until activated for editing
-- **AND** hover and keyboard focus reveal the edit and calendar icons and the line remove control, with controls also reachable by touch
+- **AND** hover and keyboard focus reveal the edit and calendar icons and the line editor, with controls also reachable by touch
 - **AND** staff can add a line from the plus button beyond Net, remove lines or reorder them by dragging the position number or pressing Up/Down on the focused number
-- **AND** the creation and detail line tables offer Entry and Product from the plus button when a product picker is connected, and add a blank line directly otherwise
-- **AND** Product opens a modal listing catalog products as direct choices with truncated descriptions when space is limited, where selecting one adds a line and closes the modal, and dismissing the modal leaves the draft intact
+- **AND** the plus button opens one dialog for manual lines and optional catalog search. Applying commits the editable copy.
+- **AND** manual lines default to no group and can join an existing or new group
+- **AND** selecting a product pre-fills the dialog, cancellation leaves the draft intact, and section handles move whole groups. PDF preview renders in a dialog with notes before the table and one heading per contiguous section.
+- **AND** authorized invoice editors can edit in place, reorder lines and sections, and stage a recipient override without changing ownership. Issuing or saving a correction freezes the displayed recipient. Payment history survives corrections.
 - **AND** row hover or keyboard focus reveals separate Up and Down buttons that move the line one position, with the same buttons available on touch devices
 - **AND** local changes update the calculated amounts and reveal Cancel and Save draft. Cancel discards those changes and saving checks the version captured at the first change
-- **AND** the Actions card omits the Edit link and requires confirmation for authorized offer deletion
+- **AND** the Actions menu omits the Edit link and requires confirmation for authorized offer deletion
 
 #### Scenario: Preview, download or email an issued offer
 
 - **WHEN** staff open the issued copy and the host provides PDF or delivery controls
-- **THEN** the detail places those controls in a PDF section within the same sidebar card as any other offer actions
+- **THEN** the detail places those controls in a PDF section after the totals
 - **AND** while the host prepares the PDF, Preview, Download and any available Send control stay visible and disabled, with a spinner to the right of the PDF heading
 - **AND** when ready, Preview opens the issued PDF, Download generates and saves a fresh PDF and Send uses authorized delivery when available
 
@@ -1347,7 +1363,7 @@ Offer references SHALL display as `#of-N`, where `N` is the assigned number. The
 - **THEN** the offer keeps the copied terms and its per-line discounted net and rounded tax
 - **AND** authorized delivery generates an attachment from the issued terms and current customer profile and sends it to that customer’s current email and records success only after transport acceptance
 - **AND** failed delivery remains retryable for that issuance
-- **AND** the offer detail shows a Sent badge beside Send in the PDF section only after delivery is recorded
+- **AND** the offer detail replaces Send with a Sent badge in the footer only after delivery is recorded
 
 ### Requirement: Projects plugin
 
