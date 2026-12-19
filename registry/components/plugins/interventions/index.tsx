@@ -34,7 +34,7 @@ import {
 import { IconTooltip } from "@/components/icon-tooltip";
 import { LoadingTableRows } from "@/components/loading-indicator";
 import { PickerDialog } from "@/components/picker-dialog";
-import { EmployeePickerPopup } from "@/components/plugins/employees/employee-picker-dialog";
+import { EmployeeAvatar } from "@/components/plugins/employees/employee-avatar";
 import {
   interventionsLabels,
   participantPickerLabels,
@@ -54,6 +54,7 @@ import { SplitButton } from "@/components/split-button";
 import { StatusBadge } from "@/components/status";
 import { TableSearch } from "@/components/table-search";
 import { TableSortHeader, type TableSort } from "@/components/table-sort";
+import { Tabs } from "@/components/tabs";
 import { cn } from "@/components/utils/cn";
 import {
   EditorLeaveDialog,
@@ -300,9 +301,9 @@ type InterventionEditorProps = {
   initialLocation?: string;
   initialSiteContact?: InterventionDraft["siteContact"];
   createGuestId?: () => string;
-  customers?: readonly { id: string; name: string; email: string }[];
+  customers?: readonly { id: string; name: string; email: string; phone?: string }[];
   intervention?: Intervention;
-  people: { id: string; name: string; email: string }[];
+  people: { id: string; name: string; email: string; phone?: string }[];
   onSave: (draft: InterventionDraft, expectedRevision?: number) => Promise<Intervention>;
   onBack: () => void;
   onSaved?: (value: Intervention) => void;
@@ -358,53 +359,63 @@ function ParticipantPicker({
   participants: InterventionDraft["participants"];
   customers: InterventionEditorProps["customers"];
   createGuestId: InterventionEditorProps["createGuestId"];
-  onAdd: (person: InterventionDraft["participants"][number]) => void;
+  onAdd: (person: InterventionDraft["participants"]) => void;
   busy: boolean;
   l: InterventionsLabels;
 }) {
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const guestName = useRef<HTMLInputElement>(null);
-  const [mode, setMode] = useState<"employee" | "customer" | "guest">("employee");
-  const customer = mode === "customer";
   const labels = { ...participantPickerLabels, ...l };
+  type Source = "employees" | "customers" | "guests";
+  type Person = InterventionDraft["participants"][number];
+  const [tab, setTab] = useState<Source>("employees");
+  const [search, setSearch] = useState({ employees: "", customers: "", guests: "" });
+  const [selected, setSelected] = useState<Person[]>([]);
+  const [guest, setGuest] = useState({ name: "", email: "", phone: "" });
   const [error, setError] = useState("");
-  const available = customer
-    ? (customers ?? []).filter(
-        (person) => !participants.some((p) => p.email.toLowerCase() === person.email.toLowerCase()),
-      )
-    : people.filter((person) => !participants.some((p) => p.id === person.id));
-  const full = participants.length >= 100;
-  function add(person: InterventionDraft["participants"][number]) {
-    if (busy || full) return;
-    onAdd(person);
-    setOpen(false);
+  const tabs: Source[] = ["employees"];
+  if (createGuestId && customers) tabs.push("customers");
+  if (createGuestId) tabs.push("guests");
+  const source = (p: Person) => (p.customerId ? "customers" : p.external ? "guests" : "employees");
+  const term = search[tab].trim().toLowerCase();
+  const directory = tab === "customers" ? (customers ?? []) : people;
+  const results = directory
+    .filter((p) => [p.name, p.email].some((v) => v.toLowerCase().includes(term)))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const full = participants.length + selected.length >= 100;
+  const pending = Object.values(guest).some(Boolean);
+  function remove(id: string) {
+    setSelected(selected.filter((p) => p.id !== id));
+    setError("");
   }
-  function addGuest(name: FormDataEntryValue | null, email: FormDataEntryValue | null) {
-    if (!createGuestId) return;
-    const result = interventionParticipantSchema.safeParse({
+  function addGuest() {
+    if (!createGuestId || full) return;
+    const email = guest.email.trim();
+    const parsed = interventionParticipantSchema.safeParse({
+      ...guest,
+      email,
       id: createGuestId(),
       external: true,
-      name,
-      email,
+      ...(!email && { invitation: "none", contact: true }),
     });
-    if (!result.success) {
-      setError(l.guestError);
-      return;
-    }
-    if (participants.some((p) => p.email.toLowerCase() === result.data.email.toLowerCase())) {
-      setError(l.duplicateEmail);
-      return;
-    }
-    add(result.data);
+    if (!parsed.success) return setError(l.guestError);
+    if (
+      email &&
+      [...participants, ...selected].some((p) => p.email.toLowerCase() === email.toLowerCase())
+    )
+      return setError(l.duplicateEmail);
+    setSelected([...selected, parsed.data]);
+    setGuest({ name: "", email: "", phone: "" });
+    setError("");
   }
   return (
     <Dialog.Root
       open={open}
       onOpenChange={(next) => {
         if (next) {
-          setSearch("");
-          setMode("employee");
+          setTab("employees");
+          setSelected([]);
+          setGuest({ name: "", email: "", phone: "" });
+          setSearch({ employees: "", customers: "", guests: "" });
           setError("");
         }
         setOpen(next);
@@ -414,118 +425,163 @@ function ParticipantPicker({
         <Dialog.Trigger
           type="button"
           aria-label={l.add}
+          disabled={busy || participants.length >= 100 || (!createGuestId && !people.length)}
           className={buttonStyles("outline", "icon")}
-          disabled={busy || full || (!createGuestId && !available.length)}
         >
           <UserRoundPlusIcon aria-hidden="true" />
         </Dialog.Trigger>
       </IconTooltip>
-      {mode === "guest" && createGuestId ? (
-        <PickerDialog title={l.externalGuest} closeLabel={l.close ?? participantPickerLabels.close}>
-          <form
-            className="grid gap-4 text-sm"
-            onSubmit={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              const data = new FormData(event.currentTarget);
-              addGuest(data.get("name"), data.get("email"));
+      <PickerDialog title={l.add} closeLabel={labels.close} className="max-w-xl p-4 sm:p-6">
+        <Tabs.Root
+          value={tab}
+          onValueChange={(next) => setTab(next as Source)}
+          className="flex min-h-0 flex-col gap-3"
+        >
+          <Tabs.List
+            aria-label={l.participants}
+            className="justify-between gap-1 [&_button]:gap-1 [&_button]:px-0 max-sm:[&_button]:text-xs"
+          >
+            {tabs.map((t) => (
+              <Tabs.Tab key={t} value={t}>
+                {labels[t]}{" "}
+                <span className="text-muted-foreground">
+                  {selected.filter((p) => source(p) === t).length}
+                </span>
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+          <Tabs.Panel value={tab} key={tab} className="min-h-0 overflow-auto p-1">
+            {tab === "guests" ? (
+              <div className="grid gap-3">
+                {(["name", "email", "phone"] as const).map((k) => (
+                  <label key={k} className="grid gap-1">
+                    {k === "name" ? l.guestName : k === "email" ? l.guestEmail : l.contactPhone}
+                    <input
+                      className={inputClass}
+                      type={k === "email" ? "email" : k === "phone" ? "tel" : "text"}
+                      value={guest[k]}
+                      onChange={(e) => {
+                        setGuest({ ...guest, [k]: e.target.value });
+                        setError("");
+                      }}
+                    />
+                  </label>
+                ))}
+                {error && (
+                  <p role="alert" className="text-destructive">
+                    {error}
+                  </p>
+                )}
+                <Button disabled={busy || full} onClick={addGuest}>
+                  <PlusIcon />
+                  {labels.addGuest}
+                </Button>
+                {selected
+                  .filter((p) => source(p) === "guests")
+                  .map((p) => (
+                    <div className="flex items-center justify-between gap-2" key={p.id}>
+                      <span className="min-w-0 truncate">
+                        {p.name} · {p.email || p.phone}
+                      </span>
+                      <IconButton
+                        variant="destructive"
+                        label={l.remove + " " + p.name}
+                        onClick={() => remove(p.id)}
+                      >
+                        <Trash2Icon />
+                      </IconButton>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <>
+                <input
+                  type="search"
+                  className={inputClass}
+                  aria-label={tab === "customers" ? labels.searchCustomers : labels.searchEmployees}
+                  placeholder={
+                    tab === "customers" ? labels.searchCustomers : labels.searchEmployees
+                  }
+                  value={search[tab]}
+                  onChange={(e) => setSearch({ ...search, [tab]: e.target.value })}
+                />
+                <p className="my-3 text-xs text-muted-foreground">
+                  {results.length
+                    ? (tab === "customers" ? labels.customerCount : labels.employeeCount)
+                        .replace("{shown}", String(results.length))
+                        .replace("{total}", String(directory.length))
+                    : tab === "customers"
+                      ? labels.noCustomers
+                      : labels.noEmployees}
+                </p>
+                <div className="grid max-h-[38dvh] gap-2 overflow-auto p-1">
+                  {results.map(({ id, name, email, phone }) => {
+                    const customer = tab === "customers";
+                    const match = (p: Person) =>
+                      customer ? p.customerId === id : !p.external && p.id === id;
+                    const chosen = selected.find(match);
+                    const taken = [...participants, ...selected].some(
+                      (p) => match(p) || (!!email && p.email.toLowerCase() === email.toLowerCase()),
+                    );
+                    return (
+                      <label
+                        key={id}
+                        className="flex cursor-pointer items-center gap-3 rounded-md border border-border p-3 hover:border-primary has-checked:border-primary has-checked:bg-accent has-disabled:cursor-default has-disabled:opacity-60"
+                      >
+                        <EmployeeAvatar employee={{ name }} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold">{name}</span>
+                          <span className="block truncate text-muted-foreground">
+                            {email || phone || labels.noContact}
+                          </span>
+                        </span>
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          checked={taken}
+                          disabled={busy || (!chosen && (full || taken || (customer && !email)))}
+                          onChange={() => {
+                            if (chosen) return remove(chosen.id);
+                            setSelected([
+                              ...selected,
+                              {
+                                id: customer && createGuestId ? createGuestId() : id,
+                                name,
+                                email,
+                                phone,
+                                ...(customer && { customerId: id, external: true as const }),
+                              },
+                            ]);
+                          }}
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </Tabs.Panel>
+        </Tabs.Root>
+        {pending && <p className="text-xs text-muted-foreground">{labels.pendingGuest}</p>}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <span aria-live="polite" className="mr-auto text-xs">
+            {selected.length} {labels.selected}
+          </span>
+          <Button onClick={() => setOpen(false)}>{l.cancel}</Button>
+          <Button
+            variant="primary"
+            disabled={
+              busy || pending || !selected.length || selected.length + participants.length > 100
+            }
+            onClick={() => {
+              onAdd(selected);
+              setOpen(false);
             }}
           >
-            <label className="grid gap-1">
-              <span>
-                {l.guestName} <span aria-hidden="true">*</span>
-              </span>
-              <input
-                ref={guestName}
-                className={inputClass}
-                required
-                name="name"
-                maxLength={160}
-                autoComplete="off"
-              />
-            </label>
-            <label className="grid gap-1">
-              <span>
-                {l.guestEmail} <span aria-hidden="true">*</span>
-              </span>
-              <input
-                className={inputClass}
-                required
-                name="email"
-                type="email"
-                maxLength={254}
-                autoComplete="off"
-              />
-            </label>
-            {error && (
-              <p role="alert" className="text-destructive">
-                {error}
-              </p>
-            )}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button onClick={() => setOpen(false)}>{l.cancel}</Button>
-              <Button type="submit" variant="primary" disabled={busy || full}>
-                {l.add}
-              </Button>
-            </div>
-          </form>
-        </PickerDialog>
-      ) : (
-        <EmployeePickerPopup
-          finalFocus={() => guestName.current ?? true}
-          employees={available}
-          disabled={busy || full}
-          search={search}
-          onSearchChange={setSearch}
-          labels={{
-            title: customer ? labels.selectCustomer : l.add,
-            search: customer ? labels.searchCustomers : labels.searchEmployees,
-            empty: customer ? labels.noCustomers : labels.noEmployees,
-            close: labels.close,
-            count: customer ? labels.customerCount : labels.employeeCount,
-            tryAgain: labels.tryAgain,
-            noContact: labels.noContact,
-          }}
-          onSelect={(id) => {
-            const person = available.find((row) => row.id === id);
-            if (!person) return;
-            if (customer) addGuest(person.name, person.email);
-            else add(person);
-          }}
-        >
-          {createGuestId && (
-            <div className="flex flex-wrap gap-2">
-              {customers && (
-                <Button
-                  disabled={busy || full}
-                  onClick={() => {
-                    setSearch("");
-                    setError("");
-                    setMode(customer ? "employee" : "customer");
-                  }}
-                >
-                  {customer ? labels.selectEmployee : labels.selectCustomer}
-                </Button>
-              )}
-              <Button
-                disabled={busy || full}
-                onClick={() => {
-                  setError("");
-                  setMode("guest");
-                }}
-              >
-                <PlusIcon aria-hidden="true" />
-                {l.externalGuest}
-              </Button>
-            </div>
-          )}
-          {error && (
-            <p role="alert" className="text-destructive">
-              {error}
-            </p>
-          )}
-        </EmployeePickerPopup>
-      )}
+            {l.add}
+          </Button>
+        </div>
+      </PickerDialog>
     </Dialog.Root>
   );
 }
@@ -762,8 +818,8 @@ function InterventionForm({
     else setEditTarget("siteContact");
     change({ ...draftValues(value), siteContact: { name: "", phone: "", email: "" } });
   }
-  function addParticipant(person: InterventionDraft["participants"][number]) {
-    change({ ...draftValues(value), participants: [...value.participants, person] });
+  function addParticipant(person: InterventionDraft["participants"]) {
+    change({ ...draftValues(value), participants: [...value.participants, ...person] });
   }
   const reviewCreation = !current && onCreatedForReview;
   const canInvite =
