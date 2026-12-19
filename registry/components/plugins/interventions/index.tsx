@@ -927,7 +927,7 @@ function InterventionForm({
             editable(
               "title",
               l.name,
-              <span className="wrap-anywhere whitespace-normal sm:line-clamp-2" title={pageTitle}>
+              <span className="line-clamp-2 wrap-anywhere whitespace-normal" title={pageTitle}>
                 {pageTitle}
               </span>,
             )
