@@ -23,6 +23,13 @@ With default aliases, the shell installs to
 include the shared sidebar and utilities. It uses the consumer's Tailwind CSS 4
 semantic tokens. The host supplies its branding and any site-specific styling.
 
+## Subpage navigation
+
+Give a parent an `items` array to show a chevron. The chevron toggles the list.
+The parent link can open its default child. Give each page its own path and
+pass the router pathname to the shell so deep links expand the right group.
+Keep language tabs and filters in the query string. Only include authorized links.
+
 ## Usage
 
 The host provides the current pathname, allowed navigation items, user data,
@@ -61,7 +68,18 @@ export function IntranetLayout({
         {
           id: "business",
           label: "Business",
-          items: [{ id: "projects", label: "Projects", href: "/intranet/projects" }],
+          items: [
+            { id: "projects", label: "Projects", href: "/intranet/projects" },
+            {
+              id: "accounting",
+              label: "Accounting",
+              href: "/intranet/accounting/offers",
+              items: [
+                { id: "offers", label: "Offers", href: "/intranet/accounting/offers" },
+                { id: "invoices", label: "Invoices", href: "/intranet/accounting/invoices" },
+              ],
+            },
+          ],
         },
       ]}
       topbar={<span>Workspace</span>}

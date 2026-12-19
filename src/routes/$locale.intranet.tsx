@@ -45,8 +45,17 @@ function intranetGroups(locale: string): IntranetNavGroup[] {
         {
           id: "time-tracking",
           label: "Time tracking",
-          href: `/${locale}/time/dashboard`,
+          href: `/${locale}/time/tracking`,
           icon: <pluginIcons.timeTracking />,
+          items: [
+            { id: "dashboard", label: "Team overview", href: `/${locale}/time/dashboard` },
+            { id: "vacations", label: "Vacations", href: `/${locale}/time/vacations` },
+            {
+              id: "public-holidays",
+              label: "Public holidays",
+              href: `/${locale}/time/public-holidays`,
+            },
+          ],
         },
       ],
     },
@@ -75,7 +84,7 @@ function intranetGroups(locale: string): IntranetNavGroup[] {
         {
           id: "accounting",
           label: "Accounting",
-          href: `/${locale}/accounting`,
+          href: `/${locale}/accounting/offers`,
           icon: <pluginIcons.accounting />,
           items: [
             { id: "offers", label: "Offers", href: `/${locale}/accounting/offers` },
@@ -87,6 +96,13 @@ function intranetGroups(locale: string): IntranetNavGroup[] {
           label: "Reservations",
           href: `/${locale}/admin/reservations`,
           icon: <pluginIcons.reservations />,
+          items: [
+            {
+              id: "reservation-settings",
+              label: "Reservation settings",
+              href: `/${locale}/admin/reservations/settings`,
+            },
+          ],
         },
       ],
     },
@@ -105,6 +121,13 @@ function intranetGroups(locale: string): IntranetNavGroup[] {
           label: "Menus",
           href: `/${locale}/admin/menus`,
           icon: <pluginIcons.menus />,
+          items: [
+            {
+              id: "menu-labels",
+              label: "Allergens and preferences",
+              href: `/${locale}/admin/menus/labels`,
+            },
+          ],
         },
         {
           id: "products",

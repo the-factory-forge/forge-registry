@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Intranet shell** marks only the child as current when its parent links to the same page. The demo opens Accounting on Offers and adds expandable links for Time tracking, Reservations and Menus.
+
 - **Accounting** applies the document tax rate to catalog products without an explicit rate. Customer links in both directories now show the account owner. A different issued recipient appears separately. Update Accounting, Products connector and storage together.
 
 - **Accounting** shows the next authorized action after totals according to delivery, offer decisions and invoice balance.

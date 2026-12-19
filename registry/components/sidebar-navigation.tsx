@@ -7,7 +7,7 @@ import { buttonStyles, Button, IconButton } from "@/components/buttons";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Link } from "@/components/link";
 import { cn } from "@/components/utils/cn";
-import { itemIsActive } from "@/components/utils/intranet-sidebar-active";
+import { itemIsActive, itemIsCurrent } from "@/components/utils/intranet-sidebar-active";
 
 export type SidebarLinkProps = React.ComponentProps<"a"> & { href: string };
 type NavItemBase = {
@@ -181,11 +181,7 @@ function NavigationItem({
     item.href && (
       <LinkComponent
         href={item.href}
-        aria-current={
-          (item.items ? itemIsActive({ href: item.href, exact: true }, pathname) : active)
-            ? "page"
-            : undefined
-        }
+        aria-current={itemIsCurrent(item, pathname) ? "page" : undefined}
         className={cn(sidebarNavItemClass, "min-w-0 flex-1", itemClasses)}
         onClick={(event) => {
           if (

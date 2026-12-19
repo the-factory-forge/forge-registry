@@ -273,13 +273,13 @@ Use the [intranet demo](../src/routes/$locale.intranet.tsx) as the default order
 Include only installed destinations the user can access. Omit empty groups.
 Link to [Categories](./categories.md) once, even when several plugins share the editor.
 
-| Section                                  | Destinations in order                                                           |
-| ---------------------------------------- | ------------------------------------------------------------------------------- |
-| Workspace                                | Overview, Documents, Drive, Calendar, Time tracking                             |
-| Business                                 | Customers, Projects, Interventions, Accounting (Offers, Invoices), Reservations |
-| Website                                  | Blogs, Menus, Products                                                          |
-| Administration                           | Employees, Auth, Categories, Mailing                                            |
-| Footer above the profile (`footerItems`) | Agents, Support                                                                 |
+| Section                                  | Destinations in order                                                                           |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Workspace                                | Overview, Documents, Drive, Calendar, Time tracking (Team overview, Vacations, Public holidays) |
+| Business                                 | Customers, Projects, Interventions, Accounting (Offers, Invoices), Reservations (Settings)      |
+| Website                                  | Blogs, Menus (Allergens and preferences), Products                                              |
+| Administration                           | Employees, Auth, Categories, Mailing                                                            |
+| Footer above the profile (`footerItems`) | Agents, Support                                                                                 |
 
 ## Preview and verification
 

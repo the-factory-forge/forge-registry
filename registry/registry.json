@@ -1447,7 +1447,7 @@
       "name": "intranet-shell",
       "type": "registry:block",
       "title": "Intranet Shell",
-      "description": "Wrap staff pages in a shared intranet sidebar and optional topbar. The host controls access and supplies permitted navigation.",
+      "description": "Wrap staff pages in a sidebar with expandable subpages and an optional topbar. Supply authorized child links in items and the current pathname to highlight the active page.",
       "registryDependencies": ["@forge/intranet-sidebar", "@forge/cn"],
       "files": [
         {

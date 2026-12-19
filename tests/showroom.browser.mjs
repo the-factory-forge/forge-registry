@@ -337,7 +337,8 @@ await suite("Showroom browser", async () => {
       }
       for (const [name, href] of Object.entries({
         Calendar: "/calendar",
-        "Time tracking": "/en/time/dashboard",
+        "Time tracking": "/en/time/tracking",
+        Accounting: "/en/accounting/offers",
         Interventions: "/interventions",
         Categories: "/categories",
       })) {
@@ -345,6 +346,23 @@ await suite("Showroom browser", async () => {
           await navigation.getByRole("link", { name, exact: true }).getAttribute("href"),
           href,
         );
+      }
+      for (const [parent, children] of Object.entries({
+        "Time tracking": {
+          "Team overview": "time/dashboard",
+          Vacations: "time/vacations",
+          "Public holidays": "time/public-holidays",
+        },
+        Accounting: { Offers: "accounting/offers", Invoices: "accounting/invoices" },
+        Reservations: { "Reservation settings": "admin/reservations/settings" },
+        Menus: { "Allergens and preferences": "admin/menus/labels" },
+      })) {
+        await navigation.getByRole("button", { name: "Expand " + parent, exact: true }).click();
+        for (const [name, path] of Object.entries(children)) {
+          const link = navigation.getByRole("link", { name, exact: true });
+          assert.equal(await link.getAttribute("href"), "/en/" + path);
+        }
+        await navigation.getByRole("button", { name: "Collapse " + parent, exact: true }).click();
       }
       const footer = page.getByRole("navigation", { name: "Agents and Support" });
       assert.equal(await footer.getByRole("link", { name: "Agents", exact: true }).count(), 1);

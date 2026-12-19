@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { itemIsActive } from "../registry/components/utils/intranet-sidebar-active.ts";
+import {
+  itemIsActive,
+  itemIsCurrent,
+} from "../registry/components/utils/intranet-sidebar-active.ts";
 
 await test("linked project sections match their overview and project subpages", () => {
   const projects = {
@@ -54,4 +57,16 @@ await test("controlled subpage selections activate their parent group without ch
   assert.equal(itemIsActive({ active: true }, "/drive"), true);
   assert.equal(itemIsActive({ active: false }, "/drive"), false);
   assert.equal(itemIsActive({ items: [{ active: true }] }, "/drive"), true);
+});
+
+await test("only the child is current when a group links to its default subpage", () => {
+  const offers = { href: "/accounting/offers" };
+  const accounting = { href: offers.href, items: [offers, { href: "/accounting/invoices" }] };
+  assert.equal(itemIsActive(accounting, "/accounting/invoices/42"), true);
+  assert.equal(itemIsCurrent(accounting, offers.href), false);
+  assert.equal(itemIsCurrent(offers, offers.href), true);
+  assert.equal(
+    itemIsCurrent({ href: "/menus", items: [{ href: "/menus/labels" }] }, "/menus"),
+    true,
+  );
 });
