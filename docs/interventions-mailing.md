@@ -51,6 +51,19 @@ when the host supports informational copies. Pass the authorized To-only event,
 `batchId`, method, sequence, stamp, brand and a `saveCalendar` callback. See the
 [delivery test](../tests/interventions-mailing.test.mjs) for a complete example.
 
+```ts
+// On the server, after checking permissions and the reviewed revision.
+const snapshot = interventionMailing(saved, organizer, trustedUrl)
+const messages = await renderInterventionDeliveries({
+  ...snapshot, method: "REQUEST", stamp, batchId, brand, saveCalendar,
+})
+```
+
+Pass the reviewed snapshot for updates and the last delivered snapshot with a
+higher sequence for a full cancellation. In the host preview, use
+`personalInterventionCalendar(snapshot.event, snapshot.sequence, new Date())`
+for the download. Never give the client the server's capability store.
+
 - Send each returned message individually. CC addresses appear in the body of
   every message. Using the transport CC header on each invitation would send
   duplicates and give CC recipients somebody else's RSVP attachment.

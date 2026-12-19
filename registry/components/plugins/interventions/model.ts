@@ -161,6 +161,42 @@ export function interventionInvitation(
   };
 }
 
+/** Keep private delivery choices outside the calendar and public review snapshot. */
+export function interventionMailing(
+  saved: Intervention,
+  organizer: { name: string; email: string },
+  url?: string,
+  allowEmpty = false,
+) {
+  const copies = saved.participants.flatMap(({ email, invitation }) =>
+    invitation === "cc" || invitation === "bcc" ? [{ email, invitation }] : [],
+  );
+  const hidden = copies.filter((p) => p.invitation === "bcc");
+  const { recipients, sequence, ...snapshot } = interventionInvitation(
+    saved,
+    hidden.length ? undefined : url,
+    allowEmpty || copies.length > 0,
+  );
+  const used = new Set([
+    organizer.email.toLowerCase(),
+    ...recipients.map((p) => p.email.toLowerCase()),
+  ]);
+  for (const { email } of copies) {
+    if (!email) throw new Error("intervention_recipient_missing");
+    if (used.has(email.toLowerCase())) throw new Error("intervention_recipient_duplicate");
+    used.add(email.toLowerCase());
+  }
+  const event = {
+    ...snapshot,
+    organizer: { name: organizer.name, email: organizer.email },
+    participants: recipients,
+  };
+  const shared = JSON.stringify(event).toLowerCase();
+  if (hidden.some((p) => shared.includes(p.email.toLowerCase())))
+    throw new Error("intervention_private_address");
+  return { event, sequence, copies };
+}
+
 export type SentInvitation = Pick<
   Intervention,
   "title" | "startsAt" | "endsAt" | "location" | "notes"
@@ -169,11 +205,23 @@ export type SentInvitation = Pick<
   responsibleName?: string;
 };
 
-export function invitationChanges(saved: SentInvitation, previous?: SentInvitation) {
+export function invitationChanges(
+  saved: SentInvitation,
+  previous?: SentInvitation,
+  includeCopies = false,
+) {
+  const copyList = (v: SentInvitation) =>
+    v.participants
+      .filter((p) => p.invitation === "cc" || p.invitation === "bcc")
+      .map((p) => p.invitation + ":" + p.email.toLowerCase())
+      .sort();
+  const copies = includeCopies ? copyList(saved) : [];
+  const copiesChanged =
+    includeCopies && previous && JSON.stringify(copies) !== JSON.stringify(copyList(previous));
   saved = { ...saved, participants: saved.participants.filter((p) => !p.invitation) };
   if (previous)
     previous = { ...previous, participants: previous.participants.filter((p) => !p.invitation) };
-  if (!previous || (!previous.participants.length && !saved.participants.length))
+  if (!previous || (!previous.participants.length && !saved.participants.length && !copies.length))
     return { changed: false, removed: [] };
   const addresses = new Set(saved.participants.map((p) => p.email.toLowerCase()));
   const removed = previous.participants.filter((p) => !addresses.has(p.email.toLowerCase()));
@@ -189,5 +237,5 @@ export function invitationChanges(saved: SentInvitation, previous?: SentInvitati
         .map((p) => [p.email.toLowerCase(), p.name])
         .sort(([a], [b]) => a.localeCompare(b)),
     ]);
-  return { changed: publicFields(saved) !== publicFields(previous), removed };
+  return { changed: !!copiesChanged || publicFields(saved) !== publicFields(previous), removed };
 }

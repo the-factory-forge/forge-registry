@@ -44,6 +44,7 @@ import {
   interventionDraftSchema,
   interventionParticipantSchema,
   interventionInvitation,
+  interventionMailing,
   invitationChanges,
   type SentInvitation,
   type Intervention,
@@ -83,6 +84,7 @@ export type { InterventionsLabels } from "@/components/plugins/interventions/lab
 export {
   interventionDraftSchema,
   interventionInvitation,
+  interventionMailing,
   reviseIntervention,
 } from "@/components/plugins/interventions/model";
 export type { Intervention, InterventionDraft } from "@/components/plugins/interventions/model";
@@ -328,6 +330,8 @@ type InterventionDetailProps = Omit<
   /** The host opens confirmation and owns deletion and calendar cancellation. */
   onRequestDelete?: (saved: Intervention, trigger: HTMLButtonElement) => void;
   organizer?: { name: string; email: string };
+  /** Opt in only when the delivery host handles CC and BCC. */
+  onDownloadCalendarCopy?: (saved: Intervention) => void;
   organizerActions?: ReactNode;
   organizerRole?: ReactNode;
   organizerSelection?: OrganizerSelection;
@@ -750,6 +754,7 @@ function InterventionForm({
   onEdit,
   onRequestDelete,
   organizer,
+  onDownloadCalendarCopy,
   organizerActions,
   organizerRole,
   organizerSelection,
@@ -779,7 +784,11 @@ function InterventionForm({
   const current =
     intervention && (!saved || intervention.revision > saved.revision) ? intervention : saved;
   const changes = current
-    ? invitationChanges({ ...current, responsibleName: currentResponsibleName }, lastInvitation)
+    ? invitationChanges(
+        { ...current, responsibleName: currentResponsibleName },
+        lastInvitation,
+        !!onDownloadCalendarCopy,
+      )
     : { changed: false, removed: [] };
   const upToDate = !!lastInvitation && !changes.changed;
   const [editTarget, setEditTarget] = useState<keyof InterventionDraft | null>(
@@ -956,8 +965,8 @@ function InterventionForm({
     );
   function status(p: Person) {
     if (isOrganizer(p)) return "—";
-    if (p.invitation === "cc" || p.invitation === "bcc") return l.noCopy;
-    if (p.invitation) return l.excluded;
+    if (p.invitation === "none") return l.excluded;
+    if (p.invitation && !onDownloadCalendarCopy) return l.noCopy;
     if (!deliveries) return "—";
     const d = deliveries.find((d) => d.participantId === p.id && d.email === p.email);
     if (!d) return l.untracked;
@@ -1579,7 +1588,9 @@ function InterventionForm({
                 </DataTable>
               </div>
               {value.participants.some((p) => p.invitation === "cc" || p.invitation === "bcc") && (
-                <p className={labelClass}>{l.copiesPending}</p>
+                <p className={labelClass}>
+                  {onDownloadCalendarCopy ? l.copyNotice : l.copiesPending}
+                </p>
               )}
               {!rows.length && <p className={labelClass}>{l.noParticipants}</p>}
             </section>
@@ -1597,6 +1608,7 @@ function InterventionForm({
         </form>
         {current && (onInvite || sendDisabledReason) && (
           <InterventionInvitation
+            onDownloadCalendarCopy={onDownloadCalendarCopy}
             changes={changes}
             upToDate={upToDate}
             onResend={onResend}
@@ -1619,6 +1631,7 @@ function InterventionForm({
 }
 
 function InterventionInvitation({
+  onDownloadCalendarCopy,
   changes,
   upToDate,
   onResend,
@@ -1633,6 +1646,7 @@ function InterventionInvitation({
   l,
   locale,
 }: {
+  onDownloadCalendarCopy?: InterventionDetailProps["onDownloadCalendarCopy"];
   changes: ReturnType<typeof invitationChanges>;
   upToDate: boolean;
   onResend?: InterventionDetailProps["onResend"];
@@ -1662,9 +1676,22 @@ function InterventionInvitation({
   let invitation: ReturnType<typeof interventionInvitation> | undefined;
   const invited = saved.participants.filter((p) => !p.invitation);
   const attendees = invited.filter((p) => p.email.toLowerCase() !== organizer?.email.toLowerCase());
-  let unavailable = invited.length ? l.invitationMissing : l.noParticipants;
+  const cc = onDownloadCalendarCopy ? saved.participants.filter((p) => p.invitation === "cc") : [];
+  const bcc = onDownloadCalendarCopy
+    ? saved.participants.filter((p) => p.invitation === "bcc")
+    : [];
+  const hasCopies = cc.length + bcc.length > 0;
+  const hasMail = invited.length > 0 || hasCopies;
+  let unavailable = hasMail ? l.invitationMissing : l.noParticipants;
   try {
-    invitation = interventionInvitation(saved, interventionUrl, changes.removed.length > 0);
+    if (hasCopies) {
+      if (!organizer) throw new Error("intervention_organizer_missing");
+      const {
+        event: { participants, organizer: _organizer, ...snapshot },
+        sequence,
+      } = interventionMailing(saved, organizer, interventionUrl);
+      invitation = { ...snapshot, sequence, recipients: participants };
+    } else invitation = interventionInvitation(saved, interventionUrl, changes.removed.length > 0);
   } catch (cause) {
     if (!(cause instanceof Error) || !cause.message.startsWith("intervention_recipient_"))
       unavailable = l.invitationUnavailable;
@@ -1680,7 +1707,7 @@ function InterventionInvitation({
       const send = upToDate ? onResend : onInvite;
       if (!send) return;
       await send(saved.id, saved.revision);
-      setFeedback(invited.length ? l.invitationSent : l.cancellationSent);
+      setFeedback(hasMail ? l.invitationSent : l.cancellationSent);
       setReviewing(false);
     } catch {
       setError(l.invitationError);
@@ -1787,6 +1814,16 @@ function InterventionInvitation({
               ))}
             </ul>
           </div>
+          {cc.length > 0 && (
+            <p className="text-sm wrap-anywhere">
+              CC ({cc.length}) · {cc.map((p) => p.email).join(", ")}
+            </p>
+          )}
+          {bcc.length > 0 && (
+            <p className="text-sm">
+              BCC ({bcc.length}) · {l.hiddenCopies}
+            </p>
+          )}
           {attendees.some((person) => person.external) && (
             <p className={labelClass}>{l.guestNotice}</p>
           )}
@@ -1823,10 +1860,21 @@ function InterventionInvitation({
                 {l.openIntervention}
               </a>
             )}
-            <p className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
-              <PaperclipIcon className="size-4 shrink-0" aria-hidden="true" />
-              {l.previewHelp}
-            </p>
+            {attendees.length > 0 && (
+              <p className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
+                <PaperclipIcon className="size-4 shrink-0" aria-hidden="true" />
+                {l.previewHelp}
+              </p>
+            )}
+            {hasCopies && onDownloadCalendarCopy && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                <span className={labelClass}>{l.copyImport}</span>
+                <Button onClick={() => onDownloadCalendarCopy(saved)}>
+                  <CalendarDaysIcon aria-hidden="true" />
+                  {l.addCalendar}
+                </Button>
+              </div>
+            )}
           </article>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {sendDisabledReason && (
@@ -1837,7 +1885,7 @@ function InterventionInvitation({
             {upToDate ? (
               <>
                 <span className={labelClass}>{l.invitationCurrent}</span>
-                {onResend && invited.length > 0 && (
+                {onResend && hasMail && (
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       type="button"
@@ -1866,7 +1914,7 @@ function InterventionInvitation({
                 {busy
                   ? l.sending
                   : changes.changed
-                    ? invited.length
+                    ? hasMail
                       ? l.sendUpdate
                       : l.sendCancellation
                     : l.sendInvitation}

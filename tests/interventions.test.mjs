@@ -5,6 +5,7 @@ import {
   interventionDraftSchema,
   invitationChanges,
   interventionInvitation,
+  interventionMailing,
   reviseIntervention,
 } from "../registry/components/plugins/interventions/model.ts";
 const draft = {
@@ -238,6 +239,20 @@ await test("copy choices persist but are absent from shared recipients and calen
   const visit = { ...record, participants: [...record.participants, ...copies] };
   assert.deepEqual(interventionInvitation(visit), interventionInvitation(record));
   assert.equal(invitationChanges(visit, record).changed, false);
+  assert.equal(invitationChanges(visit, record, true).changed, true);
+  const org = { name: "Taylor", email: "org@example.test" };
+  const batch = interventionMailing(visit, org, "https://example.test/visit");
+  assert.equal(batch.event.url, undefined);
+  assert.deepEqual(batch.event.participants, interventionInvitation(record).recipients);
+  assert.deepEqual(
+    batch.copies,
+    copies.map(({ email, invitation }) => ({ email, invitation })),
+  );
+  assert.equal(
+    interventionMailing({ ...visit, participants: copies }, org).event.participants.length,
+    0,
+  );
+  assert.throws(() => interventionMailing(visit, copies[1]), /duplicate/);
   assert.throws(
     () =>
       interventionInvitation({

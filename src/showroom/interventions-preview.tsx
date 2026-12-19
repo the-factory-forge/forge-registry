@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { ActionToastProvider } from "@/components/action-toast";
+import { personalInterventionCalendar } from "@/components/connectors/interventions-mailing/calendar";
 import { NativeSelect } from "@/components/native-select";
 import {
   InterventionDetail,
   InterventionEditor,
   InterventionsList,
   interventionDraftSchema,
-  interventionInvitation,
+  interventionMailing,
   reviseIntervention,
   type Intervention,
   type InterventionDraft,
@@ -154,7 +155,7 @@ function PreviewContent() {
   };
   const sampleDelivery = (saved: Intervention, status: InterventionDelivery["status"]) =>
     saved.participants
-      .filter((p) => !p.invitation)
+      .filter((p) => p.invitation !== "none")
       .map((p) => ({
         participantId: p.id,
         email: p.email,
@@ -178,7 +179,12 @@ function PreviewContent() {
     await beforeAction();
     const saved = current.current.find((item) => item.id === id);
     if (!saved || saved.revision !== revision) throw new Error("intervention_conflict");
-    interventionInvitation(saved, undefined, !!sent[id]?.participants.some((p) => !p.invitation));
+    interventionMailing(
+      saved,
+      organizer,
+      undefined,
+      !!sent[id]?.participants.some((p) => !p.invitation),
+    );
     setSent((prev) => ({ ...prev, [id]: saved }));
     setDeliveries((value) => ({ ...value, [id]: sampleDelivery(saved, "sent") }));
   };
@@ -304,6 +310,17 @@ function PreviewContent() {
                 invitationSent: "Invitation simulated · no email sent",
               }}
               organizer={organizer}
+              onDownloadCalendarCopy={(saved) => {
+                const { event, sequence } = interventionMailing(saved, organizer);
+                const content = personalInterventionCalendar(event, sequence, new Date());
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(
+                  new Blob([content], { type: "text/calendar;charset=utf-8" }),
+                );
+                link.download = "intervention.ics";
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+              }}
               organizerSelection={
                 readOnly
                   ? undefined

@@ -105,6 +105,11 @@ export const participantPickerLabels = {
   status: "Status",
   to: "To",
   none: "None",
+  copyNotice:
+    "CC addresses appear in the email. BCC recipients get individual copies. Keep private addresses out of the description.",
+  hiddenCopies: "Addresses hidden",
+  copyImport: "CC and BCC · Manual import, no RSVP or automatic updates.",
+  addCalendar: "Add to my calendar",
   copiesPending: "CC and BCC are saved for planning only. No copies will be sent.",
   noCopy: "Not sent",
   expand: "Expand table",

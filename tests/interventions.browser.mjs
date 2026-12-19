@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { chromium } from "./showroom-browser.mjs";
@@ -804,7 +804,16 @@ await test("inline contacts, calendar copies and the preview toggle stay indepen
     await select.selectOption(mode);
     await open.click();
     await preview.waitFor();
-    assert.doesNotMatch(await preview.innerText(), /robin@example.test/);
+    if (mode === "cc") assert.match(await preview.innerText(), /CC \(1\) · robin@example.test/);
+    else assert.doesNotMatch(await preview.innerText(), /robin@example.test/);
+    if (mode === "bcc") {
+      assert.equal(await preview.getByRole("link", { name: "Open intervention" }).count(), 0);
+      const received = page.waitForEvent("download");
+      await button("Add to my calendar").click();
+      const file = await readFile(await (await received).path(), "utf8");
+      assert.match(file, /BEGIN:VEVENT/);
+      assert.doesNotMatch(file, /ATTENDEE|METHOD:|ORGANIZER|@example.test|URL:/);
+    }
     await button("Cancel").click();
     assert.equal(await select.inputValue(), mode);
   }

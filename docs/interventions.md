@@ -99,8 +99,12 @@ changes wait for Save. Saving never sends invitations.
   `customerId`, `phone` and `invitation` (none, cc or bcc) use existing participant JSON.
   Missing invitation means **To**. Build delivery from `interventionInvitation`
   recipients. Never send to raw participant rows. Removing a previous invitee
-  still needs a cancellation. CC and BCC are planning choices only. They receive no copies and are excluded from the preview and shared calendar. Never put a BCC address
-  into a shared ICS attendee list, visible headers or shared message body.
+  still needs a cancellation. For informational copies use `interventionMailing`
+  and [Interventions × Mailing](interventions-mailing.md#cc-and-bcc). Set
+  `onDownloadCalendarCopy(saved)` only with a copy-aware delivery host. This
+  enables the manual import preview, delivery status and copy change detection.
+  Hosts without this callback keep planning-only copies. Never expose BCC
+  addresses in shared headers, calendar files, visit links or message bodies.
 - The host must authorize guests again before saving and sending. The shared
   calendar attachment includes all attendee addresses and the saved notes.
   Show the trusted intervention link only when appropriate for the recipients.
