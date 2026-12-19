@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Interventions.** Edit participant roles and contact details inline. Select a name, phone number or email to copy it, or use the adjacent icon to call or write. Invite existing site contacts with a guest ID. CC and BCC are saved without sending copies. Refresh the UI, storage and invitation builder together.
+- **Interventions.** Edit participant roles and contact details inline. Select a name, phone number or email to copy it, or use the adjacent icon to call or write. Invite existing site contacts with a guest ID. The optional Interventions × Mailing connector renders individual CC and BCC notices with private calendar imports. Hosts supply expiring download links and persist the messages. Refresh the UI, storage and invitation builder together.
 
 - **Interventions.** Transfer Organizer from the employee role menu with `organizerSelection`. The preview closes from its original trigger position.
 

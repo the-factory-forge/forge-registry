@@ -217,3 +217,117 @@ await test("the organizer has a personal file and never receives a guest request
   assert.match(request, /ATTENDEE.*mailto:camille@example.test/);
   assert.doesNotMatch(request, /ATTENDEE.*mailto:organizer@example.test/i);
 });
+
+await test("copies use isolated deliveries and private calendar downloads across updates and cancellations", async (t) => {
+  const vite = await createServer({
+    configFile: false,
+    resolve: { tsconfigPaths: true },
+    server: { middlewareMode: true, ws: false, watch: null },
+    appType: "custom",
+  });
+  t.after(() => vite.close());
+  const { renderInterventionDeliveries: render, interventionCalendarDownload } =
+    await vite.ssrLoadModule("/registry/components/connectors/interventions-mailing/server.ts");
+  const { sendResendEmail } = await vite.ssrLoadModule(
+    "/registry/components/plugins/mailing/resend.server.ts",
+  );
+  const files = new Map();
+  const copies = ["cc", "bcc", "bcc"].map((invitation, i) => ({
+    invitation,
+    email: "person" + i + "@example.test",
+  }));
+  const options = {
+    event,
+    method: "REQUEST",
+    stamp,
+    sequence: 4,
+    batchId: "batch-4",
+    copies,
+    brand: { name: "Example" },
+    saveCalendar: async ({ id, content }) => {
+      files.set(id, content);
+      return "https://download.example.test/" + id;
+    },
+  };
+  const mails = await render(options);
+  assert.equal(mails.length, 4);
+  assert.equal(new Set(mails.map((m) => m.id)).size, 4);
+  assert.deepEqual(await render(options), mails);
+  const original = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  const payloads = [];
+  globalThis.fetch = async (_, request) => {
+    payloads.push(JSON.parse(request.body));
+    return new Response("{}");
+  };
+  for (const m of mails) {
+    await sendResendEmail({ apiKey: "mock", from: "test@example.test" }, m);
+    const payload = payloads.at(-1);
+    assert.deepEqual(payload.to, [m.to]);
+    assert.equal(payload.reply_to, event.organizer.email);
+    assert.equal(payload.cc, undefined);
+    assert.equal(payload.bcc, undefined);
+    assert.match(m.text, /CC: person0@example.test/);
+    assert.doesNotMatch(
+      JSON.stringify({ ...payload, to: [] }),
+      /person[12]@|example.test\/interventions/,
+    );
+    if (m === mails[0]) {
+      const file = Buffer.from(payload.attachments[0].content, "base64").toString();
+      assert.match(file, /METHOD:REQUEST/);
+      assert.doesNotMatch(file, /person[012]@|URL:/);
+    } else {
+      assert.equal(m.attachments, undefined);
+      assert.match(m.html, /Add to my calendar/);
+      assert.ok(m.text.includes("https://download.example.test/" + m.id));
+      const response = interventionCalendarDownload(files.get(m.id));
+      assert.match(response.headers.get("content-disposition"), /attachment/);
+      assert.match(response.headers.get("cache-control"), /no-store/);
+      const file = await response.text();
+      assert.match(file, /UID:copy-visit-123/);
+      assert.doesNotMatch(file, /ATTENDEE|ORGANIZER|METHOD:|RSVP|URL:|person[012]@/);
+    }
+  }
+  const updated = await render({
+    ...options,
+    batchId: "batch-5",
+    sequence: 5,
+    event: { ...event, participants: [], location: "New address" },
+  });
+  assert.equal(updated.length, 3);
+  assert.match(files.get(updated[0].id), /SEQUENCE:5/);
+  assert.match(files.get(updated[0].id), /LOCATION:New address/);
+  const cancel = await render({
+    ...options,
+    batchId: "batch-6",
+    sequence: 6,
+    method: "CANCEL",
+    saveCalendar: undefined,
+  });
+  assert.match(new TextDecoder().decode(cancel[0].attachments[0].content), /METHOD:CANCEL/);
+  for (const m of cancel.slice(1)) {
+    assert.match(m.text, /cancelled/);
+    assert.doesNotMatch(m.html, /Add to my calendar|download.example.test/);
+    assert.equal(m.attachments, undefined);
+  }
+  for (const email of ["CAMILLE@example.test", "ORGANIZER@example.test", "PERSON0@example.test"])
+    await assert.rejects(
+      render({ ...options, copies: [...copies, { invitation: "bcc", email }] }),
+      /duplicate/,
+    );
+  await assert.rejects(
+    render({ ...options, event: { ...event, description: "Person1@example.test" } }),
+    /private_address/,
+  );
+  await assert.rejects(render({ ...options, saveCalendar: undefined }), /storage_required/);
+  await assert.rejects(
+    render({ ...options, saveCalendar: async () => "http://invalid.test" }),
+    /link_invalid/,
+  );
+  await assert.rejects(
+    render({ ...options, saveCalendar: async () => "https://invalid.test/reused" }),
+    /link_invalid/,
+  );
+});

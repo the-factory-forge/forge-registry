@@ -3,7 +3,7 @@ import { z } from "zod";
 const person = z
   .object({ name: z.string().trim().min(1).max(200), email: z.email().max(254) })
   .strict();
-export const interventionCalendarSchema = z
+export const interventionDeliverySchema = z
   .object({
     uid: z
       .string()
@@ -18,7 +18,7 @@ export const interventionCalendarSchema = z
     endsAt: z.iso.datetime(),
     organizer: person,
     calendarOrganizerEmail: z.email().optional(),
-    participants: z.array(person).min(1).max(100),
+    participants: z.array(person).max(100),
     url: z
       .string()
       .max(2048)
@@ -56,6 +56,10 @@ export const interventionCalendarSchema = z
         message: "Each participant needs a unique email.",
       });
   });
+export const interventionCalendarSchema = interventionDeliverySchema.refine(
+  (event) => event.participants.length > 0,
+  { path: ["participants"], message: "Missing participants." },
+);
 export type InterventionCalendar = z.output<typeof interventionCalendarSchema>;
 export type CalendarMethod = "REQUEST" | "CANCEL";
 const envelopeSchema = z.object({
@@ -153,4 +157,16 @@ export function calendarSender(
   if (!address.success || includes(address.data))
     throw new Error("intervention_calendar_sender_required");
   return address.data;
+}
+
+/** Import only. Never link to the host's participant list or reuse the RSVP UID. */
+export function personalInterventionCalendar(input: unknown, sequence: number, stamp: Date) {
+  const event = interventionDeliverySchema.parse(input);
+  return interventionCalendar(
+    { ...event, uid: "copy-" + event.uid, url: undefined, participants: [event.organizer] },
+    sequence,
+    "REQUEST",
+    stamp,
+    "copy",
+  );
 }
