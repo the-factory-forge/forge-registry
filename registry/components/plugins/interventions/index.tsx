@@ -598,7 +598,7 @@ function ContactValue({
   labels,
 }: {
   value: string;
-  href: string;
+  href?: string;
   labels: typeof interventionsLabels;
 }) {
   const [result, setResult] = useState<{ ok: boolean } | null>(null);
@@ -607,17 +607,19 @@ function ContactValue({
     const timer = window.setTimeout(() => setResult(null), result.ok ? 2000 : 5000);
     return () => window.clearTimeout(timer);
   }, [result]);
-  const phone = href.startsWith("tel:");
+  const phone = href?.startsWith("tel:");
   const Icon = phone ? PhoneIcon : MailIcon;
   return (
     <span className="relative z-[1] inline-flex items-center">
-      <a
-        href={href}
-        aria-label={(phone ? labels.call : labels.compose) + " · " + value}
-        className="inline-flex min-h-9 min-w-6 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-2"
-      >
-        <Icon className="size-3.5" aria-hidden="true" />
-      </a>
+      {href && (
+        <a
+          href={href}
+          aria-label={(phone ? labels.call : labels.compose) + " · " + value}
+          className="inline-flex min-h-9 min-w-6 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-2"
+        >
+          <Icon className="size-3.5" aria-hidden="true" />
+        </a>
+      )}
       <Button
         variant="plain"
         aria-label={labels.copy + " · " + value}
@@ -643,7 +645,10 @@ function ContactValue({
       {result?.ok && (
         <CheckIcon
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 size-5 bg-card text-status-success-foreground"
+          className={cn(
+            "pointer-events-none size-4 bg-card text-status-success-foreground",
+            href && "absolute left-0",
+          )}
         />
       )}
     </span>
@@ -702,8 +707,9 @@ function ContactCell({
       : field === "phone"
         ? "tel:" + value.replaceAll(" ", "")
         : undefined;
-  const action =
-    value && href ? <ContactValue key={value} value={value} href={href} labels={labels} /> : null;
+  const action = value ? (
+    <ContactValue key={value} value={value} href={href} labels={labels} />
+  ) : null;
   if (!onCommit) return action ?? <span>{value || "—"}</span>;
   return (
     <span className="inline-flex items-center gap-1">
@@ -714,7 +720,7 @@ function ContactCell({
         aria-label={label}
         className={cn(
           "inline-flex min-h-10 min-w-8 items-center justify-center rounded-md px-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 md:min-h-8",
-          field !== "name" && "static after:absolute after:inset-0",
+          "static after:absolute after:inset-0",
         )}
         onClick={() => {
           cancelled.current = false;
@@ -1434,7 +1440,9 @@ function InterventionForm({
                     };
                     return (
                       <tr className={cn(tableRowClass, "last:border-b-0")}>
-                        <td className={cn(tableCellClass, "font-semibold")}>{field("name")}</td>
+                        <td className={cn(tableCellClass, "relative font-semibold")}>
+                          {field("name")}
+                        </td>
                         <td className={tableCellClass}>
                           <div className="flex items-center gap-1">
                             {roleAction}

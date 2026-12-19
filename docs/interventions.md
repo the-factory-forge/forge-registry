@@ -66,11 +66,10 @@ Open **Add participants**. Select employees and customers across tabs and search
 Use **Guests** and **Add guest to selection** for each manual entry. Confirm the
 selection once to update the draft. Cancel discards the pending selection.
 The sortable table scrolls independently. **Expand table** increases the height
-for teams over five rows. Role and invitation changes save immediately on the detail page. Select a guest name
-or the pencil beside an address or number to edit it. Enter or leaving the field
-saves, Escape cancels. Click the address or phone number to copy it.
+for teams over five rows. Role and invitation changes save immediately on the detail page. Use the pencil beside an editable name, address or number. Enter or leaving the field
+saves, Escape cancels. Click the name, address or phone number to copy it.
 The adjacent icon opens mail or phone. The pencil and empty cell space edit the
-visit snapshot. Employee emails remain managed by the directory.
+visit snapshot. Employee names and emails remain managed by the directory.
 Failed saves retain the changes in the editor for retry. In a full draft these
 changes wait for Save. Saving never sends invitations.
 
