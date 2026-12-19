@@ -95,7 +95,7 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByRole("heading", { name: /^Technical visit/ }).waitFor();
   const people = page
     .getByRole("region", { name: "Participants", exact: true })
-    .getByRole("listitem");
+    .locator("tbody tr");
   await people.filter({ hasText: "Alex Martin" }).getByText("Lead", { exact: true }).waitFor();
   await people
     .filter({ hasText: "Camille Laurent" })
@@ -107,9 +107,9 @@ await test("interventions use a table, keep planning edits and send only after e
     await page.locator(".showroom-transient-content h2 a[data-heading-link]").count(),
     0,
   );
-  await page.getByRole("heading", { name: "Notes", exact: true }).click();
+  await page.getByRole("heading", { name: "Description", exact: true }).click();
   assert.equal(page.url(), detailUrl);
-  for (const name of ["Title", "Start", "End", "Location", "Notes"]) {
+  for (const name of ["Title", "Start", "End", "Location", "Description"]) {
     const value = page.getByRole("button", { name, exact: true });
     assert.equal(await value.locator("svg").count(), 0);
     assert.ok(await value.getAttribute("aria-describedby"));
@@ -117,7 +117,7 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const title = page.getByRole("textbox", { name: "Title", exact: true });
   assert.equal(await title.evaluate((input) => input === document.activeElement), true);
-  for (const name of ["Start", "End", "Location", "Notes"]) {
+  for (const name of ["Start", "End", "Location", "Description"]) {
     assert.ok(await page.getByLabel(name, { exact: true }).isEditable());
   }
   const save = page.getByRole("button", { name: "Save", exact: true });
@@ -131,13 +131,13 @@ await test("interventions use a table, keep planning edits and send only after e
   assert.equal(await page.getByRole("button", { name: "Preview email" }).isDisabled(), true);
   assert.equal(await page.getByRole("spinbutton").count(), 0);
   await page
-    .getByRole("textbox", { name: "Notes", exact: true })
+    .getByRole("textbox", { name: "Description", exact: true })
     .fill("Measurements checked. Arrange a follow-up.");
   await page.getByLabel("Simulate action failures").check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("alert").filter({ hasText: "Could not save" }).waitFor();
   assert.match(
-    await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(),
+    await page.getByRole("textbox", { name: "Description", exact: true }).inputValue(),
     /Measurements checked/,
   );
   await page.getByLabel("Simulate action failures").uncheck();
@@ -145,14 +145,20 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
   assert.equal(await page.getByText("Invitation simulated · no email sent").count(), 0);
   const invitation = page.getByRole("region", { name: "Calendar invitation" });
-  const organizer = invitation.getByRole("button", { name: "Change organizer" });
+  const organizer = page.getByRole("button", { name: "Change organizer" });
   await organizer.press("Enter");
-  await page.getByRole("menuitemradio", { name: /Sam Dubois/ }).click();
-  assert.match(await invitation.innerText(), /sam@example.test/);
+  await page.getByRole("menuitemradio", { name: /Camille Laurent/ }).click();
+  assert.match(
+    await page.getByRole("table", { name: "Participants" }).innerText(),
+    /camille@example.test/,
+  );
   await organizer.click();
   await page.getByRole("menuitemradio", { name: /Taylor Smith/ }).click();
   await page.getByRole("button", { name: "Preview email" }).click();
-  assert.match(await invitation.innerText(), /taylor@example.test/);
+  assert.match(
+    await page.getByRole("table", { name: "Participants" }).innerText(),
+    /taylor@example.test/,
+  );
   assert.match(await invitation.textContent(), /alex@example.test/);
   assert.doesNotMatch(await invitation.textContent(), /Robin Lee|555 01 02|robin@example/);
   assert.match(await invitation.textContent(), /Measurements checked/);
@@ -166,41 +172,50 @@ await test("interventions use a table, keep planning edits and send only after e
   const participants = page.getByRole("region", { name: "Participants", exact: true });
   assert.equal(await participants.getByText("Sent", { exact: true }).count(), 2);
   await organizer.click();
-  await page.getByRole("menuitemradio", { name: /Sam Dubois/ }).click();
+  await page.getByRole("menuitemradio", { name: /Camille Laurent/ }).click();
   const change = page.getByRole("dialog", { name: "Change organizer" });
   await change.getByRole("button", { name: "Cancel", exact: true }).click();
-  assert.match(await invitation.innerText(), /taylor@example.test/);
+  assert.match(
+    await page.getByRole("table", { name: "Participants" }).innerText(),
+    /taylor@example.test/,
+  );
   await organizer.click();
-  await page.getByRole("menuitemradio", { name: /Sam Dubois/ }).click();
+  await page.getByRole("menuitemradio", { name: /Camille Laurent/ }).click();
   await change.getByRole("button", { name: "Cancel & re-invite" }).click();
   await change.waitFor({ state: "hidden" });
-  assert.match(await invitation.innerText(), /sam@example.test/);
-  assert.equal(await participants.getByText("Sent", { exact: true }).count(), 2);
+  assert.match(
+    await page.getByRole("table", { name: "Participants" }).innerText(),
+    /camille@example.test/,
+  );
+  assert.equal(await participants.getByText("Sent", { exact: true }).count(), 1);
   await page.getByLabel("Simulated email status").selectOption("delivered");
-  assert.equal(await participants.getByText("Delivered", { exact: true }).count(), 2);
+  assert.equal(await participants.getByText("Delivered", { exact: true }).count(), 1);
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page
     .getByRole("textbox", { name: "Location", exact: true })
     .fill("14 Riverside Road, Lausanne");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
-  assert.equal(await participants.getByText("Previous version", { exact: true }).count(), 2);
+  assert.equal(await participants.getByText("Previous version", { exact: true }).count(), 1);
   assert.equal(await participants.getByText("Delivered", { exact: true }).count(), 0);
   await page.getByLabel("Read-only").check();
   assert.equal(await page.getByRole("button", { name: "Edit", exact: true }).count(), 0);
-  assert.equal(await participants.getByText("Previous version", { exact: true }).count(), 2);
+  assert.equal(await participants.getByText("Previous version", { exact: true }).count(), 1);
   await page.getByLabel("Read-only").uncheck();
   await page.getByRole("combobox", { name: /Participant/ }).selectOption("many");
-  const addParticipant = page.getByRole("button", { name: "Add participant", exact: true });
+  const addParticipant = page.getByRole("button", { name: "Add participants", exact: true });
+  const expand = page.getByRole("button", { name: "Expand table" });
+  await expand.click();
+  await page.getByRole("button", { name: "Compact table" }).click();
   await addParticipant.click();
-  const picker = page.getByRole("dialog", { name: "Add participant" });
-  await picker.getByText("No matching employees").waitFor();
+  const picker = page.getByRole("dialog", { name: "Add participants" });
+  assert.equal(await picker.getByRole("checkbox", { disabled: true }).count(), 20);
   await page.keyboard.press("Escape");
   await picker.waitFor({ state: "hidden" });
   await addParticipant.and(page.locator(":focus")).waitFor();
   assert.equal(await page.getByRole("button", { name: "Save", exact: true }).count(), 0);
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  assert.equal(await page.getByRole("button", { name: /Remove participant/ }).count(), 20);
+  assert.equal(await page.getByRole("button", { name: /Remove participant/ }).count(), 21);
   await mkdir(".cache", { recursive: true });
   for (const [width, theme] of [
     [1440, "light"],
@@ -238,7 +253,7 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.getByLabel("Title", { exact: false }).fill("Plant room inspection");
   assert.equal((await addParticipant.textContent()).trim(), "");
   await addParticipant.hover();
-  const addHint = page.getByRole("tooltip", { name: "Add participant", exact: true });
+  const addHint = page.getByRole("tooltip", { name: "Add participants", exact: true });
   await addHint.waitFor();
   await addParticipant.press("Escape");
   await page.mouse.move(0, 0);
@@ -247,36 +262,40 @@ await test("interventions use a table, keep planning edits and send only after e
   await page.keyboard.press("Shift+Tab");
   await addHint.waitFor();
   await addParticipant.press("Enter");
-  const search = picker.getByRole("textbox", { name: "Search employees" });
+  const search = picker.getByRole("searchbox", { name: "Search employees" });
   await search.and(page.locator(":focus")).waitFor();
   await search.fill("sam@");
-  await picker.getByRole("button", { name: /Sam Dubois.*sam@example/ }).waitFor();
+  await picker.getByRole("checkbox", { name: /Sam Dubois.*sam@example/ }).waitFor();
   await picker.getByText("1 of 20 employees").waitFor();
-  await search.press("Enter");
+  await picker.getByRole("checkbox").press("Space");
+  await picker.getByRole("button", { name: "Add participants" }).click();
   await page.getByRole("button", { name: "Remove participant Sam Dubois" }).waitFor();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.getByRole("heading", { name: "Plant room inspection", exact: true }).waitFor();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("textbox", { name: "Notes", exact: true }).fill("Unsaved");
+  await page.getByRole("textbox", { name: "Description", exact: true }).fill("Unsaved");
   await back.click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("Cancel", { exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
   assert.equal(
-    await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(),
+    await page.getByRole("textbox", { name: "Description", exact: true }).inputValue(),
     "Unsaved",
   );
   await page.goBack();
   await dialog.getByText("Cancel", { exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
   assert.equal(
-    await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(),
+    await page.getByRole("textbox", { name: "Description", exact: true }).inputValue(),
     "Unsaved",
   );
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Discard changes" }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  assert.equal(await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(), "");
+  assert.equal(
+    await page.getByRole("textbox", { name: "Description", exact: true }).inputValue(),
+    "",
+  );
   const longTitle = "W".repeat(180);
   await page.getByLabel("Title", { exact: false }).fill(longTitle);
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -307,21 +326,21 @@ await test("inline edits survive a concurrent revision and invitation failures n
   const page = await browser.newPage();
   await page.goto(base + "/interventions");
   await page.getByRole("button", { name: /^Technical visit/ }).click();
-  await page.getByRole("button", { name: "Notes", exact: true }).press("Enter");
-  const notes = page.getByRole("textbox", { name: "Notes", exact: true });
+  await page.getByRole("button", { name: "Description", exact: true }).press("Enter");
+  const notes = page.getByRole("textbox", { name: "Description", exact: true });
   assert.equal(await notes.evaluate((input) => input === document.activeElement), true);
   await notes.fill("Keep this private draft");
   await page.getByRole("combobox", { name: /Participant sample/ }).selectOption("many");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("alert").filter({ hasText: "changed elsewhere" }).waitFor();
   assert.equal(
-    await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(),
+    await page.getByRole("textbox", { name: "Description", exact: true }).inputValue(),
     "Keep this private draft",
   );
   assert.equal(await page.getByRole("button", { name: "Preview email" }).isDisabled(), true);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Discard changes", exact: true }).click();
-  await page.getByRole("heading", { name: "Participants (20)", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Participants (22)", exact: true }).waitFor();
   await page.getByLabel("Simulate action failures").check();
   await page.getByRole("button", { name: "Preview email" }).click();
   await page.getByRole("button", { name: "Simulate sending" }).click();
@@ -408,7 +427,7 @@ await test("invalid end dates stay beside End and Save returns focus without los
   const detailUrl = page.url();
   await page.getByRole("button", { name: "End", exact: true }).click();
   await page.getByLabel("End", { exact: true }).fill("2026-12-14T08:30");
-  await page.getByRole("textbox", { name: "Notes", exact: true }).fill("Retain this draft.");
+  await page.getByRole("textbox", { name: "Description", exact: true }).fill("Retain this draft.");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const end = page.getByLabel("End", { exact: true });
   await end.waitFor();
@@ -426,7 +445,7 @@ await test("invalid end dates stay beside End and Save returns focus without los
   await page.screenshot({ path: ".cache/interventions-invalid-date-mobile.png", fullPage: true });
   await end.fill("2026-12-14T11:30");
   assert.equal(
-    await page.getByRole("textbox", { name: "Notes", exact: true }).inputValue(),
+    await page.getByRole("textbox", { name: "Description", exact: true }).inputValue(),
     "Retain this draft.",
   );
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -452,29 +471,17 @@ await test("a project location is a starting value and external guests stay in t
   await field("Title").fill("Guest visit");
   await field("Location").fill("Side entrance 3");
   await field("Start").fill("2026-12-14T23:30");
-  const add = button("Add participant");
+  const add = button("Add participants");
   await add.click();
-  await button("External guest").click();
-  const guest = page.getByRole("dialog", { name: "External guest" });
-  await guest.waitFor();
-  assert.ok(await guestName.evaluate((e) => e === document.activeElement));
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox", { name: /Alex Martin/ }).check();
+  await dialog.getByRole("tab", { name: /Guests/ }).click();
   await guestName.fill("Jo Lee");
+  await guestEmail.fill("jo@example.test");
+  await button("Add guest to selection").click();
+  await dialog.getByRole("button", { name: "Add participants" }).click();
+  const rows = page.getByRole("table", { name: "Participants" }).locator("tbody tr");
   await guestEmail.fill("ALEX@example.test");
-  await guest.getByRole("button", { name: "Add participant" }).click();
-  await guest.waitFor({ state: "hidden" });
-  await add.click();
-  await page.getByRole("button", { name: /Alex Martin.*alex@example/ }).click();
-  const rows = page
-    .getByRole("region", { name: "Participants", exact: true })
-    .getByRole("listitem");
-  assert.match(await rows.first().textContent(), /Alex Martin/);
-  assert.equal(
-    await rows
-      .last()
-      .getByRole("textbox", { name: /Guest name/ })
-      .inputValue(),
-    "Jo Lee",
-  );
   await button("Create").click();
   await page.getByRole("alert").filter({ hasText: "This email is already on the list." }).waitFor();
   assert.ok(await guestEmail.evaluate((e) => e === document.activeElement));
@@ -484,17 +491,17 @@ await test("a project location is a starting value and external guests stay in t
   await button("Edit").waitFor();
   const list = page.getByRole("region", { name: "Participants", exact: true });
   await list
-    .getByRole("listitem")
+    .getByRole("row")
     .filter({ hasText: "Jo Lee" })
-    .getByText("External guest", { exact: true })
+    .getByText("Guest", { exact: true })
     .waitFor();
   const staff = list.getByText("Alex Martin", { exact: true });
   const email = list.getByText("alex@example.test", { exact: true });
   assert.ok(Math.abs((await staff.boundingBox()).y - (await email.boundingBox()).y) < 5);
-  assert.equal(await email.evaluate((el) => getComputedStyle(el).fontStyle), "italic");
+
   assert.equal(await list.getByText("Not sent").count(), 2);
   assert.match(await rows.first().textContent(), /Alex Martin/);
-  assert.match(await rows.last().textContent(), /Jo Lee/);
+  assert.match(await rows.nth(1).textContent(), /Jo Lee/);
   assert.equal(await button("Preview email").locator("svg").count(), 1);
   await button("Edit").click();
   assert.ok(await field("Title").evaluate((e) => e === document.activeElement));
@@ -507,7 +514,7 @@ await test("a project location is a starting value and external guests stay in t
   assert.match(await preview.textContent(), /Dec 14.+Dec 15/);
   assert.ok((await preview.textContent()).includes(address));
   assert.match(await preview.getByRole("listitem").first().textContent(), /alex@example.test/);
-  assert.match(await preview.getByRole("listitem").last().textContent(), /External guest/);
+  assert.match(await preview.getByRole("listitem").last().textContent(), /Guest/);
   const card = preview.getByRole("article");
   assert.equal(await card.getByRole("heading").textContent(), "Guest visit");
   assert.match(await card.textContent(), /Side entrance 3/);
@@ -521,9 +528,9 @@ await test("a project location is a starting value and external guests stay in t
   await button("Cancel").click();
   assert.equal(await list.getByText("Not sent").count(), 2);
   await add.click();
-  await page.getByRole("button", { name: /Sam Dubois.*sam@example/ }).waitFor();
-  assert.equal(await page.getByRole("button", { name: /Alex Martin.*alex@example/ }).count(), 0);
-  await page.getByRole("button", { name: /Sam Dubois.*sam@example/ }).click();
+  assert.ok(await dialog.getByRole("checkbox", { name: /Alex Martin/ }).isDisabled());
+  await dialog.getByRole("checkbox", { name: /Sam Dubois/ }).check();
+  await dialog.getByRole("button", { name: "Add participants" }).click();
   await button("Remove participant Sam Dubois").click();
   await button("Remove participant Jo Lee").click();
   await button("Save").click();
@@ -549,26 +556,26 @@ await test("customers join the visit as external guests and cannot be added twic
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto(base + "/interventions?intervention=new");
   await page.getByLabel("Title", { exact: true }).fill("Customer visit");
-  await button("Add participant").click();
-  await button("Select customer").click();
-  const picker = page.getByRole("dialog", { name: "Select customer" });
-  await picker.getByRole("textbox", { name: "Search customers" }).fill("morgan@");
-  await picker.getByText("1 of 2 customers").waitFor();
-  await picker.getByRole("button", { name: /Morgan Park/ }).click();
-  assert.equal(
-    await page.getByRole("textbox", { name: /Guest email/ }).inputValue(),
-    "morgan@example.test",
-  );
-  await button("Add participant").click();
-  await button("Select customer").click();
-  await picker.getByText("1 of 1 customers").waitFor();
-  assert.equal(await picker.getByText("Morgan Park").count(), 0);
-  await button("Select employee").click();
-  await page.keyboard.press("Escape");
+  await button("Add participants").click();
+  const picker = page.getByRole("dialog");
+  await picker.getByRole("tab", { name: /Customers/ }).click();
+  await picker.getByRole("searchbox").fill("morgan@");
+  await picker.getByRole("checkbox", { name: /Morgan Park/ }).check();
+  await picker.getByRole("tab", { name: /Employees/ }).click();
+  await picker.getByRole("checkbox", { name: /Sam Dubois/ }).check();
+  await picker.getByRole("button", { name: "Add participants" }).click();
+  await page.getByLabel("Invitation · Morgan Park").selectOption("none");
   await button("Create").click();
-  await button("Edit").waitFor();
-  const row = page.getByRole("listitem").filter({ hasText: "Morgan Park" });
-  await row.getByText("External guest", { exact: true }).waitFor();
+  const row = page.getByRole("row").filter({ hasText: "Morgan Park" });
+  await row.getByText("Customer", { exact: true }).waitFor();
+  await button("Preview email").click();
+  const preview = page.getByRole("region", { name: "Invitation email" });
+  assert.doesNotMatch(await preview.innerText(), /morgan@/);
+  assert.match(await preview.innerText(), /sam@/);
+  await button("Cancel").click();
+  await button("Add participants").click();
+  await picker.getByRole("tab", { name: /Customers/ }).click();
+  assert.ok(await picker.getByRole("checkbox", { name: /Morgan Park/ }).isDisabled());
 });
 
 await test("the participant dialog stays inside small touch screens", async (t) => {
@@ -579,9 +586,9 @@ await test("the participant dialog stays inside small touch screens", async (t) 
     isMobile: true,
     viewport: { width: 390, height: 820 },
   });
-  const add = page.getByRole("button", { name: "Add participant" });
-  const picker = page.getByRole("dialog", { name: "Add participant" });
-  const sam = page.getByRole("button", { name: /Sam Dubois.*sam@example/ });
+  const add = page.getByRole("button", { name: "Add participants" });
+  const picker = page.getByRole("dialog", { name: "Add participants" });
+  const sam = page.getByRole("checkbox", { name: /Sam Dubois.*sam@example/ });
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 820 });
     await page.goto(base + "/interventions?intervention=20000000-0000-4000-8000-000000000001");
@@ -590,14 +597,15 @@ await test("the participant dialog stays inside small touch screens", async (t) 
     const { x, width: dialogWidth } = await picker.boundingBox();
     assert.ok(x >= 0 && x + dialogWidth <= width);
     await sam.tap();
+    await picker.getByRole("button", { name: "Add participants" }).tap();
     await picker.waitFor({ state: "hidden" });
     await page.getByRole("button", { name: "Remove participant Sam Dubois" }).waitFor();
     await add.tap();
-    await picker.getByRole("button", { name: "External guest" }).tap();
-    const guest = page.getByRole("dialog", { name: "External guest" });
+    await picker.getByRole("tab", { name: /Guests/ }).tap();
+    const guest = picker;
     await guest.getByRole("textbox", { name: /Guest name/ }).fill("Duplicate");
     await guest.getByRole("textbox", { name: /Guest email/ }).fill("SAM@example.test");
-    await guest.getByRole("button", { name: "Add participant" }).tap();
+    await guest.getByRole("button", { name: "Add guest to selection" }).tap();
     await guest
       .getByRole("alert")
       .filter({ hasText: "This email is already on the list." })
@@ -628,8 +636,9 @@ await test("creation can open the saved invitation for review without sending", 
   assert.ok(await preview.isDisabled());
   await page.keyboard.press("Escape");
   await page.getByLabel("Title", { exact: true }).fill("Visit to review");
-  await button("Add participant").click();
-  await page.getByRole("button", { name: /Alex Martin.*alex@example/ }).click();
+  await button("Add participants").click();
+  await page.getByRole("checkbox", { name: /Alex Martin/ }).check();
+  await page.getByRole("dialog").getByRole("button", { name: "Add participants" }).click();
   await page.getByLabel("Simulate action failures").check();
   await more.click();
   await preview.click();
@@ -668,57 +677,31 @@ await test("creation can open the saved invitation for review without sending", 
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 });
 
-await test("on-site contacts stay with the location and never count as participants", async (t) => {
+await test("phone-only guests are contacts excluded from invitations", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  const button = (name) => page.getByRole("button", { name, exact: true });
-  const contact = page.getByRole("region", { name: "On-site contact" });
-  const name = contact.getByRole("textbox", { name: "Name", exact: true });
-  const phone = contact.getByRole("textbox", { name: /^Phone/ });
+  const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
   await page.goto(base + "/interventions?intervention=new");
-  await page.getByLabel("Title", { exact: true }).fill("Meet at reception");
-  await button("Add on-site contact").click();
-  assert.ok(await name.evaluate((node) => node === document.activeElement));
-  await name.fill("Casey");
-  await phone.fill("bad number");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await page.getByLabel("Title", { exact: true }).fill("Reception");
+  await button("Add participants").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("tab", { name: /Guests/ }).click();
+  await dialog.getByLabel("Guest name").fill("Casey");
+  await dialog.getByLabel(/Phone/).fill("invalid");
+  await button("Add guest to selection").click();
+  await dialog.getByRole("alert").waitFor();
+  await dialog.getByLabel(/Phone/).fill("+41 21 555 01 03");
+  await button("Add guest to selection").click();
+  await dialog.getByRole("button", { name: "Add participants" }).click();
   await button("Create").click();
-  await contact.getByRole("alert").waitFor();
-  assert.ok(await phone.evaluate((node) => node === document.activeElement));
-  await phone.fill("+41 21 555 01 03");
-  await button("Create").click();
-  await button("On-site contact").waitFor();
-  assert.equal(await contact.getByRole("link").getAttribute("href"), "tel:+41215550103");
-  assert.ok(await button("Preview email").isDisabled());
-  await page.getByRole("heading", { name: "Participants (0)" }).waitFor();
-  await button("On-site contact").press("Enter");
-  assert.equal(await name.inputValue(), "Casey");
-  await button("Remove on-site contact").click();
-  await button("Save").click();
-  await button("Edit").waitFor();
-  await button("Add on-site contact").click();
-  assert.equal(await name.inputValue(), "");
-  await name.fill("Robin");
-  assert.equal(await phone.evaluate((e) => e.required), false);
-  await contact.getByRole("textbox", { name: /Email/ }).fill("robin@example.test");
-  await button("Save").click();
-  await contact.getByText("robin@example.test").waitFor();
-  assert.equal(await contact.getByRole("link").count(), 0);
-  await button("On-site contact").click();
-  assert.equal(await name.inputValue(), "Robin");
-  assert.equal(await phone.inputValue(), "");
+  await button("Casey · On-site contact").waitFor();
   assert.equal(
-    await contact.getByRole("textbox", { name: /Email/ }).inputValue(),
-    "robin@example.test",
+    await page.locator("a[href^='tel:']").first().getAttribute("href"),
+    "tel:+41215550103",
   );
-  await button("Cancel").click();
-  await page.setViewportSize({ width: 320, height: 844 });
+  assert.ok(await button("Preview email").isDisabled());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByLabel("Read-only").check();
-  await button("On-site contact").waitFor({ state: "hidden" });
-  assert.match(await contact.innerText(), /Robin/);
-  assert.equal(await contact.getByRole("button").count(), 0);
 });
 
 await test("a badge changes the saved lead without adding a participant", async (t) => {
@@ -729,7 +712,7 @@ await test("a badge changes the saved lead without adding a participant", async 
   const button = (name) => page.getByRole("button", { name, exact: true });
   const promote = async () => {
     await button("Camille Laurent · Employee").click();
-    await page.getByRole("menuitemradio", { name: "Lead" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Lead" }).click();
   };
   await promote();
   await button("Alex Martin · Employee").waitFor();
@@ -737,18 +720,20 @@ await test("a badge changes the saved lead without adding a participant", async 
   await button("Discard changes").click();
   await button("Alex Martin · Lead").waitFor();
   await promote();
+  await button("Camille Laurent · Lead").click();
+  await page.getByRole("menuitemcheckbox", { name: "On-site contact" }).click();
   await button("Save").click();
   await button("Edit").waitFor();
   await button("Interventions").click();
   await page.getByRole("button", { name: /^Technical visit/ }).click();
-  await button("Camille Laurent · Lead").waitFor();
+  await button("Camille Laurent · Lead, On-site contact").waitFor();
   await button("Alex Martin · Employee").waitFor();
   assert.equal(
     await page
       .getByRole("region", { name: "Participants", exact: true })
-      .getByRole("listitem")
+      .locator("tbody tr")
       .count(),
-    2,
+    4,
   );
 });
 

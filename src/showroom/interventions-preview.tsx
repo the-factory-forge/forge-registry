@@ -303,7 +303,13 @@ function PreviewContent() {
                   <OrganizerMenu
                     label="Change organizer"
                     organizer={organizer}
-                    people={organizers}
+                    people={organizers.filter(
+                      (p, i) =>
+                        i === 0 ||
+                        record.participants.some(
+                          (r) => !r.external && !r.invitation && r.id === people[i - 1].id,
+                        ),
+                    )}
                     confirmation={
                       deliveries[record.id]?.some((d) => d.status !== "not-sent")
                         ? {
